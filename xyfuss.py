@@ -1,14 +1,27 @@
 from core.engine import XyfussEngine
 from core.memory import Memory
 from core.project_tracker import ProjectTracker
+from core.guardian import Guardian
+from core.backup_manager import BackupManager
+from core.guardian_report import GuardianReport
+from core.module_discovery import ModuleDiscovery
+from core.module_blueprint import ModuleBlueprint
 from knowledge.knowledge import KnowledgeEngine
 from ai.ai_engine import AIEngine
 from tasks.task_manager import TaskManager
 
 
 engine = XyfussEngine()
+
 memory = Memory()
 tracker = ProjectTracker()
+guardian = Guardian()
+
+backup = BackupManager()
+report = GuardianReport()
+
+discovery = ModuleDiscovery()
+blueprint = ModuleBlueprint()
 
 knowledge = KnowledgeEngine()
 ai = AIEngine()
@@ -39,8 +52,7 @@ class Notes:
     def delete_note(self):
 
         if self.notes:
-            deleted = self.notes.pop()
-            print("Deleted:", deleted)
+            print("Deleted:", self.notes.pop())
 
         else:
             print("No notes.")
@@ -74,7 +86,16 @@ def welcome():
 16. Notes
 17. Task Manager
 18. Project Status
-19. Exit
+19. Guardian Status
+20. Ownership Identity
+21. Audit History
+22. Check File Integrity
+23. Exit
+24. Create Backup
+25. Show Backups
+26. Guardian Report
+27. Discover Modules
+28. Module Blueprint
 
 """)
 
@@ -86,7 +107,6 @@ def assistant():
     question = input("Ask me: ")
 
     print("Learning request:", question)
-
 
 
 engine.start()
@@ -109,7 +129,7 @@ while True:
         print("❤️ Social impact module.")
 
     elif choice == "4":
-        print("🔬 Science research module.")
+        print("🔬 Science module.")
 
     elif choice == "5":
         print("🤖 Robotics module.")
@@ -123,44 +143,32 @@ while True:
     elif choice == "8":
         ai.show_skills()
 
-
     elif choice == "9":
-
         engine.status()
 
-
     elif choice == "10":
-
         knowledge.list_topics()
-
 
     elif choice == "11":
 
         topic = input("Topic: ")
-
         knowledge.learn(topic)
-
 
     elif choice == "12":
 
         key = input("Memory name: ")
-
         value = input("Memory value: ")
 
         memory.remember(key, value)
-
 
     elif choice == "13":
 
         memory.show_all()
 
-
     elif choice == "14":
 
         word = input("Search memory: ")
-
         memory.search(word)
-
 
     elif choice == "15":
 
@@ -178,36 +186,21 @@ while True:
 2. View Notes
 3. Delete Note
 4. Back
-
 """)
 
-            note_choice = input("Choose: ")
+            option = input("Choose: ")
 
-
-            if note_choice == "1":
-
+            if option == "1":
                 notes.add_note()
 
-
-            elif note_choice == "2":
-
+            elif option == "2":
                 notes.view_notes()
 
-
-            elif note_choice == "3":
-
+            elif option == "3":
                 notes.delete_note()
 
-
-            elif note_choice == "4":
-
+            elif option == "4":
                 break
-
-
-            else:
-
-                print("Invalid option.")
-
 
 
     elif choice == "17":
@@ -222,41 +215,24 @@ while True:
 3. Complete Task
 4. Delete Task
 5. Back
-
 """)
 
-            task_choice = input("Choose: ")
+            option = input("Choose: ")
 
-
-            if task_choice == "1":
-
+            if option == "1":
                 tasks.add_task()
 
-
-            elif task_choice == "2":
-
+            elif option == "2":
                 tasks.view_tasks()
 
-
-            elif task_choice == "3":
-
+            elif option == "3":
                 tasks.complete_task()
 
-
-            elif task_choice == "4":
-
+            elif option == "4":
                 tasks.delete_task()
 
-
-            elif task_choice == "5":
-
+            elif option == "5":
                 break
-
-
-            else:
-
-                print("Invalid option.")
-
 
 
     elif choice == "18":
@@ -264,11 +240,56 @@ while True:
         tracker.status()
 
 
-
     elif choice == "19":
 
-        print("\nGoodbye, Founder Sidney!")
+        guardian.status()
 
+
+    elif choice == "20":
+
+        guardian.identity()
+
+
+    elif choice == "21":
+
+        guardian.history()
+
+
+    elif choice == "22":
+
+        file = input("File to check: ")
+        guardian.check_file(file)
+
+
+    elif choice == "24":
+
+        file = input("File to backup: ")
+        backup.backup_file(file)
+
+
+    elif choice == "25":
+
+        backup.list_backups()
+
+
+    elif choice == "26":
+
+        report.generate()
+
+
+    elif choice == "27":
+
+        discovery.report()
+
+
+    elif choice == "28":
+
+        blueprint.show()
+
+
+    elif choice == "23":
+
+        print("\nGoodbye, Founder Sidney!")
         break
 
 
