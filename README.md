@@ -1,4 +1,3 @@
-# Xyfuss God Mode
 
 **Founder:** Sidney Khoza
 
@@ -17,3 +16,11 @@ Create safe, intelligent technology that improves healthcare, education, busines
 - React
 - Git
 - GitHub
+
+## Research Areas
+
+- Artificial Intelligence
+- Robotics
+- Science
+- Healthcare
+- Business Intelligence
