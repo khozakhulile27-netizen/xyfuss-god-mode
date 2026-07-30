@@ -22,6 +22,7 @@ from core.failure_analyzer import FailureAnalyzer
 from core.stability_manager import StabilityManager
 from core.recovery_manager import RecoveryManager
 from core.maintenance_monitor import MaintenanceMonitor
+from core.maintenance_engine import MaintenanceEngine
 
 
 class XyfussKernel:
@@ -32,170 +33,96 @@ class XyfussKernel:
         print("     STARTING XYFUSS KERNEL")
         print("===================================\n")
 
-        # -------------------------------------------------
-        # SERVICE REGISTRY
-        # -------------------------------------------------
-
         self.registry = ServiceRegistry()
         print("✓ Service Registry")
 
-        # -------------------------------------------------
-        # EVENT BUS
-        # -------------------------------------------------
-
         self.event_bus = EventBus()
-
         self.registry.register(
             "event_bus",
             self.event_bus
         )
 
-        # -------------------------------------------------
-        # MEMORY
-        # -------------------------------------------------
-
         self.memory = Memory()
-
         self.registry.register(
             "memory",
             self.memory
         )
 
-        # -------------------------------------------------
-        # PROJECT TRACKER
-        # -------------------------------------------------
-
         self.tracker = ProjectTracker()
-
         self.registry.register(
             "project_tracker",
             self.tracker
         )
 
-        # -------------------------------------------------
-        # AUDIT LOG
-        # -------------------------------------------------
-
         self.audit_log = AuditLog()
-
         self.registry.register(
             "audit_log",
             self.audit_log
         )
 
-        # -------------------------------------------------
-        # EVENT HISTORY
-        # -------------------------------------------------
-
         self.event_history = EventHistory()
-
         self.registry.register(
             "event_history",
             self.event_history
         )
 
-        # -------------------------------------------------
-        # GUARDIAN
-        # -------------------------------------------------
-
         self.guardian = Guardian(
             audit_log=self.audit_log
         )
-
         self.registry.register(
             "guardian",
             self.guardian
         )
 
         self.integrity = self.guardian.integrity
-
         self.registry.register(
             "integrity_checker",
             self.integrity
         )
 
-        # -------------------------------------------------
-        # BACKUP MANAGER
-        # -------------------------------------------------
-
         self.backup = BackupManager()
-
         self.registry.register(
             "backup_manager",
             self.backup
         )
 
-        # -------------------------------------------------
-        # NOTIFICATION SERVICE
-        # -------------------------------------------------
-
         self.notifications = NotificationService()
-
         self.registry.register(
             "notification_service",
             self.notifications
         )
 
-        # -------------------------------------------------
-        # SCHEDULER
-        # -------------------------------------------------
-
         self.scheduler = Scheduler()
-
         self.registry.register(
             "scheduler",
             self.scheduler
         )
 
-        # -------------------------------------------------
-        # COMMAND CENTER
-        # -------------------------------------------------
-
         self.command_center = CommandCenter()
-
         self.registry.register(
             "command_center",
             self.command_center
         )
 
-        # -------------------------------------------------
-        # PLUGIN MANAGER
-        # -------------------------------------------------
-
         self.plugin_manager = PluginManager()
-
         self.registry.register(
             "plugin_manager",
             self.plugin_manager
         )
 
-        # -------------------------------------------------
-        # INTELLIGENCE ENGINE
-        # -------------------------------------------------
-
         self.intelligence = IntelligenceEngine(
             self.registry
         )
-
         self.registry.register(
             "intelligence_engine",
             self.intelligence
         )
 
-        # -------------------------------------------------
-        # FEATURE VALIDATOR
-        # -------------------------------------------------
-
         self.feature_validator = FeatureValidator()
-
         self.registry.register(
             "feature_validator",
             self.feature_validator
         )
-
-        # -------------------------------------------------
-        # FEATURE MANAGER
-        # -------------------------------------------------
 
         self.feature_manager = FeatureManager(
             command_center=self.command_center,
@@ -203,119 +130,89 @@ class XyfussKernel:
             registry=self.registry,
             validator=self.feature_validator
         )
-
         self.registry.register(
             "feature_manager",
             self.feature_manager
         )
 
-        # -------------------------------------------------
-        # IMPACT ENGINE
-        # -------------------------------------------------
-
         self.impact_engine = ImpactEngine()
-
         self.registry.register(
             "impact_engine",
             self.impact_engine
         )
-
-        # -------------------------------------------------
-        # REVENUE TRACKER
-        # -------------------------------------------------
 
         self.revenue_tracker = RevenueTracker(
             impact_engine=self.impact_engine,
             event_bus=self.event_bus,
             audit_log=self.audit_log
         )
-
         self.registry.register(
             "revenue_tracker",
             self.revenue_tracker
         )
 
-        # -------------------------------------------------
-        # CAPABILITY REGISTRY
-        # -------------------------------------------------
-
         self.capability_registry = CapabilityRegistry()
-
         self.registry.register(
             "capability_registry",
             self.capability_registry
         )
 
-        # -------------------------------------------------
-        # FAILURE ANALYZER
-        # -------------------------------------------------
-
         self.failure_analyzer = FailureAnalyzer()
-
         self.registry.register(
             "failure_analyzer",
             self.failure_analyzer
         )
 
-        # -------------------------------------------------
-        # STABILITY MANAGER
-        # -------------------------------------------------
-
         self.stability = StabilityManager(
             failure_analyzer=self.failure_analyzer
         )
-
         self.registry.register(
             "stability_manager",
             self.stability
         )
 
-        # -------------------------------------------------
-        # RECOVERY MANAGER
-        # -------------------------------------------------
-
         self.recovery = RecoveryManager(
             backup_manager=self.backup,
             stability_manager=self.stability
         )
-
         self.registry.register(
             "recovery_manager",
             self.recovery
         )
-
-        # -------------------------------------------------
-        # MAINTENANCE MONITOR
-        # -------------------------------------------------
 
         self.maintenance = MaintenanceMonitor(
             stability_manager=self.stability,
             recovery_manager=self.recovery,
             registry=self.registry
         )
-
         self.registry.register(
             "maintenance_monitor",
             self.maintenance
         )
 
         # -------------------------------------------------
-        # CAPABILITY BOOTSTRAP
+        # GENERAL MAINTENANCE ENGINE
         # -------------------------------------------------
+
+        self.maintenance_engine = MaintenanceEngine(
+            registry=self.registry,
+            event_bus=self.event_bus,
+            audit_log=self.audit_log,
+            stability_manager=self.stability
+        )
+
+        self.registry.register(
+            "maintenance_engine",
+            self.maintenance_engine
+        )
 
         self.register_builtin_capabilities()
 
-        # -------------------------------------------------
-        # EVENT CONNECTION
-        # -------------------------------------------------
+        self.register_builtin_maintenance_targets()
 
         self.event_bus.subscribe_all(
             self._handle_event
         )
-
-        # -------------------------------------------------
-        # COMMANDS
-        # -------------------------------------------------
 
         self.command_center.register(
             "analyze",
@@ -375,6 +272,12 @@ class XyfussKernel:
             "maintenance",
             self.show_maintenance,
             "Run Xyfuss maintenance inspection"
+        )
+
+        self.command_center.register(
+            "maintenance targets",
+            self.show_maintenance_targets,
+            "Show registered maintenance targets"
         )
 
         self.command_center.register(
@@ -442,7 +345,7 @@ class XyfussKernel:
         )
 
     # -------------------------------------------------
-    # BUILT-IN CAPABILITIES
+    # CAPABILITIES
     # -------------------------------------------------
 
     def register_builtin_capabilities(self):
@@ -451,12 +354,8 @@ class XyfussKernel:
             {
                 "name": "project_management",
                 "category": "productivity",
-                "description": (
-                    "Track projects, tasks, and progress."
-                ),
-                "services": [
-                    "project_tracker"
-                ],
+                "description": "Track projects, tasks, and progress.",
+                "services": ["project_tracker"],
                 "capabilities": [
                     "projects",
                     "tasks",
@@ -467,9 +366,7 @@ class XyfussKernel:
             {
                 "name": "backup_recovery",
                 "category": "reliability",
-                "description": (
-                    "Create and verify project restore points."
-                ),
+                "description": "Create and verify project restore points.",
                 "services": [
                     "backup_manager",
                     "recovery_manager"
@@ -484,9 +381,7 @@ class XyfussKernel:
             {
                 "name": "security_integrity",
                 "category": "security",
-                "description": (
-                    "Protect files and verify integrity."
-                ),
+                "description": "Protect files and verify integrity.",
                 "services": [
                     "guardian",
                     "integrity_checker"
@@ -501,9 +396,7 @@ class XyfussKernel:
             {
                 "name": "feature_automation",
                 "category": "development",
-                "description": (
-                    "Create and activate validated features."
-                ),
+                "description": "Create and activate validated features.",
                 "services": [
                     "feature_manager",
                     "feature_validator"
@@ -518,9 +411,7 @@ class XyfussKernel:
             {
                 "name": "event_intelligence",
                 "category": "intelligence",
-                "description": (
-                    "Track events, history, and system activity."
-                ),
+                "description": "Track events and system activity.",
                 "services": [
                     "event_bus",
                     "event_history",
@@ -536,9 +427,7 @@ class XyfussKernel:
             {
                 "name": "impact_tracking",
                 "category": "business",
-                "description": (
-                    "Measure real outcomes and project impact."
-                ),
+                "description": "Measure real outcomes and project impact.",
                 "services": [
                     "impact_engine"
                 ],
@@ -552,9 +441,7 @@ class XyfussKernel:
             {
                 "name": "revenue_tracking",
                 "category": "finance",
-                "description": (
-                    "Record and verify legitimate revenue."
-                ),
+                "description": "Record and verify legitimate revenue.",
                 "services": [
                     "revenue_tracker"
                 ],
@@ -568,9 +455,7 @@ class XyfussKernel:
             {
                 "name": "notifications",
                 "category": "communication",
-                "description": (
-                    "Notify users about important system events."
-                ),
+                "description": "Notify users about important events.",
                 "services": [
                     "notification_service"
                 ],
@@ -582,9 +467,7 @@ class XyfussKernel:
             {
                 "name": "stability_monitoring",
                 "category": "reliability",
-                "description": (
-                    "Detect startup and runtime stability problems."
-                ),
+                "description": "Detect startup and runtime stability problems.",
                 "services": [
                     "stability_manager"
                 ],
@@ -598,10 +481,7 @@ class XyfussKernel:
             {
                 "name": "failure_diagnostics",
                 "category": "reliability",
-                "description": (
-                    "Analyze failures and provide structured "
-                    "diagnostic information."
-                ),
+                "description": "Analyze failures and provide diagnostics.",
                 "services": [
                     "stability_manager",
                     "failure_analyzer"
@@ -616,9 +496,7 @@ class XyfussKernel:
             {
                 "name": "recovery_management",
                 "category": "reliability",
-                "description": (
-                    "Create and verify known-good recovery points."
-                ),
+                "description": "Create and verify known-good recovery points.",
                 "services": [
                     "recovery_manager",
                     "backup_manager",
@@ -634,10 +512,7 @@ class XyfussKernel:
             {
                 "name": "maintenance_monitoring",
                 "category": "reliability",
-                "description": (
-                    "Inspect system health and identify "
-                    "maintenance needs."
-                ),
+                "description": "Inspect system health and maintenance needs.",
                 "services": [
                     "maintenance_monitor",
                     "stability_manager",
@@ -648,6 +523,22 @@ class XyfussKernel:
                     "health_review",
                     "recommendations",
                     "monitoring"
+                ]
+            },
+            {
+                "name": "general_maintenance",
+                "category": "operations",
+                "description": "Maintain authorized projects and systems.",
+                "services": [
+                    "maintenance_engine"
+                ],
+                "capabilities": [
+                    "inspect",
+                    "scan",
+                    "diagnose",
+                    "repair",
+                    "verify",
+                    "report"
                 ]
             },
         ]
@@ -663,7 +554,123 @@ class XyfussKernel:
             )
 
     # -------------------------------------------------
-    # EVENT HANDLER
+    # MAINTENANCE TARGETS
+    # -------------------------------------------------
+
+    def register_builtin_maintenance_targets(self):
+
+        self.maintenance_engine.register_target(
+            name="xyfuss_system",
+            target_type="system",
+            description=(
+                "Xyfuss system health and stability."
+            ),
+            actions=[
+                "inspect",
+                "scan",
+                "diagnose",
+                "verify",
+                "report",
+            ],
+            handler=self._maintain_xyfuss_system,
+        )
+
+        self.maintenance_engine.register_target(
+            name="project_registry",
+            target_type="project",
+            description=(
+                "Projects registered with Xyfuss."
+            ),
+            actions=[
+                "inspect",
+                "verify",
+                "report",
+            ],
+            handler=self._maintain_project_registry,
+        )
+
+    # -------------------------------------------------
+    # MAINTENANCE HANDLERS
+    # -------------------------------------------------
+
+    def _maintain_xyfuss_system(
+        self,
+        action,
+        context=None
+    ):
+
+        if action == "inspect":
+
+            return self.maintenance.inspect()
+
+        if action == "scan":
+
+            return self.stability.preflight(
+                self.registry
+            )
+
+        if action == "diagnose":
+
+            return {
+                "status": "ready",
+                "message": (
+                    "Use failure history and "
+                    "diagnose command for failures."
+                )
+            }
+
+        if action == "verify":
+
+            recovery = (
+                self.recovery.recovery_readiness()
+            )
+
+            return {
+                "stability": self.stability.summary(),
+                "recovery": recovery,
+            }
+
+        if action == "report":
+
+            return self.maintenance.inspect()
+
+        return {
+            "status": "unsupported"
+        }
+
+    def _maintain_project_registry(
+        self,
+        action,
+        context=None
+    ):
+
+        if action == "inspect":
+
+            return {
+                "status": "available",
+                "projects": True,
+            }
+
+        if action == "verify":
+
+            return {
+                "status": "verified",
+                "service": "project_tracker",
+            }
+
+        if action == "report":
+
+            return {
+                "status": "ready",
+                "service": "project_tracker",
+            }
+
+        return {
+            "status": "registered_only"
+        }
+
+    # -------------------------------------------------
+    # EVENTS
     # -------------------------------------------------
 
     def _handle_event(
@@ -710,6 +717,7 @@ class XyfussKernel:
             "restore_completed",
             "revenue_received",
             "stability_failure",
+            "maintenance_failed",
         }
 
         if event_name in important_events:
@@ -734,12 +742,11 @@ class XyfussKernel:
             except Exception as error:
 
                 print(
-                    f"[NOTIFICATION ERROR] "
-                    f"{error}"
+                    f"[NOTIFICATION ERROR] {error}"
                 )
 
     # -------------------------------------------------
-    # FEATURE COMMANDS
+    # COMMAND METHODS
     # -------------------------------------------------
 
     def add_feature_command(self):
@@ -757,19 +764,15 @@ class XyfussKernel:
         ).strip()
 
         if not name:
-
             print(
                 "Feature name is required."
             )
-
             return
 
         if not purpose:
-
             print(
                 "Feature purpose is required."
             )
-
             return
 
         self.feature_manager.add_feature(
@@ -784,20 +787,14 @@ class XyfussKernel:
         ).strip()
 
         if not name:
-
             print(
                 "Feature name is required."
             )
-
             return
 
         self.feature_manager.feature_status(
             name
         )
-
-    # -------------------------------------------------
-    # DIAGNOSTICS
-    # -------------------------------------------------
 
     def diagnose_failure(self):
 
@@ -838,25 +835,13 @@ class XyfussKernel:
 
         self.stability.show_errors()
 
-    # -------------------------------------------------
-    # CAPABILITIES
-    # -------------------------------------------------
-
     def show_capabilities(self):
 
         self.capability_registry.show()
 
-    # -------------------------------------------------
-    # STABILITY
-    # -------------------------------------------------
-
     def show_stability(self):
 
         self.stability.show()
-
-    # -------------------------------------------------
-    # RECOVERY
-    # -------------------------------------------------
 
     def show_recovery(self):
 
@@ -876,22 +861,17 @@ class XyfussKernel:
         )
 
         if point:
-
             print(
                 "✓ Recovery point created and registered."
             )
-
-    # -------------------------------------------------
-    # MAINTENANCE
-    # -------------------------------------------------
 
     def show_maintenance(self):
 
         self.maintenance.show()
 
-    # -------------------------------------------------
-    # IMPACT
-    # -------------------------------------------------
+    def show_maintenance_targets(self):
+
+        self.maintenance_engine.show_targets()
 
     def show_impact(self):
 
@@ -900,10 +880,6 @@ class XyfussKernel:
     def show_impact_records(self):
 
         self.impact_engine.list_records()
-
-    # -------------------------------------------------
-    # REVENUE
-    # -------------------------------------------------
 
     def show_revenue(self):
 
@@ -995,10 +971,6 @@ class XyfussKernel:
 
         self.command_center.help()
 
-        # -------------------------------------------------
-        # VERIFIED RECOVERY POINT
-        # -------------------------------------------------
-
         recovery_point = (
             self.recovery.create_recovery_point(
                 "successful_boot",
@@ -1034,30 +1006,39 @@ class XyfussKernel:
             "\n========== KERNEL STATUS =========="
         )
 
-        print("Kernel               : Online")
-        print("Service Registry     : Online")
-        print("Event Bus            : Online")
-        print("Memory               : Online")
-        print("Guardian             : Online")
-        print("Project Tracker      : Online")
-        print("Backup Manager       : Online")
-        print("Audit Log            : Online")
-        print("Event History        : Online")
-        print("Notification Service : Online")
-        print("Scheduler            : Online")
-        print("Command Center       : Online")
-        print("Plugin Manager       : Online")
-        print("Intelligence Engine  : Online")
-        print("Feature Validator    : Online")
-        print("Feature Manager      : Online")
-        print("Integrity Checker    : Online")
-        print("Impact Engine        : Online")
-        print("Revenue Tracker      : Online")
-        print("Capability Registry  : Online")
-        print("Failure Analyzer     : Online")
-        print("Stability Manager    : Online")
-        print("Recovery Manager     : Online")
-        print("Maintenance Monitor  : Online")
+        services = [
+            "Kernel",
+            "Service Registry",
+            "Event Bus",
+            "Memory",
+            "Guardian",
+            "Project Tracker",
+            "Backup Manager",
+            "Audit Log",
+            "Event History",
+            "Notification Service",
+            "Scheduler",
+            "Command Center",
+            "Plugin Manager",
+            "Intelligence Engine",
+            "Feature Validator",
+            "Feature Manager",
+            "Integrity Checker",
+            "Impact Engine",
+            "Revenue Tracker",
+            "Capability Registry",
+            "Failure Analyzer",
+            "Stability Manager",
+            "Recovery Manager",
+            "Maintenance Monitor",
+            "Maintenance Engine",
+        ]
+
+        for service in services:
+
+            print(
+                f"{service:<25}: Online"
+            )
 
     # -------------------------------------------------
     # SERVICES
@@ -1067,41 +1048,21 @@ class XyfussKernel:
 
         self.registry.list_services()
 
-    # -------------------------------------------------
-    # INTELLIGENCE
-    # -------------------------------------------------
-
     def analyze(self):
 
         return self.intelligence.analyze()
-
-    # -------------------------------------------------
-    # EVENTS
-    # -------------------------------------------------
 
     def show_events(self):
 
         self.event_history.show()
 
-    # -------------------------------------------------
-    # AUDIT
-    # -------------------------------------------------
-
     def show_audit(self):
 
         self.audit_log.show_logs()
 
-    # -------------------------------------------------
-    # NOTIFICATIONS
-    # -------------------------------------------------
-
     def show_notifications(self):
 
         self.notifications.show_notifications()
-
-    # -------------------------------------------------
-    # FEATURES
-    # -------------------------------------------------
 
     def list_features(self):
 

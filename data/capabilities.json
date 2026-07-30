@@ -15,7 +15,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.694820",
-        "updated": "2026-07-30T18:10:06.006736",
+        "updated": "2026-07-30T18:54:07.586536",
         "metadata": {}
     },
     "backup_recovery": {
@@ -35,7 +35,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.695407",
-        "updated": "2026-07-30T18:10:06.007971",
+        "updated": "2026-07-30T18:54:07.587998",
         "metadata": {}
     },
     "security_integrity": {
@@ -55,7 +55,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.695934",
-        "updated": "2026-07-30T18:10:06.009045",
+        "updated": "2026-07-30T18:54:07.589139",
         "metadata": {}
     },
     "feature_automation": {
@@ -75,13 +75,13 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.696430",
-        "updated": "2026-07-30T18:10:06.010057",
+        "updated": "2026-07-30T18:54:07.590231",
         "metadata": {}
     },
     "event_intelligence": {
         "name": "event_intelligence",
         "category": "intelligence",
-        "description": "Track events, history, and system activity.",
+        "description": "Track events and system activity.",
         "commands": [],
         "services": [
             "event_bus",
@@ -96,7 +96,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.696947",
-        "updated": "2026-07-30T18:10:06.011219",
+        "updated": "2026-07-30T18:54:07.591328",
         "metadata": {}
     },
     "impact_tracking": {
@@ -115,7 +115,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.697538",
-        "updated": "2026-07-30T18:10:06.012242",
+        "updated": "2026-07-30T18:54:07.592363",
         "metadata": {}
     },
     "revenue_tracking": {
@@ -134,13 +134,13 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.698152",
-        "updated": "2026-07-30T18:10:06.013212",
+        "updated": "2026-07-30T18:54:07.593378",
         "metadata": {}
     },
     "notifications": {
         "name": "notifications",
         "category": "communication",
-        "description": "Notify users about important system events.",
+        "description": "Notify users about important events.",
         "commands": [],
         "services": [
             "notification_service"
@@ -151,7 +151,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.698806",
-        "updated": "2026-07-30T18:10:06.014158",
+        "updated": "2026-07-30T18:54:07.594418",
         "metadata": {}
     },
     "stability_monitoring": {
@@ -170,13 +170,13 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:23:17.304614",
-        "updated": "2026-07-30T18:10:06.015214",
+        "updated": "2026-07-30T18:54:07.595592",
         "metadata": {}
     },
     "failure_diagnostics": {
         "name": "failure_diagnostics",
         "category": "reliability",
-        "description": "Analyze failures and provide structured diagnostic information.",
+        "description": "Analyze failures and provide diagnostics.",
         "commands": [],
         "services": [
             "stability_manager",
@@ -190,7 +190,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:55:16.554054",
-        "updated": "2026-07-30T18:10:06.016246",
+        "updated": "2026-07-30T18:54:07.596744",
         "metadata": {}
     },
     "recovery_management": {
@@ -211,13 +211,13 @@
         ],
         "status": "available",
         "created": "2026-07-30T17:30:20.673817",
-        "updated": "2026-07-30T18:10:06.017228",
+        "updated": "2026-07-30T18:54:07.597826",
         "metadata": {}
     },
     "maintenance_monitoring": {
         "name": "maintenance_monitoring",
         "category": "reliability",
-        "description": "Inspect system health and identify maintenance needs.",
+        "description": "Inspect system health and maintenance needs.",
         "commands": [],
         "services": [
             "maintenance_monitor",
@@ -232,7 +232,28 @@
         ],
         "status": "available",
         "created": "2026-07-30T18:09:21.770521",
-        "updated": "2026-07-30T18:10:06.018192",
+        "updated": "2026-07-30T18:54:07.599085",
+        "metadata": {}
+    },
+    "general_maintenance": {
+        "name": "general_maintenance",
+        "category": "operations",
+        "description": "Maintain authorized projects and systems.",
+        "commands": [],
+        "services": [
+            "maintenance_engine"
+        ],
+        "capabilities": [
+            "inspect",
+            "scan",
+            "diagnose",
+            "repair",
+            "verify",
+            "report"
+        ],
+        "status": "available",
+        "created": "2026-07-30T18:50:40.515867",
+        "updated": "2026-07-30T18:54:07.600198",
         "metadata": {}
     }
 }
