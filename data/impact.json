@@ -1,0 +1,64 @@
+[
+    {
+        "id": "IMP-ED000C38",
+        "created": "2026-07-30T14:46:46.130198",
+        "problem": "Manual testing",
+        "solution": "Automated Xyfuss testing",
+        "result": "Testing completed successfully",
+        "status": "completed",
+        "hours_saved": 3.0,
+        "money_saved": 100.0,
+        "revenue": 250.0,
+        "cost": 20.0,
+        "people_helped": 1,
+        "evidence": "Local validation run",
+        "record_type": "test",
+        "metadata": {
+            "classification": "created during Xyfuss development testing"
+        }
+    },
+    {
+        "id": "IMP-23425E08",
+        "created": "2026-07-30T15:01:37.098504",
+        "updated": "2026-07-30T15:01:37.098530",
+        "problem": "Manual testing",
+        "category": "engineering",
+        "project": "xyfuss",
+        "solution": "Automated Xyfuss testing",
+        "action": "Automated smoke validation",
+        "services": [
+            "feature_manager",
+            "feature_validator"
+        ],
+        "result": "Testing completed successfully",
+        "status": "completed",
+        "evidence": [],
+        "verification": "Kernel test and compileall",
+        "confidence": null,
+        "hours_spent": 1.0,
+        "hours_saved": 3.0,
+        "money_saved": 100.0,
+        "revenue": 250.0,
+        "cost": 20.0,
+        "currency": "ZAR",
+        "people_helped": 1,
+        "users_affected": 1,
+        "tests_passed": 5,
+        "tests_failed": 0,
+        "health_before": 95.0,
+        "health_after": 100.0,
+        "risk_level": "low",
+        "open_issues": [],
+        "side_effects": [],
+        "lessons": "Automation reduced repetitive validation work",
+        "next_action": "Add more automated tests",
+        "owner": null,
+        "due_date": null,
+        "metadata": {
+            "source": "local_validation",
+            "classification": "created during Xyfuss development testing"
+        },
+        "net_value": 330.0,
+        "record_type": "test"
+    }
+]
