@@ -88,5 +88,47 @@
             "file": "core/feature_manager.py",
             "passed": true
         }
+    },
+    {
+        "time": "2026-07-30T13:29:50.871497",
+        "category": "security",
+        "event": "Protected file: plugins/guardian_test_plugin.py",
+        "data": {
+            "file": "plugins/guardian_test_plugin.py",
+            "success": true
+        }
+    },
+    {
+        "time": "2026-07-30T13:29:50.872777",
+        "category": "security",
+        "event": "Checked file: plugins/guardian_test_plugin.py",
+        "data": {
+            "file": "plugins/guardian_test_plugin.py",
+            "passed": true
+        }
+    },
+    {
+        "time": "2026-07-30T13:29:50.877193",
+        "category": "event",
+        "event": "feature_created",
+        "data": {
+            "name": "guardian_test",
+            "purpose": "Test Guardian protected feature",
+            "plugin": "plugins/guardian_test_plugin.py",
+            "activated": true,
+            "guardian_verified": true
+        }
+    },
+    {
+        "time": "2026-07-30T13:29:50.878743",
+        "category": "feature",
+        "event": "Feature created: guardian_test",
+        "data": {
+            "name": "guardian_test",
+            "purpose": "Test Guardian protected feature",
+            "plugin": "plugins/guardian_test_plugin.py",
+            "activated": true,
+            "guardian_verified": true
+        }
     }
 ]

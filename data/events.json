@@ -46,5 +46,16 @@
             "plugin": "plugins/maintenance_test_plugin.py",
             "activated": true
         }
+    },
+    {
+        "time": "2026-07-30 13:29:50",
+        "event": "feature_created",
+        "data": {
+            "name": "guardian_test",
+            "purpose": "Test Guardian protected feature",
+            "plugin": "plugins/guardian_test_plugin.py",
+            "activated": true,
+            "guardian_verified": true
+        }
     }
 ]
