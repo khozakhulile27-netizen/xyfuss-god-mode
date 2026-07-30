@@ -21,6 +21,7 @@ from core.capability_registry import CapabilityRegistry
 from core.failure_analyzer import FailureAnalyzer
 from core.stability_manager import StabilityManager
 from core.recovery_manager import RecoveryManager
+from core.maintenance_monitor import MaintenanceMonitor
 
 
 class XyfussKernel:
@@ -284,6 +285,21 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
+        # MAINTENANCE MONITOR
+        # -------------------------------------------------
+
+        self.maintenance = MaintenanceMonitor(
+            stability_manager=self.stability,
+            recovery_manager=self.recovery,
+            registry=self.registry
+        )
+
+        self.registry.register(
+            "maintenance_monitor",
+            self.maintenance
+        )
+
+        # -------------------------------------------------
         # CAPABILITY BOOTSTRAP
         # -------------------------------------------------
 
@@ -356,6 +372,12 @@ class XyfussKernel:
         )
 
         self.command_center.register(
+            "maintenance",
+            self.show_maintenance,
+            "Run Xyfuss maintenance inspection"
+        )
+
+        self.command_center.register(
             "events",
             self.show_events,
             "Show Xyfuss event history"
@@ -420,7 +442,7 @@ class XyfussKernel:
         )
 
     # -------------------------------------------------
-    # CAPABILITIES
+    # BUILT-IN CAPABILITIES
     # -------------------------------------------------
 
     def register_builtin_capabilities(self):
@@ -609,6 +631,25 @@ class XyfussKernel:
                     "snapshot_verification"
                 ]
             },
+            {
+                "name": "maintenance_monitoring",
+                "category": "reliability",
+                "description": (
+                    "Inspect system health and identify "
+                    "maintenance needs."
+                ),
+                "services": [
+                    "maintenance_monitor",
+                    "stability_manager",
+                    "recovery_manager"
+                ],
+                "capabilities": [
+                    "maintenance",
+                    "health_review",
+                    "recommendations",
+                    "monitoring"
+                ]
+            },
         ]
 
         for item in capabilities:
@@ -622,7 +663,7 @@ class XyfussKernel:
             )
 
     # -------------------------------------------------
-    # EVENTS
+    # EVENT HANDLER
     # -------------------------------------------------
 
     def _handle_event(
@@ -698,7 +739,7 @@ class XyfussKernel:
                 )
 
     # -------------------------------------------------
-    # FEATURE
+    # FEATURE COMMANDS
     # -------------------------------------------------
 
     def add_feature_command(self):
@@ -839,6 +880,14 @@ class XyfussKernel:
             print(
                 "✓ Recovery point created and registered."
             )
+
+    # -------------------------------------------------
+    # MAINTENANCE
+    # -------------------------------------------------
+
+    def show_maintenance(self):
+
+        self.maintenance.show()
 
     # -------------------------------------------------
     # IMPACT
@@ -1008,6 +1057,7 @@ class XyfussKernel:
         print("Failure Analyzer     : Online")
         print("Stability Manager    : Online")
         print("Recovery Manager     : Online")
+        print("Maintenance Monitor  : Online")
 
     # -------------------------------------------------
     # SERVICES
