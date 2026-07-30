@@ -52,17 +52,6 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
-        # GUARDIAN
-        # -------------------------------------------------
-
-        self.guardian = Guardian()
-
-        self.registry.register(
-            "guardian",
-            self.guardian
-        )
-
-        # -------------------------------------------------
         # PROJECT TRACKER
         # -------------------------------------------------
 
@@ -74,20 +63,11 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
-        # BACKUP MANAGER
-        # -------------------------------------------------
-
-        self.backup = BackupManager()
-
-        self.registry.register(
-            "backup_manager",
-            self.backup
-        )
-
-        # -------------------------------------------------
         # AUDIT LOG
         # -------------------------------------------------
 
+        # Create this before Guardian so Guardian can
+        # share the same audit service.
         self.audit_log = AuditLog()
 
         self.registry.register(
@@ -104,6 +84,38 @@ class XyfussKernel:
         self.registry.register(
             "event_history",
             self.event_history
+        )
+
+        # -------------------------------------------------
+        # GUARDIAN
+        # -------------------------------------------------
+
+        self.guardian = Guardian(
+            audit_log=self.audit_log
+        )
+
+        self.registry.register(
+            "guardian",
+            self.guardian
+        )
+
+        # Expose Guardian's shared integrity checker.
+        self.integrity = self.guardian.integrity
+
+        self.registry.register(
+            "integrity_checker",
+            self.integrity
+        )
+
+        # -------------------------------------------------
+        # BACKUP MANAGER
+        # -------------------------------------------------
+
+        self.backup = BackupManager()
+
+        self.registry.register(
+            "backup_manager",
+            self.backup
         )
 
         # -------------------------------------------------
@@ -244,10 +256,6 @@ class XyfussKernel:
             "Show a feature's status"
         )
 
-        print(
-            "\nAll core services started successfully."
-        )
-
     # -----------------------------------------------------
     # EVENT HANDLER
     # -----------------------------------------------------
@@ -268,8 +276,7 @@ class XyfussKernel:
         except Exception as error:
 
             print(
-                f"[EVENT HISTORY ERROR] "
-                f"{error}"
+                f"[EVENT HISTORY ERROR] {error}"
             )
 
         try:
@@ -283,8 +290,7 @@ class XyfussKernel:
         except Exception as error:
 
             print(
-                f"[AUDIT ERROR] "
-                f"{error}"
+                f"[AUDIT ERROR] {error}"
             )
 
         important_events = {
@@ -325,7 +331,7 @@ class XyfussKernel:
                 )
 
     # -----------------------------------------------------
-    # ADD FEATURE COMMAND
+    # ADD FEATURE
     # -----------------------------------------------------
 
     def add_feature_command(self):
@@ -343,15 +349,19 @@ class XyfussKernel:
         ).strip()
 
         if not name:
+
             print(
                 "Feature name is required."
             )
+
             return
 
         if not purpose:
+
             print(
                 "Feature purpose is required."
             )
+
             return
 
         self.feature_manager.add_feature(
@@ -360,7 +370,7 @@ class XyfussKernel:
         )
 
     # -----------------------------------------------------
-    # FEATURE STATUS COMMAND
+    # FEATURE STATUS
     # -----------------------------------------------------
 
     def feature_status_command(self):
@@ -370,9 +380,11 @@ class XyfussKernel:
         ).strip()
 
         if not name:
+
             print(
                 "Feature name is required."
             )
+
             return
 
         self.feature_manager.feature_status(
@@ -479,6 +491,10 @@ class XyfussKernel:
 
         print(
             "Feature Manager      : Online"
+        )
+
+        print(
+            "Integrity Checker    : Online"
         )
 
     # -----------------------------------------------------
