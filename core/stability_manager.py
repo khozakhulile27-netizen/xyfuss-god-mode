@@ -14,10 +14,8 @@ class StabilityManager:
         failure_analyzer=None
     ):
         self.report_path = report_path
-
         self.errors = []
         self.checks = []
-
         self.last_known_good = None
 
         self.failure_analyzer = (
@@ -49,10 +47,7 @@ class StabilityManager:
 
                 data = json.load(file)
 
-            if not isinstance(
-                data,
-                dict
-            ):
+            if not isinstance(data, dict):
                 return
 
             self.errors = data.get(
@@ -110,7 +105,7 @@ class StabilityManager:
             )
 
     # -------------------------------------------------
-    # CHECK
+    # CHECKS
     # -------------------------------------------------
 
     def record_check(
@@ -135,8 +130,271 @@ class StabilityManager:
 
         return entry
 
+    def check_services(
+        self,
+        registry
+    ):
+
+        services = getattr(
+            registry,
+            "services",
+            {}
+        )
+
+        if not isinstance(
+            services,
+            dict
+        ):
+
+            return self.record_check(
+                "service_registry",
+                False,
+                "Service registry unavailable."
+            )
+
+        missing = [
+            name
+            for name, service in services.items()
+            if service is None
+        ]
+
+        return self.record_check(
+            "services",
+            not missing,
+            (
+                "All registered services are available."
+                if not missing
+                else (
+                    "Missing services: "
+                    + ", ".join(missing)
+                )
+            )
+        )
+
+    def check_file(
+        self,
+        path
+    ):
+
+        passed = (
+            os.path.exists(path)
+            and os.path.isfile(path)
+        )
+
+        return self.record_check(
+            f"file:{path}",
+            passed,
+            (
+                "File exists."
+                if passed
+                else "File is missing."
+            )
+        )
+
+    def check_json_file(
+        self,
+        path
+    ):
+
+        if not os.path.exists(path):
+
+            return self.record_check(
+                f"json:{path}",
+                False,
+                "JSON file is missing."
+            )
+
+        try:
+
+            with open(
+                path,
+                "r",
+                encoding="utf-8"
+            ) as file:
+
+                json.load(file)
+
+            return self.record_check(
+                f"json:{path}",
+                True,
+                "JSON is valid."
+            )
+
+        except (
+            OSError,
+            json.JSONDecodeError
+        ) as error:
+
+            return self.record_check(
+                f"json:{path}",
+                False,
+                str(error)
+            )
+
     # -------------------------------------------------
-    # ERROR
+    # PREFLIGHT
+    # -------------------------------------------------
+
+    def preflight(
+        self,
+        registry
+    ):
+
+        results = [
+            self.check_services(
+                registry
+            )
+        ]
+
+        for path in [
+            "data/audit_log.json",
+            "data/events.json",
+            "data/modules.json",
+            "data/integrity.json",
+            "data/impact.json",
+            "data/revenue.json",
+            "data/capabilities.json",
+        ]:
+
+            if os.path.exists(path):
+
+                results.append(
+                    self.check_json_file(
+                        path
+                    )
+                )
+
+        passed = all(
+            item.get(
+                "passed",
+                False
+            )
+            for item in results
+        )
+
+        return {
+            "passed": passed,
+            "checks": results,
+        }
+
+    # -------------------------------------------------
+    # RECOVERY POINT
+    # -------------------------------------------------
+
+    def set_recovery_point(
+        self,
+        point
+    ):
+
+        existing = (
+            self.last_known_good
+            if isinstance(
+                self.last_known_good,
+                dict
+            )
+            else {}
+        )
+
+        self.last_known_good = {
+            **existing,
+            "snapshot": point.get(
+                "snapshot"
+            ),
+            "reason": point.get(
+                "reason"
+            ),
+            "recovery_point_created": point.get(
+                "created"
+            ),
+        }
+
+        self.save()
+
+    def get_recovery_point(self):
+
+        if not isinstance(
+            self.last_known_good,
+            dict
+        ):
+            return None
+
+        snapshot = self.last_known_good.get(
+            "snapshot"
+        )
+
+        if not snapshot:
+            return None
+
+        return {
+            "snapshot": snapshot,
+            "reason": self.last_known_good.get(
+                "reason",
+                ""
+            ),
+            "created": self.last_known_good.get(
+                "recovery_point_created",
+                self.last_known_good.get(
+                    "time",
+                    ""
+                )
+            ),
+        }
+
+    def mark_known_good(
+        self,
+        registry,
+        note="Healthy boot",
+        recovery_point=None
+    ):
+
+        services = sorted(
+            getattr(
+                registry,
+                "services",
+                {}
+            ).keys()
+        )
+
+        previous = (
+            self.last_known_good
+            if isinstance(
+                self.last_known_good,
+                dict
+            )
+            else {}
+        )
+
+        self.last_known_good = {
+            **previous,
+            "time": datetime.now().isoformat(),
+            "note": note,
+            "services": services,
+        }
+
+        if recovery_point:
+
+            self.last_known_good.update(
+                {
+                    "snapshot": recovery_point.get(
+                        "snapshot"
+                    ),
+                    "reason": recovery_point.get(
+                        "reason"
+                    ),
+                    "recovery_point_created": (
+                        recovery_point.get(
+                            "created"
+                        )
+                    ),
+                }
+            )
+
+        self.save()
+
+        return self.last_known_good
+
+    # -------------------------------------------------
+    # FAILURE
     # -------------------------------------------------
 
     def record_error(
@@ -192,205 +450,6 @@ class StabilityManager:
 
         return report
 
-    # -------------------------------------------------
-    # SERVICES
-    # -------------------------------------------------
-
-    def check_services(
-        self,
-        registry
-    ):
-
-        services = getattr(
-            registry,
-            "services",
-            {}
-        )
-
-        if not isinstance(
-            services,
-            dict
-        ):
-
-            return self.record_check(
-                "service_registry",
-                False,
-                "Service registry unavailable."
-            )
-
-        missing = [
-            name
-            for name, service in services.items()
-            if service is None
-        ]
-
-        passed = not missing
-
-        details = (
-            "All registered services are available."
-            if passed
-            else (
-                "Missing services: "
-                + ", ".join(missing)
-            )
-        )
-
-        return self.record_check(
-            "services",
-            passed,
-            details
-        )
-
-    # -------------------------------------------------
-    # FILE
-    # -------------------------------------------------
-
-    def check_file(
-        self,
-        path
-    ):
-
-        passed = (
-            os.path.exists(path)
-            and os.path.isfile(path)
-        )
-
-        return self.record_check(
-            f"file:{path}",
-            passed,
-            (
-                "File exists."
-                if passed
-                else "File is missing."
-            )
-        )
-
-    # -------------------------------------------------
-    # JSON
-    # -------------------------------------------------
-
-    def check_json_file(
-        self,
-        path
-    ):
-
-        if not os.path.exists(path):
-
-            return self.record_check(
-                f"json:{path}",
-                False,
-                "JSON file is missing."
-            )
-
-        try:
-
-            with open(
-                path,
-                "r",
-                encoding="utf-8"
-            ) as file:
-
-                json.load(file)
-
-            return self.record_check(
-                f"json:{path}",
-                True,
-                "JSON is valid."
-            )
-
-        except (
-            OSError,
-            json.JSONDecodeError
-        ) as error:
-
-            return self.record_check(
-                f"json:{path}",
-                False,
-                str(error)
-            )
-
-    # -------------------------------------------------
-    # PREFLIGHT
-    # -------------------------------------------------
-
-    def preflight(
-        self,
-        registry
-    ):
-
-        results = []
-
-        results.append(
-            self.check_services(
-                registry
-            )
-        )
-
-        data_files = [
-            "data/audit_log.json",
-            "data/events.json",
-            "data/modules.json",
-            "data/integrity.json",
-            "data/impact.json",
-            "data/revenue.json",
-            "data/capabilities.json",
-        ]
-
-        for path in data_files:
-
-            if os.path.exists(path):
-
-                results.append(
-                    self.check_json_file(
-                        path
-                    )
-                )
-
-        passed = all(
-            item.get(
-                "passed",
-                False
-            )
-            for item in results
-        )
-
-        return {
-            "passed": passed,
-            "checks": results,
-        }
-
-    # -------------------------------------------------
-    # LAST KNOWN GOOD
-    # -------------------------------------------------
-
-    def mark_known_good(
-        self,
-        registry,
-        note="Healthy boot"
-    ):
-
-        services = sorted(
-            getattr(
-                registry,
-                "services",
-                {}
-            ).keys()
-        )
-
-        self.last_known_good = {
-            "time": datetime.now().isoformat(),
-            "note": note,
-            "services": services,
-        }
-
-        self.save()
-
-        return self.last_known_good
-
-    # -------------------------------------------------
-    # DIAGNOSE
-    # -------------------------------------------------
-
     def diagnose(
         self,
         component,
@@ -415,10 +474,6 @@ class StabilityManager:
         )
 
         return report
-
-    # -------------------------------------------------
-    # SAFE EXECUTION
-    # -------------------------------------------------
 
     def run_safe(
         self,
@@ -461,20 +516,8 @@ class StabilityManager:
                 f"{component} failed."
             )
 
-            print(
-                "Failure type:",
-                report.get(
-                    "failure_type",
-                    "unknown"
-                )
-            )
-
-            print(
-                "Severity:",
-                report.get(
-                    "severity",
-                    "unknown"
-                )
+            self.failure_analyzer.show_report(
+                report
             )
 
             return False, None
@@ -495,20 +538,14 @@ class StabilityManager:
             if item.get("passed")
         )
 
-        failed = total - passed
-
         return {
             "total_checks": total,
             "passed": passed,
-            "failed": failed,
+            "failed": total - passed,
             "errors": len(
                 self.errors
             ),
         }
-
-    # -------------------------------------------------
-    # SHOW
-    # -------------------------------------------------
 
     def show(self):
 
@@ -538,53 +575,29 @@ class StabilityManager:
             summary["errors"]
         )
 
-        if self.last_known_good:
+        point = self.get_recovery_point()
+
+        if point:
 
             print(
-                "\nLast known good:"
+                "\nLast recovery point:"
             )
 
             print(
-                self.last_known_good.get(
-                    "time",
+                "Snapshot:",
+                point.get(
+                    "snapshot",
                     ""
                 )
             )
 
             print(
-                "Note:",
-                self.last_known_good.get(
-                    "note",
+                "Reason:",
+                point.get(
+                    "reason",
                     ""
                 )
             )
-
-        if summary["failed"]:
-
-            print(
-                "\nRecent failed checks:"
-            )
-
-            for item in self.checks[-10:]:
-
-                if not item.get("passed"):
-
-                    print(
-                        "-",
-                        item.get(
-                            "name",
-                            "unknown"
-                        ),
-                        ":",
-                        item.get(
-                            "details",
-                            ""
-                        )
-                    )
-
-    # -------------------------------------------------
-    # FAILURE HISTORY
-    # -------------------------------------------------
 
     def show_errors(self):
 
@@ -637,18 +650,6 @@ class StabilityManager:
                     ""
                 )
             )
-
-            location = error.get(
-                "location"
-            )
-
-            if location:
-
-                print(
-                    "Location:",
-                    f"{location.get('file')}:"
-                    f"{location.get('line')}"
-                )
 
             print(
                 "Recommendation:",

@@ -20,6 +20,7 @@ from core.revenue_tracker import RevenueTracker
 from core.capability_registry import CapabilityRegistry
 from core.failure_analyzer import FailureAnalyzer
 from core.stability_manager import StabilityManager
+from core.recovery_manager import RecoveryManager
 
 
 class XyfussKernel:
@@ -269,6 +270,20 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
+        # RECOVERY MANAGER
+        # -------------------------------------------------
+
+        self.recovery = RecoveryManager(
+            backup_manager=self.backup,
+            stability_manager=self.stability
+        )
+
+        self.registry.register(
+            "recovery_manager",
+            self.recovery
+        )
+
+        # -------------------------------------------------
         # CAPABILITY BOOTSTRAP
         # -------------------------------------------------
 
@@ -326,6 +341,18 @@ class XyfussKernel:
             "failure history",
             self.show_failure_history,
             "Show recent Xyfuss failures"
+        )
+
+        self.command_center.register(
+            "recovery status",
+            self.show_recovery,
+            "Show current Xyfuss recovery point"
+        )
+
+        self.command_center.register(
+            "create recovery point",
+            self.create_recovery_point,
+            "Create a verified Xyfuss recovery point"
         )
 
         self.command_center.register(
@@ -422,7 +449,8 @@ class XyfussKernel:
                     "Create and verify project restore points."
                 ),
                 "services": [
-                    "backup_manager"
+                    "backup_manager",
+                    "recovery_manager"
                 ],
                 "capabilities": [
                     "backup",
@@ -562,7 +590,25 @@ class XyfussKernel:
                     "root_cause",
                     "error_tracking"
                 ]
-            }
+            },
+            {
+                "name": "recovery_management",
+                "category": "reliability",
+                "description": (
+                    "Create and verify known-good recovery points."
+                ),
+                "services": [
+                    "recovery_manager",
+                    "backup_manager",
+                    "stability_manager"
+                ],
+                "capabilities": [
+                    "recovery",
+                    "restore",
+                    "known_good",
+                    "snapshot_verification"
+                ]
+            },
         ]
 
         for item in capabilities:
@@ -652,7 +698,7 @@ class XyfussKernel:
                 )
 
     # -------------------------------------------------
-    # FEATURE COMMANDS
+    # FEATURE
     # -------------------------------------------------
 
     def add_feature_command(self):
@@ -768,6 +814,33 @@ class XyfussKernel:
         self.stability.show()
 
     # -------------------------------------------------
+    # RECOVERY
+    # -------------------------------------------------
+
+    def show_recovery(self):
+
+        self.recovery.status()
+
+    def create_recovery_point(self):
+
+        reason = input(
+            "Recovery point reason: "
+        ).strip()
+
+        if not reason:
+            reason = "manual_recovery_point"
+
+        point = self.recovery.create_recovery_point(
+            reason
+        )
+
+        if point:
+
+            print(
+                "✓ Recovery point created and registered."
+            )
+
+    # -------------------------------------------------
     # IMPACT
     # -------------------------------------------------
 
@@ -842,7 +915,9 @@ class XyfussKernel:
 
         except Exception as error:
 
-            traceback_text = traceback.format_exc()
+            traceback_text = (
+                traceback.format_exc()
+            )
 
             report = self.stability.diagnose(
                 "plugin_manager",
@@ -871,12 +946,24 @@ class XyfussKernel:
 
         self.command_center.help()
 
-        # A successful boot becomes the new
-        # last-known-good state.
-        self.stability.mark_known_good(
-            self.registry,
-            "Successful Xyfuss boot"
+        # -------------------------------------------------
+        # VERIFIED RECOVERY POINT
+        # -------------------------------------------------
+
+        recovery_point = (
+            self.recovery.create_recovery_point(
+                "successful_boot",
+                update_last_known_good=False
+            )
         )
+
+        if recovery_point:
+
+            self.stability.mark_known_good(
+                self.registry,
+                "Successful Xyfuss boot",
+                recovery_point=recovery_point
+            )
 
         print(
             "\nKernel online."
@@ -920,6 +1007,7 @@ class XyfussKernel:
         print("Capability Registry  : Online")
         print("Failure Analyzer     : Online")
         print("Stability Manager    : Online")
+        print("Recovery Manager     : Online")
 
     # -------------------------------------------------
     # SERVICES

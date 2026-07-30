@@ -15,7 +15,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.694820",
-        "updated": "2026-07-30T16:56:55.993375",
+        "updated": "2026-07-30T17:31:22.911843",
         "metadata": {}
     },
     "backup_recovery": {
@@ -24,7 +24,8 @@
         "description": "Create and verify project restore points.",
         "commands": [],
         "services": [
-            "backup_manager"
+            "backup_manager",
+            "recovery_manager"
         ],
         "capabilities": [
             "backup",
@@ -34,7 +35,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.695407",
-        "updated": "2026-07-30T16:56:55.994427",
+        "updated": "2026-07-30T17:31:22.912986",
         "metadata": {}
     },
     "security_integrity": {
@@ -54,7 +55,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.695934",
-        "updated": "2026-07-30T16:56:55.995316",
+        "updated": "2026-07-30T17:31:22.913941",
         "metadata": {}
     },
     "feature_automation": {
@@ -74,7 +75,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.696430",
-        "updated": "2026-07-30T16:56:55.996203",
+        "updated": "2026-07-30T17:31:22.914917",
         "metadata": {}
     },
     "event_intelligence": {
@@ -95,7 +96,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.696947",
-        "updated": "2026-07-30T16:56:55.997032",
+        "updated": "2026-07-30T17:31:22.915857",
         "metadata": {}
     },
     "impact_tracking": {
@@ -114,7 +115,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.697538",
-        "updated": "2026-07-30T16:56:55.997872",
+        "updated": "2026-07-30T17:31:22.916757",
         "metadata": {}
     },
     "revenue_tracking": {
@@ -133,7 +134,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.698152",
-        "updated": "2026-07-30T16:56:55.998743",
+        "updated": "2026-07-30T17:31:22.917628",
         "metadata": {}
     },
     "notifications": {
@@ -150,7 +151,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.698806",
-        "updated": "2026-07-30T16:56:55.999674",
+        "updated": "2026-07-30T17:31:22.918581",
         "metadata": {}
     },
     "stability_monitoring": {
@@ -169,7 +170,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:23:17.304614",
-        "updated": "2026-07-30T16:56:56.000528",
+        "updated": "2026-07-30T17:31:22.919496",
         "metadata": {}
     },
     "failure_diagnostics": {
@@ -189,7 +190,28 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:55:16.554054",
-        "updated": "2026-07-30T16:56:56.001395",
+        "updated": "2026-07-30T17:31:22.920454",
+        "metadata": {}
+    },
+    "recovery_management": {
+        "name": "recovery_management",
+        "category": "reliability",
+        "description": "Create and verify known-good recovery points.",
+        "commands": [],
+        "services": [
+            "recovery_manager",
+            "backup_manager",
+            "stability_manager"
+        ],
+        "capabilities": [
+            "recovery",
+            "restore",
+            "known_good",
+            "snapshot_verification"
+        ],
+        "status": "available",
+        "created": "2026-07-30T17:30:20.673817",
+        "updated": "2026-07-30T17:31:22.921424",
         "metadata": {}
     }
 }
