@@ -16,6 +16,7 @@ from core.feature_manager import FeatureManager
 from core.impact_engine import ImpactEngine
 from core.revenue_tracker import RevenueTracker
 from core.capability_registry import CapabilityRegistry
+from core.stability_manager import StabilityManager
 
 
 class XyfussKernel:
@@ -38,6 +39,7 @@ class XyfussKernel:
         # -------------------------------------------------
 
         self.event_bus = EventBus()
+
         self.registry.register(
             "event_bus",
             self.event_bus
@@ -48,6 +50,7 @@ class XyfussKernel:
         # -------------------------------------------------
 
         self.memory = Memory()
+
         self.registry.register(
             "memory",
             self.memory
@@ -58,6 +61,7 @@ class XyfussKernel:
         # -------------------------------------------------
 
         self.tracker = ProjectTracker()
+
         self.registry.register(
             "project_tracker",
             self.tracker
@@ -68,6 +72,7 @@ class XyfussKernel:
         # -------------------------------------------------
 
         self.audit_log = AuditLog()
+
         self.registry.register(
             "audit_log",
             self.audit_log
@@ -78,6 +83,7 @@ class XyfussKernel:
         # -------------------------------------------------
 
         self.event_history = EventHistory()
+
         self.registry.register(
             "event_history",
             self.event_history
@@ -96,7 +102,7 @@ class XyfussKernel:
             self.guardian
         )
 
-        # Expose Guardian integrity service directly.
+        # Guardian exposes the shared integrity checker.
         self.integrity = self.guardian.integrity
 
         self.registry.register(
@@ -237,6 +243,17 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
+        # STABILITY MANAGER
+        # -------------------------------------------------
+
+        self.stability = StabilityManager()
+
+        self.registry.register(
+            "stability_manager",
+            self.stability
+        )
+
+        # -------------------------------------------------
         # CAPABILITY BOOTSTRAP
         # -------------------------------------------------
 
@@ -276,6 +293,12 @@ class XyfussKernel:
             "capabilities",
             self.show_capabilities,
             "Show available Xyfuss capabilities"
+        )
+
+        self.command_center.register(
+            "stability",
+            self.show_stability,
+            "Show Xyfuss stability status"
         )
 
         self.command_center.register(
@@ -478,6 +501,22 @@ class XyfussKernel:
                     "notifications",
                     "alerts"
                 ]
+            },
+            {
+                "name": "stability_monitoring",
+                "category": "reliability",
+                "description": (
+                    "Detect startup and runtime stability problems."
+                ),
+                "services": [
+                    "stability_manager"
+                ],
+                "capabilities": [
+                    "preflight",
+                    "health_checks",
+                    "error_tracking",
+                    "stability"
+                ]
             }
         ]
 
@@ -534,6 +573,7 @@ class XyfussKernel:
             "tests_failed",
             "restore_completed",
             "revenue_received",
+            "stability_failure",
         }
 
         if event_name in important_events:
@@ -624,6 +664,14 @@ class XyfussKernel:
         self.capability_registry.show()
 
     # -------------------------------------------------
+    # STABILITY
+    # -------------------------------------------------
+
+    def show_stability(self):
+
+        self.stability.show()
+
+    # -------------------------------------------------
     # IMPACT
     # -------------------------------------------------
 
@@ -658,12 +706,58 @@ class XyfussKernel:
         )
 
         print(
-            "Loading plugins..."
+            "Running stability preflight..."
         )
 
-        self.plugin_manager.load_plugins(
-            self.command_center
+        preflight = self.stability.preflight(
+            self.registry
         )
+
+        if not preflight.get(
+            "passed",
+            False
+        ):
+
+            print(
+                "\n⚠ STABILITY PREFLIGHT FAILED"
+            )
+
+            self.stability.show()
+
+            print(
+                "\nKernel startup cancelled."
+            )
+
+            return False
+
+        print(
+            "✓ Stability preflight passed"
+        )
+
+        print(
+            "\nLoading plugins..."
+        )
+
+        try:
+
+            self.plugin_manager.load_plugins(
+                self.command_center
+            )
+
+        except Exception as error:
+
+            self.stability.record_error(
+                "plugin_manager",
+                error
+            )
+
+            print(
+                "\n⚠ Plugin loading failed."
+            )
+
+            print(
+                "Core services remain available."
+            )
 
         print(
             "\nRegistering commands..."
@@ -678,6 +772,8 @@ class XyfussKernel:
         print(
             "System Ready."
         )
+
+        return True
 
     # -------------------------------------------------
     # STATUS
@@ -709,6 +805,7 @@ class XyfussKernel:
         print("Impact Engine        : Online")
         print("Revenue Tracker      : Online")
         print("Capability Registry  : Online")
+        print("Stability Manager    : Online")
 
     # -------------------------------------------------
     # SERVICES
@@ -762,13 +859,19 @@ class XyfussKernel:
     # SERVICE ACCESS
     # -------------------------------------------------
 
-    def get_service(self, name):
+    def get_service(
+        self,
+        name
+    ):
 
         return self.registry.get(
             name
         )
 
-    def exists(self, name):
+    def exists(
+        self,
+        name
+    ):
 
         return self.registry.exists(
             name

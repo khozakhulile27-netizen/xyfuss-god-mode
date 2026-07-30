@@ -1,0 +1,90 @@
+{
+    "updated": "2026-07-30T16:24:05.891786",
+    "errors": [],
+    "checks": [
+        {
+            "time": "2026-07-30T16:23:17.305647",
+            "name": "services",
+            "passed": true,
+            "details": "All registered services are available."
+        },
+        {
+            "time": "2026-07-30T16:23:17.306572",
+            "name": "json:data/audit_log.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:23:17.307720",
+            "name": "json:data/events.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:23:17.308953",
+            "name": "json:data/modules.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:23:17.309645",
+            "name": "json:data/integrity.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:23:17.310385",
+            "name": "json:data/impact.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:23:17.311185",
+            "name": "json:data/capabilities.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:24:05.887229",
+            "name": "services",
+            "passed": true,
+            "details": "All registered services are available."
+        },
+        {
+            "time": "2026-07-30T16:24:05.888103",
+            "name": "json:data/audit_log.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:24:05.888789",
+            "name": "json:data/events.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:24:05.889436",
+            "name": "json:data/modules.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:24:05.890093",
+            "name": "json:data/integrity.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:24:05.890833",
+            "name": "json:data/impact.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:24:05.891716",
+            "name": "json:data/capabilities.json",
+            "passed": true,
+            "details": "JSON is valid."
+        }
+    ]
+}

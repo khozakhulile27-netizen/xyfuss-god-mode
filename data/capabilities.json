@@ -15,7 +15,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.694820",
-        "updated": "2026-07-30T16:03:30.321769",
+        "updated": "2026-07-30T16:24:05.879624",
         "metadata": {}
     },
     "backup_recovery": {
@@ -34,7 +34,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.695407",
-        "updated": "2026-07-30T16:03:30.322763",
+        "updated": "2026-07-30T16:24:05.880638",
         "metadata": {}
     },
     "security_integrity": {
@@ -54,7 +54,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.695934",
-        "updated": "2026-07-30T16:03:30.323658",
+        "updated": "2026-07-30T16:24:05.881490",
         "metadata": {}
     },
     "feature_automation": {
@@ -74,7 +74,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.696430",
-        "updated": "2026-07-30T16:03:30.324458",
+        "updated": "2026-07-30T16:24:05.882269",
         "metadata": {}
     },
     "event_intelligence": {
@@ -95,7 +95,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.696947",
-        "updated": "2026-07-30T16:03:30.325224",
+        "updated": "2026-07-30T16:24:05.883031",
         "metadata": {}
     },
     "impact_tracking": {
@@ -114,7 +114,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.697538",
-        "updated": "2026-07-30T16:03:30.325974",
+        "updated": "2026-07-30T16:24:05.883894",
         "metadata": {}
     },
     "revenue_tracking": {
@@ -133,7 +133,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.698152",
-        "updated": "2026-07-30T16:03:30.326690",
+        "updated": "2026-07-30T16:24:05.884717",
         "metadata": {}
     },
     "notifications": {
@@ -150,7 +150,26 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.698806",
-        "updated": "2026-07-30T16:03:30.327402",
+        "updated": "2026-07-30T16:24:05.885515",
+        "metadata": {}
+    },
+    "stability_monitoring": {
+        "name": "stability_monitoring",
+        "category": "reliability",
+        "description": "Detect startup and runtime stability problems.",
+        "commands": [],
+        "services": [
+            "stability_manager"
+        ],
+        "capabilities": [
+            "preflight",
+            "health_checks",
+            "error_tracking",
+            "stability"
+        ],
+        "status": "available",
+        "created": "2026-07-30T16:23:17.304614",
+        "updated": "2026-07-30T16:24:05.886287",
         "metadata": {}
     }
 }
