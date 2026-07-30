@@ -1,5 +1,5 @@
 {
-    "updated": "2026-07-30T18:10:06.178053",
+    "updated": "2026-07-30T19:17:56.811088",
     "errors": [],
     "checks": [
         {
@@ -253,16 +253,59 @@
             "name": "json:data/capabilities.json",
             "passed": true,
             "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T19:17:56.555663",
+            "name": "services",
+            "passed": true,
+            "details": "All registered services are available."
+        },
+        {
+            "time": "2026-07-30T19:17:56.558754",
+            "name": "json:data/audit_log.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T19:17:56.563755",
+            "name": "json:data/events.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T19:17:56.567735",
+            "name": "json:data/modules.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T19:17:56.570656",
+            "name": "json:data/integrity.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T19:17:56.573631",
+            "name": "json:data/impact.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T19:17:56.576381",
+            "name": "json:data/capabilities.json",
+            "passed": true,
+            "details": "JSON is valid."
         }
     ],
     "last_known_good": {
-        "time": "2026-07-30T18:10:06.177934",
+        "time": "2026-07-30T19:17:56.810913",
         "note": "Successful Xyfuss boot",
         "services": [
             "audit_log",
             "backup_manager",
             "capability_registry",
             "command_center",
+            "data_profiler",
             "event_bus",
             "event_history",
             "failure_analyzer",
@@ -272,6 +315,7 @@
             "impact_engine",
             "integrity_checker",
             "intelligence_engine",
+            "maintenance_engine",
             "maintenance_monitor",
             "memory",
             "notification_service",
@@ -282,8 +326,8 @@
             "scheduler",
             "stability_manager"
         ],
-        "snapshot": "/data/data/com.termux/files/home/xyfuss-god-mode/backups/snapshot_20260730_181006_successful_boot.tar.gz",
+        "snapshot": "/data/data/com.termux/files/home/xyfuss-god-mode/backups/snapshot_20260730_191756_successful_boot.tar.gz",
         "reason": "successful_boot",
-        "recovery_point_created": "2026-07-30T18:10:06.177834"
+        "recovery_point_created": "2026-07-30T19:17:56.810739"
     }
 }

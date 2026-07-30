@@ -15,7 +15,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.694820",
-        "updated": "2026-07-30T18:54:07.586536",
+        "updated": "2026-07-30T19:17:56.530448",
         "metadata": {}
     },
     "backup_recovery": {
@@ -35,7 +35,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.695407",
-        "updated": "2026-07-30T18:54:07.587998",
+        "updated": "2026-07-30T19:17:56.532423",
         "metadata": {}
     },
     "security_integrity": {
@@ -55,7 +55,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.695934",
-        "updated": "2026-07-30T18:54:07.589139",
+        "updated": "2026-07-30T19:17:56.534193",
         "metadata": {}
     },
     "feature_automation": {
@@ -75,7 +75,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.696430",
-        "updated": "2026-07-30T18:54:07.590231",
+        "updated": "2026-07-30T19:17:56.536005",
         "metadata": {}
     },
     "event_intelligence": {
@@ -96,7 +96,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.696947",
-        "updated": "2026-07-30T18:54:07.591328",
+        "updated": "2026-07-30T19:17:56.537759",
         "metadata": {}
     },
     "impact_tracking": {
@@ -115,7 +115,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.697538",
-        "updated": "2026-07-30T18:54:07.592363",
+        "updated": "2026-07-30T19:17:56.539774",
         "metadata": {}
     },
     "revenue_tracking": {
@@ -134,7 +134,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.698152",
-        "updated": "2026-07-30T18:54:07.593378",
+        "updated": "2026-07-30T19:17:56.541556",
         "metadata": {}
     },
     "notifications": {
@@ -151,7 +151,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.698806",
-        "updated": "2026-07-30T18:54:07.594418",
+        "updated": "2026-07-30T19:17:56.543392",
         "metadata": {}
     },
     "stability_monitoring": {
@@ -170,13 +170,13 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:23:17.304614",
-        "updated": "2026-07-30T18:54:07.595592",
+        "updated": "2026-07-30T19:17:56.545090",
         "metadata": {}
     },
     "failure_diagnostics": {
         "name": "failure_diagnostics",
         "category": "reliability",
-        "description": "Analyze failures and provide diagnostics.",
+        "description": "Analyze failures and provide structured diagnostic information.",
         "commands": [],
         "services": [
             "stability_manager",
@@ -190,7 +190,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:55:16.554054",
-        "updated": "2026-07-30T18:54:07.596744",
+        "updated": "2026-07-30T19:17:56.546805",
         "metadata": {}
     },
     "recovery_management": {
@@ -211,7 +211,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T17:30:20.673817",
-        "updated": "2026-07-30T18:54:07.597826",
+        "updated": "2026-07-30T19:17:56.548477",
         "metadata": {}
     },
     "maintenance_monitoring": {
@@ -232,7 +232,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T18:09:21.770521",
-        "updated": "2026-07-30T18:54:07.599085",
+        "updated": "2026-07-30T19:17:56.550144",
         "metadata": {}
     },
     "general_maintenance": {
@@ -253,7 +253,28 @@
         ],
         "status": "available",
         "created": "2026-07-30T18:50:40.515867",
-        "updated": "2026-07-30T18:54:07.600198",
+        "updated": "2026-07-30T19:17:56.551871",
+        "metadata": {}
+    },
+    "data_intelligence": {
+        "name": "data_intelligence",
+        "category": "data",
+        "description": "Profile unfamiliar datasets before cleaning or analysis.",
+        "commands": [],
+        "services": [
+            "data_profiler"
+        ],
+        "capabilities": [
+            "profile",
+            "schema_detection",
+            "missing_values",
+            "duplicates",
+            "type_detection",
+            "statistics"
+        ],
+        "status": "available",
+        "created": "2026-07-30T19:15:34.219537",
+        "updated": "2026-07-30T19:17:56.553526",
         "metadata": {}
     }
 }
