@@ -1,5 +1,4 @@
 import json
-import os
 import re
 from datetime import datetime
 
@@ -15,6 +14,8 @@ class FailureAnalyzer:
         "data",
         "dependency",
         "runtime",
+        "network",
+        "timeout",
         "unknown",
     }
 
@@ -25,27 +26,17 @@ class FailureAnalyzer:
         "critical",
     }
 
-    def __init__(
-        self,
-        stability_manager=None
-    ):
-        self.stability = stability_manager
+    def __init__(self):
+        pass
 
     # -------------------------------------------------
-    # TYPE DETECTION
+    # FAILURE TYPE
     # -------------------------------------------------
 
-    def detect_type(
-        self,
-        error
-    ):
+    def detect_type(self, error):
 
-        message = str(
-            error
-        ).lower()
+        message = str(error).lower()
 
-        # Specific Python import failures must be
-        # detected before generic dependency text.
         if (
             isinstance(
                 error,
@@ -100,11 +91,28 @@ class FailureAnalyzer:
             )
             or "jsondecodeerror" in message
             or "invalid json" in message
+            or "malformed json" in message
         ):
             return "data"
 
-        if "missing service" in message:
+        if (
+            "missing service" in message
+            or "service unavailable" in message
+        ):
             return "missing_service"
+
+        if (
+            "timeout" in message
+            or "timed out" in message
+        ):
+            return "timeout"
+
+        if (
+            "connectionerror" in message
+            or "connection refused" in message
+            or "network" in message
+        ):
+            return "network"
 
         if "dependency" in message:
             return "dependency"
@@ -117,12 +125,14 @@ class FailureAnalyzer:
                     TypeError,
                     ValueError,
                     AttributeError,
+                    RuntimeError,
                 )
             )
             or "keyerror" in message
             or "typeerror" in message
             or "valueerror" in message
             or "attributeerror" in message
+            or "runtimeerror" in message
         ):
             return "runtime"
 
@@ -147,17 +157,23 @@ class FailureAnalyzer:
         if failure_type in critical_types:
             return "critical"
 
-        if failure_type in {
+        high_types = {
             "data",
             "dependency",
             "permission",
-        }:
+            "network",
+        }
+
+        if failure_type in high_types:
             return "high"
 
-        if failure_type in {
+        medium_types = {
             "missing_file",
             "runtime",
-        }:
+            "timeout",
+        }
+
+        if failure_type in medium_types:
             return "medium"
 
         return "low"
@@ -168,28 +184,30 @@ class FailureAnalyzer:
 
     def detect_location(
         self,
-        error
+        error,
+        traceback_text=None
     ):
 
-        text = str(
-            error
+        text = (
+            traceback_text
+            if traceback_text
+            else str(error)
         )
 
-        match = re.search(
+        matches = re.findall(
             r'File "([^"]+)", line (\d+)',
             text
         )
 
-        if match:
+        if not matches:
+            return None
 
-            return {
-                "file": match.group(1),
-                "line": int(
-                    match.group(2)
-                ),
-            }
+        file_path, line_number = matches[-1]
 
-        return None
+        return {
+            "file": file_path,
+            "line": int(line_number),
+        }
 
     # -------------------------------------------------
     # RECOMMENDATION
@@ -204,37 +222,34 @@ class FailureAnalyzer:
 
             "syntax": (
                 "Validate Python syntax and compare "
-                "against the last known-good version."
+                "the failing file with the last "
+                "known-good version."
             ),
 
             "import": (
-                "Check the missing module, dependency "
-                "path, and recent imports."
+                "Check the missing module, import path, "
+                "dependency availability, and recent "
+                "changes to imports."
             ),
 
             "permission": (
                 "Check file ownership and permissions "
-                "before changing anything."
+                "before changing access settings."
             ),
 
             "missing_file": (
-                "Check whether the file was removed, "
-                "renamed, or excluded from deployment."
+                "Check whether the file was deleted, "
+                "renamed, moved, or excluded."
             ),
 
             "data": (
-                "Validate the data file and restore "
-                "the latest known-good copy if necessary."
+                "Validate the data file and compare "
+                "it with the last known-good copy."
             ),
 
             "dependency": (
-                "Check dependency availability and "
-                "compatibility."
-            ),
-
-            "runtime": (
-                "Inspect the traceback and recent "
-                "changes around the failing component."
+                "Check dependency availability, "
+                "compatibility, and installation state."
             ),
 
             "missing_service": (
@@ -242,9 +257,24 @@ class FailureAnalyzer:
                 "startup order."
             ),
 
+            "runtime": (
+                "Inspect the traceback and recent "
+                "changes around the failing component."
+            ),
+
+            "network": (
+                "Check connectivity, external-service "
+                "availability, and timeout configuration."
+            ),
+
+            "timeout": (
+                "Check service responsiveness and "
+                "whether the operation needs a safer timeout."
+            ),
+
             "unknown": (
-                "Capture the full traceback and "
-                "investigate before modifying state."
+                "Capture the complete traceback and "
+                "investigate before changing system state."
             ),
         }
 
@@ -261,7 +291,8 @@ class FailureAnalyzer:
         self,
         component,
         error,
-        context=None
+        context=None,
+        traceback_text=None
     ):
 
         failure_type = self.detect_type(
@@ -274,35 +305,22 @@ class FailureAnalyzer:
         )
 
         location = self.detect_location(
-            error
+            error,
+            traceback_text
         )
 
-        report = {
-            "timestamp": (
-                datetime.now().isoformat()
-            ),
+        return {
+            "timestamp": datetime.now().isoformat(),
             "component": component,
             "error": str(error),
             "failure_type": failure_type,
             "severity": severity,
             "location": location,
-            "recommendation": (
-                self.recommendation(
-                    failure_type
-                )
+            "recommendation": self.recommendation(
+                failure_type
             ),
             "context": context,
         }
-
-        if self.stability is not None:
-
-            self.stability.record_error(
-                component,
-                error,
-                context
-            )
-
-        return report
 
     # -------------------------------------------------
     # SHOW REPORT
@@ -315,6 +333,14 @@ class FailureAnalyzer:
 
         print(
             "\n===== XYFUSS FAILURE ANALYSIS ====="
+        )
+
+        print(
+            "Time:",
+            report.get(
+                "timestamp",
+                ""
+            )
         )
 
         print(

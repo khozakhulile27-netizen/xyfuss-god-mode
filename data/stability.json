@@ -1,5 +1,5 @@
 {
-    "updated": "2026-07-30T16:24:05.891786",
+    "updated": "2026-07-30T16:56:56.010665",
     "errors": [],
     "checks": [
         {
@@ -85,6 +85,116 @@
             "name": "json:data/capabilities.json",
             "passed": true,
             "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:56:32.467818",
+            "name": "services",
+            "passed": true,
+            "details": "All registered services are available."
+        },
+        {
+            "time": "2026-07-30T16:56:32.469520",
+            "name": "json:data/audit_log.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:56:32.470776",
+            "name": "json:data/events.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:56:32.472054",
+            "name": "json:data/modules.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:56:32.472856",
+            "name": "json:data/integrity.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:56:32.473723",
+            "name": "json:data/impact.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:56:32.474668",
+            "name": "json:data/capabilities.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:56:56.002442",
+            "name": "services",
+            "passed": true,
+            "details": "All registered services are available."
+        },
+        {
+            "time": "2026-07-30T16:56:56.003729",
+            "name": "json:data/audit_log.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:56:56.004845",
+            "name": "json:data/events.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:56:56.005819",
+            "name": "json:data/modules.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:56:56.006767",
+            "name": "json:data/integrity.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:56:56.007947",
+            "name": "json:data/impact.json",
+            "passed": true,
+            "details": "JSON is valid."
+        },
+        {
+            "time": "2026-07-30T16:56:56.009103",
+            "name": "json:data/capabilities.json",
+            "passed": true,
+            "details": "JSON is valid."
         }
-    ]
+    ],
+    "last_known_good": {
+        "time": "2026-07-30T16:56:56.010577",
+        "note": "Successful Xyfuss boot",
+        "services": [
+            "audit_log",
+            "backup_manager",
+            "capability_registry",
+            "command_center",
+            "event_bus",
+            "event_history",
+            "failure_analyzer",
+            "feature_manager",
+            "feature_validator",
+            "guardian",
+            "impact_engine",
+            "integrity_checker",
+            "intelligence_engine",
+            "memory",
+            "notification_service",
+            "plugin_manager",
+            "project_tracker",
+            "revenue_tracker",
+            "scheduler",
+            "stability_manager"
+        ]
+    }
 }

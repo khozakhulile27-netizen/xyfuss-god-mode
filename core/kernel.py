@@ -1,3 +1,5 @@
+import traceback
+
 from core.service_registry import ServiceRegistry
 from core.event_bus import EventBus
 from core.memory import Memory
@@ -16,6 +18,7 @@ from core.feature_manager import FeatureManager
 from core.impact_engine import ImpactEngine
 from core.revenue_tracker import RevenueTracker
 from core.capability_registry import CapabilityRegistry
+from core.failure_analyzer import FailureAnalyzer
 from core.stability_manager import StabilityManager
 
 
@@ -102,7 +105,6 @@ class XyfussKernel:
             self.guardian
         )
 
-        # Guardian exposes the shared integrity checker.
         self.integrity = self.guardian.integrity
 
         self.registry.register(
@@ -243,10 +245,23 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
+        # FAILURE ANALYZER
+        # -------------------------------------------------
+
+        self.failure_analyzer = FailureAnalyzer()
+
+        self.registry.register(
+            "failure_analyzer",
+            self.failure_analyzer
+        )
+
+        # -------------------------------------------------
         # STABILITY MANAGER
         # -------------------------------------------------
 
-        self.stability = StabilityManager()
+        self.stability = StabilityManager(
+            failure_analyzer=self.failure_analyzer
+        )
 
         self.registry.register(
             "stability_manager",
@@ -268,7 +283,7 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
-        # BUILT-IN COMMANDS
+        # COMMANDS
         # -------------------------------------------------
 
         self.command_center.register(
@@ -299,6 +314,18 @@ class XyfussKernel:
             "stability",
             self.show_stability,
             "Show Xyfuss stability status"
+        )
+
+        self.command_center.register(
+            "diagnose",
+            self.diagnose_failure,
+            "Diagnose a reported Xyfuss failure"
+        )
+
+        self.command_center.register(
+            "failure history",
+            self.show_failure_history,
+            "Show recent Xyfuss failures"
         )
 
         self.command_center.register(
@@ -366,7 +393,7 @@ class XyfussKernel:
         )
 
     # -------------------------------------------------
-    # BUILT-IN CAPABILITIES
+    # CAPABILITIES
     # -------------------------------------------------
 
     def register_builtin_capabilities(self):
@@ -517,6 +544,24 @@ class XyfussKernel:
                     "error_tracking",
                     "stability"
                 ]
+            },
+            {
+                "name": "failure_diagnostics",
+                "category": "reliability",
+                "description": (
+                    "Analyze failures and provide structured "
+                    "diagnostic information."
+                ),
+                "services": [
+                    "stability_manager",
+                    "failure_analyzer"
+                ],
+                "capabilities": [
+                    "diagnose",
+                    "failure_analysis",
+                    "root_cause",
+                    "error_tracking"
+                ]
             }
         ]
 
@@ -531,7 +576,7 @@ class XyfussKernel:
             )
 
     # -------------------------------------------------
-    # EVENT HANDLER
+    # EVENTS
     # -------------------------------------------------
 
     def _handle_event(
@@ -541,17 +586,20 @@ class XyfussKernel:
     ):
 
         try:
+
             self.event_history.record(
                 event_name,
                 data
             )
 
         except Exception as error:
+
             print(
                 f"[EVENT HISTORY ERROR] {error}"
             )
 
         try:
+
             self.audit_log.record(
                 event_name,
                 "event",
@@ -559,6 +607,7 @@ class XyfussKernel:
             )
 
         except Exception as error:
+
             print(
                 f"[AUDIT ERROR] {error}"
             )
@@ -589,19 +638,21 @@ class XyfussKernel:
             )
 
             try:
+
                 self.notifications.notify(
                     title,
                     message
                 )
 
             except Exception as error:
+
                 print(
                     f"[NOTIFICATION ERROR] "
                     f"{error}"
                 )
 
     # -------------------------------------------------
-    # ADD FEATURE
+    # FEATURE COMMANDS
     # -------------------------------------------------
 
     def add_feature_command(self):
@@ -619,25 +670,25 @@ class XyfussKernel:
         ).strip()
 
         if not name:
+
             print(
                 "Feature name is required."
             )
+
             return
 
         if not purpose:
+
             print(
                 "Feature purpose is required."
             )
+
             return
 
         self.feature_manager.add_feature(
             name,
             purpose
         )
-
-    # -------------------------------------------------
-    # FEATURE STATUS
-    # -------------------------------------------------
 
     def feature_status_command(self):
 
@@ -646,14 +697,59 @@ class XyfussKernel:
         ).strip()
 
         if not name:
+
             print(
                 "Feature name is required."
             )
+
             return
 
         self.feature_manager.feature_status(
             name
         )
+
+    # -------------------------------------------------
+    # DIAGNOSTICS
+    # -------------------------------------------------
+
+    def diagnose_failure(self):
+
+        print(
+            "\n===== XYFUSS FAILURE DIAGNOSTIC ====="
+        )
+
+        component = input(
+            "Component: "
+        ).strip()
+
+        message = input(
+            "Error message: "
+        ).strip()
+
+        if not component or not message:
+
+            print(
+                "Component and error message "
+                "are required."
+            )
+
+            return
+
+        report = self.failure_analyzer.analyze(
+            component,
+            RuntimeError(message),
+            {
+                "source": "manual_diagnostic"
+            }
+        )
+
+        self.failure_analyzer.show_report(
+            report
+        )
+
+    def show_failure_history(self):
+
+        self.stability.show_errors()
 
     # -------------------------------------------------
     # CAPABILITIES
@@ -746,9 +842,19 @@ class XyfussKernel:
 
         except Exception as error:
 
-            self.stability.record_error(
+            traceback_text = traceback.format_exc()
+
+            report = self.stability.diagnose(
                 "plugin_manager",
-                error
+                error,
+                {
+                    "operation": "load_plugins"
+                },
+                traceback_text
+            )
+
+            self.failure_analyzer.show_report(
+                report
             )
 
             print(
@@ -764,6 +870,13 @@ class XyfussKernel:
         )
 
         self.command_center.help()
+
+        # A successful boot becomes the new
+        # last-known-good state.
+        self.stability.mark_known_good(
+            self.registry,
+            "Successful Xyfuss boot"
+        )
 
         print(
             "\nKernel online."
@@ -805,6 +918,7 @@ class XyfussKernel:
         print("Impact Engine        : Online")
         print("Revenue Tracker      : Online")
         print("Capability Registry  : Online")
+        print("Failure Analyzer     : Online")
         print("Stability Manager    : Online")
 
     # -------------------------------------------------

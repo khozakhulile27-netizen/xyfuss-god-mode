@@ -3,16 +3,28 @@ import os
 import traceback
 from datetime import datetime
 
+from core.failure_analyzer import FailureAnalyzer
+
 
 class StabilityManager:
 
     def __init__(
         self,
-        report_path="data/stability.json"
+        report_path="data/stability.json",
+        failure_analyzer=None
     ):
         self.report_path = report_path
+
         self.errors = []
         self.checks = []
+
+        self.last_known_good = None
+
+        self.failure_analyzer = (
+            failure_analyzer
+            if failure_analyzer is not None
+            else FailureAnalyzer()
+        )
 
         self.load()
 
@@ -37,17 +49,25 @@ class StabilityManager:
 
                 data = json.load(file)
 
-            if isinstance(data, dict):
+            if not isinstance(
+                data,
+                dict
+            ):
+                return
 
-                self.errors = data.get(
-                    "errors",
-                    []
-                )
+            self.errors = data.get(
+                "errors",
+                []
+            )
 
-                self.checks = data.get(
-                    "checks",
-                    []
-                )
+            self.checks = data.get(
+                "checks",
+                []
+            )
+
+            self.last_known_good = data.get(
+                "last_known_good"
+            )
 
         except (
             OSError,
@@ -56,6 +76,7 @@ class StabilityManager:
 
             self.errors = []
             self.checks = []
+            self.last_known_good = None
 
     def save(self):
 
@@ -71,8 +92,9 @@ class StabilityManager:
 
         data = {
             "updated": datetime.now().isoformat(),
-            "errors": self.errors,
-            "checks": self.checks,
+            "errors": self.errors[-100:],
+            "checks": self.checks[-200:],
+            "last_known_good": self.last_known_good,
         }
 
         with open(
@@ -88,7 +110,7 @@ class StabilityManager:
             )
 
     # -------------------------------------------------
-    # RECORD CHECK
+    # CHECK
     # -------------------------------------------------
 
     def record_check(
@@ -114,22 +136,52 @@ class StabilityManager:
         return entry
 
     # -------------------------------------------------
-    # RECORD ERROR
+    # ERROR
     # -------------------------------------------------
 
     def record_error(
         self,
         component,
         error,
-        context=None
+        context=None,
+        traceback_text=None,
+        report=None
     ):
+
+        if report is None:
+
+            report = self.failure_analyzer.analyze(
+                component,
+                error,
+                context,
+                traceback_text
+            )
 
         entry = {
             "time": datetime.now().isoformat(),
             "component": component,
             "error": str(error),
             "context": context,
-            "traceback": traceback.format_exc(),
+            "failure_type": report.get(
+                "failure_type",
+                "unknown"
+            ),
+            "severity": report.get(
+                "severity",
+                "unknown"
+            ),
+            "location": report.get(
+                "location"
+            ),
+            "recommendation": report.get(
+                "recommendation",
+                ""
+            ),
+            "traceback": (
+                traceback_text
+                if traceback_text
+                else ""
+            ),
         }
 
         self.errors.append(
@@ -138,10 +190,10 @@ class StabilityManager:
 
         self.save()
 
-        return entry
+        return report
 
     # -------------------------------------------------
-    # SERVICE CHECK
+    # SERVICES
     # -------------------------------------------------
 
     def check_services(
@@ -163,20 +215,16 @@ class StabilityManager:
             return self.record_check(
                 "service_registry",
                 False,
-                "Service registry is unavailable."
+                "Service registry unavailable."
             )
 
-        passed = True
-        missing = []
+        missing = [
+            name
+            for name, service in services.items()
+            if service is None
+        ]
 
-        for name, service in services.items():
-
-            if service is None:
-
-                passed = False
-                missing.append(
-                    name
-                )
+        passed = not missing
 
         details = (
             "All registered services are available."
@@ -194,7 +242,7 @@ class StabilityManager:
         )
 
     # -------------------------------------------------
-    # FILE CHECK
+    # FILE
     # -------------------------------------------------
 
     def check_file(
@@ -207,20 +255,18 @@ class StabilityManager:
             and os.path.isfile(path)
         )
 
-        details = (
-            "File exists."
-            if passed
-            else "File is missing."
-        )
-
         return self.record_check(
             f"file:{path}",
             passed,
-            details
+            (
+                "File exists."
+                if passed
+                else "File is missing."
+            )
         )
 
     # -------------------------------------------------
-    # JSON CHECK
+    # JSON
     # -------------------------------------------------
 
     def check_json_file(
@@ -264,7 +310,7 @@ class StabilityManager:
             )
 
     # -------------------------------------------------
-    # CORE PREFLIGHT
+    # PREFLIGHT
     # -------------------------------------------------
 
     def preflight(
@@ -280,7 +326,7 @@ class StabilityManager:
             )
         )
 
-        for path in [
+        data_files = [
             "data/audit_log.json",
             "data/events.json",
             "data/modules.json",
@@ -288,7 +334,9 @@ class StabilityManager:
             "data/impact.json",
             "data/revenue.json",
             "data/capabilities.json",
-        ]:
+        ]
+
+        for path in data_files:
 
             if os.path.exists(path):
 
@@ -310,6 +358,126 @@ class StabilityManager:
             "passed": passed,
             "checks": results,
         }
+
+    # -------------------------------------------------
+    # LAST KNOWN GOOD
+    # -------------------------------------------------
+
+    def mark_known_good(
+        self,
+        registry,
+        note="Healthy boot"
+    ):
+
+        services = sorted(
+            getattr(
+                registry,
+                "services",
+                {}
+            ).keys()
+        )
+
+        self.last_known_good = {
+            "time": datetime.now().isoformat(),
+            "note": note,
+            "services": services,
+        }
+
+        self.save()
+
+        return self.last_known_good
+
+    # -------------------------------------------------
+    # DIAGNOSE
+    # -------------------------------------------------
+
+    def diagnose(
+        self,
+        component,
+        error,
+        context=None,
+        traceback_text=None
+    ):
+
+        report = self.failure_analyzer.analyze(
+            component,
+            error,
+            context,
+            traceback_text
+        )
+
+        self.record_error(
+            component,
+            error,
+            context,
+            traceback_text,
+            report=report
+        )
+
+        return report
+
+    # -------------------------------------------------
+    # SAFE EXECUTION
+    # -------------------------------------------------
+
+    def run_safe(
+        self,
+        component,
+        action,
+        *args,
+        **kwargs
+    ):
+
+        try:
+
+            result = action(
+                *args,
+                **kwargs
+            )
+
+            return True, result
+
+        except Exception as error:
+
+            traceback_text = (
+                traceback.format_exc()
+            )
+
+            report = self.diagnose(
+                component,
+                error,
+                {
+                    "operation": getattr(
+                        action,
+                        "__name__",
+                        "unknown"
+                    )
+                },
+                traceback_text
+            )
+
+            print(
+                f"\n[STABILITY] "
+                f"{component} failed."
+            )
+
+            print(
+                "Failure type:",
+                report.get(
+                    "failure_type",
+                    "unknown"
+                )
+            )
+
+            print(
+                "Severity:",
+                report.get(
+                    "severity",
+                    "unknown"
+                )
+            )
+
+            return False, None
 
     # -------------------------------------------------
     # SUMMARY
@@ -337,6 +505,10 @@ class StabilityManager:
                 self.errors
             ),
         }
+
+    # -------------------------------------------------
+    # SHOW
+    # -------------------------------------------------
 
     def show(self):
 
@@ -366,6 +538,27 @@ class StabilityManager:
             summary["errors"]
         )
 
+        if self.last_known_good:
+
+            print(
+                "\nLast known good:"
+            )
+
+            print(
+                self.last_known_good.get(
+                    "time",
+                    ""
+                )
+            )
+
+            print(
+                "Note:",
+                self.last_known_good.get(
+                    "note",
+                    ""
+                )
+            )
+
         if summary["failed"]:
 
             print(
@@ -390,36 +583,77 @@ class StabilityManager:
                     )
 
     # -------------------------------------------------
-    # SAFE ACTION WRAPPER
+    # FAILURE HISTORY
     # -------------------------------------------------
 
-    def run_safe(
-        self,
-        component,
-        action,
-        *args,
-        **kwargs
-    ):
+    def show_errors(self):
 
-        try:
+        print(
+            "\n===== XYFUSS FAILURE HISTORY ====="
+        )
 
-            result = action(
-                *args,
-                **kwargs
+        if not self.errors:
+
+            print(
+                "No recorded failures."
             )
 
-            return True, result
+            return
 
-        except Exception as error:
+        for error in self.errors[-10:]:
 
-            self.record_error(
-                component,
-                error
+            print(
+                f"\n[{error.get('time', '')}]"
             )
 
             print(
-                f"[STABILITY] {component} failed: "
-                f"{error}"
+                "Component:",
+                error.get(
+                    "component",
+                    "unknown"
+                )
             )
 
-            return False, None
+            print(
+                "Type:",
+                error.get(
+                    "failure_type",
+                    "unknown"
+                )
+            )
+
+            print(
+                "Severity:",
+                error.get(
+                    "severity",
+                    "unknown"
+                )
+            )
+
+            print(
+                "Error:",
+                error.get(
+                    "error",
+                    ""
+                )
+            )
+
+            location = error.get(
+                "location"
+            )
+
+            if location:
+
+                print(
+                    "Location:",
+                    f"{location.get('file')}:"
+                    f"{location.get('line')}"
+                )
+
+            print(
+                "Recommendation:",
+                error.get(
+                    "recommendation",
+                    ""
+                )
+            )

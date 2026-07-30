@@ -15,7 +15,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.694820",
-        "updated": "2026-07-30T16:24:05.879624",
+        "updated": "2026-07-30T16:56:55.993375",
         "metadata": {}
     },
     "backup_recovery": {
@@ -34,7 +34,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.695407",
-        "updated": "2026-07-30T16:24:05.880638",
+        "updated": "2026-07-30T16:56:55.994427",
         "metadata": {}
     },
     "security_integrity": {
@@ -54,7 +54,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.695934",
-        "updated": "2026-07-30T16:24:05.881490",
+        "updated": "2026-07-30T16:56:55.995316",
         "metadata": {}
     },
     "feature_automation": {
@@ -74,7 +74,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.696430",
-        "updated": "2026-07-30T16:24:05.882269",
+        "updated": "2026-07-30T16:56:55.996203",
         "metadata": {}
     },
     "event_intelligence": {
@@ -95,7 +95,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.696947",
-        "updated": "2026-07-30T16:24:05.883031",
+        "updated": "2026-07-30T16:56:55.997032",
         "metadata": {}
     },
     "impact_tracking": {
@@ -114,7 +114,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.697538",
-        "updated": "2026-07-30T16:24:05.883894",
+        "updated": "2026-07-30T16:56:55.997872",
         "metadata": {}
     },
     "revenue_tracking": {
@@ -133,7 +133,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.698152",
-        "updated": "2026-07-30T16:24:05.884717",
+        "updated": "2026-07-30T16:56:55.998743",
         "metadata": {}
     },
     "notifications": {
@@ -150,7 +150,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.698806",
-        "updated": "2026-07-30T16:24:05.885515",
+        "updated": "2026-07-30T16:56:55.999674",
         "metadata": {}
     },
     "stability_monitoring": {
@@ -169,7 +169,27 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:23:17.304614",
-        "updated": "2026-07-30T16:24:05.886287",
+        "updated": "2026-07-30T16:56:56.000528",
+        "metadata": {}
+    },
+    "failure_diagnostics": {
+        "name": "failure_diagnostics",
+        "category": "reliability",
+        "description": "Analyze failures and provide structured diagnostic information.",
+        "commands": [],
+        "services": [
+            "stability_manager",
+            "failure_analyzer"
+        ],
+        "capabilities": [
+            "diagnose",
+            "failure_analysis",
+            "root_cause",
+            "error_tracking"
+        ],
+        "status": "available",
+        "created": "2026-07-30T16:55:16.554054",
+        "updated": "2026-07-30T16:56:56.001395",
         "metadata": {}
     }
 }
