@@ -4,6 +4,8 @@ import os
 import re
 from datetime import datetime
 
+from core.feature_validator import FeatureValidator
+
 
 class FeatureManager:
 
@@ -12,6 +14,7 @@ class FeatureManager:
         command_center=None,
         event_bus=None,
         registry=None,
+        validator=None,
         blueprint_path="data/modules.json",
         plugin_folder="plugins",
     ):
@@ -21,6 +24,10 @@ class FeatureManager:
 
         self.blueprint_path = blueprint_path
         self.plugin_folder = plugin_folder
+
+        self.validator = validator or FeatureValidator(
+            plugin_folder=self.plugin_folder
+        )
 
         os.makedirs(
             os.path.dirname(self.blueprint_path) or ".",
@@ -32,15 +39,12 @@ class FeatureManager:
             exist_ok=True
         )
 
-    # -------------------------------------------------
-    # CONTEXT
-    # -------------------------------------------------
-
     def set_context(
         self,
         command_center=None,
         event_bus=None,
         registry=None,
+        validator=None,
     ):
         if command_center is not None:
             self.command_center = command_center
@@ -51,12 +55,10 @@ class FeatureManager:
         if registry is not None:
             self.registry = registry
 
-    # -------------------------------------------------
-    # NAME VALIDATION
-    # -------------------------------------------------
+        if validator is not None:
+            self.validator = validator
 
     def normalize_name(self, name):
-
         name = name.strip().lower()
 
         name = re.sub(
@@ -74,7 +76,6 @@ class FeatureManager:
         return name
 
     def valid_name(self, name):
-
         return bool(
             re.fullmatch(
                 r"[a-z][a-z0-9_]*",
@@ -82,25 +83,16 @@ class FeatureManager:
             )
         )
 
-    # -------------------------------------------------
-    # BLUEPRINT
-    # -------------------------------------------------
-
     def load_blueprint(self):
-
-        if not os.path.exists(
-            self.blueprint_path
-        ):
+        if not os.path.exists(self.blueprint_path):
             return {}
 
         try:
-
             with open(
                 self.blueprint_path,
                 "r",
                 encoding="utf-8"
             ) as file:
-
                 data = json.load(file)
 
             if isinstance(data, dict):
@@ -115,40 +107,28 @@ class FeatureManager:
         return {}
 
     def save_blueprint(self, data):
-
         with open(
             self.blueprint_path,
             "w",
             encoding="utf-8"
         ) as file:
-
             json.dump(
                 data,
                 file,
                 indent=4
             )
 
-    # -------------------------------------------------
-    # PATHS
-    # -------------------------------------------------
-
     def plugin_path(self, name):
-
         return os.path.join(
             self.plugin_folder,
             f"{name}_plugin.py"
         )
-
-    # -------------------------------------------------
-    # CREATE PLUGIN
-    # -------------------------------------------------
 
     def create_plugin_file(
         self,
         name,
         purpose
     ):
-
         path = self.plugin_path(name)
 
         if os.path.exists(path):
@@ -166,7 +146,6 @@ Created:
 
 
 def feature_status():
-
     print("\\n===== {name.upper()} =====")
     print("Feature: {name}")
     print("Status: Active")
@@ -174,7 +153,6 @@ def feature_status():
 
 
 def register(command_center):
-
     command_center.register(
         "{name} status",
         feature_status,
@@ -186,42 +164,31 @@ PLUGIN_NAME = "{name}"
 '''
 
         try:
-
             with open(
                 path,
                 "w",
                 encoding="utf-8"
             ) as file:
-
                 file.write(content)
 
             return True, path
 
         except OSError as error:
-
             print(
                 f"Could not create plugin: {error}"
             )
-
             return False, path
 
-    # -------------------------------------------------
-    # VALIDATE PLUGIN
-    # -------------------------------------------------
-
     def validate_plugin(self, path):
-
         if not os.path.exists(path):
             return False
 
         try:
-
             with open(
                 path,
                 "r",
                 encoding="utf-8"
             ) as file:
-
                 source = file.read()
 
             compile(
@@ -230,25 +197,30 @@ PLUGIN_NAME = "{name}"
                 "exec"
             )
 
+            print(
+                "✓ Syntax validation passed"
+            )
+
             return True
 
         except (
             OSError,
             SyntaxError
         ) as error:
-
             print(
                 f"Plugin validation failed: {error}"
             )
-
             return False
 
-    # -------------------------------------------------
-    # GUARDIAN VERIFICATION
-    # -------------------------------------------------
+    def validate_feature(self, name):
+        expected_command = f"{name} status"
+
+        return self.validator.validate(
+            name,
+            expected_command
+        )
 
     def protect_and_verify(self, path):
-
         if self.registry is None:
             print(
                 "⚠ Service Registry unavailable."
@@ -303,16 +275,11 @@ PLUGIN_NAME = "{name}"
 
         return True
 
-    # -------------------------------------------------
-    # BLUEPRINT UPDATE
-    # -------------------------------------------------
-
     def update_blueprint(
         self,
         name,
         purpose
     ):
-
         blueprint = self.load_blueprint()
 
         blueprint[name] = {
@@ -325,33 +292,22 @@ PLUGIN_NAME = "{name}"
             blueprint
         )
 
-    # -------------------------------------------------
-    # EVENT
-    # -------------------------------------------------
-
     def record_event(
         self,
         event_name,
         data=None
     ):
-
         if self.event_bus is not None:
-
             self.event_bus.publish(
                 event_name,
                 data
             )
-
-    # -------------------------------------------------
-    # AUDIT
-    # -------------------------------------------------
 
     def record_audit(
         self,
         message,
         data=None
     ):
-
         if self.registry is None:
             return
 
@@ -360,19 +316,13 @@ PLUGIN_NAME = "{name}"
         )
 
         if audit is not None:
-
             audit.record(
                 message,
                 "feature",
                 data
             )
 
-    # -------------------------------------------------
-    # ACTIVATE PLUGIN
-    # -------------------------------------------------
-
     def activate_plugin(self, name):
-
         if self.command_center is None:
             return False
 
@@ -386,7 +336,6 @@ PLUGIN_NAME = "{name}"
         )
 
         try:
-
             spec = (
                 importlib.util
                 .spec_from_file_location(
@@ -399,7 +348,6 @@ PLUGIN_NAME = "{name}"
                 spec is None
                 or spec.loader is None
             ):
-
                 return False
 
             module = (
@@ -418,11 +366,9 @@ PLUGIN_NAME = "{name}"
             )
 
             if register is None:
-
                 print(
                     "Plugin has no register() function."
                 )
-
                 return False
 
             register(
@@ -432,24 +378,16 @@ PLUGIN_NAME = "{name}"
             return True
 
         except Exception as error:
-
             print(
-                f"Plugin activation failed: "
-                f"{error}"
+                f"Plugin activation failed: {error}"
             )
-
             return False
-
-    # -------------------------------------------------
-    # ROLLBACK
-    # -------------------------------------------------
 
     def rollback_feature(
         self,
         name,
         previous_blueprint
     ):
-
         path = self.plugin_path(name)
 
         print(
@@ -457,34 +395,26 @@ PLUGIN_NAME = "{name}"
         )
 
         if os.path.exists(path):
-
             try:
-
                 os.remove(path)
-
                 print(
                     "✓ Plugin removed"
                 )
-
             except OSError as error:
-
                 print(
                     f"⚠ Could not remove plugin: "
                     f"{error}"
                 )
 
         try:
-
             self.save_blueprint(
                 previous_blueprint
             )
-
             print(
                 "✓ Blueprint restored"
             )
 
         except OSError as error:
-
             print(
                 f"⚠ Could not restore blueprint: "
                 f"{error}"
@@ -497,63 +427,43 @@ PLUGIN_NAME = "{name}"
             }
         )
 
-    # -------------------------------------------------
-    # ADD FEATURE
-    # -------------------------------------------------
-
     def add_feature(
         self,
         name,
         purpose
     ):
-
-        name = self.normalize_name(
-            name
-        )
+        name = self.normalize_name(name)
 
         if not name:
-
             print(
                 "Feature name cannot be empty."
             )
-
             return False
 
         if not self.valid_name(name):
-
             print(
                 "Invalid feature name."
             )
-
             print(
                 "Use letters, numbers, "
                 "and underscores."
             )
-
             return False
 
         purpose = purpose.strip()
 
         if not purpose:
-
             print(
                 "Feature purpose cannot be empty."
             )
-
             return False
 
-        plugin_path = self.plugin_path(
-            name
-        )
+        plugin_path = self.plugin_path(name)
 
-        if os.path.exists(
-            plugin_path
-        ):
-
+        if os.path.exists(plugin_path):
             print(
                 f"Feature already exists: {name}"
             )
-
             return False
 
         print(
@@ -564,61 +474,44 @@ PLUGIN_NAME = "{name}"
             self.load_blueprint()
         )
 
-        # ---------------------------------------------
-        # RESTORE POINT
-        # ---------------------------------------------
-
         backup = None
 
         if self.registry is not None:
-
             backup = self.registry.get(
                 "backup_manager"
             )
 
-        if backup is not None:
-
-            print(
-                "\n1. Creating restore point..."
-            )
-
-            snapshot = (
-                backup.create_snapshot(
-                    f"before_feature_{name}"
-                )
-            )
-
-            if snapshot is None:
-
-                print(
-                    "✗ Restore point failed."
-                )
-
-                print(
-                    "Feature creation cancelled."
-                )
-
-                return False
-
-            print(
-                "✓ Restore point created"
-            )
-
-        else:
-
+        if backup is None:
             print(
                 "\n⚠ Backup Manager unavailable."
             )
-
             print(
                 "Feature creation cancelled."
             )
-
             return False
 
-        # ---------------------------------------------
-        # CREATE
-        # ---------------------------------------------
+        print(
+            "\n1. Creating restore point..."
+        )
+
+        snapshot = (
+            backup.create_snapshot(
+                f"before_feature_{name}"
+            )
+        )
+
+        if snapshot is None:
+            print(
+                "✗ Restore point failed."
+            )
+            print(
+                "Feature creation cancelled."
+            )
+            return False
+
+        print(
+            "✓ Restore point created"
+        )
 
         print(
             "\n2. Creating plugin..."
@@ -632,29 +525,22 @@ PLUGIN_NAME = "{name}"
         )
 
         if not created:
-
             print(
                 "✗ Plugin creation failed."
             )
-
             return False
 
         print(
             "✓ Plugin created"
         )
 
-        # ---------------------------------------------
-        # SYNTAX VALIDATION
-        # ---------------------------------------------
-
         print(
-            "\n3. Validating plugin..."
+            "\n3. Validating generated plugin..."
         )
 
-        if not self.validate_plugin(path):
-
+        if not self.validate_feature(name):
             print(
-                "✗ Plugin validation failed."
+                "✗ Feature validation failed."
             )
 
             self.rollback_feature(
@@ -665,19 +551,14 @@ PLUGIN_NAME = "{name}"
             return False
 
         print(
-            "✓ Plugin validation passed"
+            "✓ Feature validation passed"
         )
-
-        # ---------------------------------------------
-        # BLUEPRINT
-        # ---------------------------------------------
 
         print(
             "\n4. Updating blueprint..."
         )
 
         try:
-
             self.update_blueprint(
                 name,
                 purpose
@@ -688,7 +569,6 @@ PLUGIN_NAME = "{name}"
             )
 
         except OSError as error:
-
             print(
                 f"✗ Blueprint update failed: "
                 f"{error}"
@@ -701,22 +581,12 @@ PLUGIN_NAME = "{name}"
 
             return False
 
-        # ---------------------------------------------
-        # GUARDIAN
-        # ---------------------------------------------
-
         if not self.protect_and_verify(path):
-
             self.rollback_feature(
                 name,
                 previous_blueprint
             )
-
             return False
-
-        # ---------------------------------------------
-        # ACTIVATE
-        # ---------------------------------------------
 
         print(
             "\n8. Activating plugin..."
@@ -727,7 +597,6 @@ PLUGIN_NAME = "{name}"
         )
 
         if not activated:
-
             print(
                 "✗ Plugin activation failed."
             )
@@ -743,15 +612,12 @@ PLUGIN_NAME = "{name}"
             "✓ Plugin activated"
         )
 
-        # ---------------------------------------------
-        # SUCCESS
-        # ---------------------------------------------
-
         event_data = {
             "name": name,
             "purpose": purpose,
             "plugin": path,
             "activated": True,
+            "validation_passed": True,
             "guardian_verified": True,
         }
 
@@ -783,12 +649,7 @@ PLUGIN_NAME = "{name}"
 
         return True
 
-    # -------------------------------------------------
-    # LIST FEATURES
-    # -------------------------------------------------
-
     def list_features(self):
-
         print(
             "\n===== XYFUSS FEATURES ====="
         )
@@ -796,11 +657,9 @@ PLUGIN_NAME = "{name}"
         if not os.path.exists(
             self.plugin_folder
         ):
-
             print(
                 "No features found."
             )
-
             return
 
         features = []
@@ -810,45 +669,33 @@ PLUGIN_NAME = "{name}"
                 self.plugin_folder
             )
         ):
-
             if filename.endswith(
                 "_plugin.py"
             ):
-
                 features.append(
                     filename[:-10]
                 )
 
         if not features:
-
             print(
                 "No feature plugins found."
             )
-
             return
 
         for feature in features:
-
             print(
                 f"✓ {feature}"
             )
-
-    # -------------------------------------------------
-    # FEATURE STATUS
-    # -------------------------------------------------
 
     def feature_status(
         self,
         name
     ):
-
         name = self.normalize_name(
             name
         )
 
-        path = self.plugin_path(
-            name
-        )
+        path = self.plugin_path(name)
 
         print(
             f"\n===== FEATURE STATUS: "
@@ -856,20 +703,16 @@ PLUGIN_NAME = "{name}"
         )
 
         if not os.path.exists(path):
-
             print(
                 "Feature not found."
             )
-
             return
 
         blueprint = (
             self.load_blueprint()
         )
 
-        info = blueprint.get(
-            name
-        )
+        info = blueprint.get(name)
 
         print(
             "Plugin:",
@@ -881,7 +724,6 @@ PLUGIN_NAME = "{name}"
         )
 
         if info:
-
             print(
                 "Status:",
                 info.get(
@@ -899,7 +741,6 @@ PLUGIN_NAME = "{name}"
             )
 
         else:
-
             print(
                 "Blueprint: Not registered"
             )

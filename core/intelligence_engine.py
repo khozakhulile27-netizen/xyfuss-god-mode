@@ -7,26 +7,23 @@ class IntelligenceEngine:
         self.registry = registry
 
     def get_service_status(self):
-        services = [
-            "event_bus",
-            "memory",
-            "guardian",
-            "project_tracker",
-            "backup_manager",
-            "notification_service",
-            "scheduler",
-            "command_center",
-            "plugin_manager",
-        ]
 
-        status = {}
+        services = getattr(
+            self.registry,
+            "services",
+            {}
+        )
 
-        for service in services:
-            status[service] = self.registry.exists(service)
+        if not isinstance(services, dict):
+            return {}
 
-        return status
+        return {
+            name: service is not None
+            for name, service in services.items()
+        }
 
     def get_health_score(self):
+
         status = self.get_service_status()
 
         if not status:
@@ -35,86 +32,162 @@ class IntelligenceEngine:
         online = sum(status.values())
         total = len(status)
 
-        return round((online / total) * 100)
+        return round(
+            (online / total) * 100
+        )
 
     def get_recommendations(self):
+
         recommendations = []
 
         status = self.get_service_status()
 
-        if not status.get("backup_manager"):
-            recommendations.append(
-                "Backup Manager is unavailable. Check recovery protection."
-            )
+        missing = [
+            name
+            for name, online in status.items()
+            if not online
+        ]
 
-        if not status.get("guardian"):
-            recommendations.append(
-                "Guardian is unavailable. Check system protection."
-            )
+        if missing:
 
-        if not status.get("event_bus"):
-            recommendations.append(
-                "Event Bus is unavailable. Check inter-service communication."
-            )
+            for service in missing:
+                recommendations.append(
+                    f"Service unavailable: {service}"
+                )
 
-        if not status.get("plugin_manager"):
-            recommendations.append(
-                "Plugin Manager is unavailable. Plugin loading may be affected."
-            )
+        else:
 
-        if not recommendations:
             recommendations.extend(
                 [
                     "Run regular project backups.",
                     "Continue adding automated tests.",
                     "Keep plugin documentation up to date.",
                     "Review the module blueprint regularly.",
-                    "Use the Guardian to verify important changes.",
+                    "Use Guardian to verify important changes.",
                 ]
             )
 
         return recommendations
 
     def analyze(self):
+
         status = self.get_service_status()
         score = self.get_health_score()
         recommendations = self.get_recommendations()
 
-        print("\n======================================")
-        print("       XYFUSS INTELLIGENCE ENGINE")
-        print("======================================")
+        print(
+            "\n======================================"
+        )
 
-        print("\nAnalysis Time:")
-        print(datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+        print(
+            "       XYFUSS INTELLIGENCE ENGINE"
+        )
 
-        print("\n===== SERVICE STATUS =====")
+        print(
+            "======================================"
+        )
 
-        for name, online in status.items():
-            marker = "✓" if online else "✗"
-            state = "Online" if online else "Missing"
-            print(f"{marker} {name:<25} {state}")
+        print(
+            "\nAnalysis Time:"
+        )
 
-        print("\n===== HEALTH SCORE =====")
-        print(f"System Health: {score}%")
+        print(
+            datetime.now().strftime(
+                "%Y-%m-%d %H:%M:%S"
+            )
+        )
+
+        print(
+            "\n===== SERVICE STATUS ====="
+        )
+
+        if not status:
+
+            print(
+                "No registered services found."
+            )
+
+        else:
+
+            for name in sorted(status):
+
+                online = status[name]
+
+                marker = (
+                    "✓"
+                    if online
+                    else "✗"
+                )
+
+                state = (
+                    "Online"
+                    if online
+                    else "Missing"
+                )
+
+                print(
+                    f"{marker} "
+                    f"{name:<25} "
+                    f"{state}"
+                )
+
+        print(
+            "\n===== HEALTH SCORE ====="
+        )
+
+        print(
+            f"System Health: {score}%"
+        )
 
         if score == 100:
-            print("Overall Status: EXCELLENT")
+
+            print(
+                "Overall Status: EXCELLENT"
+            )
+
         elif score >= 80:
-            print("Overall Status: HEALTHY")
+
+            print(
+                "Overall Status: HEALTHY"
+            )
+
         elif score >= 50:
-            print("Overall Status: NEEDS ATTENTION")
+
+            print(
+                "Overall Status: NEEDS ATTENTION"
+            )
+
         else:
-            print("Overall Status: CRITICAL")
 
-        print("\n===== RECOMMENDATIONS =====")
+            print(
+                "Overall Status: CRITICAL"
+            )
 
-        for number, recommendation in enumerate(
-            recommendations,
-            start=1
-        ):
-            print(f"{number}. {recommendation}")
+        print(
+            "\n===== RECOMMENDATIONS ====="
+        )
 
-        print("\nIntelligence analysis complete.")
+        if not recommendations:
+
+            print(
+                "No recommendations."
+            )
+
+        else:
+
+            for number, recommendation in enumerate(
+                recommendations,
+                start=1
+            ):
+
+                print(
+                    f"{number}. "
+                    f"{recommendation}"
+                )
+
+        print(
+            "\nIntelligence analysis complete."
+        )
 
         return {
             "health_score": score,

@@ -1,5 +1,6 @@
 {
     "xyfuss.py": "73ace3934a41c84d17e219de96cfd43caf1ddbbe4c2eb50227360588c575bf56",
     "core/feature_manager.py": "808d6613a502c8ed0aef4958fb274547fc555255dd5ffb06b1ac4d4a569150aa",
-    "plugins/guardian_test_plugin.py": "bf2895908f852b2ccbbc1b943487ecfec58c8a7ab78aa6f7dcc40d1b4deec1af"
+    "plugins/guardian_test_plugin.py": "bf2895908f852b2ccbbc1b943487ecfec58c8a7ab78aa6f7dcc40d1b4deec1af",
+    "plugins/validator_final_test_plugin.py": "446475aedf8866870a446a9e1a3de51bb7b52f7e8312fcc1366f35c504c9db10"
 }

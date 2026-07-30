@@ -11,6 +11,7 @@ from core.scheduler import Scheduler
 from core.plugin_manager import PluginManager
 from core.command_center import CommandCenter
 from core.intelligence_engine import IntelligenceEngine
+from core.feature_validator import FeatureValidator
 from core.feature_manager import FeatureManager
 
 
@@ -22,185 +23,111 @@ class XyfussKernel:
         print("     STARTING XYFUSS KERNEL")
         print("===================================\n")
 
-        # -------------------------------------------------
-        # SERVICE REGISTRY
-        # -------------------------------------------------
-
         self.registry = ServiceRegistry()
         print("✓ Service Registry")
 
-        # -------------------------------------------------
-        # EVENT BUS
-        # -------------------------------------------------
-
         self.event_bus = EventBus()
-
         self.registry.register(
             "event_bus",
             self.event_bus
         )
 
-        # -------------------------------------------------
-        # MEMORY
-        # -------------------------------------------------
-
         self.memory = Memory()
-
         self.registry.register(
             "memory",
             self.memory
         )
 
-        # -------------------------------------------------
-        # PROJECT TRACKER
-        # -------------------------------------------------
-
         self.tracker = ProjectTracker()
-
         self.registry.register(
             "project_tracker",
             self.tracker
         )
 
-        # -------------------------------------------------
-        # AUDIT LOG
-        # -------------------------------------------------
-
-        # Create this before Guardian so Guardian can
-        # share the same audit service.
         self.audit_log = AuditLog()
-
         self.registry.register(
             "audit_log",
             self.audit_log
         )
 
-        # -------------------------------------------------
-        # EVENT HISTORY
-        # -------------------------------------------------
-
         self.event_history = EventHistory()
-
         self.registry.register(
             "event_history",
             self.event_history
         )
 
-        # -------------------------------------------------
-        # GUARDIAN
-        # -------------------------------------------------
-
         self.guardian = Guardian(
             audit_log=self.audit_log
         )
-
         self.registry.register(
             "guardian",
             self.guardian
         )
 
-        # Expose Guardian's shared integrity checker.
         self.integrity = self.guardian.integrity
-
         self.registry.register(
             "integrity_checker",
             self.integrity
         )
 
-        # -------------------------------------------------
-        # BACKUP MANAGER
-        # -------------------------------------------------
-
         self.backup = BackupManager()
-
         self.registry.register(
             "backup_manager",
             self.backup
         )
 
-        # -------------------------------------------------
-        # NOTIFICATION SERVICE
-        # -------------------------------------------------
-
         self.notifications = NotificationService()
-
         self.registry.register(
             "notification_service",
             self.notifications
         )
 
-        # -------------------------------------------------
-        # SCHEDULER
-        # -------------------------------------------------
-
         self.scheduler = Scheduler()
-
         self.registry.register(
             "scheduler",
             self.scheduler
         )
 
-        # -------------------------------------------------
-        # COMMAND CENTER
-        # -------------------------------------------------
-
         self.command_center = CommandCenter()
-
         self.registry.register(
             "command_center",
             self.command_center
         )
 
-        # -------------------------------------------------
-        # PLUGIN MANAGER
-        # -------------------------------------------------
-
         self.plugin_manager = PluginManager()
-
         self.registry.register(
             "plugin_manager",
             self.plugin_manager
         )
 
-        # -------------------------------------------------
-        # INTELLIGENCE ENGINE
-        # -------------------------------------------------
-
         self.intelligence = IntelligenceEngine(
             self.registry
         )
-
         self.registry.register(
             "intelligence_engine",
             self.intelligence
         )
 
-        # -------------------------------------------------
-        # FEATURE MANAGER
-        # -------------------------------------------------
+        self.feature_validator = FeatureValidator()
+        self.registry.register(
+            "feature_validator",
+            self.feature_validator
+        )
 
         self.feature_manager = FeatureManager(
             command_center=self.command_center,
             event_bus=self.event_bus,
-            registry=self.registry
+            registry=self.registry,
+            validator=self.feature_validator
         )
-
         self.registry.register(
             "feature_manager",
             self.feature_manager
         )
 
-        # -------------------------------------------------
-        # EVENT CONNECTION
-        # -------------------------------------------------
-
         self.event_bus.subscribe_all(
             self._handle_event
         )
-
-        # -------------------------------------------------
-        # BUILT-IN COMMANDS
-        # -------------------------------------------------
 
         self.command_center.register(
             "analyze",
@@ -256,9 +183,9 @@ class XyfussKernel:
             "Show a feature's status"
         )
 
-    # -----------------------------------------------------
-    # EVENT HANDLER
-    # -----------------------------------------------------
+        print(
+            "\nAll core services started successfully."
+        )
 
     def _handle_event(
         self,
@@ -267,28 +194,22 @@ class XyfussKernel:
     ):
 
         try:
-
             self.event_history.record(
                 event_name,
                 data
             )
-
         except Exception as error:
-
             print(
                 f"[EVENT HISTORY ERROR] {error}"
             )
 
         try:
-
             self.audit_log.record(
                 event_name,
                 "event",
                 data
             )
-
         except Exception as error:
-
             print(
                 f"[AUDIT ERROR] {error}"
             )
@@ -317,22 +238,15 @@ class XyfussKernel:
             )
 
             try:
-
                 self.notifications.notify(
                     title,
                     message
                 )
-
             except Exception as error:
-
                 print(
                     f"[NOTIFICATION ERROR] "
                     f"{error}"
                 )
-
-    # -----------------------------------------------------
-    # ADD FEATURE
-    # -----------------------------------------------------
 
     def add_feature_command(self):
 
@@ -349,29 +263,21 @@ class XyfussKernel:
         ).strip()
 
         if not name:
-
             print(
                 "Feature name is required."
             )
-
             return
 
         if not purpose:
-
             print(
                 "Feature purpose is required."
             )
-
             return
 
         self.feature_manager.add_feature(
             name,
             purpose
         )
-
-    # -----------------------------------------------------
-    # FEATURE STATUS
-    # -----------------------------------------------------
 
     def feature_status_command(self):
 
@@ -380,20 +286,14 @@ class XyfussKernel:
         ).strip()
 
         if not name:
-
             print(
                 "Feature name is required."
             )
-
             return
 
         self.feature_manager.feature_status(
             name
         )
-
-    # -----------------------------------------------------
-    # BOOT
-    # -----------------------------------------------------
 
     def boot(self):
 
@@ -423,140 +323,50 @@ class XyfussKernel:
             "System Ready."
         )
 
-    # -----------------------------------------------------
-    # STATUS
-    # -----------------------------------------------------
-
     def status(self):
 
         print(
             "\n========== KERNEL STATUS =========="
         )
 
-        print(
-            "Kernel               : Online"
-        )
-
-        print(
-            "Service Registry     : Online"
-        )
-
-        print(
-            "Event Bus            : Online"
-        )
-
-        print(
-            "Memory               : Online"
-        )
-
-        print(
-            "Guardian             : Online"
-        )
-
-        print(
-            "Project Tracker      : Online"
-        )
-
-        print(
-            "Backup Manager       : Online"
-        )
-
-        print(
-            "Audit Log            : Online"
-        )
-
-        print(
-            "Event History        : Online"
-        )
-
-        print(
-            "Notification Service : Online"
-        )
-
-        print(
-            "Scheduler            : Online"
-        )
-
-        print(
-            "Command Center       : Online"
-        )
-
-        print(
-            "Plugin Manager       : Online"
-        )
-
-        print(
-            "Intelligence Engine  : Online"
-        )
-
-        print(
-            "Feature Manager      : Online"
-        )
-
-        print(
-            "Integrity Checker    : Online"
-        )
-
-    # -----------------------------------------------------
-    # SERVICES
-    # -----------------------------------------------------
+        print("Kernel               : Online")
+        print("Service Registry     : Online")
+        print("Event Bus            : Online")
+        print("Memory               : Online")
+        print("Guardian             : Online")
+        print("Project Tracker      : Online")
+        print("Backup Manager       : Online")
+        print("Audit Log            : Online")
+        print("Event History        : Online")
+        print("Notification Service : Online")
+        print("Scheduler            : Online")
+        print("Command Center       : Online")
+        print("Plugin Manager       : Online")
+        print("Intelligence Engine  : Online")
+        print("Feature Validator    : Online")
+        print("Feature Manager      : Online")
+        print("Integrity Checker    : Online")
 
     def services(self):
-
         self.registry.list_services()
 
-    # -----------------------------------------------------
-    # INTELLIGENCE
-    # -----------------------------------------------------
-
     def analyze(self):
-
         return self.intelligence.analyze()
 
-    # -----------------------------------------------------
-    # EVENT HISTORY
-    # -----------------------------------------------------
-
     def show_events(self):
-
         self.event_history.show()
 
-    # -----------------------------------------------------
-    # AUDIT HISTORY
-    # -----------------------------------------------------
-
     def show_audit(self):
-
         self.audit_log.show_logs()
 
-    # -----------------------------------------------------
-    # NOTIFICATIONS
-    # -----------------------------------------------------
-
     def show_notifications(self):
-
         self.notifications.show_notifications()
 
-    # -----------------------------------------------------
-    # FEATURES
-    # -----------------------------------------------------
-
     def list_features(self):
-
         self.feature_manager.list_features()
 
-    # -----------------------------------------------------
-    # SERVICE ACCESS
-    # -----------------------------------------------------
-
     def get_service(self, name):
-
-        return self.registry.get(
-            name
-        )
+        return self.registry.get(name)
 
     def exists(self, name):
-
-        return self.registry.exists(
-            name
-        )
+        return self.registry.exists(name)
