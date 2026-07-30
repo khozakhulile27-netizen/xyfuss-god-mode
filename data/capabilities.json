@@ -1,0 +1,156 @@
+{
+    "project_management": {
+        "name": "project_management",
+        "category": "productivity",
+        "description": "Track projects, tasks, and progress.",
+        "commands": [],
+        "services": [
+            "project_tracker"
+        ],
+        "capabilities": [
+            "projects",
+            "tasks",
+            "tracking",
+            "progress"
+        ],
+        "status": "available",
+        "created": "2026-07-30T16:01:08.694820",
+        "updated": "2026-07-30T16:03:30.321769",
+        "metadata": {}
+    },
+    "backup_recovery": {
+        "name": "backup_recovery",
+        "category": "reliability",
+        "description": "Create and verify project restore points.",
+        "commands": [],
+        "services": [
+            "backup_manager"
+        ],
+        "capabilities": [
+            "backup",
+            "snapshot",
+            "restore",
+            "recovery"
+        ],
+        "status": "available",
+        "created": "2026-07-30T16:01:08.695407",
+        "updated": "2026-07-30T16:03:30.322763",
+        "metadata": {}
+    },
+    "security_integrity": {
+        "name": "security_integrity",
+        "category": "security",
+        "description": "Protect files and verify integrity.",
+        "commands": [],
+        "services": [
+            "guardian",
+            "integrity_checker"
+        ],
+        "capabilities": [
+            "protect",
+            "integrity",
+            "audit",
+            "security"
+        ],
+        "status": "available",
+        "created": "2026-07-30T16:01:08.695934",
+        "updated": "2026-07-30T16:03:30.323658",
+        "metadata": {}
+    },
+    "feature_automation": {
+        "name": "feature_automation",
+        "category": "development",
+        "description": "Create and activate validated features.",
+        "commands": [],
+        "services": [
+            "feature_manager",
+            "feature_validator"
+        ],
+        "capabilities": [
+            "create",
+            "validate",
+            "activate",
+            "plugins"
+        ],
+        "status": "available",
+        "created": "2026-07-30T16:01:08.696430",
+        "updated": "2026-07-30T16:03:30.324458",
+        "metadata": {}
+    },
+    "event_intelligence": {
+        "name": "event_intelligence",
+        "category": "intelligence",
+        "description": "Track events, history, and system activity.",
+        "commands": [],
+        "services": [
+            "event_bus",
+            "event_history",
+            "intelligence_engine"
+        ],
+        "capabilities": [
+            "events",
+            "analysis",
+            "monitoring",
+            "health"
+        ],
+        "status": "available",
+        "created": "2026-07-30T16:01:08.696947",
+        "updated": "2026-07-30T16:03:30.325224",
+        "metadata": {}
+    },
+    "impact_tracking": {
+        "name": "impact_tracking",
+        "category": "business",
+        "description": "Measure real outcomes and project impact.",
+        "commands": [],
+        "services": [
+            "impact_engine"
+        ],
+        "capabilities": [
+            "impact",
+            "measurement",
+            "outcomes",
+            "metrics"
+        ],
+        "status": "available",
+        "created": "2026-07-30T16:01:08.697538",
+        "updated": "2026-07-30T16:03:30.325974",
+        "metadata": {}
+    },
+    "revenue_tracking": {
+        "name": "revenue_tracking",
+        "category": "finance",
+        "description": "Record and verify legitimate revenue.",
+        "commands": [],
+        "services": [
+            "revenue_tracker"
+        ],
+        "capabilities": [
+            "revenue",
+            "transactions",
+            "finance",
+            "verification"
+        ],
+        "status": "available",
+        "created": "2026-07-30T16:01:08.698152",
+        "updated": "2026-07-30T16:03:30.326690",
+        "metadata": {}
+    },
+    "notifications": {
+        "name": "notifications",
+        "category": "communication",
+        "description": "Notify users about important system events.",
+        "commands": [],
+        "services": [
+            "notification_service"
+        ],
+        "capabilities": [
+            "notifications",
+            "alerts"
+        ],
+        "status": "available",
+        "created": "2026-07-30T16:01:08.698806",
+        "updated": "2026-07-30T16:03:30.327402",
+        "metadata": {}
+    }
+}

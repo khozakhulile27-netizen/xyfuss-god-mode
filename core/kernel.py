@@ -15,6 +15,7 @@ from core.feature_validator import FeatureValidator
 from core.feature_manager import FeatureManager
 from core.impact_engine import ImpactEngine
 from core.revenue_tracker import RevenueTracker
+from core.capability_registry import CapabilityRegistry
 
 
 class XyfussKernel:
@@ -25,8 +26,16 @@ class XyfussKernel:
         print("     STARTING XYFUSS KERNEL")
         print("===================================\n")
 
+        # -------------------------------------------------
+        # SERVICE REGISTRY
+        # -------------------------------------------------
+
         self.registry = ServiceRegistry()
         print("✓ Service Registry")
+
+        # -------------------------------------------------
+        # EVENT BUS
+        # -------------------------------------------------
 
         self.event_bus = EventBus()
         self.registry.register(
@@ -34,11 +43,19 @@ class XyfussKernel:
             self.event_bus
         )
 
+        # -------------------------------------------------
+        # MEMORY
+        # -------------------------------------------------
+
         self.memory = Memory()
         self.registry.register(
             "memory",
             self.memory
         )
+
+        # -------------------------------------------------
+        # PROJECT TRACKER
+        # -------------------------------------------------
 
         self.tracker = ProjectTracker()
         self.registry.register(
@@ -46,11 +63,19 @@ class XyfussKernel:
             self.tracker
         )
 
+        # -------------------------------------------------
+        # AUDIT LOG
+        # -------------------------------------------------
+
         self.audit_log = AuditLog()
         self.registry.register(
             "audit_log",
             self.audit_log
         )
+
+        # -------------------------------------------------
+        # EVENT HISTORY
+        # -------------------------------------------------
 
         self.event_history = EventHistory()
         self.registry.register(
@@ -58,63 +83,109 @@ class XyfussKernel:
             self.event_history
         )
 
+        # -------------------------------------------------
+        # GUARDIAN
+        # -------------------------------------------------
+
         self.guardian = Guardian(
             audit_log=self.audit_log
         )
+
         self.registry.register(
             "guardian",
             self.guardian
         )
 
+        # Expose Guardian integrity service directly.
         self.integrity = self.guardian.integrity
+
         self.registry.register(
             "integrity_checker",
             self.integrity
         )
 
+        # -------------------------------------------------
+        # BACKUP MANAGER
+        # -------------------------------------------------
+
         self.backup = BackupManager()
+
         self.registry.register(
             "backup_manager",
             self.backup
         )
 
+        # -------------------------------------------------
+        # NOTIFICATION SERVICE
+        # -------------------------------------------------
+
         self.notifications = NotificationService()
+
         self.registry.register(
             "notification_service",
             self.notifications
         )
 
+        # -------------------------------------------------
+        # SCHEDULER
+        # -------------------------------------------------
+
         self.scheduler = Scheduler()
+
         self.registry.register(
             "scheduler",
             self.scheduler
         )
 
+        # -------------------------------------------------
+        # COMMAND CENTER
+        # -------------------------------------------------
+
         self.command_center = CommandCenter()
+
         self.registry.register(
             "command_center",
             self.command_center
         )
 
+        # -------------------------------------------------
+        # PLUGIN MANAGER
+        # -------------------------------------------------
+
         self.plugin_manager = PluginManager()
+
         self.registry.register(
             "plugin_manager",
             self.plugin_manager
         )
 
+        # -------------------------------------------------
+        # INTELLIGENCE ENGINE
+        # -------------------------------------------------
+
         self.intelligence = IntelligenceEngine(
             self.registry
         )
+
         self.registry.register(
             "intelligence_engine",
             self.intelligence
         )
 
+        # -------------------------------------------------
+        # FEATURE VALIDATOR
+        # -------------------------------------------------
+
         self.feature_validator = FeatureValidator()
+
         self.registry.register(
             "feature_validator",
             self.feature_validator
         )
+
+        # -------------------------------------------------
+        # FEATURE MANAGER
+        # -------------------------------------------------
 
         self.feature_manager = FeatureManager(
             command_center=self.command_center,
@@ -122,30 +193,66 @@ class XyfussKernel:
             registry=self.registry,
             validator=self.feature_validator
         )
+
         self.registry.register(
             "feature_manager",
             self.feature_manager
         )
 
+        # -------------------------------------------------
+        # IMPACT ENGINE
+        # -------------------------------------------------
+
         self.impact_engine = ImpactEngine()
+
         self.registry.register(
             "impact_engine",
             self.impact_engine
         )
+
+        # -------------------------------------------------
+        # REVENUE TRACKER
+        # -------------------------------------------------
 
         self.revenue_tracker = RevenueTracker(
             impact_engine=self.impact_engine,
             event_bus=self.event_bus,
             audit_log=self.audit_log
         )
+
         self.registry.register(
             "revenue_tracker",
             self.revenue_tracker
         )
 
+        # -------------------------------------------------
+        # CAPABILITY REGISTRY
+        # -------------------------------------------------
+
+        self.capability_registry = CapabilityRegistry()
+
+        self.registry.register(
+            "capability_registry",
+            self.capability_registry
+        )
+
+        # -------------------------------------------------
+        # CAPABILITY BOOTSTRAP
+        # -------------------------------------------------
+
+        self.register_builtin_capabilities()
+
+        # -------------------------------------------------
+        # EVENT CONNECTION
+        # -------------------------------------------------
+
         self.event_bus.subscribe_all(
             self._handle_event
         )
+
+        # -------------------------------------------------
+        # BUILT-IN COMMANDS
+        # -------------------------------------------------
 
         self.command_center.register(
             "analyze",
@@ -163,6 +270,12 @@ class XyfussKernel:
             "services",
             self.services,
             "List registered Xyfuss services"
+        )
+
+        self.command_center.register(
+            "capabilities",
+            self.show_capabilities,
+            "Show available Xyfuss capabilities"
         )
 
         self.command_center.register(
@@ -229,6 +342,159 @@ class XyfussKernel:
             "\nAll core services started successfully."
         )
 
+    # -------------------------------------------------
+    # BUILT-IN CAPABILITIES
+    # -------------------------------------------------
+
+    def register_builtin_capabilities(self):
+
+        capabilities = [
+            {
+                "name": "project_management",
+                "category": "productivity",
+                "description": (
+                    "Track projects, tasks, and progress."
+                ),
+                "services": [
+                    "project_tracker"
+                ],
+                "capabilities": [
+                    "projects",
+                    "tasks",
+                    "tracking",
+                    "progress"
+                ]
+            },
+            {
+                "name": "backup_recovery",
+                "category": "reliability",
+                "description": (
+                    "Create and verify project restore points."
+                ),
+                "services": [
+                    "backup_manager"
+                ],
+                "capabilities": [
+                    "backup",
+                    "snapshot",
+                    "restore",
+                    "recovery"
+                ]
+            },
+            {
+                "name": "security_integrity",
+                "category": "security",
+                "description": (
+                    "Protect files and verify integrity."
+                ),
+                "services": [
+                    "guardian",
+                    "integrity_checker"
+                ],
+                "capabilities": [
+                    "protect",
+                    "integrity",
+                    "audit",
+                    "security"
+                ]
+            },
+            {
+                "name": "feature_automation",
+                "category": "development",
+                "description": (
+                    "Create and activate validated features."
+                ),
+                "services": [
+                    "feature_manager",
+                    "feature_validator"
+                ],
+                "capabilities": [
+                    "create",
+                    "validate",
+                    "activate",
+                    "plugins"
+                ]
+            },
+            {
+                "name": "event_intelligence",
+                "category": "intelligence",
+                "description": (
+                    "Track events, history, and system activity."
+                ),
+                "services": [
+                    "event_bus",
+                    "event_history",
+                    "intelligence_engine"
+                ],
+                "capabilities": [
+                    "events",
+                    "analysis",
+                    "monitoring",
+                    "health"
+                ]
+            },
+            {
+                "name": "impact_tracking",
+                "category": "business",
+                "description": (
+                    "Measure real outcomes and project impact."
+                ),
+                "services": [
+                    "impact_engine"
+                ],
+                "capabilities": [
+                    "impact",
+                    "measurement",
+                    "outcomes",
+                    "metrics"
+                ]
+            },
+            {
+                "name": "revenue_tracking",
+                "category": "finance",
+                "description": (
+                    "Record and verify legitimate revenue."
+                ),
+                "services": [
+                    "revenue_tracker"
+                ],
+                "capabilities": [
+                    "revenue",
+                    "transactions",
+                    "finance",
+                    "verification"
+                ]
+            },
+            {
+                "name": "notifications",
+                "category": "communication",
+                "description": (
+                    "Notify users about important system events."
+                ),
+                "services": [
+                    "notification_service"
+                ],
+                "capabilities": [
+                    "notifications",
+                    "alerts"
+                ]
+            }
+        ]
+
+        for item in capabilities:
+
+            self.capability_registry.register(
+                name=item["name"],
+                category=item["category"],
+                description=item["description"],
+                services=item["services"],
+                capabilities=item["capabilities"],
+            )
+
+    # -------------------------------------------------
+    # EVENT HANDLER
+    # -------------------------------------------------
+
     def _handle_event(
         self,
         event_name,
@@ -240,6 +506,7 @@ class XyfussKernel:
                 event_name,
                 data
             )
+
         except Exception as error:
             print(
                 f"[EVENT HISTORY ERROR] {error}"
@@ -251,6 +518,7 @@ class XyfussKernel:
                 "event",
                 data
             )
+
         except Exception as error:
             print(
                 f"[AUDIT ERROR] {error}"
@@ -285,10 +553,16 @@ class XyfussKernel:
                     title,
                     message
                 )
+
             except Exception as error:
                 print(
-                    f"[NOTIFICATION ERROR] {error}"
+                    f"[NOTIFICATION ERROR] "
+                    f"{error}"
                 )
+
+    # -------------------------------------------------
+    # ADD FEATURE
+    # -------------------------------------------------
 
     def add_feature_command(self):
 
@@ -321,6 +595,10 @@ class XyfussKernel:
             purpose
         )
 
+    # -------------------------------------------------
+    # FEATURE STATUS
+    # -------------------------------------------------
+
     def feature_status_command(self):
 
         name = input(
@@ -337,17 +615,41 @@ class XyfussKernel:
             name
         )
 
+    # -------------------------------------------------
+    # CAPABILITIES
+    # -------------------------------------------------
+
+    def show_capabilities(self):
+
+        self.capability_registry.show()
+
+    # -------------------------------------------------
+    # IMPACT
+    # -------------------------------------------------
+
     def show_impact(self):
+
         self.impact_engine.show_summary()
 
     def show_impact_records(self):
+
         self.impact_engine.list_records()
 
+    # -------------------------------------------------
+    # REVENUE
+    # -------------------------------------------------
+
     def show_revenue(self):
+
         self.revenue_tracker.show_summary()
 
     def show_revenue_transactions(self):
+
         self.revenue_tracker.list_transactions()
+
+    # -------------------------------------------------
+    # BOOT
+    # -------------------------------------------------
 
     def boot(self):
 
@@ -377,6 +679,10 @@ class XyfussKernel:
             "System Ready."
         )
 
+    # -------------------------------------------------
+    # STATUS
+    # -------------------------------------------------
+
     def status(self):
 
         print(
@@ -402,27 +708,68 @@ class XyfussKernel:
         print("Integrity Checker    : Online")
         print("Impact Engine        : Online")
         print("Revenue Tracker      : Online")
+        print("Capability Registry  : Online")
+
+    # -------------------------------------------------
+    # SERVICES
+    # -------------------------------------------------
 
     def services(self):
+
         self.registry.list_services()
 
+    # -------------------------------------------------
+    # INTELLIGENCE
+    # -------------------------------------------------
+
     def analyze(self):
+
         return self.intelligence.analyze()
 
+    # -------------------------------------------------
+    # EVENTS
+    # -------------------------------------------------
+
     def show_events(self):
+
         self.event_history.show()
 
+    # -------------------------------------------------
+    # AUDIT
+    # -------------------------------------------------
+
     def show_audit(self):
+
         self.audit_log.show_logs()
 
+    # -------------------------------------------------
+    # NOTIFICATIONS
+    # -------------------------------------------------
+
     def show_notifications(self):
+
         self.notifications.show_notifications()
 
+    # -------------------------------------------------
+    # FEATURES
+    # -------------------------------------------------
+
     def list_features(self):
+
         self.feature_manager.list_features()
 
+    # -------------------------------------------------
+    # SERVICE ACCESS
+    # -------------------------------------------------
+
     def get_service(self, name):
-        return self.registry.get(name)
+
+        return self.registry.get(
+            name
+        )
 
     def exists(self, name):
-        return self.registry.exists(name)
+
+        return self.registry.exists(
+            name
+        )
