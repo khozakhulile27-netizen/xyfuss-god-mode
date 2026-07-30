@@ -3,27 +3,22 @@
         "status": "planned",
         "purpose": "Analyze code, bugs, tests and solutions"
     },
-
     "bounty_intelligence": {
         "status": "planned",
         "purpose": "Track coding opportunities and create solution plans"
     },
-
     "robotics_ai": {
         "status": "planned",
         "purpose": "Design and manage robotics projects"
     },
-
     "business_ai": {
         "status": "planned",
         "purpose": "Help create and grow online businesses"
     },
-
     "security_learning": {
         "status": "planned",
         "purpose": "Teach defensive cybersecurity and system protection"
     },
-
     "web_interface": {
         "status": "planned",
         "purpose": "Create a user interface for Xyfuss"

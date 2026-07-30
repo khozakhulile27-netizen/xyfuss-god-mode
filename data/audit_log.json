@@ -3,5 +3,63 @@
         "time": "2026-07-29 17:31:43.702139",
         "category": "system",
         "event": "Memory Engine upgraded"
+    },
+    {
+        "time": "2026-07-30 11:00:16.175591",
+        "category": "event",
+        "event": "feature_created"
+    },
+    {
+        "time": "2026-07-30T11:28:25.647385",
+        "category": "event",
+        "event": "feature_created",
+        "data": {
+            "name": "test_feature",
+            "purpose": "Test automatic audit context"
+        }
+    },
+    {
+        "time": "2026-07-30T12:15:46.979197",
+        "category": "event",
+        "event": "feature_created",
+        "data": {
+            "name": "feature_name_test_feature",
+            "purpose": "test automatic",
+            "plugin": "plugins/feature_name_test_feature_plugin.py",
+            "activated": true
+        }
+    },
+    {
+        "time": "2026-07-30T12:15:46.980714",
+        "category": "feature",
+        "event": "Feature created: feature_name_test_feature",
+        "data": {
+            "name": "feature_name_test_feature",
+            "purpose": "test automatic",
+            "plugin": "plugins/feature_name_test_feature_plugin.py",
+            "activated": true
+        }
+    },
+    {
+        "time": "2026-07-30T12:33:03.157846",
+        "category": "event",
+        "event": "feature_created",
+        "data": {
+            "name": "maintenance_test",
+            "purpose": "Test transactional feature creation",
+            "plugin": "plugins/maintenance_test_plugin.py",
+            "activated": true
+        }
+    },
+    {
+        "time": "2026-07-30T12:33:03.159029",
+        "category": "feature",
+        "event": "Feature created: maintenance_test",
+        "data": {
+            "name": "maintenance_test",
+            "purpose": "Test transactional feature creation",
+            "plugin": "plugins/maintenance_test_plugin.py",
+            "activated": true
+        }
     }
 ]

@@ -4,11 +4,14 @@ from core.memory import Memory
 from core.project_tracker import ProjectTracker
 from core.guardian import Guardian
 from core.backup_manager import BackupManager
+from core.audit_log import AuditLog
+from core.event_history import EventHistory
 from core.notification_service import NotificationService
 from core.scheduler import Scheduler
 from core.plugin_manager import PluginManager
 from core.command_center import CommandCenter
 from core.intelligence_engine import IntelligenceEngine
+from core.feature_manager import FeatureManager
 
 
 class XyfussKernel:
@@ -19,60 +22,174 @@ class XyfussKernel:
         print("     STARTING XYFUSS KERNEL")
         print("===================================\n")
 
-        # Central service directory
+        # -------------------------------------------------
+        # SERVICE REGISTRY
+        # -------------------------------------------------
+
         self.registry = ServiceRegistry()
         print("✓ Service Registry")
 
-        # Core communication
-        self.event_bus = EventBus()
-        self.registry.register("event_bus", self.event_bus)
+        # -------------------------------------------------
+        # EVENT BUS
+        # -------------------------------------------------
 
-        # Core services
+        self.event_bus = EventBus()
+
+        self.registry.register(
+            "event_bus",
+            self.event_bus
+        )
+
+        # -------------------------------------------------
+        # MEMORY
+        # -------------------------------------------------
+
         self.memory = Memory()
-        self.registry.register("memory", self.memory)
+
+        self.registry.register(
+            "memory",
+            self.memory
+        )
+
+        # -------------------------------------------------
+        # GUARDIAN
+        # -------------------------------------------------
 
         self.guardian = Guardian()
-        self.registry.register("guardian", self.guardian)
+
+        self.registry.register(
+            "guardian",
+            self.guardian
+        )
+
+        # -------------------------------------------------
+        # PROJECT TRACKER
+        # -------------------------------------------------
 
         self.tracker = ProjectTracker()
-        self.registry.register("project_tracker", self.tracker)
+
+        self.registry.register(
+            "project_tracker",
+            self.tracker
+        )
+
+        # -------------------------------------------------
+        # BACKUP MANAGER
+        # -------------------------------------------------
 
         self.backup = BackupManager()
-        self.registry.register("backup_manager", self.backup)
+
+        self.registry.register(
+            "backup_manager",
+            self.backup
+        )
+
+        # -------------------------------------------------
+        # AUDIT LOG
+        # -------------------------------------------------
+
+        self.audit_log = AuditLog()
+
+        self.registry.register(
+            "audit_log",
+            self.audit_log
+        )
+
+        # -------------------------------------------------
+        # EVENT HISTORY
+        # -------------------------------------------------
+
+        self.event_history = EventHistory()
+
+        self.registry.register(
+            "event_history",
+            self.event_history
+        )
+
+        # -------------------------------------------------
+        # NOTIFICATION SERVICE
+        # -------------------------------------------------
 
         self.notifications = NotificationService()
+
         self.registry.register(
             "notification_service",
             self.notifications
         )
 
-        self.scheduler = Scheduler()
-        self.registry.register("scheduler", self.scheduler)
+        # -------------------------------------------------
+        # SCHEDULER
+        # -------------------------------------------------
 
-        # User command interface
+        self.scheduler = Scheduler()
+
+        self.registry.register(
+            "scheduler",
+            self.scheduler
+        )
+
+        # -------------------------------------------------
+        # COMMAND CENTER
+        # -------------------------------------------------
+
         self.command_center = CommandCenter()
+
         self.registry.register(
             "command_center",
             self.command_center
         )
 
-        # Plugin system
+        # -------------------------------------------------
+        # PLUGIN MANAGER
+        # -------------------------------------------------
+
         self.plugin_manager = PluginManager()
+
         self.registry.register(
             "plugin_manager",
             self.plugin_manager
         )
 
-        # Intelligence Engine
+        # -------------------------------------------------
+        # INTELLIGENCE ENGINE
+        # -------------------------------------------------
+
         self.intelligence = IntelligenceEngine(
             self.registry
         )
+
         self.registry.register(
             "intelligence_engine",
             self.intelligence
         )
 
-        # Built-in commands
+        # -------------------------------------------------
+        # FEATURE MANAGER
+        # -------------------------------------------------
+
+        self.feature_manager = FeatureManager(
+            command_center=self.command_center,
+            event_bus=self.event_bus,
+            registry=self.registry
+        )
+
+        self.registry.register(
+            "feature_manager",
+            self.feature_manager
+        )
+
+        # -------------------------------------------------
+        # EVENT CONNECTION
+        # -------------------------------------------------
+
+        self.event_bus.subscribe_all(
+            self._handle_event
+        )
+
+        # -------------------------------------------------
+        # BUILT-IN COMMANDS
+        # -------------------------------------------------
+
         self.command_center.register(
             "analyze",
             self.analyze,
@@ -91,53 +208,339 @@ class XyfussKernel:
             "List registered Xyfuss services"
         )
 
-        print("\nAll core services started successfully.")
+        self.command_center.register(
+            "events",
+            self.show_events,
+            "Show Xyfuss event history"
+        )
+
+        self.command_center.register(
+            "audit history",
+            self.show_audit,
+            "Show Xyfuss audit history"
+        )
+
+        self.command_center.register(
+            "notifications",
+            self.show_notifications,
+            "Show Xyfuss notifications"
+        )
+
+        self.command_center.register(
+            "list features",
+            self.list_features,
+            "List installed feature plugins"
+        )
+
+        self.command_center.register(
+            "add feature",
+            self.add_feature_command,
+            "Create and activate a new feature"
+        )
+
+        self.command_center.register(
+            "feature status",
+            self.feature_status_command,
+            "Show a feature's status"
+        )
+
+        print(
+            "\nAll core services started successfully."
+        )
+
+    # -----------------------------------------------------
+    # EVENT HANDLER
+    # -----------------------------------------------------
+
+    def _handle_event(
+        self,
+        event_name,
+        data
+    ):
+
+        try:
+
+            self.event_history.record(
+                event_name,
+                data
+            )
+
+        except Exception as error:
+
+            print(
+                f"[EVENT HISTORY ERROR] "
+                f"{error}"
+            )
+
+        try:
+
+            self.audit_log.record(
+                event_name,
+                "event",
+                data
+            )
+
+        except Exception as error:
+
+            print(
+                f"[AUDIT ERROR] "
+                f"{error}"
+            )
+
+        important_events = {
+            "feature_created",
+            "plugin_loaded",
+            "plugin_installed",
+            "backup_created",
+            "backup_failed",
+            "integrity_failed",
+            "tests_failed",
+            "restore_completed",
+        }
+
+        if event_name in important_events:
+
+            title = event_name.replace(
+                "_",
+                " "
+            ).title()
+
+            message = (
+                "Xyfuss event detected: "
+                f"{event_name}"
+            )
+
+            try:
+
+                self.notifications.notify(
+                    title,
+                    message
+                )
+
+            except Exception as error:
+
+                print(
+                    f"[NOTIFICATION ERROR] "
+                    f"{error}"
+                )
+
+    # -----------------------------------------------------
+    # ADD FEATURE COMMAND
+    # -----------------------------------------------------
+
+    def add_feature_command(self):
+
+        print(
+            "\n===== XYFUSS FEATURE BUILDER ====="
+        )
+
+        name = input(
+            "Feature name: "
+        ).strip()
+
+        purpose = input(
+            "Feature purpose: "
+        ).strip()
+
+        if not name:
+            print(
+                "Feature name is required."
+            )
+            return
+
+        if not purpose:
+            print(
+                "Feature purpose is required."
+            )
+            return
+
+        self.feature_manager.add_feature(
+            name,
+            purpose
+        )
+
+    # -----------------------------------------------------
+    # FEATURE STATUS COMMAND
+    # -----------------------------------------------------
+
+    def feature_status_command(self):
+
+        name = input(
+            "Feature name: "
+        ).strip()
+
+        if not name:
+            print(
+                "Feature name is required."
+            )
+            return
+
+        self.feature_manager.feature_status(
+            name
+        )
+
+    # -----------------------------------------------------
+    # BOOT
+    # -----------------------------------------------------
 
     def boot(self):
 
-        print("\n========== BOOT SEQUENCE ==========")
+        print(
+            "\n========== BOOT SEQUENCE =========="
+        )
 
-        print("Loading plugins...")
+        print(
+            "Loading plugins..."
+        )
 
         self.plugin_manager.load_plugins(
             self.command_center
         )
 
-        print("\nRegistering commands...")
+        print(
+            "\nRegistering commands..."
+        )
+
         self.command_center.help()
 
-        print("\nKernel online.")
-        print("System Ready.")
+        print(
+            "\nKernel online."
+        )
+
+        print(
+            "System Ready."
+        )
+
+    # -----------------------------------------------------
+    # STATUS
+    # -----------------------------------------------------
 
     def status(self):
 
-        print("\n========== KERNEL STATUS ==========")
+        print(
+            "\n========== KERNEL STATUS =========="
+        )
 
-        print("Kernel               : Online")
-        print("Service Registry     : Online")
-        print("Event Bus            : Online")
-        print("Memory               : Online")
-        print("Guardian             : Online")
-        print("Project Tracker      : Online")
-        print("Backup Manager       : Online")
-        print("Notification Service : Online")
-        print("Scheduler            : Online")
-        print("Command Center       : Online")
-        print("Plugin Manager       : Online")
-        print("Intelligence Engine  : Online")
+        print(
+            "Kernel               : Online"
+        )
+
+        print(
+            "Service Registry     : Online"
+        )
+
+        print(
+            "Event Bus            : Online"
+        )
+
+        print(
+            "Memory               : Online"
+        )
+
+        print(
+            "Guardian             : Online"
+        )
+
+        print(
+            "Project Tracker      : Online"
+        )
+
+        print(
+            "Backup Manager       : Online"
+        )
+
+        print(
+            "Audit Log            : Online"
+        )
+
+        print(
+            "Event History        : Online"
+        )
+
+        print(
+            "Notification Service : Online"
+        )
+
+        print(
+            "Scheduler            : Online"
+        )
+
+        print(
+            "Command Center       : Online"
+        )
+
+        print(
+            "Plugin Manager       : Online"
+        )
+
+        print(
+            "Intelligence Engine  : Online"
+        )
+
+        print(
+            "Feature Manager      : Online"
+        )
+
+    # -----------------------------------------------------
+    # SERVICES
+    # -----------------------------------------------------
 
     def services(self):
 
         self.registry.list_services()
 
+    # -----------------------------------------------------
+    # INTELLIGENCE
+    # -----------------------------------------------------
+
     def analyze(self):
 
         return self.intelligence.analyze()
 
+    # -----------------------------------------------------
+    # EVENT HISTORY
+    # -----------------------------------------------------
+
+    def show_events(self):
+
+        self.event_history.show()
+
+    # -----------------------------------------------------
+    # AUDIT HISTORY
+    # -----------------------------------------------------
+
+    def show_audit(self):
+
+        self.audit_log.show_logs()
+
+    # -----------------------------------------------------
+    # NOTIFICATIONS
+    # -----------------------------------------------------
+
+    def show_notifications(self):
+
+        self.notifications.show_notifications()
+
+    # -----------------------------------------------------
+    # FEATURES
+    # -----------------------------------------------------
+
+    def list_features(self):
+
+        self.feature_manager.list_features()
+
+    # -----------------------------------------------------
+    # SERVICE ACCESS
+    # -----------------------------------------------------
+
     def get_service(self, name):
 
-        return self.registry.get(name)
+        return self.registry.get(
+            name
+        )
 
     def exists(self, name):
 
-        return self.registry.exists(name)
+        return self.registry.exists(
+            name
+        )

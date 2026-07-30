@@ -12,18 +12,28 @@ class AuditLog:
 
         self.load()
 
-
     def load(self):
 
         if os.path.exists(self.file_path):
 
             try:
-                with open(self.file_path, "r") as file:
-                    self.logs = json.load(file)
+                with open(
+                    self.file_path,
+                    "r",
+                    encoding="utf-8"
+                ) as file:
+                    data = json.load(file)
 
-            except:
+                if isinstance(data, list):
+                    self.logs = data
+                else:
+                    self.logs = []
+
+            except (
+                OSError,
+                json.JSONDecodeError
+            ):
                 self.logs = []
-
 
     def save(self):
 
@@ -32,16 +42,29 @@ class AuditLog:
         if folder and not os.path.exists(folder):
             os.makedirs(folder)
 
-        with open(self.file_path, "w") as file:
-            json.dump(self.logs, file, indent=4)
+        with open(
+            self.file_path,
+            "w",
+            encoding="utf-8"
+        ) as file:
+            json.dump(
+                self.logs,
+                file,
+                indent=4
+            )
 
-
-    def record(self, event, category="system"):
+    def record(
+        self,
+        event,
+        category="system",
+        data=None
+    ):
 
         entry = {
-            "time": str(datetime.now()),
+            "time": datetime.now().isoformat(),
             "category": category,
-            "event": event
+            "event": event,
+            "data": data
         }
 
         self.logs.append(entry)
@@ -50,19 +73,48 @@ class AuditLog:
 
         print("Audit recorded:", event)
 
-
     def show_logs(self):
 
         print("\n===== XYFUSS AUDIT LOG =====")
 
         if not self.logs:
-            print("No events recorded.")
+            print("No audit events recorded.")
             return
 
         for log in self.logs:
 
-            print(
-                f"{log['time']} | "
-                f"{log['category']} | "
-                f"{log['event']}"
+            time = log.get(
+                "time",
+                "unknown"
             )
+
+            category = log.get(
+                "category",
+                "unknown"
+            )
+
+            event = log.get(
+                "event",
+                "unknown"
+            )
+
+            print(
+                f"{time} | "
+                f"{category} | "
+                f"{event}"
+            )
+
+            data = log.get("data")
+
+            if data is not None:
+                print(
+                    f"  Data: {data}"
+                )
+
+    def clear(self):
+
+        self.logs = []
+
+        self.save()
+
+        print("Audit history cleared.")
