@@ -27,6 +27,7 @@ from core.data_profiler import DataProfiler
 from core.data_cleaner import DataCleaner
 from core.data_validator import DataValidator
 from core.data_reconciler import DataReconciler
+from core.data_anomaly_detector import DataAnomalyDetector
 
 
 class XyfussKernel:
@@ -365,6 +366,17 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
+        # DATA ANOMALY DETECTOR
+        # -------------------------------------------------
+
+        self.data_anomaly_detector = DataAnomalyDetector()
+
+        self.registry.register(
+            "data_anomaly_detector",
+            self.data_anomaly_detector
+        )
+
+        # -------------------------------------------------
         # CAPABILITIES
         # -------------------------------------------------
 
@@ -476,6 +488,12 @@ class XyfussKernel:
             "reconcile data",
             self.reconcile_data_command,
             "Compare two CSV or JSON datasets"
+        )
+
+        self.command_center.register(
+            "analyze anomalies",
+            self.analyze_anomalies_command,
+            "Detect unusual patterns in a CSV or JSON dataset"
         )
 
         self.command_center.register(
@@ -772,14 +790,15 @@ class XyfussKernel:
                 "name": "data_intelligence",
                 "category": "data",
                 "description": (
-                    "Profile, clean, validate, and reconcile "
-                    "unfamiliar datasets before deeper analysis."
+                    "Profile, clean, validate, reconcile, and "
+                    "detect unusual patterns in unfamiliar datasets."
                 ),
                 "services": [
                     "data_profiler",
                     "data_cleaner",
                     "data_validator",
-                    "data_reconciler"
+                    "data_reconciler",
+                    "data_anomaly_detector"
                 ],
                 "capabilities": [
                     "profile",
@@ -801,7 +820,12 @@ class XyfussKernel:
                     "evidence_analysis",
                     "discrepancy_detection",
                     "solution_recommendations",
-                    "verification"
+                    "verification",
+                    "anomaly_detection",
+                    "outlier_detection",
+                    "pattern_detection",
+                    "anomaly_evidence",
+                    "anomaly_investigation"
                 ]
             },
         ]
@@ -1336,6 +1360,60 @@ class XyfussKernel:
             )
 
     # -------------------------------------------------
+    # DATA ANOMALY DETECTION
+    # -------------------------------------------------
+
+    def analyze_anomalies_command(self):
+
+        print(
+            "\n===== XYFUSS ANOMALY DETECTOR ====="
+        )
+
+        input_path = input(
+            "CSV/JSON path: "
+        ).strip()
+
+        if not input_path:
+
+            print(
+                "Data path is required."
+            )
+
+            return
+
+        try:
+
+            report = (
+                self.data_anomaly_detector.detect(
+                    input_path
+                )
+            )
+
+            self.data_anomaly_detector.show_report(
+                report
+            )
+
+        except Exception as error:
+
+            traceback_text = (
+                traceback.format_exc()
+            )
+
+            diagnostic = self.stability.diagnose(
+                "data_anomaly_detector",
+                error,
+                {
+                    "operation": "analyze_anomalies",
+                    "path": input_path,
+                },
+                traceback_text
+            )
+
+            self.failure_analyzer.show_report(
+                diagnostic
+            )
+
+    # -------------------------------------------------
     # DIAGNOSTICS
     # -------------------------------------------------
 
@@ -1585,6 +1663,7 @@ class XyfussKernel:
             "Data Cleaner",
             "Data Validator",
             "Data Reconciler",
+            "Data Anomaly Detector",
         ]
 
         for service in services:
