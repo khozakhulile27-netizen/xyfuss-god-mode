@@ -15,7 +15,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.694820",
-        "updated": "2026-07-31T04:01:00.261716",
+        "updated": "2026-07-31T09:42:41.215556",
         "metadata": {}
     },
     "backup_recovery": {
@@ -35,7 +35,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.695407",
-        "updated": "2026-07-31T04:01:00.263107",
+        "updated": "2026-07-31T09:42:41.217090",
         "metadata": {}
     },
     "security_integrity": {
@@ -55,7 +55,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.695934",
-        "updated": "2026-07-31T04:01:00.264380",
+        "updated": "2026-07-31T09:42:41.218814",
         "metadata": {}
     },
     "feature_automation": {
@@ -75,7 +75,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.696430",
-        "updated": "2026-07-31T04:01:00.265584",
+        "updated": "2026-07-31T09:42:41.220207",
         "metadata": {}
     },
     "event_intelligence": {
@@ -96,7 +96,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.696947",
-        "updated": "2026-07-31T04:01:00.266766",
+        "updated": "2026-07-31T09:42:41.221610",
         "metadata": {}
     },
     "impact_tracking": {
@@ -115,7 +115,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.697538",
-        "updated": "2026-07-31T04:01:00.268150",
+        "updated": "2026-07-31T09:42:41.223142",
         "metadata": {}
     },
     "revenue_tracking": {
@@ -134,7 +134,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.698152",
-        "updated": "2026-07-31T04:01:00.269404",
+        "updated": "2026-07-31T09:42:41.224682",
         "metadata": {}
     },
     "notifications": {
@@ -151,7 +151,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.698806",
-        "updated": "2026-07-31T04:01:00.270565",
+        "updated": "2026-07-31T09:42:41.226289",
         "metadata": {}
     },
     "stability_monitoring": {
@@ -170,7 +170,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:23:17.304614",
-        "updated": "2026-07-31T04:01:00.271690",
+        "updated": "2026-07-31T09:42:41.227868",
         "metadata": {}
     },
     "failure_diagnostics": {
@@ -190,7 +190,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:55:16.554054",
-        "updated": "2026-07-31T04:01:00.272904",
+        "updated": "2026-07-31T09:42:41.229390",
         "metadata": {}
     },
     "recovery_management": {
@@ -211,7 +211,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T17:30:20.673817",
-        "updated": "2026-07-31T04:01:00.274112",
+        "updated": "2026-07-31T09:42:41.230971",
         "metadata": {}
     },
     "maintenance_monitoring": {
@@ -232,7 +232,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T18:09:21.770521",
-        "updated": "2026-07-31T04:01:00.275273",
+        "updated": "2026-07-31T09:42:41.232501",
         "metadata": {}
     },
     "general_maintenance": {
@@ -253,18 +253,19 @@
         ],
         "status": "available",
         "created": "2026-07-30T18:50:40.515867",
-        "updated": "2026-07-31T04:01:00.276527",
+        "updated": "2026-07-31T09:42:41.235400",
         "metadata": {}
     },
     "data_intelligence": {
         "name": "data_intelligence",
         "category": "data",
-        "description": "Profile, clean, and validate unfamiliar datasets before deeper analysis.",
+        "description": "Profile, clean, validate, and reconcile unfamiliar datasets before deeper analysis.",
         "commands": [],
         "services": [
             "data_profiler",
             "data_cleaner",
-            "data_validator"
+            "data_validator",
+            "data_reconciler"
         ],
         "capabilities": [
             "profile",
@@ -280,11 +281,17 @@
             "validate",
             "quality_scoring",
             "required_columns",
-            "missing_value_validation"
+            "missing_value_validation",
+            "reconcile",
+            "cross_source_comparison",
+            "evidence_analysis",
+            "discrepancy_detection",
+            "solution_recommendations",
+            "verification"
         ],
         "status": "available",
         "created": "2026-07-30T19:15:34.219537",
-        "updated": "2026-07-31T04:01:00.277771",
+        "updated": "2026-07-31T09:42:41.236973",
         "metadata": {}
     }
 }

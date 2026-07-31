@@ -26,6 +26,7 @@ from core.maintenance_engine import MaintenanceEngine
 from core.data_profiler import DataProfiler
 from core.data_cleaner import DataCleaner
 from core.data_validator import DataValidator
+from core.data_reconciler import DataReconciler
 
 
 class XyfussKernel:
@@ -353,6 +354,17 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
+        # DATA RECONCILER
+        # -------------------------------------------------
+
+        self.data_reconciler = DataReconciler()
+
+        self.registry.register(
+            "data_reconciler",
+            self.data_reconciler
+        )
+
+        # -------------------------------------------------
         # CAPABILITIES
         # -------------------------------------------------
 
@@ -458,6 +470,12 @@ class XyfussKernel:
             "validate data",
             self.validate_data_command,
             "Validate a CSV or JSON dataset"
+        )
+
+        self.command_center.register(
+            "reconcile data",
+            self.reconcile_data_command,
+            "Compare two CSV or JSON datasets"
         )
 
         self.command_center.register(
@@ -754,13 +772,14 @@ class XyfussKernel:
                 "name": "data_intelligence",
                 "category": "data",
                 "description": (
-                    "Profile, clean, and validate unfamiliar "
-                    "datasets before deeper analysis."
+                    "Profile, clean, validate, and reconcile "
+                    "unfamiliar datasets before deeper analysis."
                 ),
                 "services": [
                     "data_profiler",
                     "data_cleaner",
-                    "data_validator"
+                    "data_validator",
+                    "data_reconciler"
                 ],
                 "capabilities": [
                     "profile",
@@ -776,7 +795,13 @@ class XyfussKernel:
                     "validate",
                     "quality_scoring",
                     "required_columns",
-                    "missing_value_validation"
+                    "missing_value_validation",
+                    "reconcile",
+                    "cross_source_comparison",
+                    "evidence_analysis",
+                    "discrepancy_detection",
+                    "solution_recommendations",
+                    "verification"
                 ]
             },
         ]
@@ -1208,6 +1233,109 @@ class XyfussKernel:
             )
 
     # -------------------------------------------------
+    # DATA RECONCILIATION
+    # -------------------------------------------------
+
+    def reconcile_data_command(self):
+
+        print(
+            "\n===== XYFUSS DATA RECONCILER ====="
+        )
+
+        source_a = input(
+            "Source A CSV/JSON path: "
+        ).strip()
+
+        if not source_a:
+
+            print(
+                "Source A path is required."
+            )
+
+            return
+
+        source_b = input(
+            "Source B CSV/JSON path: "
+        ).strip()
+
+        if not source_b:
+
+            print(
+                "Source B path is required."
+            )
+
+            return
+
+        key = input(
+            "Matching key column: "
+        ).strip()
+
+        if not key:
+
+            print(
+                "Matching key is required."
+            )
+
+            return
+
+        compare_fields_raw = input(
+            "Fields to compare "
+            "(comma-separated, blank = all): "
+        ).strip()
+
+        if compare_fields_raw:
+
+            compare_fields = [
+                field.strip()
+                for field in (
+                    compare_fields_raw.split(
+                        ","
+                    )
+                )
+                if field.strip()
+            ]
+
+        else:
+
+            compare_fields = None
+
+        try:
+
+            report = self.data_reconciler.reconcile(
+                source_a,
+                source_b,
+                key,
+                compare_fields=compare_fields
+            )
+
+            self.data_reconciler.show_report(
+                report
+            )
+
+        except Exception as error:
+
+            traceback_text = (
+                traceback.format_exc()
+            )
+
+            diagnostic = self.stability.diagnose(
+                "data_reconciler",
+                error,
+                {
+                    "operation": "reconcile_data",
+                    "source_a": source_a,
+                    "source_b": source_b,
+                    "matching_key": key,
+                    "compare_fields": compare_fields,
+                },
+                traceback_text
+            )
+
+            self.failure_analyzer.show_report(
+                diagnostic
+            )
+
+    # -------------------------------------------------
     # DIAGNOSTICS
     # -------------------------------------------------
 
@@ -1456,6 +1584,7 @@ class XyfussKernel:
             "Data Profiler",
             "Data Cleaner",
             "Data Validator",
+            "Data Reconciler",
         ]
 
         for service in services:
