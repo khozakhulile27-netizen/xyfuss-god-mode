@@ -1,3 +1,24 @@
 {
-    "creator": "Sidney built Xyfuss"
+    "name": "xyfuss_memory",
+    "version": 2,
+    "metadata": {
+        "schema_version": 2,
+        "created": "2026-07-31T16:22:55.431800",
+        "updated": "2026-07-31T16:22:55.432019"
+    },
+    "records": [
+        {
+            "id": "b39b4fa0-3e87-4b3b-9657-a7675ce7a979",
+            "type": "knowledge",
+            "content": "Sidney built Xyfuss",
+            "source": "legacy_memory",
+            "context": {
+                "legacy_key": "creator"
+            },
+            "confidence": "unknown",
+            "verified": false,
+            "created": "2026-07-31T16:22:55.431890",
+            "updated": "2026-07-31T16:22:55.431897"
+        }
+    ]
 }

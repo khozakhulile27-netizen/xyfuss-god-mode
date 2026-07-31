@@ -457,6 +457,25 @@ class XyfussKernel:
             "Show Xyfuss configuration status"
         )
 
+        self.command_center.register(
+            "memory",
+            self.show_memory,
+            "Show Xyfuss memory"
+        )
+
+        self.command_center.register(
+            "memory status",
+            self.show_memory_status,
+            "Show Xyfuss memory status"
+        )
+
+        self.command_center.register(
+            "memory search",
+            self.search_memory,
+            "Search Xyfuss memory"
+        )
+
+
 
         self.command_center.register(
             "stability",
@@ -1527,6 +1546,80 @@ class XyfussKernel:
     def show_configuration(self):
 
         self.configuration.show()
+
+    def show_memory(self):
+
+        self.memory.show_all()
+
+    def show_memory_status(self):
+
+        status = self.memory.status()
+
+        print(
+            "\n===== XYFUSS MEMORY STATUS ====="
+        )
+
+        print(
+            "State:",
+            status["state"]
+        )
+
+        print(
+            "Version:",
+            status["version"]
+        )
+
+        print(
+            "Valid:",
+            status["valid"]
+        )
+
+        print(
+            "Records:",
+            status["record_count"]
+        )
+
+        print(
+            "Verified Records:",
+            status["verified_records"]
+        )
+
+        print(
+            "Record Types:",
+            status["record_types"]
+        )
+
+        if status["errors"]:
+
+            print(
+                "\n===== MEMORY ERRORS ====="
+            )
+
+            for error in status["errors"]:
+                print(
+                    "✗",
+                    error
+                )
+
+        if status["last_error"]:
+            print(
+                "Last Error:",
+                status["last_error"]
+            )
+
+    def search_memory(self):
+
+        word = input(
+            "Memory search: "
+        ).strip()
+
+        if not word:
+            print(
+                "Search term is required."
+            )
+            return
+
+        self.memory.search(word)
 
     def show_configuration_status(self):
 
