@@ -29,6 +29,7 @@ from core.data_validator import DataValidator
 from core.data_reconciler import DataReconciler
 from core.data_anomaly_detector import DataAnomalyDetector
 from core.configuration import XyfussConfiguration
+from tasks.task_manager import TaskManager
 
 
 
@@ -150,6 +151,17 @@ class XyfussKernel:
         self.registry.register(
             "configuration",
             self.configuration
+        )
+
+        # -------------------------------------------------
+        # TASK MANAGER
+        # -------------------------------------------------
+
+        self.task_manager = TaskManager()
+
+        self.registry.register(
+            "task_manager",
+            self.task_manager
         )
 
         # -------------------------------------------------
@@ -470,6 +482,31 @@ class XyfussKernel:
         )
 
         self.command_center.register(
+            "tasks",
+            self.show_tasks,
+            "Show Xyfuss tasks"
+        )
+
+        self.command_center.register(
+            "task status",
+            self.show_task_status,
+            "Show Xyfuss task status"
+        )
+
+        self.command_center.register(
+            "task suggestions",
+            self.show_task_suggestions,
+            "Suggest the next Xyfuss tasks"
+        )
+
+        self.command_center.register(
+            "update task progress",
+            self.update_task_progress,
+            "Update task progress"
+        )
+
+
+        self.command_center.register(
             "memory search",
             self.search_memory,
             "Search Xyfuss memory"
@@ -624,16 +661,21 @@ class XyfussKernel:
                 "name": "project_management",
                 "category": "productivity",
                 "description": (
-                    "Track projects, tasks, and progress."
+                    "Track projects, tasks, priorities, progress, "
+                    "history, and next-step suggestions."
                 ),
                 "services": [
-                    "project_tracker"
+                    "project_tracker",
+                    "task_manager"
                 ],
                 "capabilities": [
                     "projects",
                     "tasks",
                     "tracking",
-                    "progress"
+                    "progress",
+                    "task_priority",
+                    "task_history",
+                    "task_suggestions"
                 ]
             },
             {
@@ -1550,6 +1592,22 @@ class XyfussKernel:
     def show_memory(self):
 
         self.memory.show_all()
+
+    def show_tasks(self):
+
+        self.task_manager.view_tasks()
+
+    def show_task_status(self):
+
+        self.task_manager.show_status()
+
+    def show_task_suggestions(self):
+
+        self.task_manager.show_suggestions()
+
+    def update_task_progress(self):
+
+        self.task_manager.update_progress()
 
     def show_memory_status(self):
 
