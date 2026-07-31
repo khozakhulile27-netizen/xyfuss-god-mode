@@ -28,6 +28,8 @@ from core.data_cleaner import DataCleaner
 from core.data_validator import DataValidator
 from core.data_reconciler import DataReconciler
 from core.data_anomaly_detector import DataAnomalyDetector
+from core.configuration import XyfussConfiguration
+
 
 
 class XyfussKernel:
@@ -129,6 +131,25 @@ class XyfussKernel:
         self.registry.register(
             "backup_manager",
             self.backup
+        )
+
+        # -------------------------------------------------
+        # CONFIGURATION
+        # -------------------------------------------------
+
+        self.configuration = XyfussConfiguration()
+
+        self.configuration.set_backup_hook(
+            self._backup_configuration_change
+        )
+
+        self.configuration.set_event_hook(
+            self._publish_configuration_event
+        )
+
+        self.registry.register(
+            "configuration",
+            self.configuration
         )
 
         # -------------------------------------------------
@@ -423,6 +444,19 @@ class XyfussKernel:
             self.show_capabilities,
             "Show available Xyfuss capabilities"
         )
+
+        self.command_center.register(
+            "configuration",
+            self.show_configuration,
+            "Show current Xyfuss configuration"
+        )
+
+        self.command_center.register(
+            "configuration status",
+            self.show_configuration_status,
+            "Show Xyfuss configuration status"
+        )
+
 
         self.command_center.register(
             "stability",
@@ -1457,12 +1491,97 @@ class XyfussKernel:
         self.stability.show_errors()
 
     # -------------------------------------------------
+    # CONFIGURATION INTEGRATION
+    # -------------------------------------------------
+
+    def _backup_configuration_change(
+        self,
+        reason
+    ):
+        return self.backup.create_snapshot(
+            reason=f"configuration_change_{reason}"
+        )
+
+    def _publish_configuration_event(
+        self,
+        event
+    ):
+        event_name = event.get(
+            "type",
+            "configuration_changed"
+        )
+
+        self.event_bus.publish(
+            event_name,
+            event
+        )
+
+    # -------------------------------------------------
     # DISPLAY / COMMANDS
     # -------------------------------------------------
 
     def show_capabilities(self):
 
         self.capability_registry.show()
+
+    def show_configuration(self):
+
+        self.configuration.show()
+
+    def show_configuration_status(self):
+
+        status = self.configuration.status()
+
+        print(
+            "\n===== XYFUSS CONFIGURATION STATUS ====="
+        )
+
+        print(
+            "Environment:",
+            status["environment"]
+        )
+
+        print(
+            "Version:",
+            status["version"]
+        )
+
+        print(
+            "Valid:",
+            status["valid"]
+        )
+
+        print(
+            "Loaded from file:",
+            status["loaded_from_file"]
+        )
+
+        print(
+            "Settings:",
+            status["settings_count"]
+        )
+
+        print(
+            "Backup Hook:",
+            status["backup_hook_connected"]
+        )
+
+        print(
+            "Event Hook:",
+            status["event_hook_connected"]
+        )
+
+        if status["errors"]:
+
+            print(
+                "\n===== CONFIGURATION ERRORS ====="
+            )
+
+            for error in status["errors"]:
+                print(
+                    "✗",
+                    error
+                )
 
     def show_stability(self):
 
