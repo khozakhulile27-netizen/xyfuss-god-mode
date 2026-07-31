@@ -24,6 +24,8 @@ from core.recovery_manager import RecoveryManager
 from core.maintenance_monitor import MaintenanceMonitor
 from core.maintenance_engine import MaintenanceEngine
 from core.data_profiler import DataProfiler
+from core.data_cleaner import DataCleaner
+from core.data_validator import DataValidator
 
 
 class XyfussKernel:
@@ -329,6 +331,28 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
+        # DATA CLEANER
+        # -------------------------------------------------
+
+        self.data_cleaner = DataCleaner()
+
+        self.registry.register(
+            "data_cleaner",
+            self.data_cleaner
+        )
+
+        # -------------------------------------------------
+        # DATA VALIDATOR
+        # -------------------------------------------------
+
+        self.data_validator = DataValidator()
+
+        self.registry.register(
+            "data_validator",
+            self.data_validator
+        )
+
+        # -------------------------------------------------
         # CAPABILITIES
         # -------------------------------------------------
 
@@ -422,6 +446,18 @@ class XyfussKernel:
             "profile data",
             self.profile_data_command,
             "Profile a CSV or JSON dataset"
+        )
+
+        self.command_center.register(
+            "clean data",
+            self.clean_data_command,
+            "Clean a CSV or JSON dataset safely"
+        )
+
+        self.command_center.register(
+            "validate data",
+            self.validate_data_command,
+            "Validate a CSV or JSON dataset"
         )
 
         self.command_center.register(
@@ -718,11 +754,13 @@ class XyfussKernel:
                 "name": "data_intelligence",
                 "category": "data",
                 "description": (
-                    "Profile unfamiliar datasets before cleaning "
-                    "or analysis."
+                    "Profile, clean, and validate unfamiliar "
+                    "datasets before deeper analysis."
                 ),
                 "services": [
-                    "data_profiler"
+                    "data_profiler",
+                    "data_cleaner",
+                    "data_validator"
                 ],
                 "capabilities": [
                     "profile",
@@ -730,7 +768,15 @@ class XyfussKernel:
                     "missing_values",
                     "duplicates",
                     "type_detection",
-                    "statistics"
+                    "statistics",
+                    "clean",
+                    "normalize",
+                    "deduplicate",
+                    "change_reporting",
+                    "validate",
+                    "quality_scoring",
+                    "required_columns",
+                    "missing_value_validation"
                 ]
             },
         ]
@@ -1044,6 +1090,124 @@ class XyfussKernel:
             )
 
     # -------------------------------------------------
+    # DATA CLEANING
+    # -------------------------------------------------
+
+    def clean_data_command(self):
+
+        print(
+            "\n===== XYFUSS DATA CLEANER ====="
+        )
+
+        input_path = input(
+            "Input CSV/JSON path: "
+        ).strip()
+
+        if not input_path:
+
+            print(
+                "Input path is required."
+            )
+
+            return
+
+        output_path = input(
+            "Output path (leave blank for automatic): "
+        ).strip()
+
+        if not output_path:
+
+            output_path = None
+
+        try:
+
+            result = self.data_cleaner.clean(
+                input_path,
+                output_path=output_path
+            )
+
+            self.data_cleaner.show_report(
+                result["report"]
+            )
+
+        except Exception as error:
+
+            traceback_text = (
+                traceback.format_exc()
+            )
+
+            report = self.stability.diagnose(
+                "data_cleaner",
+                error,
+                {
+                    "operation": "clean_data",
+                    "input_path": input_path,
+                    "output_path": output_path,
+                },
+                traceback_text
+            )
+
+            self.failure_analyzer.show_report(
+                report
+            )
+
+    # -------------------------------------------------
+    # DATA VALIDATION
+    # -------------------------------------------------
+
+    def validate_data_command(self):
+
+        print(
+            "\n===== XYFUSS DATA VALIDATOR ====="
+        )
+
+        input_path = input(
+            "CSV/JSON path: "
+        ).strip()
+
+        if not input_path:
+
+            print(
+                "Data path is required."
+            )
+
+            return
+
+        try:
+
+            report = self.data_validator.validate(
+                input_path
+            )
+
+            self.data_validator.quality_score(
+                report
+            )
+
+            self.data_validator.show_report(
+                report
+            )
+
+        except Exception as error:
+
+            traceback_text = (
+                traceback.format_exc()
+            )
+
+            diagnostic = self.stability.diagnose(
+                "data_validator",
+                error,
+                {
+                    "operation": "validate_data",
+                    "path": input_path,
+                },
+                traceback_text
+            )
+
+            self.failure_analyzer.show_report(
+                diagnostic
+            )
+
+    # -------------------------------------------------
     # DIAGNOSTICS
     # -------------------------------------------------
 
@@ -1109,6 +1273,7 @@ class XyfussKernel:
         ).strip()
 
         if not reason:
+
             reason = "manual_recovery_point"
 
         point = self.recovery.create_recovery_point(
@@ -1289,6 +1454,8 @@ class XyfussKernel:
             "Maintenance Monitor",
             "Maintenance Engine",
             "Data Profiler",
+            "Data Cleaner",
+            "Data Validator",
         ]
 
         for service in services:
