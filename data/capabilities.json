@@ -2,20 +2,24 @@
     "project_management": {
         "name": "project_management",
         "category": "productivity",
-        "description": "Track projects, tasks, and progress.",
+        "description": "Track projects, tasks, priorities, progress, history, and next-step suggestions.",
         "commands": [],
         "services": [
-            "project_tracker"
+            "project_tracker",
+            "task_manager"
         ],
         "capabilities": [
             "projects",
             "tasks",
             "tracking",
-            "progress"
+            "progress",
+            "task_priority",
+            "task_history",
+            "task_suggestions"
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.694820",
-        "updated": "2026-07-31T09:42:41.215556",
+        "updated": "2026-08-01T15:54:23.431076",
         "metadata": {}
     },
     "backup_recovery": {
@@ -35,7 +39,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.695407",
-        "updated": "2026-07-31T09:42:41.217090",
+        "updated": "2026-08-01T15:54:23.432697",
         "metadata": {}
     },
     "security_integrity": {
@@ -55,7 +59,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.695934",
-        "updated": "2026-07-31T09:42:41.218814",
+        "updated": "2026-08-01T15:54:23.434132",
         "metadata": {}
     },
     "feature_automation": {
@@ -75,7 +79,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.696430",
-        "updated": "2026-07-31T09:42:41.220207",
+        "updated": "2026-08-01T15:54:23.435550",
         "metadata": {}
     },
     "event_intelligence": {
@@ -96,7 +100,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.696947",
-        "updated": "2026-07-31T09:42:41.221610",
+        "updated": "2026-08-01T15:54:23.436813",
         "metadata": {}
     },
     "impact_tracking": {
@@ -115,7 +119,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.697538",
-        "updated": "2026-07-31T09:42:41.223142",
+        "updated": "2026-08-01T15:54:23.438005",
         "metadata": {}
     },
     "revenue_tracking": {
@@ -134,7 +138,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.698152",
-        "updated": "2026-07-31T09:42:41.224682",
+        "updated": "2026-08-01T15:54:23.439286",
         "metadata": {}
     },
     "notifications": {
@@ -151,7 +155,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.698806",
-        "updated": "2026-07-31T09:42:41.226289",
+        "updated": "2026-08-01T15:54:23.440599",
         "metadata": {}
     },
     "stability_monitoring": {
@@ -170,7 +174,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:23:17.304614",
-        "updated": "2026-07-31T09:42:41.227868",
+        "updated": "2026-08-01T15:54:23.441864",
         "metadata": {}
     },
     "failure_diagnostics": {
@@ -190,7 +194,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:55:16.554054",
-        "updated": "2026-07-31T09:42:41.229390",
+        "updated": "2026-08-01T15:54:23.443235",
         "metadata": {}
     },
     "recovery_management": {
@@ -211,7 +215,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T17:30:20.673817",
-        "updated": "2026-07-31T09:42:41.230971",
+        "updated": "2026-08-01T15:54:23.444576",
         "metadata": {}
     },
     "maintenance_monitoring": {
@@ -232,7 +236,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T18:09:21.770521",
-        "updated": "2026-07-31T09:42:41.232501",
+        "updated": "2026-08-01T15:54:23.445828",
         "metadata": {}
     },
     "general_maintenance": {
@@ -253,19 +257,20 @@
         ],
         "status": "available",
         "created": "2026-07-30T18:50:40.515867",
-        "updated": "2026-07-31T09:42:41.235400",
+        "updated": "2026-08-01T15:54:23.447089",
         "metadata": {}
     },
     "data_intelligence": {
         "name": "data_intelligence",
         "category": "data",
-        "description": "Profile, clean, validate, and reconcile unfamiliar datasets before deeper analysis.",
+        "description": "Profile, clean, validate, reconcile, and detect unusual patterns in unfamiliar datasets.",
         "commands": [],
         "services": [
             "data_profiler",
             "data_cleaner",
             "data_validator",
-            "data_reconciler"
+            "data_reconciler",
+            "data_anomaly_detector"
         ],
         "capabilities": [
             "profile",
@@ -287,11 +292,16 @@
             "evidence_analysis",
             "discrepancy_detection",
             "solution_recommendations",
-            "verification"
+            "verification",
+            "anomaly_detection",
+            "outlier_detection",
+            "pattern_detection",
+            "anomaly_evidence",
+            "anomaly_investigation"
         ],
         "status": "available",
         "created": "2026-07-30T19:15:34.219537",
-        "updated": "2026-07-31T09:42:41.236973",
+        "updated": "2026-08-01T15:54:23.448369",
         "metadata": {}
     }
 }
