@@ -248,7 +248,7 @@ class GlobalLearningPipeline:
             "unknown",
         )
 
-        return self.store_verified_knowledge(
+        stored = self.store_verified_knowledge(
             topic=topic,
             knowledge=knowledge,
             sources=sources,
@@ -257,6 +257,19 @@ class GlobalLearningPipeline:
             capability=capability,
             confidence=confidence,
         )
+
+        if stored.get("stored") and isinstance(
+            stored.get("record"),
+            dict,
+        ):
+            stored["record"]["verified"] = True
+            stored["record"]["verification"] = {
+                "status": "VERIFIED",
+                "confidence": confidence,
+                "evidence_gate": "PASSED",
+            }
+
+        return stored
 
     def store_verified_knowledge(
         self,
