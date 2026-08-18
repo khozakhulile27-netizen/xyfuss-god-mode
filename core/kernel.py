@@ -13,6 +13,7 @@ from core.scheduler import Scheduler
 from core.plugin_manager import PluginManager
 from core.command_center import CommandCenter
 from core.intelligence_engine import IntelligenceEngine
+from core.evidence_engine import EvidenceEngine
 from core.feature_validator import FeatureValidator
 from core.feature_manager import FeatureManager
 from core.impact_engine import ImpactEngine
@@ -407,6 +408,17 @@ class XyfussKernel:
         self.registry.register(
             "data_anomaly_detector",
             self.data_anomaly_detector
+)
+
+        # -------------------------------------------------
+        # EVIDENCE ENGINE
+        # -------------------------------------------------
+
+        self.evidence_engine = EvidenceEngine()
+
+        self.registry.register(
+            "evidence_engine",
+            self.evidence_engine
         )
 
         # -------------------------------------------------
@@ -893,7 +905,8 @@ class XyfussKernel:
                     "data_cleaner",
                     "data_validator",
                     "data_reconciler",
-                    "data_anomaly_detector"
+                    "data_anomaly_detector",
+                    "evidence_engine"
                 ],
                 "capabilities": [
                     "profile",
@@ -933,7 +946,9 @@ class XyfussKernel:
                 description=item["description"],
                 services=item["services"],
                 capabilities=item["capabilities"],
-            )
+            metadata=item.get("metadata"),
+)
+
 
     # -------------------------------------------------
     # MAINTENANCE TARGETS

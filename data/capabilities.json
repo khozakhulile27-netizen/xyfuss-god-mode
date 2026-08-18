@@ -19,7 +19,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.694820",
-        "updated": "2026-08-01T15:54:23.431076",
+        "updated": "2026-08-18T12:33:17.396878",
         "metadata": {}
     },
     "backup_recovery": {
@@ -39,7 +39,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.695407",
-        "updated": "2026-08-01T15:54:23.432697",
+        "updated": "2026-08-18T12:33:17.401638",
         "metadata": {}
     },
     "security_integrity": {
@@ -59,7 +59,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.695934",
-        "updated": "2026-08-01T15:54:23.434132",
+        "updated": "2026-08-18T12:33:17.405282",
         "metadata": {}
     },
     "feature_automation": {
@@ -79,7 +79,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.696430",
-        "updated": "2026-08-01T15:54:23.435550",
+        "updated": "2026-08-18T12:33:17.408943",
         "metadata": {}
     },
     "event_intelligence": {
@@ -100,7 +100,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.696947",
-        "updated": "2026-08-01T15:54:23.436813",
+        "updated": "2026-08-18T12:33:17.412635",
         "metadata": {}
     },
     "impact_tracking": {
@@ -119,7 +119,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.697538",
-        "updated": "2026-08-01T15:54:23.438005",
+        "updated": "2026-08-18T12:33:17.416085",
         "metadata": {}
     },
     "revenue_tracking": {
@@ -138,7 +138,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.698152",
-        "updated": "2026-08-01T15:54:23.439286",
+        "updated": "2026-08-18T12:33:17.419963",
         "metadata": {}
     },
     "notifications": {
@@ -155,7 +155,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.698806",
-        "updated": "2026-08-01T15:54:23.440599",
+        "updated": "2026-08-18T12:33:17.424174",
         "metadata": {}
     },
     "stability_monitoring": {
@@ -174,7 +174,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:23:17.304614",
-        "updated": "2026-08-01T15:54:23.441864",
+        "updated": "2026-08-18T12:33:17.427996",
         "metadata": {}
     },
     "failure_diagnostics": {
@@ -194,7 +194,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:55:16.554054",
-        "updated": "2026-08-01T15:54:23.443235",
+        "updated": "2026-08-18T12:33:17.431814",
         "metadata": {}
     },
     "recovery_management": {
@@ -215,7 +215,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T17:30:20.673817",
-        "updated": "2026-08-01T15:54:23.444576",
+        "updated": "2026-08-18T12:33:17.435561",
         "metadata": {}
     },
     "maintenance_monitoring": {
@@ -236,7 +236,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T18:09:21.770521",
-        "updated": "2026-08-01T15:54:23.445828",
+        "updated": "2026-08-18T12:33:17.439195",
         "metadata": {}
     },
     "general_maintenance": {
@@ -257,7 +257,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T18:50:40.515867",
-        "updated": "2026-08-01T15:54:23.447089",
+        "updated": "2026-08-18T12:33:17.443312",
         "metadata": {}
     },
     "data_intelligence": {
@@ -270,7 +270,8 @@
             "data_cleaner",
             "data_validator",
             "data_reconciler",
-            "data_anomaly_detector"
+            "data_anomaly_detector",
+            "evidence_engine"
         ],
         "capabilities": [
             "profile",
@@ -301,7 +302,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T19:15:34.219537",
-        "updated": "2026-08-01T15:54:23.448369",
+        "updated": "2026-08-18T12:33:17.446930",
         "metadata": {}
     }
 }

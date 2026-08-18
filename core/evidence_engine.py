@@ -1,47 +1,206 @@
-from datetime import datetime
+"""
+=========================================================
+XYFUSS EVIDENCE ENGINE
+=========================================================
+
+Generation : 1
+Version    : 1.0
+Status     : Foundation
+
+Purpose
+-------
+The Evidence Engine is responsible for collecting,
+classifying, verifying, storing and reporting evidence.
+
+Every future intelligence engine depends on this module.
+
+Future Dependencies
+-------------------
+- Analysis Engine
+- Mathematics Engine
+- Algorithm Intelligence Engine
+- Reasoning Engine
+- Wisdom Engine
+- Decision Engine
+- Learning Engine
+- Project Brain
+
+Engineering Principles
+----------------------
+- Truth before assumptions.
+- Evidence before conclusions.
+- Explain before acting.
+- Verify before learning.
+- Confidence must be measurable.
+"""
+
+import json
+import os
 import uuid
 
+from dataclasses import dataclass, field
+from datetime import datetime
+from enum import Enum
+from typing import List
+
+# =========================================================
+# ENUMERATIONS
+# =========================================================
+
+class EvidenceType(Enum):
+    """Classification of evidence."""
+
+    FACT = "fact"
+    OBSERVATION = "observation"
+    ASSUMPTION = "assumption"
+    HYPOTHESIS = "hypothesis"
+    RESULT = "result"
+
+
+class ConfidenceLevel(Enum):
+    """Confidence assigned to evidence."""
+
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+class VerificationStatus(Enum):
+    """Verification state."""
+
+    UNVERIFIED = "unverified"
+    VERIFIED = "verified"
+    REJECTED = "rejected"
+
+
+# =========================================================
+# EVIDENCE RECORD
+# =========================================================
+
+@dataclass
+class EvidenceRecord:
+
+    title: str
+    description: str
+
+    evidence_type: EvidenceType
+
+    confidence: ConfidenceLevel
+
+    verification: VerificationStatus = (
+        VerificationStatus.UNVERIFIED
+    )
+
+    source: str = ""
+
+    tags: List[str] = field(
+        default_factory=list
+    )
+
+    created: str = field(
+        default_factory=lambda:
+        datetime.now().isoformat()
+    )
+
+# =========================================================
+# EVIDENCE ENGINE
+# =========================================================
 
 class EvidenceEngine:
 
-    """
-    Xyfuss Evidence Engine
-
-    Purpose:
-    Transform observations into structured evidence records.
-
-    The Evidence Engine does not make decisions.
-    It helps Xyfuss understand:
-    - What happened?
-    - What supports the conclusion?
-    - How confident are we?
-    - Has it been verified?
-    """
-
-    def __init__(self, registry):
+    def __init__(
+        self,
+        registry=None,
+        file_path="data/evidence.json"
+    ):
 
         self.registry = registry
+        self.file_path = file_path
 
         self.records = []
 
-        self.confidence_levels = {
-            "HIGH",
-            "MEDIUM",
-            "LOW",
-        }
+        self.last_report = None
 
-        self.classifications = {
-            "observation",
-            "evidence",
-            "assumption",
-            "unknown",
-            "prediction",
-        }
+        self.load()
 
+    # -------------------------------------------------
+    # STORAGE
+    # -------------------------------------------------
 
-    # ================================================
-    # CREATE EVIDENCE RECORD
-    # ================================================
+    def load(self):
+
+        if not os.path.exists(
+            self.file_path
+        ):
+
+            self.records = []
+
+            return
+
+        try:
+
+            with open(
+                self.file_path,
+                "r",
+                encoding="utf-8"
+            ) as file:
+
+                data = json.load(file)
+
+            self.records = data
+
+        except (
+            OSError,
+            json.JSONDecodeError
+        ):
+
+            self.records = []
+
+    def save(self):
+
+        folder = os.path.dirname(
+            self.file_path
+        )
+
+        if folder:
+
+            os.makedirs(
+                folder,
+                exist_ok=True
+            )
+
+        with open(
+            self.file_path,
+            "w",
+            encoding="utf-8"
+        ) as file:
+
+            serializable_records = []
+
+            for record in self.records:
+                item = dict(record)
+
+                for key in (
+                    "evidence_type",
+                    "confidence",
+                    "verification"
+                ):
+                    value = item.get(key)
+
+                    if isinstance(value, Enum):
+                        item[key] = value.value
+
+                serializable_records.append(item)
+
+            json.dump(
+                serializable_records,
+                file,
+                indent=4
+            )
+
+    # -------------------------------------------------
+    # RECORD CREATION
+    # -------------------------------------------------
 
     def create_record(
         self,
@@ -54,165 +213,188 @@ class EvidenceEngine:
         related_decision=None,
         outcome=None,
     ):
+        classification_map = {
+            "fact": EvidenceType.FACT,
+            "observation": EvidenceType.OBSERVATION,
+            "assumption": EvidenceType.ASSUMPTION,
+            "hypothesis": EvidenceType.HYPOTHESIS,
+            "result": EvidenceType.RESULT,
+            "evidence": EvidenceType.FACT,
+        }
 
-        classification = classification.lower()
-        confidence = confidence.upper()
+        evidence_type = classification_map.get(
+            str(classification).lower()
+        )
 
-        if classification not in self.classifications:
-
+        if evidence_type is None:
             raise ValueError(
                 f"Invalid classification: {classification}"
             )
 
-        if confidence not in self.confidence_levels:
+        confidence_map = {
+            "LOW": ConfidenceLevel.LOW,
+            "MEDIUM": ConfidenceLevel.MEDIUM,
+            "HIGH": ConfidenceLevel.HIGH,
+        }
 
+        confidence_level = confidence_map.get(
+            str(confidence).upper()
+        )
+
+        if confidence_level is None:
             raise ValueError(
                 f"Invalid confidence: {confidence}"
             )
 
-        record = {
-
-            "id": str(uuid.uuid4()),
-
-            "timestamp": (
-                datetime.now().isoformat()
-            ),
-
-            "source": source,
-
-            "observation": observation,
-
-            "classification": classification,
-
-            "confidence": confidence,
-
-            "supporting_evidence": (
-                supporting_evidence
-                if supporting_evidence
-                else []
-            ),
-
-            "verification": verification,
-
-            "related_decision": related_decision,
-
-            "outcome": outcome,
+        verification_map = {
+            None: VerificationStatus.UNVERIFIED,
+            "verified": VerificationStatus.VERIFIED,
+            "unverified": VerificationStatus.UNVERIFIED,
+            "rejected": VerificationStatus.REJECTED,
         }
 
+        verification_status = verification_map.get(
+            str(verification).lower()
+            if verification is not None
+            else None
+        )
 
-        self.records.append(record)
+        if verification_status is None:
+            raise ValueError(
+                f"Invalid verification: {verification}"
+            )
 
-        return record
+        tags = []
 
+        if supporting_evidence:
+            tags.append("supporting_evidence")
 
+        if related_decision:
+            tags.append("related_decision")
 
-    # ================================================
+        if outcome:
+            tags.append("outcome")
+
+        record = EvidenceRecord(
+            title=str(observation),
+            description=str(observation),
+            evidence_type=evidence_type,
+            confidence=confidence_level,
+            verification=verification_status,
+            source=str(source),
+            tags=tags,
+        )
+
+        data = record.__dict__.copy()
+
+        # -------------------------------------------------
+        # LEGACY COMPATIBILITY FIELDS
+        # -------------------------------------------------
+
+        data["id"] = str(uuid.uuid4())
+        data["timestamp"] = record.created
+        data["observation"] = record.description
+        data["classification"] = evidence_type.value
+        data["confidence"] = confidence_level.value
+        data["verification"] = verification_status.value
+
+        if supporting_evidence:
+            data["supporting_evidence"] = supporting_evidence
+
+        if related_decision:
+            data["related_decision"] = related_decision
+
+        if outcome:
+            data["outcome"] = outcome
+
+        self.records.append(data)
+        self.save()
+
+        return data
+
+    # -------------------------------------------------
     # GET RECORDS
-    # ================================================
+    # -------------------------------------------------
 
     def get_records(self):
-
         return self.records
 
-
-
-    # ================================================
-    # SHOW EVIDENCE
-    # ================================================
+    # -------------------------------------------------
+    # SHOW RECORDS
+    # -------------------------------------------------
 
     def show_records(self):
 
-        print(
-            "\n===== XYFUSS EVIDENCE RECORDS ====="
-        )
+        print("\n===== XYFUSS EVIDENCE RECORDS =====")
 
         if not self.records:
-
-            print(
-                "No evidence records available."
-            )
-
+            print("No evidence records available.")
             return
-
 
         for record in self.records:
 
             print("\n----------------------------")
-
+            print("Title:", record.get("title", ""))
             print(
-                "ID:",
-                record["id"]
+                "Description:",
+                record.get("description", "")
             )
-
             print(
                 "Source:",
-                record["source"]
+                record.get("source", "")
             )
-
             print(
-                "Observation:",
-                record["observation"]
+                "Evidence Type:",
+                record.get("evidence_type", "")
             )
-
-            print(
-                "Classification:",
-                record["classification"]
-            )
-
             print(
                 "Confidence:",
-                record["confidence"]
+                record.get("confidence", "")
             )
-
             print(
                 "Verification:",
-                record["verification"]
+                record.get("verification", "")
             )
 
+    # -------------------------------------------------
+    # AVAILABLE SOURCES
+    # -------------------------------------------------
 
+    def available_sources(self, registry=None):
 
-    # ================================================
-    # SERVICE DISCOVERY
-    # ================================================
+        if registry is None:
+            registry = self.registry
 
-    def available_sources(self):
-
-        if not self.registry:
-
+        if registry is None:
             return []
 
-
         services = getattr(
-            self.registry,
+            registry,
             "services",
             {}
         )
 
+        return list(services.keys())
 
-        return list(
-            services.keys()
-        )
-
-
-
-    # ================================================
+    # -------------------------------------------------
     # STATUS
-    # ================================================
+    # -------------------------------------------------
 
     def status(self):
 
         return {
-
-            "records": len(
-                self.records
-            ),
-
-            "confidence_levels": list(
-                self.confidence_levels
-            ),
-
-            "classifications": list(
-                self.classifications
-            ),
-
+            "records": len(self.records),
+            "confidence_levels": [
+                level.value
+                for level in ConfidenceLevel
+            ],
+            "evidence_types": [
+                evidence.value
+                for evidence in EvidenceType
+            ],
+            "verification_statuses": [
+                verification.value
+                for verification in VerificationStatus
+            ],
+            "storage": self.file_path,
         }
