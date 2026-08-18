@@ -18,7 +18,7 @@ and continuously improve from verified experience.
 ## Core Intelligence
 
 ✅ Main Xyfuss engine
-⬜ Command system
+✅ Command system
 ⬜ Configuration system
 ⬜ Logging system
 
