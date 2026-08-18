@@ -19,8 +19,11 @@ class GlobalCollector:
 
     VERSION = 1
 
-    def __init__(self, timeout=15):
+    def __init__(self, timeout=15, max_content_bytes=200000):
         self.timeout = int(timeout)
+        self.max_content_bytes = int(max_content_bytes)
+        if self.max_content_bytes <= 0:
+            raise ValueError("max_content_bytes must be greater than zero.")
         self.observations = []
         self.last_observation = None
 
@@ -73,7 +76,10 @@ class GlobalCollector:
                     "",
                 )
 
-                body = response.read()
+                body = response.read(self.max_content_bytes + 1)
+                content_truncated = len(body) > self.max_content_bytes
+                if content_truncated:
+                    body = body[:self.max_content_bytes]
 
                 finished = datetime.now()
 
@@ -91,8 +97,10 @@ class GlobalCollector:
                         "status_code": response.status,
                         "content_type": content_type,
                         "bytes_received": len(body),
+                        "content_truncated": content_truncated,
                     },
                     "content_available": bool(body),
+                    "content": body,
                     "summary": (
                         "Public resource retrieved successfully. "
                         "Content is available for downstream "

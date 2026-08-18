@@ -67,6 +67,93 @@ class GlobalLearningPipeline:
             "jobs": jobs,
         }
 
+    def process_discovery_finding(
+        self,
+        job,
+        observation,
+        title,
+        evidence_type="unknown",
+        confidence="unknown",
+        capability="",
+    ):
+        """
+        Convert a collected observation into a structured finding.
+
+        The finding is validated structurally before it can move
+        downstream to insight extraction and evidence evaluation.
+        """
+
+        from core.global_discovery_processor import GlobalDiscoveryProcessor
+
+        processor = GlobalDiscoveryProcessor()
+
+        finding = processor.process(
+            job=job,
+            observation=observation,
+            title=title,
+            evidence_type=evidence_type,
+            confidence=confidence,
+            capability=capability,
+        )
+
+        validation = processor.validate_structure(
+            finding
+        )
+
+        return {
+            "finding": finding,
+            "validation": validation,
+        }
+
+    def extract_finding_insight(
+        self,
+        finding,
+        insight,
+        importance="medium",
+        capability="",
+    ):
+        """
+        Convert a structurally valid discovery finding into an
+        insight ready for evidence evaluation.
+
+        This stage does not verify or store knowledge.
+        """
+
+        if not isinstance(finding, dict):
+            raise TypeError("finding must be a dictionary.")
+
+        if finding.get("status") != "STRUCTURALLY_VALID":
+            raise ValueError(
+                "Finding must be structurally valid before extraction."
+            )
+
+        source = finding.get("source", {})
+
+        result = self.extractor.extract(
+            observation={
+                "source": source,
+            },
+            topic=finding.get("topic", ""),
+            insight=insight,
+            importance=importance,
+            capability=(
+                capability
+                or finding.get(
+                    "potential_capability",
+                    "",
+                )
+            ),
+        )
+
+        validation = self.extractor.validate_structure(
+            result
+        )
+
+        return {
+            "insight": result,
+            "validation": validation,
+        }
+
     def record_insight(
         self,
         observation,
@@ -112,6 +199,63 @@ class GlobalLearningPipeline:
             problem=problem,
             evidence=evidence,
             check_type=check_type,
+        )
+
+    def store_after_evidence(
+        self,
+        evaluation,
+        topic,
+        knowledge,
+        sources,
+        category="general",
+        relevance="",
+        capability="",
+    ):
+        """
+        Store knowledge only when the evidence evaluator confirms
+        that the stated problem was resolved and the result is
+        learnable.
+
+        This is the explicit verification-to-storage safety gate.
+        """
+
+        if not isinstance(evaluation, dict):
+            raise TypeError(
+                "evaluation must be a dictionary."
+            )
+
+        if not evaluation.get("problem_resolved"):
+            return {
+                "stored": False,
+                "reason": (
+                    "Evidence does not prove that the stated "
+                    "problem was resolved."
+                ),
+                "evaluation": evaluation,
+            }
+
+        if not evaluation.get("learnable"):
+            return {
+                "stored": False,
+                "reason": (
+                    "Evidence result is not marked as learnable."
+                ),
+                "evaluation": evaluation,
+            }
+
+        confidence = evaluation.get(
+            "confidence",
+            "unknown",
+        )
+
+        return self.store_verified_knowledge(
+            topic=topic,
+            knowledge=knowledge,
+            sources=sources,
+            category=category,
+            relevance=relevance,
+            capability=capability,
+            confidence=confidence,
         )
 
     def store_verified_knowledge(
