@@ -352,6 +352,80 @@ remain subject to appropriate human approval.
 ⬜ Education
 ⬜ Robotics simulation
 ⬜ VR/AR integration
+
+## 🌊 Xyfuss Underwater World
+
+⬜ Ocean environments
+⬜ Deep-ocean environments
+⬜ Underwater cities
+⬜ Underwater research stations
+⬜ Submarine systems
+⬜ Underwater robotics
+⬜ Marine exploration
+⬜ Underwater construction simulation
+⬜ Artificial ecosystem simulation
+⬜ Underwater physics
+⬜ Ocean engineering simulation
+
+## 🚀 Xyfuss Space World
+
+⬜ Space environments
+⬜ Orbital environments
+⬜ Space stations
+⬜ Spacecraft systems
+⬜ Lunar environments
+⬜ Mars environments
+⬜ Space robotics
+⬜ Zero-gravity simulation
+⬜ Space construction
+⬜ Resource exploration simulation
+⬜ Space manufacturing simulation
+⬜ Planetary engineering simulation
+
+## 🌍 Xyfuss Connected World
+
+Earth
+↓
+Ocean
+↓
+Deep Ocean
+↓
+Surface
+↓
+Atmosphere
+↓
+Orbit
+↓
+Moon
+↓
+Mars
+↓
+Deep Space
+
+⬜ Connected world simulation
+⬜ Environment-to-environment travel
+⬜ Shared physics and simulation systems
+⬜ Scientific experimentation
+⬜ Engineering experimentation
+⬜ Education and training
+⬜ Virtual economies and businesses
+⬜ Immersive exploration
+
+### World Principle
+
+Xyfuss World should be more than entertainment.
+
+It should become an expandable environment for:
+- engineering
+- robotics
+- scientific research
+- education
+- business simulation
+- experimentation
+- exploration
+- immersive experiences
+
+The world must be designed as a system that can grow over time.
 ⬜ Persistent worlds
 
 ### Goal
