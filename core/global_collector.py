@@ -1,0 +1,288 @@
+from datetime import datetime
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
+
+
+class GlobalCollector:
+    """
+    Controlled public-information collector for Xyfuss.
+
+    Responsibilities:
+    - retrieve publicly accessible web resources
+    - preserve source provenance
+    - return structured observations
+    - avoid automatic trust or memory writes
+
+    This layer does not decide whether collected information is true.
+    Evidence evaluation and synthesis happen downstream.
+    """
+
+    VERSION = 1
+
+    def __init__(self, timeout=15):
+        self.timeout = int(timeout)
+        self.observations = []
+        self.last_observation = None
+
+    def collect_url(
+        self,
+        url,
+        source_name="public_web",
+        source_type="web",
+    ):
+        """
+        Retrieve a publicly accessible URL.
+
+        Returns structured observation data rather than raw content
+        being written into Xyfuss memory.
+        """
+
+        url = str(url).strip()
+
+        if not url:
+            raise ValueError("URL is required.")
+
+        if not (
+            url.startswith("http://")
+            or url.startswith("https://")
+        ):
+            raise ValueError(
+                "Only HTTP and HTTPS URLs are supported."
+            )
+
+        started = datetime.now()
+
+        request = Request(
+            url,
+            headers={
+                "User-Agent": (
+                    "Xyfuss-God-Mode/1.0 "
+                    "public-research-client"
+                )
+            },
+        )
+
+        try:
+            with urlopen(
+                request,
+                timeout=self.timeout,
+            ) as response:
+
+                content_type = response.headers.get(
+                    "Content-Type",
+                    "",
+                )
+
+                body = response.read()
+
+                finished = datetime.now()
+
+                observation = {
+                    "type": "external_observation",
+                    "source": {
+                        "name": str(source_name),
+                        "source_type": str(source_type),
+                        "url": url,
+                    },
+                    "retrieval": {
+                        "status": "SUCCESS",
+                        "started_at": started.isoformat(),
+                        "finished_at": finished.isoformat(),
+                        "status_code": response.status,
+                        "content_type": content_type,
+                        "bytes_received": len(body),
+                    },
+                    "content_available": bool(body),
+                    "summary": (
+                        "Public resource retrieved successfully. "
+                        "Content is available for downstream "
+                        "processing and evidence evaluation."
+                    ),
+                    "processed": False,
+                    "collected_at": finished.isoformat(),
+                }
+
+        except HTTPError as error:
+
+            finished = datetime.now()
+
+            observation = {
+                "type": "external_observation",
+                "source": {
+                    "name": str(source_name),
+                    "source_type": str(source_type),
+                    "url": url,
+                },
+                "retrieval": {
+                    "status": "HTTP_ERROR",
+                    "started_at": started.isoformat(),
+                    "finished_at": finished.isoformat(),
+                    "status_code": error.code,
+                },
+                "content_available": False,
+                "summary": (
+                    "The public resource could not be retrieved "
+                    "because the server returned an HTTP error."
+                ),
+                "processed": False,
+                "collected_at": finished.isoformat(),
+            }
+
+        except (URLError, TimeoutError, OSError) as error:
+
+            finished = datetime.now()
+
+            observation = {
+                "type": "external_observation",
+                "source": {
+                    "name": str(source_name),
+                    "source_type": str(source_type),
+                    "url": url,
+                },
+                "retrieval": {
+                    "status": "COLLECTION_ERROR",
+                    "started_at": started.isoformat(),
+                    "finished_at": finished.isoformat(),
+                    "error": str(error),
+                },
+                "content_available": False,
+                "summary": (
+                    "The public resource could not be collected."
+                ),
+                "processed": False,
+                "collected_at": finished.isoformat(),
+            }
+
+        self.observations.append(observation)
+        self.last_observation = observation
+
+        return observation
+
+    def extract_text(
+        self,
+        observation,
+        content,
+        max_characters=12000,
+    ):
+        """
+        Convert retrieved content into bounded processing input.
+
+        The extracted text is returned for analysis but is not written
+        into Xyfuss memory by this method.
+        """
+
+        if not isinstance(observation, dict):
+            raise TypeError(
+                "observation must be a dictionary."
+            )
+
+        if not isinstance(content, (bytes, str)):
+            raise TypeError(
+                "content must be bytes or str."
+            )
+
+        max_characters = int(max_characters)
+
+        if max_characters <= 0:
+            raise ValueError(
+                "max_characters must be greater than zero."
+            )
+
+        if isinstance(content, bytes):
+            text = content.decode(
+                "utf-8",
+                errors="replace",
+            )
+        else:
+            text = content
+
+        text = str(text)
+
+        extracted = text[:max_characters]
+
+        result = {
+            "available": bool(extracted.strip()),
+            "characters": len(extracted),
+            "truncated": len(text) > max_characters,
+            "text": extracted,
+            "source": observation.get(
+                "source",
+                {},
+            ),
+        }
+
+        return result
+
+    def clean_extracted_text(
+        self,
+        extracted,
+        max_characters=12000,
+    ):
+        """
+        Convert bounded HTML/text input into cleaner analysis text.
+
+        This prepares content for downstream processing. It does not
+        store the content in Xyfuss memory.
+        """
+
+        if not isinstance(extracted, dict):
+            raise TypeError(
+                "extracted must be a dictionary."
+            )
+
+        raw_text = str(
+            extracted.get("text", "")
+        )
+
+        max_characters = int(max_characters)
+
+        if max_characters <= 0:
+            raise ValueError(
+                "max_characters must be greater than zero."
+            )
+
+        import re
+
+        cleaned = re.sub(
+            r"<[^>]+>",
+            " ",
+            raw_text,
+        )
+
+        cleaned = re.sub(
+            r"\\s+",
+            " ",
+            cleaned,
+        ).strip()
+
+        cleaned = cleaned[:max_characters]
+
+        return {
+            "available": bool(cleaned),
+            "characters": len(cleaned),
+            "truncated": len(cleaned) < len(
+                re.sub(
+                    r"\\s+",
+                    " ",
+                    re.sub(
+                        r"<[^>]+>",
+                        " ",
+                        raw_text,
+                    ),
+                ).strip()
+            ),
+            "text": cleaned,
+            "source": extracted.get(
+                "source",
+                {},
+            ),
+        }
+
+    def status(self):
+        return {
+            "version": self.VERSION,
+            "observations": len(self.observations),
+            "has_last_observation": (
+                self.last_observation is not None
+            ),
+        }
