@@ -667,6 +667,41 @@ class Memory:
         )
 
     # =================================================
+    # KNOWLEDGE
+    # =================================================
+
+    def record_knowledge(
+        self,
+        knowledge,
+        source="xyfuss",
+        context=None,
+        confidence="medium",
+        verified=False,
+        save=True,
+    ):
+        """
+        Record structured knowledge in persistent memory.
+
+        This provides a public API for learning systems to
+        persist knowledge without accessing private storage
+        methods directly.
+        """
+
+        record = self._build_record(
+            record_type="knowledge",
+            content=knowledge,
+            source=source,
+            context=context,
+            confidence=confidence,
+            verified=verified,
+        )
+
+        return self._append_record(
+            record,
+            save=save,
+        )
+
+    # =================================================
     # EXPERIENCE
     # =================================================
 

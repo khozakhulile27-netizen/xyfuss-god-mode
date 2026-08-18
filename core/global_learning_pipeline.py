@@ -27,6 +27,7 @@ class GlobalLearningPipeline:
         extractor,
         evidence_evaluator,
         knowledge_engine,
+        memory=None,
     ):
         self.discovery = discovery
         self.adapter = adapter
@@ -34,6 +35,7 @@ class GlobalLearningPipeline:
         self.extractor = extractor
         self.evidence_evaluator = evidence_evaluator
         self.knowledge_engine = knowledge_engine
+        self.memory = memory
 
         self.runs = []
         self.last_run = None
@@ -269,7 +271,87 @@ class GlobalLearningPipeline:
                 "evidence_gate": "PASSED",
             }
 
+            persistence = self.persist_verified_knowledge(
+                stored
+            )
+
+            stored["memory"] = persistence
+
         return stored
+
+    def persist_verified_knowledge(
+        self,
+        stored,
+    ):
+        """
+        Persist an evidence-approved global knowledge record
+        into the existing Xyfuss Memory system.
+
+        Persistence is refused unless the global knowledge record
+        is explicitly marked VERIFIED.
+        """
+
+        if self.memory is None:
+            return {
+                "stored": False,
+                "reason": "Memory system is not connected.",
+            }
+
+        if not isinstance(stored, dict):
+            raise TypeError("stored must be a dictionary.")
+
+        if not stored.get("stored"):
+            return {
+                "stored": False,
+                "reason": "Global knowledge was not stored.",
+            }
+
+        record = stored.get("record")
+
+        if not isinstance(record, dict):
+            raise ValueError(
+                "Stored global knowledge record is invalid."
+            )
+
+        if record.get("verified") is not True:
+            return {
+                "stored": False,
+                "reason": "Knowledge record is not verified.",
+            }
+
+        memory_record = self.memory.record_knowledge(
+            knowledge=record.get("knowledge", ""),
+            source="global_learning_pipeline",
+            context={
+                "global_knowledge_id": record.get("id"),
+                "topic": record.get("topic", ""),
+                "category": record.get("category", ""),
+                "relevance": record.get("relevance", ""),
+                "potential_capability": record.get(
+                    "potential_capability",
+                    "",
+                ),
+                "verification": record.get(
+                    "verification",
+                    {},
+                ),
+                "provenance": record.get(
+                    "provenance",
+                    [],
+                ),
+            },
+            confidence=record.get(
+                "confidence",
+                "unknown",
+            ),
+            verified=True,
+        )
+
+        return {
+            "stored": True,
+            "record": memory_record,
+            "global_record_id": record.get("id"),
+        }
 
     def store_verified_knowledge(
         self,
