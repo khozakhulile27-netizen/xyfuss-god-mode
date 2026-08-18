@@ -257,6 +257,63 @@ class IntelligenceOrchestrator:
             "record": record,
         }
 
+    def prepare_repair(
+        self,
+        problem,
+        target_file,
+        proposed_change,
+        reason="",
+    ):
+        """
+        Prepare a controlled repair proposal.
+
+        This does not modify files and does not approve execution.
+        """
+
+        return self.repair_engine.prepare(
+            problem=problem,
+            target_file=target_file,
+            proposed_change=proposed_change,
+            reason=reason,
+        )
+
+    def approve_repair(self):
+        """
+        Explicitly approve the current repair proposal.
+
+        Approval does not execute the repair.
+        """
+
+        return self.repair_engine.approve()
+
+    def record_repair_execution(
+        self,
+        execution_result,
+    ):
+        """
+        Record execution performed by the Execution Engine.
+
+        The RepairEngine enforces that approval occurred first.
+        """
+
+        return self.repair_engine.mark_executed(
+            execution_result
+        )
+
+    def verify_repair(
+        self,
+        verification_result,
+    ):
+        """
+        Record independent verification of the repair.
+
+        Verification does not automatically teach memory.
+        """
+
+        return self.repair_engine.verify(
+            verification_result
+        )
+
     def status(self):
         return {
             "project_path": self.project_path,
