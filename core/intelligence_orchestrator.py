@@ -4,6 +4,7 @@ from core.solution_memory import SolutionMemory
 from core.problem_solver import ProblemSolver
 from core.execution_engine import ExecutionEngine
 from core.repair_engine import RepairEngine
+from core.evidence_evaluator import EvidenceEvaluator
 
 
 class IntelligenceOrchestrator:
@@ -41,6 +42,8 @@ class IntelligenceOrchestrator:
         self.repair_engine = RepairEngine(
             project_path=project_path
         )
+
+        self.evidence_evaluator = EvidenceEvaluator()
 
         self.last_problem = None
         self.last_analysis = None
@@ -81,6 +84,46 @@ class IntelligenceOrchestrator:
 
         return self.last_analysis
 
+    def solve(self, problem):
+        """
+        Create a unified problem-solving result.
+
+        Existing ProblemSolver remains responsible for planning.
+        The orchestrator combines that plan with investigation
+        and persistent solution memory.
+
+        No files are modified by this method.
+        """
+
+        problem = str(problem).strip()
+
+        if not problem:
+            raise ValueError(
+                "Problem description is required."
+            )
+
+        plan = self.problem_solver.solve(
+            problem,
+            project_path=self.project_path,
+        )
+
+        investigation = self.investigate(
+            problem
+        )
+
+        return {
+            "problem": problem,
+            "plan": plan,
+            "investigation": investigation,
+            "memory_recall": investigation[
+                "solution_memory"
+            ],
+            "execution": {
+                "status": "NOT_EXECUTED",
+                "files_modified": [],
+            },
+        }
+
     def verify_python_file(self, relative_path):
         """
         Safely verify that a Python file compiles.
@@ -102,6 +145,59 @@ class IntelligenceOrchestrator:
             "stderr": result["stderr"],
             "evidence": self.execution_engine.evidence(),
         }
+
+    def execute_safe_check(
+        self,
+        check_type,
+        target,
+    ):
+        """
+        Execute an explicitly supported safe diagnostic.
+
+        Currently supported:
+        - python_compile
+
+        No repair or file modification is performed.
+        """
+
+        check_type = str(
+            check_type
+        ).strip().lower()
+
+        if check_type == "python_compile":
+            return self.verify_python_file(
+                target
+            )
+
+        if check_type == "python_import":
+            return self.execution_engine.python_import(
+                target
+            )
+
+        raise ValueError(
+            "Unsupported safe check: "
+            + check_type
+        )
+
+    def evaluate_evidence(
+        self,
+        problem,
+        evidence,
+        check_type,
+    ):
+        """
+        Evaluate whether execution evidence actually supports
+        resolution of the stated problem.
+
+        This stage does not modify files and does not learn
+        from evidence unless the evaluator marks it learnable.
+        """
+
+        return self.evidence_evaluator.evaluate_problem(
+            problem=problem,
+            evidence=evidence,
+            check_type=check_type,
+        )
 
     def learn_verified_solution(
         self,
@@ -127,6 +223,23 @@ class IntelligenceOrchestrator:
             return {
                 "learned": False,
                 "reason": "Verification did not succeed.",
+            }
+
+        if not verification.get("problem_resolved", False):
+            return {
+                "learned": False,
+                "reason": (
+                    "Evidence does not prove that the stated "
+                    "problem was resolved."
+                ),
+            }
+
+        if not verification.get("learnable", False):
+            return {
+                "learned": False,
+                "reason": (
+                    "Evidence was not classified as learnable."
+                ),
             }
 
         record = self.solution_memory.remember_solution(

@@ -186,6 +186,41 @@ class ExecutionEngine:
         )
 
     # =================================================
+    # PYTHON IMPORT
+    # =================================================
+
+    def python_import(
+        self,
+        module_name,
+    ):
+        """
+        Test whether a Python module can be imported.
+
+        The import is executed in a separate Python process and
+        produces structured execution evidence.
+        """
+
+        module_name = str(
+            module_name
+        ).strip()
+
+        if not module_name:
+            raise ValueError(
+                "module_name is required."
+            )
+
+        return self.run(
+            [
+                "python",
+                "-c",
+                (
+                    "import "
+                    + module_name
+                ),
+            ]
+        )
+
+    # =================================================
     # TEST COMMAND
     # =================================================
 

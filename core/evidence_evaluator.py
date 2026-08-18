@@ -1,0 +1,182 @@
+class EvidenceEvaluator:
+    """
+    Evaluate execution evidence before a conclusion is accepted.
+
+    The evaluator does not modify files and does not perform repairs.
+    """
+
+    VERSION = 1
+
+    def __init__(self):
+        self.last_evaluation = None
+
+    def evaluate(self, evidence):
+        """
+        Determine whether supplied execution evidence is sufficient.
+        """
+
+        if not isinstance(evidence, dict):
+            raise TypeError(
+                "Evidence must be a dictionary."
+            )
+
+        success = evidence.get(
+            "success",
+            False,
+        )
+
+        return_code = evidence.get(
+            "return_code"
+        )
+
+        timed_out = evidence.get(
+            "timed_out",
+            False,
+        )
+
+        errors = []
+
+        if timed_out:
+            errors.append(
+                "Execution timed out."
+            )
+
+        if not success:
+            errors.append(
+                "Execution was not successful."
+            )
+
+        if return_code != 0:
+            errors.append(
+                "Execution returned a non-zero exit code."
+            )
+
+        if errors:
+            evaluation = {
+                "sufficient": False,
+                "confidence": "low",
+                "conclusion": "Evidence is insufficient.",
+                "reasons": errors,
+            }
+
+        else:
+            evaluation = {
+                "sufficient": True,
+                "confidence": "high",
+                "conclusion": "Evidence supports successful execution.",
+                "reasons": [
+                    "Execution completed successfully.",
+                    "Return code was zero.",
+                    "Execution did not time out.",
+                ],
+            }
+
+        self.last_evaluation = evaluation
+
+        return evaluation
+
+    def evaluate_problem(
+        self,
+        problem,
+        evidence,
+        check_type,
+    ):
+        """
+        Determine whether a successful check actually addresses
+        the stated problem.
+
+        A successful check alone is never treated as proof that
+        an unrelated problem has been resolved.
+        """
+
+        problem = str(problem).strip()
+        check_type = str(check_type).strip().lower()
+
+        check_evaluation = self.evaluate(
+            evidence
+        )
+
+        check_succeeded = check_evaluation[
+            "sufficient"
+        ]
+
+        problem_categories = []
+
+        lowered = problem.lower()
+
+        if "syntax" in lowered or "syntact" in lowered:
+            problem_categories.append(
+                "syntax"
+            )
+
+        if (
+            "dependency" in lowered
+            or "import" in lowered
+        ):
+            problem_categories.append(
+                "dependency"
+            )
+
+        if (
+            "crash" in lowered
+            or "crashes" in lowered
+        ):
+            problem_categories.append(
+                "runtime"
+            )
+
+        addresses_problem = False
+
+        if (
+            check_type == "python_compile"
+            and "syntax" in problem_categories
+            and check_succeeded
+        ):
+            addresses_problem = True
+
+        if (
+            check_type == "python_import"
+            and "dependency" in problem_categories
+            and check_succeeded
+        ):
+            # A successful import proves that the selected module
+            # imports successfully. It does not by itself prove
+            # that the original dependency failure was resolved.
+            addresses_problem = False
+
+        problem_resolved = (
+            check_succeeded
+            and addresses_problem
+        )
+
+        learnable = problem_resolved
+
+        evaluation = {
+            "check_succeeded": check_succeeded,
+            "problem_resolved": problem_resolved,
+            "learnable": learnable,
+            "confidence": (
+                "high"
+                if problem_resolved
+                else "low"
+            ),
+            "problem_categories": problem_categories,
+            "check_type": check_type,
+            "conclusion": (
+                "Evidence supports resolution of the stated problem."
+                if problem_resolved
+                else "Check succeeded, but the evidence does not prove the stated problem was resolved."
+            ),
+            "check_evaluation": check_evaluation,
+        }
+
+        self.last_evaluation = evaluation
+
+        return evaluation
+
+    def status(self):
+        return {
+            "version": self.VERSION,
+            "evaluated": self.last_evaluation is not None,
+            "last_evaluation": self.last_evaluation,
+        }
