@@ -29,6 +29,7 @@ from core.data_cleaner import DataCleaner
 from core.data_validator import DataValidator
 from core.data_reconciler import DataReconciler
 from core.data_anomaly_detector import DataAnomalyDetector
+from core.data_job_orchestrator import DataJobOrchestrator
 from core.configuration import XyfussConfiguration
 from tasks.task_manager import TaskManager
 
@@ -411,6 +412,23 @@ class XyfussKernel:
 )
 
         # -------------------------------------------------
+        # DATA JOB ORCHESTRATOR
+        # -------------------------------------------------
+
+        self.data_job_orchestrator = DataJobOrchestrator(
+            profiler=self.data_profiler,
+            cleaner=self.data_cleaner,
+            validator=self.data_validator,
+            anomaly_detector=self.data_anomaly_detector,
+            audit_log=self.audit_log,
+        )
+
+        self.registry.register(
+            "data_job_orchestrator",
+            self.data_job_orchestrator
+        )
+
+        # -------------------------------------------------
         # EVIDENCE ENGINE
         # -------------------------------------------------
 
@@ -596,6 +614,12 @@ class XyfussKernel:
             "analyze anomalies",
             self.analyze_anomalies_command,
             "Detect unusual patterns in a CSV or JSON dataset"
+        )
+
+        self.command_center.register(
+            "run data job",
+            self.run_data_job_command,
+            "Run a complete CSV or JSON data-quality job"
         )
 
         self.command_center.register(
@@ -1524,6 +1548,103 @@ class XyfussKernel:
             )
 
     # -------------------------------------------------
+    # -------------------------------------------------
+    # DATA QUALITY JOB
+    # -------------------------------------------------
+
+    def run_data_job_command(self):
+
+        print(
+            "\n===== XYFUSS DATA QUALITY JOB ====="
+        )
+
+        input_path = input(
+            "Input CSV/JSON path: "
+        ).strip()
+
+        if not input_path:
+
+            print(
+                "Input path is required."
+            )
+
+            return
+
+        output_path = input(
+            "Output path (leave blank for automatic): "
+        ).strip()
+
+        if not output_path:
+
+            output_path = None
+
+        report_path = input(
+            "Report path (leave blank for automatic): "
+        ).strip()
+
+        if not report_path:
+
+            report_path = None
+
+        try:
+
+            result = self.data_job_orchestrator.run(
+                input_path,
+                output_path=output_path,
+                report_path=report_path,
+            )
+
+            print(
+                "\n===== DATA JOB RESULT ====="
+            )
+
+            print(
+                "Status:",
+                result.get("status")
+            )
+
+            print(
+                "Input:",
+                result.get("input_path")
+            )
+
+            print(
+                "Output:",
+                result.get("output_path")
+            )
+
+            print(
+                "Report:",
+                result.get("report_path")
+            )
+
+            print(
+                "Summary:",
+                result.get("summary")
+            )
+
+        except Exception as error:
+
+            traceback_text = (
+                traceback.format_exc()
+            )
+
+            diagnostic = self.stability.diagnose(
+                "data_job_orchestrator",
+                error,
+                {
+                    "operation": "run_data_job",
+                    "input_path": input_path,
+                    "output_path": output_path,
+                    "report_path": report_path,
+                },
+                traceback_text
+            )
+
+            self.failure_analyzer.show_report(
+                diagnostic
+            )
+
     # DIAGNOSTICS
     # -------------------------------------------------
 
