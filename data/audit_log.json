@@ -174,5 +174,37 @@
             "validation_passed": true,
             "guardian_verified": true
         }
+    },
+    {
+        "time": "2026-08-19T10:30:11.450319",
+        "category": "data_job",
+        "event": "Data quality job completed",
+        "data": {
+            "input_path": "data/data_job_tests/sample.csv",
+            "output_path": "data/data_job_tests/sample_cleaned.csv",
+            "report_path": "data/data_jobs/sample_job.json",
+            "status": "COMPLETED",
+            "quality_score": {
+                "score": 100.0,
+                "grade": "excellent"
+            },
+            "anomalies_detected": 0
+        }
+    },
+    {
+        "time": "2026-08-19T12:28:45.603962",
+        "category": "data_job",
+        "event": "Data quality job completed",
+        "data": {
+            "input_path": "test_data/customer_sample.csv",
+            "output_path": "test_data/results/customer_sample_cleaned.csv",
+            "report_path": "test_data/results/customer_sample_report.json",
+            "status": "COMPLETED",
+            "quality_score": {
+                "score": 96.88,
+                "grade": "excellent"
+            },
+            "anomalies_detected": 0
+        }
     }
 ]

@@ -453,6 +453,10 @@ class RepositoryIntelligence:
             project_path
         )
 
+        project_understanding = self.project_understanding.understand(
+            project_path
+        )
+
         scan = self.scanner.scan(
             project_path
         )
@@ -498,6 +502,7 @@ class RepositoryIntelligence:
                 ),
                 "path": project_path,
             },
+            "project_understanding": project_understanding,
             "scan": scan["summary"],
             "dependencies": {
                 "internal_count": len(

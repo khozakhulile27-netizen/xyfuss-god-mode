@@ -30,6 +30,8 @@ from core.data_validator import DataValidator
 from core.data_reconciler import DataReconciler
 from core.data_anomaly_detector import DataAnomalyDetector
 from core.data_job_orchestrator import DataJobOrchestrator
+from core.project_understanding import ProjectUnderstandingEngine
+from core.repository_intelligence import RepositoryIntelligence
 from core.configuration import XyfussConfiguration
 from tasks.task_manager import TaskManager
 
@@ -428,6 +430,29 @@ class XyfussKernel:
             self.data_job_orchestrator
         )
 
+
+        # -------------------------------------------------
+        # PROJECT UNDERSTANDING ENGINE
+        # -------------------------------------------------
+
+        self.project_understanding = ProjectUnderstandingEngine()
+
+        self.registry.register(
+            "project_understanding",
+            self.project_understanding
+        )
+
+        # -------------------------------------------------
+        # REPOSITORY INTELLIGENCE
+        # -------------------------------------------------
+
+        self.repository_intelligence = RepositoryIntelligence()
+
+        self.registry.register(
+            "repository_intelligence",
+            self.repository_intelligence
+        )
+
         # -------------------------------------------------
         # EVIDENCE ENGINE
         # -------------------------------------------------
@@ -620,6 +645,19 @@ class XyfussKernel:
             "run data job",
             self.run_data_job_command,
             "Run a complete CSV or JSON data-quality job"
+        )
+
+
+        self.command_center.register(
+            "understand project",
+            self.understand_project_command,
+            "Analyze and understand a software project"
+        )
+
+        self.command_center.register(
+            "analyze repository",
+            self.analyze_repository_command,
+            "Analyze repository dependencies, architecture, entry points, and connectivity"
         )
 
         self.command_center.register(
@@ -1548,6 +1586,162 @@ class XyfussKernel:
             )
 
     # -------------------------------------------------
+    # -------------------------------------------------
+    # PROJECT UNDERSTANDING
+    # -------------------------------------------------
+
+    # -------------------------------------------------
+    # REPOSITORY INTELLIGENCE
+    # -------------------------------------------------
+    def analyze_repository_command(self):
+        print("\n===== XYFUSS REPOSITORY INTELLIGENCE =====")
+
+        project_path = input(
+            "Repository path (leave blank for current project): "
+        ).strip()
+
+        if not project_path:
+            project_path = "."
+
+        try:
+            result = self.repository_intelligence.analyze(
+                project_path
+            )
+
+            project = result.get("project", {})
+            dependencies = result.get("dependencies", {})
+            architecture = result.get("architecture", [])
+            entry_points = result.get("entry_points", [])
+            connectivity = result.get("connectivity", {})
+
+            print("\n===== REPOSITORY INTELLIGENCE RESULT =====")
+            print("Project:", project.get("name"))
+            print("Path:", project.get("path"))
+            print(
+                "Internal dependencies:",
+                dependencies.get("internal_count", 0)
+            )
+            print(
+                "External dependencies:",
+                dependencies.get("external_count", 0)
+            )
+            print("Entry points:", len(entry_points))
+            print("Architecture groups:", len(architecture))
+            print(
+                "Highly connected modules:",
+                len(connectivity.get("high_connectivity", []))
+            )
+            print(
+                "Isolated modules:",
+                len(connectivity.get("isolated", []))
+            )
+            print(
+                "Investigation priorities:",
+                len(result.get("investigation_priorities", []))
+            )
+
+        except Exception as error:
+            print(
+                "\nRepository intelligence failed:",
+                type(error).__name__,
+                error
+            )
+
+    def understand_project_command(self):
+
+        print("\n===== XYFUSS PROJECT UNDERSTANDING =====")
+
+        project_path = input(
+            "Project path (leave blank for current project): "
+        ).strip()
+
+        if not project_path:
+            project_path = "."
+
+        try:
+
+            result = self.project_understanding.understand(
+                project_path
+            )
+
+            project = result.get(
+                "project",
+                {}
+            )
+
+            scan = result.get(
+                "project_scan",
+                {}
+            )
+
+            components = result.get(
+                "components",
+                []
+            )
+
+            relationships = result.get(
+                "relationships",
+                {}
+            )
+
+            signals = result.get(
+                "signals",
+                []
+            )
+
+            print("\n===== UNDERSTANDING RESULT =====")
+
+            print(
+                "Project:",
+                project.get("name")
+            )
+
+            print(
+                "Path:",
+                project.get("path")
+            )
+
+            print(
+                "Project scan:",
+                scan
+            )
+
+            print(
+                "Python components:",
+                len(components)
+            )
+
+            print(
+                "Import relationships:",
+                len(
+                    relationships.get(
+                        "imports",
+                        []
+                    )
+                )
+            )
+
+            print(
+                "Signals:",
+                signals
+            )
+
+            print(
+                "Status: COMPLETED"
+            )
+
+        except Exception as error:
+
+            print(
+                "Status: FAILED"
+            )
+
+            print(
+                "Error:",
+                error
+            )
+
+
     # -------------------------------------------------
     # DATA QUALITY JOB
     # -------------------------------------------------
