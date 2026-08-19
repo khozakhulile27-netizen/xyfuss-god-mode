@@ -1,12 +1,20 @@
 class CommandCenter:
 
-    def __init__(self):
+    def __init__(self, authentication=None):
         self.commands = {}
+        self.authentication = authentication
 
-    def register(self, command, action, description=""):
+    def register(
+        self,
+        command,
+        action,
+        description="",
+        requires_authentication=False,
+    ):
         self.commands[command.lower()] = {
             "action": action,
-            "description": description
+            "description": description,
+            "requires_authentication": requires_authentication,
         }
 
     def execute(self, command):
@@ -21,7 +29,21 @@ class CommandCenter:
             return
 
         if command in self.commands:
-            self.commands[command]["action"]()
+            entry = self.commands[command]
+
+            if entry["requires_authentication"]:
+                if self.authentication is None:
+                    print("\nAuthentication service unavailable.")
+                    return
+
+                try:
+                    self.authentication.require_authentication()
+                except PermissionError as error:
+                    print(f"\n✗ {error}")
+                    return
+
+            entry["action"]()
+
         else:
             print(f"\nUnknown command: {command}")
             print("Type 'help' to see available commands.")

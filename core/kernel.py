@@ -1,4 +1,5 @@
 import traceback
+import getpass
 
 from core.service_registry import ServiceRegistry
 from core.event_bus import EventBus
@@ -7,6 +8,7 @@ from core.project_tracker import ProjectTracker
 from core.guardian import Guardian
 from core.backup_manager import BackupManager
 from core.audit_log import AuditLog
+from core.authentication import AuthenticationService
 from core.event_history import EventHistory
 from core.notification_service import NotificationService
 from core.scheduler import Scheduler
@@ -94,6 +96,18 @@ class XyfussKernel:
         self.registry.register(
             "audit_log",
             self.audit_log
+        )
+
+        # -------------------------------------------------
+        # AUTHENTICATION
+        # -------------------------------------------------
+        self.authentication = AuthenticationService(
+            audit_log=self.audit_log
+        )
+
+        self.registry.register(
+            "authentication",
+            self.authentication
         )
 
         # -------------------------------------------------
@@ -194,7 +208,9 @@ class XyfussKernel:
         # COMMAND CENTER
         # -------------------------------------------------
 
-        self.command_center = CommandCenter()
+        self.command_center = CommandCenter(
+            authentication=self.authentication
+        )
 
         self.registry.register(
             "command_center",
@@ -497,7 +513,8 @@ class XyfussKernel:
         self.command_center.register(
             "kernel status",
             self.status,
-            "Show kernel and service status"
+            "Show kernel and service status",
+            requires_authentication=True
         )
 
         self.command_center.register(
@@ -523,6 +540,31 @@ class XyfussKernel:
             self.show_configuration_status,
             "Show Xyfuss configuration status"
         )
+
+        self.command_center.register(
+            "authentication status",
+            self.show_authentication_status,
+            "Show Xyfuss authentication status"
+        )
+
+        self.command_center.register(
+            "authentication setup",
+            self.setup_authentication,
+            "Create the initial Xyfuss authentication identity"
+        )
+
+        self.command_center.register(
+            "authentication login",
+            self.login_authentication,
+            "Authenticate the Xyfuss operator"
+        )
+
+        self.command_center.register(
+            "authentication logout",
+            self.logout_authentication,
+            "End the current Xyfuss authentication session"
+        )
+
 
         self.command_center.register(
             "memory",
@@ -1914,6 +1956,67 @@ class XyfussKernel:
     def show_capabilities(self):
 
         self.capability_registry.show()
+
+    def show_authentication_status(self):
+        """Show current Xyfuss authentication state."""
+        status = self.authentication.status()
+
+        print("\n===== XYFUSS AUTHENTICATION STATUS =====")
+        print(f"Configured: {status['configured']}")
+        print(f"Authenticated: {status['authenticated']}")
+        print(f"Username: {status['username']}")
+        print(f"Failed attempts: {status['failed_attempts']}")
+        print(f"Session active: {status['session_active']}")
+
+    def setup_authentication(self):
+        """Create the initial local authentication identity."""
+        if self.authentication.is_configured():
+            print("\nAuthentication is already configured.")
+            return
+
+        username = input("Username: ").strip()
+        password = getpass.getpass("Password: ")
+        confirmation = getpass.getpass("Confirm password: ")
+
+        if password != confirmation:
+            print("\nAuthentication setup failed: passwords do not match.")
+            return
+
+        try:
+            self.authentication.setup(username, password)
+        except (ValueError, RuntimeError) as error:
+            print(f"\nAuthentication setup failed: {error}")
+            return
+
+        print("\n✓ Authentication identity created successfully.")
+
+    def login_authentication(self):
+        """Authenticate the Xyfuss operator."""
+        username = input("Username: ").strip()
+        password = getpass.getpass("Password: ")
+
+        try:
+            result = self.authentication.login(username, password)
+        except RuntimeError as error:
+            print(f"\nAuthentication failed: {error}")
+            return
+
+        if result:
+            print(
+                f"\n✓ Authentication successful. "
+                f"Welcome, {self.authentication.username}."
+            )
+        else:
+            print("\n✗ Authentication failed.")
+
+    def logout_authentication(self):
+        """End the current authentication session."""
+        if not self.authentication.is_authenticated():
+            print("\nNo active authentication session.")
+            return
+
+        self.authentication.logout()
+        print("\n✓ Authentication session ended.")
 
     def show_configuration(self):
 

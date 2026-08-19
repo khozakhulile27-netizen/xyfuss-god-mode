@@ -206,5 +206,45 @@
             },
             "anomalies_detected": 0
         }
+    },
+    {
+        "time": "2026-08-19T14:11:07.338011",
+        "category": "authentication",
+        "event": "authentication_identity_created",
+        "data": {
+            "username": "Khozakhulile27@gmail.co.za"
+        }
+    },
+    {
+        "time": "2026-08-19T14:14:57.534635",
+        "category": "authentication",
+        "event": "authentication_success",
+        "data": {
+            "username": "Khozakhulile27@gmail.co.za"
+        }
+    },
+    {
+        "time": "2026-08-19T14:16:07.467537",
+        "category": "authentication",
+        "event": "authentication_logout",
+        "data": {
+            "username": "Khozakhulile27@gmail.co.za"
+        }
+    },
+    {
+        "time": "2026-08-19T14:36:15.700582",
+        "category": "authentication",
+        "event": "authentication_success",
+        "data": {
+            "username": "Khozakhulile27@gmail.co.za"
+        }
+    },
+    {
+        "time": "2026-08-19T14:37:43.367756",
+        "category": "authentication",
+        "event": "authentication_logout",
+        "data": {
+            "username": "Khozakhulile27@gmail.co.za"
+        }
     }
 ]

@@ -1,0 +1,334 @@
+import hashlib
+import hmac
+import json
+import os
+import secrets
+from datetime import datetime
+
+
+class AuthenticationService:
+    """
+    Xyfuss authentication boundary.
+
+    Responsibilities:
+    - Create the initial local identity credential.
+    - Store only a salted password hash.
+    - Authenticate a user.
+    - Maintain a simple authenticated session.
+    - Track failed authentication attempts.
+    - Never store plaintext passwords.
+    """
+
+    def __init__(
+        self,
+        file_path="data/authentication.json",
+        audit_log=None,
+        max_attempts=5,
+    ):
+        self.file_path = file_path
+        self.audit_log = audit_log
+        self.max_attempts = max_attempts
+
+        self.authenticated = False
+        self.session_id = None
+        self.username = None
+        self.failed_attempts = 0
+
+        self.data = {
+            "version": 1,
+            "username": None,
+            "salt": None,
+            "password_hash": None,
+            "created": None,
+            "updated": None,
+            "failed_attempts": 0,
+        }
+
+        self.load()
+
+    # -------------------------------------------------
+    # STORAGE
+    # -------------------------------------------------
+
+    def load(self):
+        if not os.path.exists(self.file_path):
+            return
+
+        try:
+            with open(
+                self.file_path,
+                "r",
+                encoding="utf-8",
+            ) as file:
+                data = json.load(file)
+
+            if isinstance(data, dict):
+                self.data.update(data)
+
+            self.failed_attempts = int(
+                self.data.get("failed_attempts", 0)
+            )
+
+        except (OSError, json.JSONDecodeError, ValueError):
+            self.data = {
+                "version": 1,
+                "username": None,
+                "salt": None,
+                "password_hash": None,
+                "created": None,
+                "updated": None,
+                "failed_attempts": 0,
+            }
+            self.failed_attempts = 0
+
+    def save(self):
+        folder = os.path.dirname(self.file_path)
+
+        if folder:
+            os.makedirs(folder, exist_ok=True)
+
+        temporary_path = self.file_path + ".tmp"
+
+        with open(
+            temporary_path,
+            "w",
+            encoding="utf-8",
+        ) as file:
+            json.dump(
+                self.data,
+                file,
+                indent=4,
+            )
+
+        os.replace(
+            temporary_path,
+            self.file_path,
+        )
+
+    # -------------------------------------------------
+    # AUDIT
+    # -------------------------------------------------
+
+    def _audit(self, event, data=None):
+        if self.audit_log is not None:
+            self.audit_log.record(
+                event,
+                category="authentication",
+                data=data,
+            )
+
+    # -------------------------------------------------
+    # PASSWORD HASHING
+    # -------------------------------------------------
+
+    @staticmethod
+    def _hash_password(password, salt):
+        return hashlib.scrypt(
+            password.encode("utf-8"),
+            salt=salt,
+            n=16384,
+            r=8,
+            p=1,
+        )
+
+    # -------------------------------------------------
+    # STATUS
+    # -------------------------------------------------
+
+    def is_configured(self):
+        return bool(
+            self.data.get("username")
+            and self.data.get("salt")
+            and self.data.get("password_hash")
+        )
+
+    def is_authenticated(self):
+        return self.authenticated
+
+    # -------------------------------------------------
+    # INITIAL SETUP
+    # -------------------------------------------------
+
+    def setup(self, username, password):
+        username = str(username).strip()
+
+        if not username:
+            raise ValueError("Username is required.")
+
+        if not password:
+            raise ValueError("Password is required.")
+
+        if len(password) < 8:
+            raise ValueError(
+                "Password must contain at least 8 characters."
+            )
+
+        if self.is_configured():
+            raise RuntimeError(
+                "Authentication is already configured."
+            )
+
+        salt = secrets.token_bytes(16)
+        password_hash = self._hash_password(
+            password,
+            salt,
+        )
+
+        now = datetime.now().isoformat()
+
+        self.data = {
+            "version": 1,
+            "username": username,
+            "salt": salt.hex(),
+            "password_hash": password_hash.hex(),
+            "created": now,
+            "updated": now,
+            "failed_attempts": 0,
+        }
+
+        self.failed_attempts = 0
+        self.save()
+
+        self._audit(
+            "authentication_identity_created",
+            {
+                "username": username,
+            },
+        )
+
+        return True
+
+    # -------------------------------------------------
+    # LOGIN
+    # -------------------------------------------------
+
+    def login(self, username, password):
+        username = str(username).strip()
+
+        if not self.is_configured():
+            raise RuntimeError(
+                "Authentication is not configured."
+            )
+
+        if self.failed_attempts >= self.max_attempts:
+            self._audit(
+                "authentication_locked",
+                {
+                    "username": username,
+                    "failed_attempts": self.failed_attempts,
+                },
+            )
+            return False
+
+        stored_username = self.data.get("username")
+
+        if not hmac.compare_digest(
+            username,
+            str(stored_username),
+        ):
+            self.failed_attempts += 1
+            self.data["failed_attempts"] = self.failed_attempts
+            self.save()
+
+            self._audit(
+                "authentication_failed",
+                {
+                    "reason": "invalid_username",
+                },
+            )
+
+            return False
+
+        try:
+            salt = bytes.fromhex(
+                self.data["salt"]
+            )
+            expected_hash = bytes.fromhex(
+                self.data["password_hash"]
+            )
+        except (KeyError, ValueError):
+            self._audit(
+                "authentication_failed",
+                {
+                    "reason": "invalid_credential_store",
+                },
+            )
+            return False
+
+        supplied_hash = self._hash_password(
+            password,
+            salt,
+        )
+
+        if not hmac.compare_digest(
+            supplied_hash,
+            expected_hash,
+        ):
+            self.failed_attempts += 1
+            self.data["failed_attempts"] = self.failed_attempts
+            self.save()
+
+            self._audit(
+                "authentication_failed",
+                {
+                    "reason": "invalid_password",
+                },
+            )
+
+            return False
+
+        self.failed_attempts = 0
+        self.data["failed_attempts"] = 0
+        self.save()
+
+        self.authenticated = True
+        self.username = stored_username
+        self.session_id = secrets.token_urlsafe(32)
+
+        self._audit(
+            "authentication_success",
+            {
+                "username": self.username,
+            },
+        )
+
+        return True
+
+    # -------------------------------------------------
+    # LOGOUT
+    # -------------------------------------------------
+
+    def logout(self):
+        previous_username = self.username
+
+        self.authenticated = False
+        self.session_id = None
+        self.username = None
+
+        self._audit(
+            "authentication_logout",
+            {
+                "username": previous_username,
+            },
+        )
+
+    # -------------------------------------------------
+    # SESSION
+    # -------------------------------------------------
+
+    def require_authentication(self):
+        if not self.authenticated:
+            raise PermissionError(
+                "Authentication required."
+            )
+
+        return True
+
+    def status(self):
+        return {
+            "configured": self.is_configured(),
+            "authenticated": self.authenticated,
+            "username": self.username,
+            "failed_attempts": self.failed_attempts,
+            "session_active": self.session_id is not None,
+        }
