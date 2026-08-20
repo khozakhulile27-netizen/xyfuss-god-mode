@@ -20,6 +20,9 @@ from core.feature_validator import FeatureValidator
 from core.feature_manager import FeatureManager
 from core.impact_engine import ImpactEngine
 from core.revenue_tracker import RevenueTracker
+from core.payment_profile import PaymentProfile
+from core.opportunity_intelligence import OpportunityIntelligence
+from core.owner_report import OwnerReport
 from core.capability_registry import CapabilityRegistry
 from core.failure_analyzer import FailureAnalyzer
 from core.stability_manager import StabilityManager
@@ -295,6 +298,17 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
+        # PAYMENT PROFILE
+        # -------------------------------------------------
+
+        self.payment_profile = PaymentProfile()
+
+        self.registry.register(
+            "payment_profile",
+            self.payment_profile
+        )
+
+        # -------------------------------------------------
         # CAPABILITY REGISTRY
         # -------------------------------------------------
 
@@ -444,6 +458,39 @@ class XyfussKernel:
         self.registry.register(
             "data_job_orchestrator",
             self.data_job_orchestrator
+        )
+
+        # -------------------------------------------------
+        # OPPORTUNITY INTELLIGENCE
+        # -------------------------------------------------
+
+        self.opportunity_intelligence = OpportunityIntelligence(
+            task_manager=self.task_manager,
+            revenue_tracker=self.revenue_tracker,
+            notifications=self.notifications,
+            audit_log=self.audit_log,
+        )
+
+        self.registry.register(
+            "opportunity_intelligence",
+            self.opportunity_intelligence
+        )
+
+        # -------------------------------------------------
+        # OWNER REPORT
+        # -------------------------------------------------
+
+        self.owner_report = OwnerReport(
+            revenue_tracker=self.revenue_tracker,
+            opportunity_intelligence=self.opportunity_intelligence,
+            payment_profile=self.payment_profile,
+            notifications=self.notifications,
+            event_history=self.event_history,
+        )
+
+        self.registry.register(
+            "owner_report",
+            self.owner_report
         )
 
 
@@ -760,6 +807,24 @@ class XyfussKernel:
             "revenue transactions",
             self.show_revenue_transactions,
             "List verified revenue transactions"
+        )
+
+        self.command_center.register(
+            "opportunities",
+            self.show_opportunities,
+            "Show discovered Xyfuss opportunities"
+        )
+
+        self.command_center.register(
+            "opportunity status",
+            self.show_opportunity_status,
+            "Show Xyfuss opportunity status"
+        )
+
+        self.command_center.register(
+            "owner report",
+            self.show_owner_report,
+            "Show Xyfuss owner revenue and opportunity report"
         )
 
         print(
@@ -2218,6 +2283,51 @@ class XyfussKernel:
     def show_revenue_transactions(self):
 
         self.revenue_tracker.list_transactions()
+
+    def show_opportunities(self):
+
+        opportunities = (
+            self.opportunity_intelligence.list_opportunities()
+        )
+
+        print("\n===== XYFUSS OPPORTUNITIES =====")
+
+        if not opportunities:
+            print("No opportunities discovered.")
+            return
+
+        for opportunity in opportunities:
+            print(
+                f"\n[{opportunity.get('status', 'unknown').upper()}] "
+                f"{opportunity.get('opportunity_id', '')}"
+            )
+            print(
+                "Title:",
+                opportunity.get("title", "")
+            )
+            print(
+                "Source:",
+                opportunity.get("source", "")
+            )
+            print(
+                "Amount:",
+                opportunity.get("estimated_amount", 0),
+                opportunity.get("currency", "")
+            )
+
+    def show_opportunity_status(self):
+
+        print(
+            "\n===== XYFUSS OPPORTUNITY STATUS ====="
+        )
+
+        print(
+            self.opportunity_intelligence.status()
+        )
+
+    def show_owner_report(self):
+
+        return self.owner_report.show()
 
     # -------------------------------------------------
     # BOOT
