@@ -4,3 +4,4 @@ __pycache__/
 node_modules/
 
 backups/
+data/orders.json
