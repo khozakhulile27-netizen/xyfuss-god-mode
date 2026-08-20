@@ -11,6 +11,7 @@ class PaymentProfile:
         "bank_transfer",
         "paypal",
         "payoneer",
+        "stripe",
         "other",
     }
 

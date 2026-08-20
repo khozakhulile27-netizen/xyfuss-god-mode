@@ -100,6 +100,122 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
 
         # Validation works on an existing CSV already stored in
         # online_workspace, so it does not require uploaded content.
+        if self.path == "/data/job":
+            if not isinstance(filename, str) or not filename.strip():
+                self.send_json({
+                    "error": "filename is required"
+                }, 400)
+                return
+
+            safe_name = Path(filename).name
+
+            if safe_name != filename or safe_name in ("", ".", ".."):
+                self.send_json({
+                    "error": "Invalid filename"
+                }, 400)
+                return
+
+            if Path(safe_name).suffix.lower() not in {".csv", ".json"}:
+                self.send_json({
+                    "error": "Only CSV and JSON files are supported"
+                }, 400)
+                return
+
+            if not isinstance(content, str):
+                self.send_json({
+                    "error": "content must be a string"
+                }, 400)
+                return
+
+            workspace = PROJECT_ROOT / "online_workspace"
+            workspace.mkdir(parents=True, exist_ok=True)
+
+            input_path = workspace / safe_name
+            input_path.write_text(content, encoding="utf-8")
+
+            output_filename = payload.get("output_filename")
+            report_path = payload.get("report_path")
+
+            if output_filename is not None:
+                if (
+                    not isinstance(output_filename, str)
+                    or not output_filename.strip()
+                ):
+                    self.send_json({
+                        "error": "output_filename must be a non-empty string"
+                    }, 400)
+                    return
+
+                safe_output = Path(output_filename).name
+
+                if safe_output != output_filename or safe_output in ("", ".", ".."):
+                    self.send_json({
+                        "error": "Invalid output filename"
+                    }, 400)
+                    return
+
+                if Path(safe_output).suffix.lower() != Path(safe_name).suffix.lower():
+                    self.send_json({
+                        "error": "output_filename must use the same file type as filename"
+                    }, 400)
+                    return
+
+                output_path = workspace / safe_output
+
+            else:
+                output_path = None
+
+            if report_path is not None:
+                if (
+                    not isinstance(report_path, str)
+                    or not report_path.strip()
+                ):
+                    self.send_json({
+                        "error": "report_path must be a non-empty string"
+                    }, 400)
+                    return
+
+                report_path = str(
+                    Path(report_path).with_suffix(".json")
+                )
+
+            try:
+                kernel = XyfussKernel()
+
+                service = kernel.get_service(
+                    "data_job_orchestrator"
+                )
+
+                if service is None:
+                    self.send_json({
+                        "error": "Data job orchestrator service unavailable"
+                    }, 503)
+                    return
+
+                result = service.run(
+                    str(input_path),
+                    output_path=(
+                        str(output_path)
+                        if output_path is not None
+                        else None
+                    ),
+                    report_path=report_path,
+                )
+
+                self.send_json({
+                    "status": "ok",
+                    "operation": "data_job",
+                    "result": result
+                })
+
+            except Exception as exc:
+                self.send_json({
+                    "error": "Data quality job failed",
+                    "detail": str(exc)
+                }, 500)
+
+            return
+
         if self.path == "/data/validate":
             if not isinstance(filename, str) or not filename.strip():
                 self.send_json({

@@ -1,6 +1,12 @@
 [
     {
         "task": "Build Xyfuss AI",
-        "done": false
+        "priority": "medium",
+        "status": "pending",
+        "progress": 0,
+        "done": false,
+        "created": "2026-08-19T17:34:48.245261",
+        "updated": "2026-08-19T17:34:48.245261",
+        "history": []
     }
 ]

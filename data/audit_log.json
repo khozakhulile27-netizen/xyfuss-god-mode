@@ -246,5 +246,46 @@
         "data": {
             "username": "Khozakhulile27@gmail.co.za"
         }
+    },
+    {
+        "time": "2026-08-19T17:34:48.270050",
+        "category": "opportunity",
+        "event": "Opportunity discovered",
+        "data": {
+            "opportunity_id": "TEST-001",
+            "title": "Test Online Revenue Opportunity",
+            "source": "xyfuss_test"
+        }
+    },
+    {
+        "time": "2026-08-19T17:34:48.274574",
+        "category": "opportunity",
+        "event": "Opportunity accepted",
+        "data": {
+            "opportunity_id": "TEST-001",
+            "task_link": {
+                "task_number": 2,
+                "task_title": "Opportunity TEST-001: Test Online Revenue Opportunity"
+            }
+        }
+    },
+    {
+        "time": "2026-08-20T10:05:52.837902",
+        "category": "opportunity",
+        "event": "Opportunity discovered",
+        "data": {
+            "opportunity_id": "TEST-001",
+            "title": "Xyfuss Test Opportunity",
+            "source": "integration_test"
+        }
+    },
+    {
+        "time": "2026-08-20T11:26:14.740686",
+        "category": "event",
+        "event": "revenue_received",
+        "data": {
+            "test": true,
+            "source": "notification_pipeline_test"
+        }
     }
 ]

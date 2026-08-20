@@ -69,5 +69,13 @@
             "validation_passed": true,
             "guardian_verified": true
         }
+    },
+    {
+        "time": "2026-08-20 11:26:14",
+        "event": "revenue_received",
+        "data": {
+            "test": true,
+            "source": "notification_pipeline_test"
+        }
     }
 ]

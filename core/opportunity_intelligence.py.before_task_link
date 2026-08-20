@@ -1,0 +1,302 @@
+import json
+import os
+from datetime import datetime
+
+
+class OpportunityIntelligence:
+
+    VALID_STATUSES = {
+        "discovered",
+        "qualified",
+        "accepted",
+        "working",
+        "delivered",
+        "paid",
+        "rejected",
+    }
+
+    def __init__(
+        self,
+        file_path="data/opportunities.json",
+        task_manager=None,
+        revenue_tracker=None,
+        notifications=None,
+        audit_log=None,
+    ):
+        self.file_path = file_path
+        self.opportunities = []
+
+        self.task_manager = task_manager
+        self.revenue_tracker = revenue_tracker
+        self.notifications = notifications
+        self.audit_log = audit_log
+
+        self.load()
+
+    # -------------------------------------------------
+    # STORAGE
+    # -------------------------------------------------
+
+    def load(self):
+
+        if not os.path.exists(self.file_path):
+            self.opportunities = []
+            return
+
+        try:
+            with open(
+                self.file_path,
+                "r",
+                encoding="utf-8",
+            ) as file:
+                data = json.load(file)
+
+            self.opportunities = (
+                data
+                if isinstance(data, list)
+                else []
+            )
+
+        except (
+            OSError,
+            json.JSONDecodeError,
+        ):
+            self.opportunities = []
+
+    def save(self):
+
+        folder = os.path.dirname(
+            self.file_path
+        )
+
+        if folder:
+            os.makedirs(
+                folder,
+                exist_ok=True,
+            )
+
+        with open(
+            self.file_path,
+            "w",
+            encoding="utf-8",
+        ) as file:
+
+            json.dump(
+                self.opportunities,
+                file,
+                indent=4,
+                ensure_ascii=False,
+            )
+
+    # -------------------------------------------------
+    # HELPERS
+    # -------------------------------------------------
+
+    def _text(self, value, default=""):
+
+        if value is None:
+            return default
+
+        return str(value).strip()
+
+    def exists(self, opportunity_id):
+
+        opportunity_id = self._text(
+            opportunity_id
+        )
+
+        return any(
+            item.get("opportunity_id")
+            == opportunity_id
+            for item in self.opportunities
+        )
+
+    # -------------------------------------------------
+    # REGISTER OPPORTUNITY
+    # -------------------------------------------------
+
+    def register(
+        self,
+        opportunity_id,
+        title,
+        source,
+        description="",
+        url="",
+        estimated_amount=0,
+        currency="ZAR",
+        category="general",
+        evidence=None,
+        metadata=None,
+    ):
+
+        opportunity_id = self._text(
+            opportunity_id
+        )
+
+        title = self._text(title)
+        source = self._text(source)
+
+        if not opportunity_id:
+            raise ValueError(
+                "Opportunity ID is required."
+            )
+
+        if not title:
+            raise ValueError(
+                "Opportunity title is required."
+            )
+
+        if not source:
+            raise ValueError(
+                "Opportunity source is required."
+            )
+
+        if self.exists(opportunity_id):
+            return False
+
+        try:
+            estimated_amount = float(
+                estimated_amount
+            )
+        except (
+            TypeError,
+            ValueError,
+        ):
+            estimated_amount = 0.0
+
+        record = {
+            "opportunity_id": opportunity_id,
+            "title": title,
+            "source": source,
+            "description": self._text(
+                description
+            ),
+            "url": self._text(url),
+            "estimated_amount": max(
+                0.0,
+                estimated_amount,
+            ),
+            "currency": self._text(
+                currency,
+                "ZAR",
+            ).upper(),
+            "category": self._text(
+                category,
+                "general",
+            ),
+            "status": "discovered",
+            "evidence": (
+                evidence
+                if isinstance(evidence, list)
+                else []
+            ),
+            "metadata": (
+                metadata
+                if isinstance(metadata, dict)
+                else {}
+            ),
+            "created_at": datetime.now().isoformat(),
+            "updated_at": datetime.now().isoformat(),
+        }
+
+        self.opportunities.append(record)
+        self.save()
+
+        if self.audit_log is not None:
+            self.audit_log.record(
+                "Opportunity discovered",
+                category="opportunity",
+                data={
+                    "opportunity_id": opportunity_id,
+                    "title": title,
+                    "source": source,
+                },
+            )
+
+        return record
+
+    # -------------------------------------------------
+    # STATUS
+    # -------------------------------------------------
+
+    def update_status(
+        self,
+        opportunity_id,
+        status,
+    ):
+
+        status = self._text(
+            status
+        ).lower()
+
+        if status not in self.VALID_STATUSES:
+            raise ValueError(
+                "Invalid opportunity status."
+            )
+
+        for opportunity in self.opportunities:
+
+            if (
+                opportunity.get(
+                    "opportunity_id"
+                )
+                == opportunity_id
+            ):
+
+                opportunity["status"] = status
+                opportunity["updated_at"] = (
+                    datetime.now().isoformat()
+                )
+
+                self.save()
+
+                return opportunity
+
+        return None
+
+    # -------------------------------------------------
+    # LIST
+    # -------------------------------------------------
+
+    def list_opportunities(
+        self,
+        status=None,
+    ):
+
+        if status is None:
+            return list(self.opportunities)
+
+        status = self._text(
+            status
+        ).lower()
+
+        return [
+            item
+            for item in self.opportunities
+            if item.get("status") == status
+        ]
+
+    # -------------------------------------------------
+    # STATUS REPORT
+    # -------------------------------------------------
+
+    def status(self):
+
+        counts = {}
+
+        for opportunity in self.opportunities:
+
+            state = opportunity.get(
+                "status",
+                "unknown",
+            )
+
+            counts[state] = (
+                counts.get(state, 0) + 1
+            )
+
+        return {
+            "available": True,
+            "total": len(self.opportunities),
+            "by_status": counts,
+        }
