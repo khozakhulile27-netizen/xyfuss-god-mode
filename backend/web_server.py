@@ -65,7 +65,78 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
             "error": "Endpoint not found"
         }, 404)
 
+    def _handle_stripe_webhook(self):
+        try:
+            length = int(
+                self.headers.get(
+                    "Content-Length",
+                    "0"
+                )
+            )
+        except ValueError:
+            self.send_json({
+                "error": "Invalid Content-Length"
+            }, 400)
+            return
+
+        if length <= 0:
+            self.send_json({
+                "error": "Webhook body is required"
+            }, 400)
+            return
+
+        payload = self.rfile.read(length)
+
+        signature = self.headers.get(
+            "Stripe-Signature"
+        )
+
+        if not signature:
+            self.send_json({
+                "error": "Stripe-Signature header is required"
+            }, 400)
+            return
+
+        try:
+            kernel = XyfussKernel()
+
+            gateway = kernel.get_service(
+                "payment_gateway"
+            )
+
+            if gateway is None:
+                self.send_json({
+                    "error": "Payment gateway service unavailable"
+                }, 503)
+                return
+
+            result = gateway.process_webhook(
+                payload=payload,
+                signature=signature,
+            )
+
+            self.send_json({
+                "status": "ok",
+                "operation": "stripe_webhook",
+                "result": result,
+            })
+
+        except Exception as exc:
+            print(
+                "[Xyfuss Stripe] Webhook rejected:",
+                exc,
+            )
+
+            self.send_json({
+                "error": "Stripe webhook rejected",
+                "detail": str(exc),
+            }, 400)
+
     def do_POST(self):
+        if self.path == "/stripe/webhook":
+            self._handle_stripe_webhook()
+            return
+
         if self.path not in ("/data/profile", "/data/clean", "/data/validate"):
             self.send_json({
                 "error": "Endpoint not found"

@@ -21,6 +21,8 @@ from core.feature_manager import FeatureManager
 from core.impact_engine import ImpactEngine
 from core.revenue_tracker import RevenueTracker
 from core.payment_profile import PaymentProfile
+from core.payment_gateway import PaymentGateway
+from core.order_store import OrderStore
 from core.opportunity_intelligence import OpportunityIntelligence
 from core.owner_report import OwnerReport
 from core.capability_registry import CapabilityRegistry
@@ -306,6 +308,35 @@ class XyfussKernel:
         self.registry.register(
             "payment_profile",
             self.payment_profile
+        )
+
+        # -------------------------------------------------
+        # ORDER STORE
+        # -------------------------------------------------
+
+        self.order_store = OrderStore()
+
+        self.registry.register(
+            "order_store",
+            self.order_store
+        )
+
+        # -------------------------------------------------
+        # PAYMENT GATEWAY
+        # -------------------------------------------------
+
+        self.payment_gateway = PaymentGateway(
+            payment_profile=self.payment_profile,
+            revenue_tracker=self.revenue_tracker,
+            notifications=self.notifications,
+            audit_log=self.audit_log,
+            event_bus=self.event_bus,
+            order_store=self.order_store,
+        )
+
+        self.registry.register(
+            "payment_gateway",
+            self.payment_gateway
         )
 
         # -------------------------------------------------
