@@ -860,6 +860,28 @@ class OpportunityIntelligence:
             return False
 
         # -------------------------------------------------
+        # CUSTOMER → PAYMENT CONNECTION
+        # -------------------------------------------------
+
+        customer_id = self._text(
+            opportunity.get("customer_id")
+        )
+
+        if (
+            customer_id
+            and self.customer_intelligence is not None
+        ):
+            customer = self.customer_intelligence.get_customer(
+                customer_id
+            )
+
+            if customer is not None:
+                self.customer_intelligence.link_payment(
+                    customer_id,
+                    transaction_id,
+                )
+
+        # -------------------------------------------------
         # AUDIT
         # -------------------------------------------------
 
