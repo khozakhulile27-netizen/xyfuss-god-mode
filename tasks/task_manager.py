@@ -1,6 +1,7 @@
 import json
 import os
 import tempfile
+import uuid
 from datetime import datetime
 
 
@@ -272,7 +273,27 @@ class TaskManager:
         ):
             history = []
 
+        customer_id = str(
+            task.get(
+                "customer_id",
+                "",
+            )
+            or ""
+        ).strip()
+
+        task_id = str(
+            task.get(
+                "task_id",
+                "",
+            )
+            or ""
+        ).strip()
+
+        if not task_id:
+            task_id = str(uuid.uuid4())
+
         return {
+            "task_id": task_id,
             "task": title,
             "priority": priority,
             "status": status,
@@ -281,6 +302,7 @@ class TaskManager:
             "created": created,
             "updated": updated,
             "history": history,
+            "customer_id": customer_id,
         }
 
     # =================================================
@@ -405,6 +427,7 @@ class TaskManager:
         task=None,
         priority=None,
         save=True,
+        customer_id=None,
     ):
         """
         Existing add-task behavior is preserved.
@@ -446,7 +469,12 @@ class TaskManager:
 
         now = datetime.now().isoformat()
 
+        customer_id = str(
+            customer_id or ""
+        ).strip()
+
         record = {
+            "task_id": str(uuid.uuid4()),
             "task": task,
             "priority": priority,
             "status": "pending",
@@ -454,6 +482,7 @@ class TaskManager:
             "done": False,
             "created": now,
             "updated": now,
+            "customer_id": customer_id,
             "history": [
                 {
                     "event": "created",
