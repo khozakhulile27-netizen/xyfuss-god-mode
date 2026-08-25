@@ -6,6 +6,8 @@ from core.event_bus import EventBus
 from core.opportunity_intelligence import OpportunityIntelligence
 from core.payment_gateway import PaymentGateway
 from core.customer_intelligence import CustomerIntelligence
+from core.project_registry import ProjectRegistry
+from tasks.task_manager import TaskManager
 from core.revenue_tracker import RevenueTracker
 
 
@@ -40,10 +42,35 @@ class TestPaymentOpportunityIntegration(unittest.TestCase):
             event_bus=self.event_bus,
         )
 
+        self.projects_path = os.path.join(
+            self.temp_dir.name,
+            "projects.json",
+        )
+
+        self.tasks_path = os.path.join(
+            self.temp_dir.name,
+            "tasks.json",
+        )
+
+        self.project_registry = ProjectRegistry(
+            file_path=self.projects_path,
+        )
+
+        # Wire the existing Customer → Project connection.
+        self.project_registry.customer_intelligence = (
+            self.customer_intelligence
+        )
+
+        self.task_manager = TaskManager(
+            filename=self.tasks_path,
+        )
+
         self.opportunity_intelligence = OpportunityIntelligence(
             file_path=self.opportunities_path,
             revenue_tracker=self.revenue_tracker,
             customer_intelligence=self.customer_intelligence,
+            project_registry=self.project_registry,
+            task_manager=self.task_manager,
         )
 
         self.payment_gateway = PaymentGateway(
@@ -64,6 +91,113 @@ class TestPaymentOpportunityIntegration(unittest.TestCase):
             self.opportunity_intelligence.handle_payment_verified(
                 data
             )
+
+
+    def test_accept_opportunity_connects_customer_project_and_task(self):
+
+        project_path = os.path.join(
+            self.temp_dir.name,
+            "projects.json",
+        )
+
+        project_registry = ProjectRegistry(
+            file_path=project_path,
+        )
+
+        # Wire the existing Customer → Project connection.
+        project_registry.customer_intelligence = (
+            self.customer_intelligence
+        )
+
+        customer = self.customer_intelligence.register_customer(
+            customer_id="TEST-CUSTOMER-002",
+            name="Task Integration Customer",
+        )
+
+        self.assertIsNot(customer, False)
+
+        project = project_registry.register_project(
+            project_id="TEST-PROJECT-001",
+            customer_id="TEST-CUSTOMER-002",
+            name="Task Integration Project",
+        )
+
+        self.assertIsNot(project, False)
+
+        opportunity = self.opportunity_intelligence.register(
+            opportunity_id="TEST-OPP-002",
+            title="Customer Project Task Opportunity",
+            source="integration_test",
+            estimated_amount=750.00,
+            customer_id="TEST-CUSTOMER-002",
+        )
+
+        self.assertIsNot(opportunity, False)
+
+        # Connect the existing ProjectRegistry BEFORE
+        # linking the opportunity to the project.
+        self.opportunity_intelligence.project_registry = (
+            project_registry
+        )
+
+        linked = self.opportunity_intelligence.link_project(
+            "TEST-OPP-002",
+            "TEST-PROJECT-001",
+        )
+
+        self.assertIsNotNone(linked)
+
+        accepted = self.opportunity_intelligence.accept_opportunity(
+            "TEST-OPP-002",
+        )
+
+        self.assertIsNotNone(accepted)
+
+        self.assertEqual(
+            accepted["status"],
+            "accepted",
+        )
+
+        self.assertIn(
+            "task_link",
+            accepted,
+        )
+
+        task_id = accepted["task_link"]["task_id"]
+
+        project_after = project_registry.get_project(
+            "TEST-PROJECT-001"
+        )
+
+        self.assertIsNotNone(project_after)
+
+        self.assertIn(
+            task_id,
+            [
+                link.get("task_id")
+                for link in project_after.get(
+                    "task_links",
+                    [],
+                )
+            ],
+        )
+
+        customer_after = (
+            self.customer_intelligence.get_customer(
+                "TEST-CUSTOMER-002"
+            )
+        )
+
+        self.assertIsNotNone(customer_after)
+
+        self.assertIn(
+            accepted["task_link"]["task_title"],
+            customer_after.get(
+                "tasks",
+                [],
+            ),
+        )
+
 
     def test_verified_payment_marks_opportunity_paid(self):
 
