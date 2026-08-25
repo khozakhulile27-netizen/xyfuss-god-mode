@@ -10,7 +10,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from core.kernel import XyfussKernel
 
 
-HOST = "127.0.0.1"
+HOST = "0.0.0.0"
 PORT = 8080
 
 
