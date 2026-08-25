@@ -396,39 +396,6 @@ class PaymentGateway:
             ],
         )
 
-        if self.revenue_tracker is not None:
-            self.revenue_tracker.record_payment(
-                transaction_id=transaction_id,
-                source="stripe",
-                amount=amount,
-                currency=(
-                    session.get(
-                        "currency",
-                        self.currency,
-                    ).upper()
-                ),
-                verification=True,
-                description=(
-                    f"Full payment for "
-                    f"Xyfuss order {order_id}"
-                ),
-                category="customer_payment",
-                customer_reference=(
-                    session.get("customer_email")
-                ),
-                evidence=[
-                    f"stripe_event:{event['id']}",
-                    f"stripe_session:{session.get('id')}",
-                ],
-                metadata={
-                    "xyfuss_order_id": order_id,
-                    "stripe_payment_intent": (
-                        session.get("payment_intent")
-                    ),
-                },
-                record_type="real",
-            )
-
         return {
             "handled": True,
             "event_type": event["type"],
@@ -473,6 +440,48 @@ class PaymentGateway:
             self.order_store.update(
                 order["order_id"],
                 order,
+            )
+
+        # -------------------------------------------------
+        # RECORD VERIFIED REVENUE
+        # -------------------------------------------------
+
+        if self.revenue_tracker is not None:
+            self.revenue_tracker.record_payment(
+                transaction_id=transaction_id,
+                source=(
+                    "order:"
+                    f"{order.get('order_id')}"
+                ),
+                amount=order.get("amount", 0),
+                currency=order.get(
+                    "currency",
+                    self.currency,
+                ),
+                received_at=order.get(
+                    "paid_at"
+                ),
+                verification=True,
+                description=(
+                    "Full payment for "
+                    f"{order.get('title', '')}"
+                ),
+                category="customer_payment",
+                customer_reference=order.get(
+                    "customer_reference"
+                ),
+                evidence=order.get(
+                    "evidence",
+                    [],
+                ),
+                metadata={
+                    "xyfuss_order_id": order.get(
+                        "order_id"
+                    ),
+                    "payment_provider": self.provider,
+                    "payment_confirmation": True,
+                },
+                record_type="real",
             )
 
         if self.audit_log is not None:
