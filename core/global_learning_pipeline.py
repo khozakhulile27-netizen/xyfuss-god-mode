@@ -28,6 +28,8 @@ class GlobalLearningPipeline:
         evidence_evaluator,
         knowledge_engine,
         memory=None,
+        processor=None,
+        coordinator=None,
     ):
         self.discovery = discovery
         self.adapter = adapter
@@ -36,6 +38,8 @@ class GlobalLearningPipeline:
         self.evidence_evaluator = evidence_evaluator
         self.knowledge_engine = knowledge_engine
         self.memory = memory
+        self.processor = processor
+        self.coordinator = coordinator
 
         self.runs = []
         self.last_run = None
@@ -58,6 +62,20 @@ class GlobalLearningPipeline:
             categories=categories,
             priority=priority,
         )
+
+        if self.coordinator is not None:
+            run = self.coordinator.coordinate(
+                topic=topic,
+                objective=objective,
+                categories=categories,
+                priority=priority,
+            )
+
+            return {
+                "request": run["request"],
+                "jobs": run["jobs"],
+                "coordination": run,
+            }
 
         jobs = self.adapter.build_jobs(
             request=request,
@@ -85,9 +103,12 @@ class GlobalLearningPipeline:
         downstream to insight extraction and evidence evaluation.
         """
 
-        from core.global_discovery_processor import GlobalDiscoveryProcessor
+        processor = self.processor
 
-        processor = GlobalDiscoveryProcessor()
+        if processor is None:
+            raise RuntimeError(
+                "Global discovery processor is not connected."
+            )
 
         finding = processor.process(
             job=job,
@@ -424,5 +445,6 @@ class GlobalLearningPipeline:
                 "knowledge_engine": (
                     self.knowledge_engine is not None
                 ),
+                "processor": self.processor is not None,
             },
         }

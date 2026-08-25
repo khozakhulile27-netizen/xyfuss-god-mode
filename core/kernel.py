@@ -5,6 +5,7 @@ from core.service_registry import ServiceRegistry
 from core.event_bus import EventBus
 from core.memory import Memory
 from core.project_tracker import ProjectTracker
+from core.project_registry import ProjectRegistry
 from core.guardian import Guardian
 from core.backup_manager import BackupManager
 from core.audit_log import AuditLog
@@ -15,15 +16,29 @@ from core.scheduler import Scheduler
 from core.plugin_manager import PluginManager
 from core.command_center import CommandCenter
 from core.intelligence_engine import IntelligenceEngine
+from core.intelligence_orchestrator import IntelligenceOrchestrator
 from core.evidence_engine import EvidenceEngine
+from core.global_source_discovery import GlobalSourceDiscovery
+from core.global_source_network import GlobalSourceNetwork
+from core.global_source_adapter import GlobalSourceAdapter
+from core.global_collector import GlobalCollector
+from core.global_discovery_coordinator import GlobalDiscoveryCoordinator
+from core.global_discovery_processor import GlobalDiscoveryProcessor
+from core.global_knowledge_extractor import GlobalKnowledgeExtractor
+from core.evidence_evaluator import EvidenceEvaluator
+from core.global_knowledge_engine import GlobalKnowledgeEngine
+from core.global_learning_pipeline import GlobalLearningPipeline
 from core.feature_validator import FeatureValidator
 from core.feature_manager import FeatureManager
 from core.impact_engine import ImpactEngine
 from core.revenue_tracker import RevenueTracker
+from core.commerce_opportunity import CommerceOpportunityEngine
 from core.payment_profile import PaymentProfile
 from core.payment_gateway import PaymentGateway
 from core.order_store import OrderStore
 from core.opportunity_intelligence import OpportunityIntelligence
+from core.customer_intelligence import CustomerIntelligence
+from core.lead_generation import LeadGenerationEngine
 from core.owner_report import OwnerReport
 from core.capability_registry import CapabilityRegistry
 from core.failure_analyzer import FailureAnalyzer
@@ -101,6 +116,19 @@ class XyfussKernel:
         self.registry.register(
             "audit_log",
             self.audit_log
+        )
+
+        # -------------------------------------------------
+        # PROJECT REGISTRY
+        # -------------------------------------------------
+
+        self.project_registry = ProjectRegistry(
+            audit_log=self.audit_log,
+        )
+
+        self.registry.register(
+            "project_registry",
+            self.project_registry
         )
 
         # -------------------------------------------------
@@ -247,6 +275,20 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
+        # INTELLIGENCE ORCHESTRATOR
+        # -------------------------------------------------
+
+        self.intelligence_orchestrator = IntelligenceOrchestrator(
+            project_path=".",
+            memory_path="data/memory.json",
+        )
+
+        self.registry.register(
+            "intelligence_orchestrator",
+            self.intelligence_orchestrator
+        )
+
+        # -------------------------------------------------
         # FEATURE VALIDATOR
         # -------------------------------------------------
 
@@ -297,6 +339,20 @@ class XyfussKernel:
         self.registry.register(
             "revenue_tracker",
             self.revenue_tracker
+        )
+
+        # -------------------------------------------------
+        # COMMERCE OPPORTUNITY ENGINE
+        # -------------------------------------------------
+
+        self.commerce_opportunity = CommerceOpportunityEngine(
+            audit_log=self.audit_log,
+            revenue_tracker=self.revenue_tracker,
+        )
+
+        self.registry.register(
+            "commerce_opportunity",
+            self.commerce_opportunity
         )
 
         # -------------------------------------------------
@@ -500,11 +556,92 @@ class XyfussKernel:
             revenue_tracker=self.revenue_tracker,
             notifications=self.notifications,
             audit_log=self.audit_log,
+            customer_intelligence=None,
         )
 
         self.registry.register(
             "opportunity_intelligence",
             self.opportunity_intelligence
+        )
+
+        # -------------------------------------------------
+        # CUSTOMER INTELLIGENCE
+        # -------------------------------------------------
+
+        self.customer_intelligence = CustomerIntelligence(
+            audit_log=self.audit_log,
+        )
+
+        self.registry.register(
+            "customer_intelligence",
+            self.customer_intelligence
+        )
+
+        # -------------------------------------------------
+        # CONNECT OPPORTUNITY INTELLIGENCE TO COMMERCE
+        # -------------------------------------------------
+
+        self.commerce_opportunity.opportunity_intelligence = (
+            self.opportunity_intelligence
+        )
+
+        print(
+            "✓ Opportunity Intelligence connected to Commerce"
+        )
+
+        # -------------------------------------------------
+        # CONNECT CUSTOMER INTELLIGENCE TO OPPORTUNITIES
+        # -------------------------------------------------
+
+        self.opportunity_intelligence.customer_intelligence = (
+            self.customer_intelligence
+        )
+
+        print(
+            "✓ Customer Intelligence connected to Opportunity Intelligence"
+        )
+
+        # -------------------------------------------------
+        # CONNECT PROJECT REGISTRY TO CUSTOMER INTELLIGENCE
+        # -------------------------------------------------
+
+        self.project_registry.customer_intelligence = (
+            self.customer_intelligence
+        )
+
+        print(
+            "✓ Project Registry connected to Customer Intelligence"
+        )
+
+        # -------------------------------------------------
+        # CONNECT PROJECT REGISTRY TO OPPORTUNITY INTELLIGENCE
+        # -------------------------------------------------
+
+        self.opportunity_intelligence.project_registry = (
+            self.project_registry
+        )
+
+        print(
+            "✓ Project Registry connected to Opportunity Intelligence"
+        )
+
+        # -------------------------------------------------
+        # LEAD GENERATION
+        # -------------------------------------------------
+
+        self.lead_generation = LeadGenerationEngine(
+            customer_intelligence=self.customer_intelligence,
+            opportunity_intelligence=self.opportunity_intelligence,
+            audit_log=self.audit_log,
+        )
+
+        self.registry.register(
+            "lead_generation",
+            self.lead_generation
+        )
+
+        print(
+            "✓ Lead Generation connected to Customer and Opportunity Intelligence"
         )
 
         # -------------------------------------------------
@@ -556,6 +693,99 @@ class XyfussKernel:
         self.registry.register(
             "evidence_engine",
             self.evidence_engine
+        )
+
+        # -------------------------------------------------
+        # GLOBAL LEARNING SYSTEM
+        # -------------------------------------------------
+
+        self.global_source_discovery = GlobalSourceDiscovery()
+
+        self.registry.register(
+            "global_source_discovery",
+            self.global_source_discovery
+        )
+
+        self.global_source_network = GlobalSourceNetwork()
+        self.global_source_network.register_default_network()
+
+        self.registry.register(
+            "global_source_network",
+            self.global_source_network
+        )
+
+        self.global_source_adapter = GlobalSourceAdapter()
+
+        self.registry.register(
+            "global_source_adapter",
+            self.global_source_adapter
+        )
+
+        self.global_collector = GlobalCollector()
+
+        self.registry.register(
+            "global_collector",
+            self.global_collector
+        )
+
+        self.global_discovery_coordinator = GlobalDiscoveryCoordinator(
+            discovery=self.global_source_discovery,
+            source_network=self.global_source_network,
+            adapter=self.global_source_adapter,
+        )
+
+        self.registry.register(
+            "global_discovery_coordinator",
+            self.global_discovery_coordinator
+        )
+
+        self.global_discovery_processor = GlobalDiscoveryProcessor()
+
+        self.registry.register(
+            "global_discovery_processor",
+            self.global_discovery_processor
+        )
+
+        self.global_knowledge_extractor = GlobalKnowledgeExtractor()
+
+        self.registry.register(
+            "global_knowledge_extractor",
+            self.global_knowledge_extractor
+        )
+
+        self.global_evidence_evaluator = EvidenceEvaluator()
+
+        self.registry.register(
+            "global_evidence_evaluator",
+            self.global_evidence_evaluator
+        )
+
+        self.global_knowledge_engine = GlobalKnowledgeEngine()
+
+        self.registry.register(
+            "global_knowledge_engine",
+            self.global_knowledge_engine
+        )
+
+        self.global_learning_pipeline = GlobalLearningPipeline(
+            discovery=self.global_source_discovery,
+            adapter=self.global_source_adapter,
+            collector=self.global_collector,
+            extractor=self.global_knowledge_extractor,
+            evidence_evaluator=self.global_evidence_evaluator,
+            knowledge_engine=self.global_knowledge_engine,
+            memory=self.memory,
+            processor=self.global_discovery_processor,
+            coordinator=self.global_discovery_coordinator,
+        )
+
+        self.registry.register(
+            "global_learning_pipeline",
+            self.global_learning_pipeline
+        )
+
+        print(
+            "✓ Global Learning System connected"
         )
 
         # -------------------------------------------------
@@ -678,6 +908,38 @@ class XyfussKernel:
             "update task progress",
             self.update_task_progress,
             "Update task progress"
+        )
+
+        # -------------------------------------------------
+        # COMMERCE COMMANDS
+        # -------------------------------------------------
+
+        self.command_center.register(
+            "commerce status",
+            self.show_commerce_status,
+            "Show Xyfuss commerce opportunity status"
+        )
+
+        self.command_center.register(
+            "commerce opportunities",
+            self.show_commerce_opportunities,
+            "Show Xyfuss commerce opportunities"
+        )
+
+        # -------------------------------------------------
+        # CUSTOMER INTELLIGENCE COMMANDS
+        # -------------------------------------------------
+
+        self.command_center.register(
+            "customers",
+            self.show_customers,
+            "Show registered Xyfuss customers"
+        )
+
+        self.command_center.register(
+            "customer status",
+            self.show_customer_status,
+            "Show Xyfuss customer intelligence status"
         )
 
 
@@ -1302,6 +1564,32 @@ class XyfussKernel:
             print(
                 f"[AUDIT ERROR] {error}"
             )
+
+        # -------------------------------------------------
+        # PAYMENT → OPPORTUNITY CONNECTION
+        # -------------------------------------------------
+
+        if event_name == "payment_verified":
+
+            try:
+
+                result = (
+                    self.opportunity_intelligence
+                    .handle_payment_verified(data)
+                )
+
+                if result is False:
+                    print(
+                        "[OPPORTUNITY PAYMENT] "
+                        "No matching opportunity was updated."
+                    )
+
+            except Exception as error:
+
+                print(
+                    "[OPPORTUNITY PAYMENT ERROR] "
+                    f"{error}"
+                )
 
         important_events = {
             "feature_created",
@@ -2466,6 +2754,152 @@ class XyfussKernel:
         )
 
         return True
+
+    # -------------------------------------------------
+    # CUSTOMER INTELLIGENCE
+    # -------------------------------------------------
+
+    def show_customers(self):
+
+        customers = (
+            self.customer_intelligence.list_customers()
+        )
+
+        print("\n===== XYFUSS CUSTOMERS =====")
+
+        if not customers:
+            print("No customers registered.")
+            return
+
+        for customer in customers:
+
+            relationship = customer.get(
+                "relationship",
+                {}
+            )
+
+            print(
+                f"\n[{relationship.get('status', 'unknown').upper()}] "
+                f"{customer.get('customer_id', '')}"
+            )
+
+            print(
+                "Name:",
+                customer.get("name", "")
+            )
+
+            print(
+                "Company:",
+                customer.get("company", "")
+            )
+
+            print(
+                "Type:",
+                relationship.get("type", "")
+            )
+
+            print(
+                "Opportunities:",
+                len(customer.get("opportunities", []))
+            )
+
+            print(
+                "Tasks:",
+                len(customer.get("tasks", []))
+            )
+
+            print(
+                "Projects:",
+                len(customer.get("projects", []))
+            )
+
+    def show_commerce_opportunities(self):
+        """Show registered Xyfuss commerce opportunities."""
+
+        commerce = self.commerce_opportunity
+
+        if commerce is None:
+            print("\n❌ Commerce Opportunity Engine is not available.")
+            return False
+
+        opportunities = commerce.list_opportunities()
+
+        print("\n===== XYFUSS COMMERCE OPPORTUNITIES =====")
+
+        if not opportunities:
+            print("No commerce opportunities registered.")
+            return []
+
+        for opportunity in opportunities:
+            print("\n-----------------------------------")
+            print(
+                f"ID: {opportunity.get('opportunity_id', '')}"
+            )
+            print(
+                f"Title: {opportunity.get('title', '')}"
+            )
+            print(
+                f"Type: {opportunity.get('type', '')}"
+            )
+            print(
+                f"Source: {opportunity.get('source', '')}"
+            )
+            print(
+                f"Status: {opportunity.get('status', '')}"
+            )
+            print(
+                f"Destination: {opportunity.get('destination_url', '')}"
+            )
+            print(
+                f"Referral: {opportunity.get('referral_url', '')}"
+            )
+            print(
+                f"Commission rate: "
+                f"{opportunity.get('commission_rate', 0)}%"
+            )
+            print(
+                f"Commission amount: "
+                f"{opportunity.get('commission_amount', 0)} "
+                f"{opportunity.get('currency', 'ZAR')}"
+            )
+            print(
+                f"Clicks: {opportunity.get('click_count', 0)}"
+            )
+            print(
+                f"Conversions: {opportunity.get('conversion_count', 0)}"
+            )
+
+        return opportunities
+
+
+    def show_commerce_status(self):
+        """Show Xyfuss commerce opportunity status."""
+
+        commerce = self.commerce_opportunity
+
+        if commerce is None:
+            print("\n❌ Commerce Opportunity Engine is not available.")
+            return False
+
+        status = commerce.status()
+
+        print("\n===== XYFUSS COMMERCE STATUS =====")
+
+        for key, value in status.items():
+            print(f"{key}: {value}")
+
+        return status
+
+
+    def show_customer_status(self):
+
+        print(
+            "\n===== XYFUSS CUSTOMER INTELLIGENCE STATUS ====="
+        )
+
+        print(
+            self.customer_intelligence.status()
+        )
 
     # -------------------------------------------------
     # STATUS

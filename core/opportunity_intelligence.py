@@ -22,6 +22,8 @@ class OpportunityIntelligence:
         revenue_tracker=None,
         notifications=None,
         audit_log=None,
+        customer_intelligence=None,
+        project_registry=None,
     ):
         self.file_path = file_path
         self.opportunities = []
@@ -30,6 +32,8 @@ class OpportunityIntelligence:
         self.revenue_tracker = revenue_tracker
         self.notifications = notifications
         self.audit_log = audit_log
+        self.customer_intelligence = customer_intelligence
+        self.project_registry = project_registry
 
         self.load()
 
@@ -130,6 +134,7 @@ class OpportunityIntelligence:
         deadline=None,
         project="",
         skills=None,
+        customer_id=None,
     ):
 
         opportunity_id = self._text(
@@ -205,12 +210,31 @@ class OpportunityIntelligence:
                 if isinstance(skills, list)
                 else []
             ),
+            "customer_id": self._text(customer_id),
             "created_at": datetime.now().isoformat(),
             "updated_at": datetime.now().isoformat(),
         }
 
         self.opportunities.append(record)
         self.save()
+
+        # -------------------------------------------------
+        # OPTIONAL CUSTOMER CONNECTION
+        # -------------------------------------------------
+
+        if (
+            record.get("customer_id")
+            and self.customer_intelligence is not None
+        ):
+            customer = self.customer_intelligence.get_customer(
+                record["customer_id"]
+            )
+
+            if customer is not None:
+                self.customer_intelligence.link_opportunity(
+                    record["customer_id"],
+                    opportunity_id,
+                )
 
         if self.audit_log is not None:
             self.audit_log.record(
@@ -280,6 +304,10 @@ class OpportunityIntelligence:
                     task=task_title,
                     priority=priority,
                     save=True,
+                    customer_id=opportunity.get(
+                        "customer_id",
+                        "",
+                    ),
                 )
 
                 if task_record is not None:
@@ -292,12 +320,73 @@ class OpportunityIntelligence:
                     )
 
                     opportunity["task_link"] = {
+                        "task_id": task_record.get(
+                            "task_id"
+                        ),
                         "task_number": task_index,
                         "task_title": task_record.get(
                             "task",
                             task_title,
                         ),
                     }
+
+                    # -------------------------------------------------
+                    # PROJECT → TASK CONNECTION
+                    # -------------------------------------------------
+
+                    project_id = self._text(
+                        opportunity.get(
+                            "project_id"
+                        )
+                    )
+
+                    task_id = self._text(
+                        task_record.get(
+                            "task_id"
+                        )
+                    )
+
+                    if (
+                        project_id
+                        and task_id
+                        and self.project_registry is not None
+                    ):
+                        self.project_registry.add_task(
+                            project_id,
+                            task_record.get(
+                                "task",
+                                task_title,
+                            ),
+                            task_id=task_id,
+                        )
+
+                    # -------------------------------------------------
+                    # CUSTOMER → TASK CONNECTION
+                    # -------------------------------------------------
+
+                    customer_id = opportunity.get(
+                        "customer_id",
+                        "",
+                    )
+
+                    if (
+                        customer_id
+                        and self.customer_intelligence is not None
+                    ):
+                        customer = (
+                            self.customer_intelligence.get_customer(
+                                customer_id
+                            )
+                        )
+
+                        if customer is not None:
+                            self.customer_intelligence.link_task(
+                                customer_id,
+                                task_record.get(
+                                    "task",
+                                    task_title,
+                                ),
+                            )
 
             opportunity["updated_at"] = (
                 datetime.now().isoformat()
@@ -330,6 +419,471 @@ class OpportunityIntelligence:
             return opportunity
 
         return None
+
+    # -------------------------------------------------
+    # LINK PROJECT
+    # -------------------------------------------------
+
+    def link_project(
+        self,
+        opportunity_id,
+        project_id,
+    ):
+        """
+        Link an existing opportunity to an existing project.
+
+        Existing opportunity data is preserved.
+        The Project Registry receives the corresponding
+        stable opportunity link.
+        """
+
+        opportunity_id = self._text(
+            opportunity_id
+        )
+
+        project_id = self._text(
+            project_id
+        )
+
+        if not opportunity_id:
+            raise ValueError(
+                "Opportunity ID is required."
+            )
+
+        if not project_id:
+            raise ValueError(
+                "Project ID is required."
+            )
+
+        opportunity = None
+
+        for item in self.opportunities:
+            if item.get(
+                "opportunity_id"
+            ) == opportunity_id:
+                opportunity = item
+                break
+
+        if opportunity is None:
+            return None
+
+        if self.project_registry is None:
+            raise RuntimeError(
+                "ProjectRegistry is not connected."
+            )
+
+        project = self.project_registry.get_project(
+            project_id
+        )
+
+        if project is None:
+            return None
+
+        opportunity["project_id"] = project_id
+
+        # Preserve the existing human-readable project field.
+        if not opportunity.get("project"):
+            opportunity["project"] = self._text(
+                project.get("name")
+            )
+
+        opportunity["updated_at"] = (
+            datetime.now().isoformat()
+        )
+
+        self.save()
+
+        self.project_registry.add_opportunity(
+            project_id,
+            opportunity_id,
+        )
+
+        if self.audit_log is not None:
+            self.audit_log.record(
+                "Opportunity linked to project",
+                category="opportunity",
+                data={
+                    "opportunity_id": opportunity_id,
+                    "project_id": project_id,
+                },
+            )
+
+        return opportunity
+
+    # -------------------------------------------------
+    # LINK CUSTOMER
+    # -------------------------------------------------
+
+    def link_customer(
+        self,
+        opportunity_id,
+        customer_id,
+    ):
+        """
+        Link an existing customer to an existing opportunity.
+
+        Existing opportunity and customer data are preserved.
+        No customer is created automatically.
+        """
+
+        opportunity_id = self._text(
+            opportunity_id
+        )
+
+        customer_id = self._text(
+            customer_id
+        )
+
+        if not opportunity_id:
+            raise ValueError(
+                "Opportunity ID is required."
+            )
+
+        if not customer_id:
+            raise ValueError(
+                "Customer ID is required."
+            )
+
+        opportunity = None
+
+        for item in self.opportunities:
+            if item.get("opportunity_id") == opportunity_id:
+                opportunity = item
+                break
+
+        if opportunity is None:
+            return None
+
+        if self.customer_intelligence is None:
+            raise RuntimeError(
+                "CustomerIntelligence is not connected."
+            )
+
+        customer = (
+            self.customer_intelligence.get_customer(
+                customer_id
+            )
+        )
+
+        if customer is None:
+            return None
+
+        opportunity["customer_id"] = customer_id
+        opportunity["updated_at"] = (
+            datetime.now().isoformat()
+        )
+
+        self.save()
+
+        self.customer_intelligence.link_opportunity(
+            customer_id,
+            opportunity_id,
+        )
+
+        if self.audit_log is not None:
+            self.audit_log.record(
+                "Opportunity linked to customer",
+                category="opportunity",
+                data={
+                    "opportunity_id": opportunity_id,
+                    "customer_id": customer_id,
+                },
+            )
+
+        return opportunity
+
+    # -------------------------------------------------
+    # RECORD PAYMENT
+    # -------------------------------------------------
+
+    def record_payment(
+        self,
+        opportunity_id,
+        transaction_id,
+        amount,
+        verification=False,
+        currency=None,
+        received_at=None,
+        description="",
+        evidence=None,
+        metadata=None,
+        record_type="test",
+    ):
+        """
+        Record an actual or test payment for an opportunity.
+
+        Existing RevenueTracker remains the authoritative
+        financial persistence layer. The opportunity is marked
+        paid only after RevenueTracker accepts the payment.
+        """
+
+        opportunity = None
+
+        for item in self.opportunities:
+            if (
+                item.get("opportunity_id")
+                == opportunity_id
+            ):
+                opportunity = item
+                break
+
+        if opportunity is None:
+            return False
+
+        transaction_id = self._text(
+            transaction_id
+        )
+
+        if not transaction_id:
+            return False
+
+        if currency is None:
+            currency = opportunity.get(
+                "currency",
+                "ZAR",
+            )
+
+        if self.revenue_tracker is None:
+            return False
+
+        customer_id = self._text(
+            opportunity.get(
+                "customer_id",
+                "",
+            )
+        )
+
+        success = self.revenue_tracker.record_payment(
+            transaction_id=transaction_id,
+            source=(
+                "opportunity:"
+                f"{opportunity_id}"
+            ),
+            amount=amount,
+            currency=currency,
+            received_at=received_at,
+            verification=verification,
+            description=(
+                description
+                or (
+                    "Payment for opportunity "
+                    f"{opportunity_id}"
+                )
+            ),
+            category="opportunity",
+            customer_reference=customer_id or None,
+            evidence=evidence,
+            metadata={
+                **(
+                    metadata
+                    if isinstance(metadata, dict)
+                    else {}
+                ),
+                "opportunity_id": opportunity_id,
+            },
+            record_type=record_type,
+        )
+
+        if not success:
+            return False
+
+        revenue_record = None
+
+        for record in self.revenue_tracker.records:
+            if (
+                record.get("transaction_id")
+                == transaction_id
+            ):
+                revenue_record = record
+                break
+
+        if revenue_record is None:
+            return False
+
+        # -------------------------------------------------
+        # CUSTOMER → PAYMENT CONNECTION
+        # -------------------------------------------------
+
+        if (
+            customer_id
+            and self.customer_intelligence is not None
+        ):
+            customer = (
+                self.customer_intelligence.get_customer(
+                    customer_id
+                )
+            )
+
+            if customer is not None:
+                self.customer_intelligence.link_payment(
+                    customer_id,
+                    transaction_id,
+                )
+
+        opportunity["revenue_link"] = {
+            "transaction_id": transaction_id,
+            "amount": revenue_record.get(
+                "amount"
+            ),
+            "currency": revenue_record.get(
+                "currency"
+            ),
+            "record_type": revenue_record.get(
+                "record_type"
+            ),
+        }
+
+        opportunity["status"] = "paid"
+        opportunity["updated_at"] = (
+            datetime.now().isoformat()
+        )
+
+        self.save()
+
+        if self.audit_log is not None:
+            self.audit_log.record(
+                "Opportunity payment recorded",
+                category="opportunity",
+                data={
+                    "opportunity_id": opportunity_id,
+                    "transaction_id": transaction_id,
+                    "amount": revenue_record.get(
+                        "amount"
+                    ),
+                    "currency": revenue_record.get(
+                        "currency"
+                    ),
+                    "record_type": revenue_record.get(
+                        "record_type"
+                    ),
+                },
+            )
+
+        return opportunity
+
+    # -------------------------------------------------
+    # PAYMENT VERIFIED CONNECTION
+    # -------------------------------------------------
+
+    def handle_payment_verified(
+        self,
+        order,
+    ):
+        """
+        Connect a verified paid order to its opportunity.
+
+        The PaymentGateway remains authoritative for payment
+        verification and RevenueTracker remains authoritative
+        for financial persistence.
+
+        This method only connects the already-verified payment
+        to the existing opportunity lifecycle.
+        """
+
+        if not isinstance(order, dict):
+            return False
+
+        if order.get("status") != "paid":
+            return False
+
+        transaction_id = self._text(
+            order.get("transaction_id")
+        )
+
+        if not transaction_id:
+            return False
+
+        metadata = order.get(
+            "metadata",
+            {},
+        )
+
+        if not isinstance(metadata, dict):
+            return False
+
+        opportunity_id = self._text(
+            metadata.get("opportunity_id")
+        )
+
+        if not opportunity_id:
+            return False
+
+        opportunity = None
+
+        for item in self.opportunities:
+            if (
+                item.get("opportunity_id")
+                == opportunity_id
+            ):
+                opportunity = item
+                break
+
+        if opportunity is None:
+            return False
+
+        # -------------------------------------------------
+        # PAYMENT CONNECTION
+        # -------------------------------------------------
+
+        opportunity["payment_link"] = {
+            "order_id": self._text(
+                order.get("order_id")
+            ),
+            "transaction_id": transaction_id,
+            "amount": order.get("amount"),
+            "currency": order.get(
+                "currency",
+                opportunity.get(
+                    "currency",
+                    "ZAR",
+                ),
+            ),
+            "paid_at": order.get(
+                "paid_at"
+            ),
+            "payment_provider": order.get(
+                "provider",
+                "stripe",
+            ),
+        }
+
+        # -------------------------------------------------
+        # UPDATE EXISTING OPPORTUNITY STATUS
+        # -------------------------------------------------
+
+        updated = self.update_status(
+            opportunity_id,
+            "paid",
+        )
+
+        if updated is None:
+            return False
+
+        # -------------------------------------------------
+        # AUDIT
+        # -------------------------------------------------
+
+        if self.audit_log is not None:
+            self.audit_log.record(
+                "Opportunity payment connected",
+                category="opportunity",
+                data={
+                    "opportunity_id": opportunity_id,
+                    "order_id": order.get(
+                        "order_id"
+                    ),
+                    "transaction_id": transaction_id,
+                    "amount": order.get(
+                        "amount"
+                    ),
+                    "currency": order.get(
+                        "currency",
+                        "ZAR",
+                    ),
+                },
+            )
+
+        return updated
 
     # -------------------------------------------------
     # STATUS
