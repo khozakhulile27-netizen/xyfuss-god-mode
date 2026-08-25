@@ -67,7 +67,8 @@ class ProblemSolver:
 
         problem_result = (
             self.problem_intelligence.investigate(
-                problem
+                problem,
+                project_path=project_path
             )
         )
 
