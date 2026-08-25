@@ -14,42 +14,23 @@ class EvidenceEvaluator:
         """
         Determine whether supplied execution evidence is sufficient.
         """
-
         if not isinstance(evidence, dict):
-            raise TypeError(
-                "Evidence must be a dictionary."
-            )
+            raise TypeError("Evidence must be a dictionary.")
 
-        success = evidence.get(
-            "success",
-            False,
-        )
-
-        return_code = evidence.get(
-            "return_code"
-        )
-
-        timed_out = evidence.get(
-            "timed_out",
-            False,
-        )
+        success = evidence.get("success", False)
+        return_code = evidence.get("return_code")
+        timed_out = evidence.get("timed_out", False)
 
         errors = []
 
         if timed_out:
-            errors.append(
-                "Execution timed out."
-            )
+            errors.append("Execution timed out.")
 
         if not success:
-            errors.append(
-                "Execution was not successful."
-            )
+            errors.append("Execution was not successful.")
 
         if return_code != 0:
-            errors.append(
-                "Execution returned a non-zero exit code."
-            )
+            errors.append("Execution returned a non-zero exit code.")
 
         if errors:
             evaluation = {
@@ -58,7 +39,6 @@ class EvidenceEvaluator:
                 "conclusion": "Evidence is insufficient.",
                 "reasons": errors,
             }
-
         else:
             evaluation = {
                 "sufficient": True,
@@ -72,7 +52,6 @@ class EvidenceEvaluator:
             }
 
         self.last_evaluation = evaluation
-
         return evaluation
 
     def evaluate_problem(
@@ -88,42 +67,63 @@ class EvidenceEvaluator:
         A successful check alone is never treated as proof that
         an unrelated problem has been resolved.
         """
-
         problem = str(problem).strip()
         check_type = str(check_type).strip().lower()
 
-        check_evaluation = self.evaluate(
-            evidence
-        )
-
-        check_succeeded = check_evaluation[
-            "sufficient"
-        ]
+        check_evaluation = self.evaluate(evidence)
+        check_succeeded = check_evaluation["sufficient"]
 
         problem_categories = []
-
         lowered = problem.lower()
 
-        if "syntax" in lowered or "syntact" in lowered:
-            problem_categories.append(
-                "syntax"
-            )
+        if (
+            "syntax" in lowered
+            or "syntact" in lowered
+            or "python compilation" in lowered
+            or "python compile" in lowered
+            or "compile as python" in lowered
+            or "compiled as python" in lowered
+            or "compiled successfully" in lowered
+            or "compilable" in lowered
+            or "py_compile" in lowered
+            or "compile check" in lowered
+        ):
+            problem_categories.append("syntax")
 
         if (
             "dependency" in lowered
             or "import" in lowered
         ):
-            problem_categories.append(
-                "dependency"
-            )
+            problem_categories.append("dependency")
 
         if (
             "crash" in lowered
             or "crashes" in lowered
         ):
-            problem_categories.append(
-                "runtime"
+            problem_categories.append("runtime")
+
+        if (
+            "intelligence engine" in lowered
+            and (
+                "runtime" in lowered
+                or "startup" in lowered
+                or "execution" in lowered
             )
+        ):
+            problem_categories.append(
+                "intelligence_engine_runtime"
+            )
+
+        if (
+            "evidence" in lowered
+            and (
+                "storage" in lowered
+                or "store" in lowered
+                or "stores" in lowered
+                or "stored" in lowered
+            )
+        ):
+            problem_categories.append("evidence_storage")
 
         addresses_problem = False
 
@@ -144,6 +144,20 @@ class EvidenceEvaluator:
             # that the original dependency failure was resolved.
             addresses_problem = False
 
+        if (
+            check_type == "intelligence_engine_runtime"
+            and "intelligence_engine_runtime" in problem_categories
+            and check_succeeded
+        ):
+            addresses_problem = True
+
+        if (
+            check_type == "evidence_storage"
+            and "evidence_storage" in problem_categories
+            and check_succeeded
+        ):
+            addresses_problem = True
+
         problem_resolved = (
             check_succeeded
             and addresses_problem
@@ -152,6 +166,7 @@ class EvidenceEvaluator:
         learnable = problem_resolved
 
         evaluation = {
+            "success": problem_resolved,
             "check_succeeded": check_succeeded,
             "problem_resolved": problem_resolved,
             "learnable": learnable,
@@ -165,13 +180,15 @@ class EvidenceEvaluator:
             "conclusion": (
                 "Evidence supports resolution of the stated problem."
                 if problem_resolved
-                else "Check succeeded, but the evidence does not prove the stated problem was resolved."
+                else (
+                    "Check succeeded, but the evidence does not prove "
+                    "the stated problem was resolved."
+                )
             ),
             "check_evaluation": check_evaluation,
         }
 
         self.last_evaluation = evaluation
-
         return evaluation
 
     def status(self):
