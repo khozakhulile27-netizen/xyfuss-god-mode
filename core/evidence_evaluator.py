@@ -125,6 +125,17 @@ class EvidenceEvaluator:
         ):
             problem_categories.append("evidence_storage")
 
+        if (
+            ("revenue" in lowered or "customer-payment" in lowered or "customer payment" in lowered)
+            and (
+                "runtime" in lowered
+                or "recording" in lowered
+                or "record" in lowered
+                or "payment" in lowered
+            )
+        ):
+            problem_categories.append("revenue_tracking_runtime")
+
         addresses_problem = False
 
         if (
@@ -154,6 +165,13 @@ class EvidenceEvaluator:
         if (
             check_type == "evidence_storage"
             and "evidence_storage" in problem_categories
+            and check_succeeded
+        ):
+            addresses_problem = True
+
+        if (
+            check_type == "revenue_tracking_runtime"
+            and "revenue_tracking_runtime" in problem_categories
             and check_succeeded
         ):
             addresses_problem = True

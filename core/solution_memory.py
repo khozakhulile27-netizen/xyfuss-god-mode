@@ -301,6 +301,83 @@ class SolutionMemory:
         return matches
 
     # =================================================
+    # VERIFIED GLOBAL KNOWLEDGE BRIDGE
+    # =================================================
+
+    def find_verified_global_knowledge(
+        self,
+        problem,
+        minimum_similarity=0.18,
+    ):
+        """
+        Retrieve trusted global knowledge without converting it
+        into solution records.
+
+        Global knowledge remains type="knowledge" and retains
+        its original provenance and global_knowledge_id.
+        """
+        matches = []
+
+        records = self.memory.verified_records("knowledge")
+
+        for record in records:
+            context = record.get("context", {})
+
+            global_knowledge_id = context.get(
+                "global_knowledge_id"
+            )
+
+            if not global_knowledge_id:
+                continue
+
+            if record.get("confidence") != "high":
+                continue
+
+            if record.get("source") != "global_learning_pipeline":
+                continue
+
+            searchable_text = " ".join(
+                [
+                    str(context.get("topic", "")),
+                    str(record.get("content", "")),
+                    str(context.get("relevance", "")),
+                    str(context.get("potential_capability", "")),
+                ]
+            )
+
+            score = self.similarity(
+                problem,
+                searchable_text,
+            )
+
+            if score >= minimum_similarity:
+                matches.append(
+                    {
+                        "score": round(score, 4),
+                        "record": record,
+                        "topic": context.get("topic"),
+                        "knowledge": record.get("content"),
+                        "verification": context.get(
+                            "verification"
+                        ),
+                        "verified": True,
+                        "confidence": record.get(
+                            "confidence"
+                        ),
+                        "global_knowledge_id": (
+                            global_knowledge_id
+                        ),
+                    }
+                )
+
+        matches.sort(
+            key=lambda item: item["score"],
+            reverse=True,
+        )
+
+        return matches
+
+    # =================================================
     # LEARN FROM PREVIOUS SOLUTION
     # =================================================
 

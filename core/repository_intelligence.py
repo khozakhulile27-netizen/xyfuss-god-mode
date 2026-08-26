@@ -74,6 +74,57 @@ class RepositoryIntelligence:
         return str(module).strip().lstrip(".")
 
     # =================================================
+    # COMPONENT CLASSIFICATION
+    # =================================================
+
+    def _classify_component(self, relative_path):
+        """
+        Classify a repository Python component without changing
+        the existing dependency or project-understanding analysis.
+        """
+
+        normalised = relative_path.replace(os.sep, "/")
+
+        if (
+            normalised.startswith("backups/")
+            or normalised.startswith("xyfuss_backup")
+            or normalised.endswith("_backup.py")
+        ):
+            return "backup"
+
+        if normalised.startswith("tests/"):
+            return "test"
+
+        if normalised.startswith("core/"):
+            return "production_core"
+
+        if normalised.startswith("backend/"):
+            return "production_backend"
+
+        if normalised.startswith("ai/"):
+            return "production_ai"
+
+        if normalised.startswith("modules/"):
+            return "production_module"
+
+        if normalised.startswith("tasks/"):
+            return "production_task"
+
+        if normalised.startswith("knowledge/"):
+            return "production_knowledge"
+
+        if "/" not in normalised and normalised.endswith(".py"):
+            if normalised in {
+                "xyfuss.py",
+                "xyfuss_kernel.py",
+            }:
+                return "production_entry"
+
+            return "production_root"
+
+        return "other"
+
+    # =================================================
     # DEPENDENCY ANALYSIS
     # =================================================
 
@@ -471,9 +522,40 @@ class RepositoryIntelligence:
             python_modules,
         )
 
+        live_python_modules = [
+            path
+            for path in python_modules
+            if self._classify_component(path)
+            not in {"backup", "test"}
+        ]
+
+        live_dependencies = self._dependency_graph(
+            project_path,
+            live_python_modules,
+        )
+
         architecture = self._architecture_groups(
             python_modules
         )
+
+        classifications = {}
+
+        for relative_path in python_modules:
+            classification = self._classify_component(
+                relative_path
+            )
+
+            classifications.setdefault(
+                classification,
+                []
+            ).append(relative_path)
+
+        classifications = {
+            key: sorted(value)
+            for key, value in sorted(
+                classifications.items()
+            )
+        }
 
         entry_points = self._entry_points(
             project_path,
@@ -516,7 +598,20 @@ class RepositoryIntelligence:
                 "incoming": dependencies["incoming"],
                 "outgoing": dependencies["outgoing"],
             },
+            "live_dependencies": {
+                "internal_count": len(
+                    live_dependencies["internal"]
+                ),
+                "external_count": len(
+                    live_dependencies["external"]
+                ),
+                "internal": live_dependencies["internal"],
+                "external": live_dependencies["external"],
+                "incoming": live_dependencies["incoming"],
+                "outgoing": live_dependencies["outgoing"],
+            },
             "architecture": architecture,
+            "classifications": classifications,
             "entry_points": entry_points,
             "connectivity": connectivity,
             "investigation_priorities": priorities,

@@ -696,6 +696,14 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
+        # CONNECT EVIDENCE ENGINE TO INTELLIGENCE ORCHESTRATOR
+        # -------------------------------------------------
+
+        self.intelligence_orchestrator.evidence_engine = (
+            self.evidence_engine
+        )
+
+        # -------------------------------------------------
         # GLOBAL LEARNING SYSTEM
         # -------------------------------------------------
 

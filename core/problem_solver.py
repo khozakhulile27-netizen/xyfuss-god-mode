@@ -91,6 +91,16 @@ class ProblemSolver:
         )
 
         # ---------------------------------------------
+        # 3B. SEARCH VERIFIED GLOBAL KNOWLEDGE
+        # ---------------------------------------------
+
+        global_knowledge_result = (
+            self.solution_memory.find_verified_global_knowledge(
+                problem
+            )
+        )
+
+        # ---------------------------------------------
         # 4. BUILD INVESTIGATION PLAN
         # ---------------------------------------------
 
@@ -98,6 +108,7 @@ class ProblemSolver:
             problem_result,
             repository_result,
             memory_result,
+            global_knowledge_result,
         )
 
         result = {
@@ -105,6 +116,7 @@ class ProblemSolver:
             "problem_analysis": problem_result,
             "repository_analysis": repository_result,
             "memory_recall": memory_result,
+            "global_knowledge_recall": global_knowledge_result,
             "plan": plan,
             "execution": {
                 "status": "PLANNED",
@@ -127,6 +139,7 @@ class ProblemSolver:
         problem_result,
         repository_result,
         memory_result,
+        global_knowledge_result=None,
     ):
         steps = []
 
@@ -134,6 +147,12 @@ class ProblemSolver:
             steps.append(
                 "Review the previously verified solution "
                 "and determine whether it applies."
+            )
+
+        if global_knowledge_result:
+            steps.append(
+                "Review trusted global knowledge evidence "
+                "and determine whether it applies to the current problem."
             )
 
         for item in problem_result.get(

@@ -1,0 +1,395 @@
+{
+    "name": "xyfuss_memory",
+    "version": 2,
+    "metadata": {
+        "schema_version": 2,
+        "created": "2026-07-31T16:22:55.431800",
+        "updated": "2026-08-26T04:46:30.645585"
+    },
+    "records": [
+        {
+            "id": "b39b4fa0-3e87-4b3b-9657-a7675ce7a979",
+            "type": "knowledge",
+            "content": "Sidney built Xyfuss",
+            "source": "legacy_memory",
+            "context": {
+                "legacy_key": "creator"
+            },
+            "confidence": "unknown",
+            "verified": false,
+            "created": "2026-07-31T16:22:55.431890",
+            "updated": "2026-07-31T16:22:55.431897"
+        },
+        {
+            "id": "53886622-c270-423b-9ad8-b91aa2acef94",
+            "type": "solution",
+            "content": "Run Python compilation verification before considering the module valid.",
+            "source": "xyfuss",
+            "context": {
+                "cause": "The module must successfully pass Python compilation.",
+                "verification": {
+                    "target": "core/problem_solver.py",
+                    "success": true,
+                    "return_code": 0,
+                    "timed_out": false,
+                    "stdout": "",
+                    "stderr": "",
+                    "evidence": {
+                        "available": true,
+                        "execution": {
+                            "command": [
+                                "python",
+                                "-m",
+                                "py_compile",
+                                "core/problem_solver.py"
+                            ],
+                            "cwd": "/data/data/com.termux/files/home/xyfuss-god-mode",
+                            "started": "2026-08-18T19:03:20.297064",
+                            "finished": "2026-08-18T19:03:20.542475",
+                            "return_code": 0,
+                            "success": true,
+                            "stdout": "",
+                            "stderr": "",
+                            "timed_out": false
+                        }
+                    }
+                },
+                "lesson": "A successful execution result provides evidence that the module is syntactically valid.",
+                "verified_at": "2026-08-18T19:03:20.542555",
+                "problem": "Check whether the problem solver module is syntactically valid."
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-08-18T19:03:20.542671",
+            "updated": "2026-08-18T19:03:20.542681"
+        },
+        {
+            "id": "77ba6fca-5a35-4306-85a6-b3e46fa4b09a",
+            "type": "lesson",
+            "content": "A successful execution result provides evidence that the module is syntactically valid.",
+            "source": "xyfuss",
+            "context": {
+                "problem": "Check whether the problem solver module is syntactically valid.",
+                "cause": "The module must successfully pass Python compilation.",
+                "solution_record_id": "53886622-c270-423b-9ad8-b91aa2acef94"
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-08-18T19:03:20.544733",
+            "updated": "2026-08-18T19:03:20.544775"
+        },
+        {
+            "id": "17f9332e-9a1a-4c8f-85e1-395acdbc851d",
+            "type": "solution",
+            "content": "The intelligence engine runtime executed successfully with a zero return code.",
+            "source": "xyfuss",
+            "context": {
+                "cause": "Controlled runtime execution was used to verify the intelligence engine.",
+                "verification": {
+                    "success": true,
+                    "check_succeeded": true,
+                    "problem_resolved": true,
+                    "learnable": true,
+                    "confidence": "high",
+                    "problem_categories": [
+                        "intelligence_engine_runtime"
+                    ],
+                    "check_type": "intelligence_engine_runtime",
+                    "conclusion": "Evidence supports resolution of the stated problem.",
+                    "check_evaluation": {
+                        "sufficient": true,
+                        "confidence": "high",
+                        "conclusion": "Evidence supports successful execution.",
+                        "reasons": [
+                            "Execution completed successfully.",
+                            "Return code was zero.",
+                            "Execution did not time out."
+                        ]
+                    }
+                },
+                "lesson": "Only treat runtime behavior as verified when execution succeeds and the evidence directly addresses the stated problem.",
+                "verified_at": "2026-08-25T16:46:28.873316",
+                "problem": "Verify that the intelligence engine runtime executes successfully."
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-08-25T16:46:28.873505",
+            "updated": "2026-08-25T16:46:28.873515"
+        },
+        {
+            "id": "09744a27-68e8-46ee-9a2c-6e086a8ba6ec",
+            "type": "lesson",
+            "content": "Only treat runtime behavior as verified when execution succeeds and the evidence directly addresses the stated problem.",
+            "source": "xyfuss",
+            "context": {
+                "problem": "Verify that the intelligence engine runtime executes successfully.",
+                "cause": "Controlled runtime execution was used to verify the intelligence engine.",
+                "solution_record_id": "17f9332e-9a1a-4c8f-85e1-395acdbc851d"
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-08-25T16:46:28.877801",
+            "updated": "2026-08-25T16:46:28.877855"
+        },
+        {
+            "id": "b0b16320-5802-4830-9cab-717c69106ad8",
+            "type": "solution",
+            "content": "The controlled revenue-tracking customer-payment test executed successfully and produced a completed payment and recorded revenue result.",
+            "source": "xyfuss",
+            "context": {
+                "cause": "A controlled customer-payment runtime test produced explicit successful payment and revenue-record evidence.",
+                "verification": {
+                    "success": true,
+                    "check_succeeded": true,
+                    "problem_resolved": true,
+                    "learnable": true,
+                    "confidence": "high",
+                    "problem_categories": [
+                        "revenue_tracking_runtime"
+                    ],
+                    "check_type": "revenue_tracking_runtime",
+                    "conclusion": "Evidence supports resolution of the stated problem.",
+                    "check_evaluation": {
+                        "sufficient": true,
+                        "confidence": "high",
+                        "conclusion": "Evidence supports successful execution.",
+                        "reasons": [
+                            "Execution completed successfully.",
+                            "Return code was zero.",
+                            "Execution did not time out."
+                        ]
+                    }
+                },
+                "lesson": "Revenue-tracking runtime behavior should only be treated as verified when controlled execution succeeds and the evidence directly addresses payment completion and revenue recording.",
+                "verified_at": "2026-08-25T17:21:48.606351",
+                "problem": "Verify that the revenue tracking runtime can execute a controlled customer-payment recording test successfully."
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-08-25T17:21:48.606736",
+            "updated": "2026-08-25T17:21:48.606832"
+        },
+        {
+            "id": "b73e516e-37b3-47bd-baf1-4ef9787bbcb4",
+            "type": "lesson",
+            "content": "Revenue-tracking runtime behavior should only be treated as verified when controlled execution succeeds and the evidence directly addresses payment completion and revenue recording.",
+            "source": "xyfuss",
+            "context": {
+                "problem": "Verify that the revenue tracking runtime can execute a controlled customer-payment recording test successfully.",
+                "cause": "A controlled customer-payment runtime test produced explicit successful payment and revenue-record evidence.",
+                "solution_record_id": "b0b16320-5802-4830-9cab-717c69106ad8"
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-08-25T17:21:48.613855",
+            "updated": "2026-08-25T17:21:48.613910"
+        },
+        {
+            "id": "517817ad-617d-4e7d-a952-e526b3b81f43",
+            "type": "solution",
+            "content": "The controlled revenue-tracking customer-payment test executed successfully and produced a completed payment and recorded revenue result.",
+            "source": "xyfuss",
+            "context": {
+                "cause": "A controlled customer-payment runtime test produced explicit successful payment and revenue-record evidence.",
+                "verification": {
+                    "success": true,
+                    "check_succeeded": true,
+                    "problem_resolved": true,
+                    "learnable": true,
+                    "confidence": "high",
+                    "problem_categories": [
+                        "revenue_tracking_runtime"
+                    ],
+                    "check_type": "revenue_tracking_runtime",
+                    "conclusion": "Evidence supports resolution of the stated problem.",
+                    "check_evaluation": {
+                        "sufficient": true,
+                        "confidence": "high",
+                        "conclusion": "Evidence supports successful execution.",
+                        "reasons": [
+                            "Execution completed successfully.",
+                            "Return code was zero.",
+                            "Execution did not time out."
+                        ]
+                    }
+                },
+                "lesson": "Revenue-tracking runtime behavior should only be treated as verified when controlled execution succeeds and the evidence directly addresses payment completion and revenue recording.",
+                "verified_at": "2026-08-25T17:38:13.870743",
+                "problem": "Verify that the revenue tracking runtime can execute a controlled customer-payment recording test successfully."
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-08-25T17:38:13.870941",
+            "updated": "2026-08-25T17:38:13.870953"
+        },
+        {
+            "id": "e6286c81-adc8-4187-aa1e-97f83012b60a",
+            "type": "lesson",
+            "content": "Revenue-tracking runtime behavior should only be treated as verified when controlled execution succeeds and the evidence directly addresses payment completion and revenue recording.",
+            "source": "xyfuss",
+            "context": {
+                "problem": "Verify that the revenue tracking runtime can execute a controlled customer-payment recording test successfully.",
+                "cause": "A controlled customer-payment runtime test produced explicit successful payment and revenue-record evidence.",
+                "solution_record_id": "517817ad-617d-4e7d-a952-e526b3b81f43"
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-08-25T17:38:13.874918",
+            "updated": "2026-08-25T17:38:13.874972"
+        },
+        {
+            "id": "1aac9e58-2ec4-4e17-ab07-477ee91565bd",
+            "type": "solution",
+            "content": "The controlled revenue-tracking customer-payment test executed successfully and produced a completed payment and recorded revenue result.",
+            "source": "xyfuss",
+            "context": {
+                "cause": "A controlled customer-payment runtime test produced explicit successful payment and revenue-record evidence.",
+                "verification": {
+                    "success": true,
+                    "check_succeeded": true,
+                    "problem_resolved": true,
+                    "learnable": true,
+                    "confidence": "high",
+                    "problem_categories": [
+                        "revenue_tracking_runtime"
+                    ],
+                    "check_type": "revenue_tracking_runtime",
+                    "conclusion": "Evidence supports resolution of the stated problem.",
+                    "check_evaluation": {
+                        "sufficient": true,
+                        "confidence": "high",
+                        "conclusion": "Evidence supports successful execution.",
+                        "reasons": [
+                            "Execution completed successfully.",
+                            "Return code was zero.",
+                            "Execution did not time out."
+                        ]
+                    }
+                },
+                "lesson": "Revenue-tracking runtime behavior should only be treated as verified when controlled execution succeeds and the evidence directly addresses payment completion and revenue recording.",
+                "verified_at": "2026-08-25T18:33:09.735164",
+                "problem": "Verify that the revenue tracking runtime can execute a controlled customer-payment recording test successfully."
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-08-25T18:33:09.735462",
+            "updated": "2026-08-25T18:33:09.735481"
+        },
+        {
+            "id": "7eaac2e5-e962-4108-90c9-9dd81a271da4",
+            "type": "lesson",
+            "content": "Revenue-tracking runtime behavior should only be treated as verified when controlled execution succeeds and the evidence directly addresses payment completion and revenue recording.",
+            "source": "xyfuss",
+            "context": {
+                "problem": "Verify that the revenue tracking runtime can execute a controlled customer-payment recording test successfully.",
+                "cause": "A controlled customer-payment runtime test produced explicit successful payment and revenue-record evidence.",
+                "solution_record_id": "1aac9e58-2ec4-4e17-ab07-477ee91565bd"
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-08-25T18:33:09.744698",
+            "updated": "2026-08-25T18:33:09.744775"
+        },
+        {
+            "id": "718c81fd-a74b-4e82-9ed6-da3749be9dcc",
+            "type": "knowledge",
+            "content": "A controlled test payment can be recorded and persisted by RevenueTracker without modifying production revenue data.",
+            "source": "global_learning_pipeline",
+            "context": {
+                "global_knowledge_id": "1f93ccd1a238c145",
+                "topic": "revenue tracking runtime",
+                "category": "revenue_tracking_runtime",
+                "relevance": "Verified runtime capability",
+                "potential_capability": "revenue_tracking",
+                "verification": {
+                    "status": "VERIFIED",
+                    "confidence": "high",
+                    "evidence_gate": "PASSED"
+                },
+                "provenance": [
+                    {
+                        "source": "controlled RevenueTracker test",
+                        "source_type": "runtime_test",
+                        "observed_at": "2026-08-25T19:31:27.332215"
+                    }
+                ]
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-08-25T19:31:27.332654",
+            "updated": "2026-08-25T19:31:27.332671"
+        },
+        {
+            "id": "72eb38c3-931c-4cd6-82b9-615f12615d2f",
+            "type": "knowledge",
+            "content": "Controlled verification of global record ID placement.",
+            "source": "global_learning_pipeline",
+            "context": {
+                "global_knowledge_id": "556c7450269e61b5",
+                "topic": "ID path verification",
+                "category": "test",
+                "relevance": "Interface verification",
+                "potential_capability": "test",
+                "verification": {
+                    "status": "VERIFIED",
+                    "confidence": "high",
+                    "evidence_gate": "PASSED"
+                },
+                "provenance": [
+                    {
+                        "source": "controlled ID path test",
+                        "source_type": "runtime_test",
+                        "observed_at": "2026-08-25T19:34:54.840589"
+                    }
+                ]
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-08-25T19:34:54.840760",
+            "updated": "2026-08-25T19:34:54.840769"
+        },
+        {
+            "id": "e1ce0d50-c3e7-418c-bc52-a7da8c3cf555",
+            "type": "solution",
+            "content": "Correct the Python syntax and compile successfully.",
+            "source": "xyfuss",
+            "context": {
+                "cause": "Syntax error",
+                "verification": {
+                    "success": true,
+                    "check_succeeded": true,
+                    "problem_resolved": true,
+                    "learnable": true,
+                    "confidence": "high",
+                    "problem_categories": [
+                        "syntax"
+                    ],
+                    "check_type": "python_compile",
+                    "conclusion": "Evidence supports resolution of the stated problem."
+                },
+                "lesson": "A successful compilation verifies the syntax correction.",
+                "verified_at": "2026-08-26T04:46:30.638288",
+                "problem": "Python syntax compilation succeeds"
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-08-26T04:46:30.638511",
+            "updated": "2026-08-26T04:46:30.638531"
+        },
+        {
+            "id": "1eb0b833-4d52-4ffa-9f46-1f7d94e621bc",
+            "type": "lesson",
+            "content": "A successful compilation verifies the syntax correction.",
+            "source": "xyfuss",
+            "context": {
+                "problem": "Python syntax compilation succeeds",
+                "cause": "Syntax error",
+                "solution_record_id": "e1ce0d50-c3e7-418c-bc52-a7da8c3cf555"
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-08-26T04:46:30.645040",
+            "updated": "2026-08-26T04:46:30.645099"
+        }
+    ]
+}

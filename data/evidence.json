@@ -1,1 +1,117 @@
-[]
+[
+    {
+        "title": "Evidence supports resolution of the stated problem.",
+        "description": "Evidence supports resolution of the stated problem.",
+        "evidence_type": "result",
+        "confidence": "high",
+        "verification": "verified",
+        "source": "evidence_evaluator",
+        "tags": [
+            "supporting_evidence",
+            "related_decision",
+            "outcome"
+        ],
+        "created": "2026-08-26T04:33:40.907834",
+        "id": "5d3f1c98-8299-417f-b789-de1cb6a6f0a0",
+        "timestamp": "2026-08-26T04:33:40.907834",
+        "observation": "Evidence supports resolution of the stated problem.",
+        "classification": "result",
+        "supporting_evidence": {
+            "success": true,
+            "return_code": 0,
+            "timed_out": false
+        },
+        "related_decision": {
+            "problem": "Python syntax compilation succeeds",
+            "check_type": "python_compile"
+        },
+        "outcome": {
+            "problem_resolved": true,
+            "learnable": true
+        }
+    },
+    {
+        "title": "Check succeeded, but the evidence does not prove the stated problem was resolved.",
+        "description": "Check succeeded, but the evidence does not prove the stated problem was resolved.",
+        "evidence_type": "observation",
+        "confidence": "low",
+        "verification": "unverified",
+        "source": "evidence_evaluator",
+        "tags": [
+            "supporting_evidence",
+            "related_decision",
+            "outcome"
+        ],
+        "created": "2026-08-26T04:35:11.390327",
+        "id": "f144fd7e-8bb9-4451-8dfc-8917850da6c2",
+        "timestamp": "2026-08-26T04:35:11.390327",
+        "observation": "Check succeeded, but the evidence does not prove the stated problem was resolved.",
+        "classification": "observation",
+        "supporting_evidence": {
+            "success": true,
+            "return_code": 0,
+            "timed_out": false
+        },
+        "related_decision": {
+            "problem": "The customer payment system crashes during runtime",
+            "check_type": "python_compile"
+        },
+        "outcome": {
+            "problem_resolved": false,
+            "learnable": false
+        }
+    },
+    {
+        "title": "Evidence supports resolution of the stated problem.",
+        "description": "Evidence supports resolution of the stated problem.",
+        "evidence_type": "result",
+        "confidence": "high",
+        "verification": "verified",
+        "source": "evidence_evaluator",
+        "tags": [
+            "supporting_evidence",
+            "related_decision",
+            "outcome"
+        ],
+        "created": "2026-08-26T08:37:11.820767",
+        "id": "9a5fbbc0-31b1-4cc1-877b-acc1d84d4f49",
+        "timestamp": "2026-08-26T08:37:11.820767",
+        "observation": "Evidence supports resolution of the stated problem.",
+        "classification": "result",
+        "supporting_evidence": {
+            "target": "core/intelligence_orchestrator.py",
+            "success": true,
+            "return_code": 0,
+            "timed_out": false,
+            "stdout": "",
+            "stderr": "",
+            "evidence": {
+                "available": true,
+                "execution": {
+                    "command": [
+                        "python",
+                        "-m",
+                        "py_compile",
+                        "core/intelligence_orchestrator.py"
+                    ],
+                    "cwd": "/data/data/com.termux/files/home/xyfuss-god-mode",
+                    "started": "2026-08-26T08:37:11.511163",
+                    "finished": "2026-08-26T08:37:11.820341",
+                    "return_code": 0,
+                    "success": true,
+                    "stdout": "",
+                    "stderr": "",
+                    "timed_out": false
+                }
+            }
+        },
+        "related_decision": {
+            "problem": "Python compilation check for the intelligence engine",
+            "check_type": "python_compile"
+        },
+        "outcome": {
+            "problem_resolved": true,
+            "learnable": true
+        }
+    }
+]
