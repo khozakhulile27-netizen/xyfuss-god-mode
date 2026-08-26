@@ -5,6 +5,7 @@ from core.problem_solver import ProblemSolver
 from core.execution_engine import ExecutionEngine
 from core.repair_engine import RepairEngine
 from core.evidence_evaluator import EvidenceEvaluator
+from core.evidence_engine import EvidenceEngine
 
 
 class IntelligenceOrchestrator:
@@ -44,6 +45,7 @@ class IntelligenceOrchestrator:
         )
 
         self.evidence_evaluator = EvidenceEvaluator()
+        self.evidence_engine = EvidenceEngine()
 
         self.last_problem = None
         self.last_analysis = None
@@ -113,7 +115,11 @@ class IntelligenceOrchestrator:
 
         return {
             "problem": problem,
-            "plan": plan,
+            "plan": plan.get(
+                "plan",
+                {}
+            ),
+            "problem_solver_result": plan,
             "investigation": investigation,
             "memory_recall": investigation[
                 "solution_memory"
@@ -186,18 +192,61 @@ class IntelligenceOrchestrator:
         check_type,
     ):
         """
-        Evaluate whether execution evidence actually supports
-        resolution of the stated problem.
+        Evaluate evidence and persist the evaluation result.
 
-        This stage does not modify files and does not learn
-        from evidence unless the evaluator marks it learnable.
+        Evaluation remains the authority for deciding whether
+        the evidence proves resolution. The EvidenceEngine only
+        records that decision and does not override it.
         """
 
-        return self.evidence_evaluator.evaluate_problem(
+        evaluation = self.evidence_evaluator.evaluate_problem(
             problem=problem,
             evidence=evidence,
             check_type=check_type,
         )
+
+        verification = (
+            "verified"
+            if evaluation.get("problem_resolved", False)
+            else "unverified"
+        )
+
+        classification = (
+            "result"
+            if evaluation.get("problem_resolved", False)
+            else "observation"
+        )
+
+        self.evidence_engine.create_record(
+            source="evidence_evaluator",
+            observation=evaluation.get(
+                "conclusion",
+                "Evidence evaluation completed."
+            ),
+            classification=classification,
+            confidence=evaluation.get(
+                "confidence",
+                "LOW"
+            ),
+            supporting_evidence=evidence,
+            verification=verification,
+            related_decision={
+                "problem": str(problem),
+                "check_type": str(check_type),
+            },
+            outcome={
+                "problem_resolved": evaluation.get(
+                    "problem_resolved",
+                    False
+                ),
+                "learnable": evaluation.get(
+                    "learnable",
+                    False
+                ),
+            },
+        )
+
+        return evaluation
 
     def learn_verified_solution(
         self,
