@@ -17,6 +17,9 @@ from core.plugin_manager import PluginManager
 from core.command_center import CommandCenter
 from core.intelligence_engine import IntelligenceEngine
 from core.intelligence_orchestrator import IntelligenceOrchestrator
+from core.execution_engine import ExecutionEngine
+from core.repair_engine import RepairEngine
+from core.copilot_bridge import CopilotBridge
 from core.evidence_engine import EvidenceEngine
 from core.global_source_discovery import GlobalSourceDiscovery
 from core.global_source_network import GlobalSourceNetwork
@@ -289,6 +292,24 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
+        # CONTROLLED EXECUTION / REPAIR SERVICES
+        # -------------------------------------------------
+
+        # Reuse the engines already owned by the orchestrator.
+        # Do not create duplicate execution or repair engines.
+        self.execution_engine = self.intelligence_orchestrator.execution_engine
+        self.registry.register(
+            "execution_engine",
+            self.execution_engine
+        )
+
+        self.repair_engine = self.intelligence_orchestrator.repair_engine
+        self.registry.register(
+            "repair_engine",
+            self.repair_engine
+        )
+
+        # -------------------------------------------------
         # FEATURE VALIDATOR
         # -------------------------------------------------
 
@@ -404,6 +425,21 @@ class XyfussKernel:
         self.registry.register(
             "capability_registry",
             self.capability_registry
+        )
+
+        # -------------------------------------------------
+        # COPILOT BRIDGE
+        # -------------------------------------------------
+
+        # Use the Kernel's existing CapabilityRegistry.
+        # The bridge does not create a second capability system.
+        self.copilot_bridge = CopilotBridge(
+            capability_registry=self.capability_registry,
+            service_registry=self.registry
+        )
+        self.registry.register(
+            "copilot_bridge",
+            self.copilot_bridge
         )
 
         # -------------------------------------------------
