@@ -113,5 +113,100 @@
             "problem_resolved": true,
             "learnable": true
         }
+    },
+    {
+        "title": "Check succeeded, but the evidence does not prove the stated problem was resolved.",
+        "description": "Check succeeded, but the evidence does not prove the stated problem was resolved.",
+        "evidence_type": "observation",
+        "confidence": "low",
+        "verification": "unverified",
+        "source": "evidence_evaluator",
+        "tags": [
+            "supporting_evidence",
+            "related_decision",
+            "outcome"
+        ],
+        "created": "2026-08-27T10:29:05.145516",
+        "id": "c0df5bd0-4ec6-4ec5-8786-020068b92030",
+        "timestamp": "2026-08-27T10:29:05.145516",
+        "observation": "Check succeeded, but the evidence does not prove the stated problem was resolved.",
+        "classification": "observation",
+        "supporting_evidence": {
+            "target": "core/repair_engine.py",
+            "success": true,
+            "return_code": 0,
+            "timed_out": false,
+            "stdout": "",
+            "stderr": "",
+            "evidence": {
+                "available": true,
+                "execution": {
+                    "command": [
+                        "python",
+                        "-m",
+                        "py_compile",
+                        "core/repair_engine.py"
+                    ],
+                    "cwd": "/data/data/com.termux/files/home/xyfuss-god-mode",
+                    "started": "2026-08-27T10:29:04.878517",
+                    "finished": "2026-08-27T10:29:05.145216",
+                    "return_code": 0,
+                    "success": true,
+                    "stdout": "",
+                    "stderr": "",
+                    "timed_out": false
+                }
+            }
+        },
+        "related_decision": {
+            "problem": "Verify that core/repair_engine.py compiles as Python",
+            "check_type": "python_compile"
+        },
+        "outcome": {
+            "problem_resolved": false,
+            "learnable": false
+        }
+    },
+    {
+        "title": "Check succeeded, but the evidence does not prove the stated problem was resolved.",
+        "description": "Check succeeded, but the evidence does not prove the stated problem was resolved.",
+        "evidence_type": "observation",
+        "confidence": "low",
+        "verification": "unverified",
+        "source": "evidence_evaluator",
+        "tags": [
+            "supporting_evidence",
+            "related_decision",
+            "outcome"
+        ],
+        "created": "2026-08-27T10:30:25.059273",
+        "id": "25116ee0-bef9-4b94-b1a5-56c218870933",
+        "timestamp": "2026-08-27T10:30:25.059273",
+        "observation": "Check succeeded, but the evidence does not prove the stated problem was resolved.",
+        "classification": "observation",
+        "supporting_evidence": {
+            "command": [
+                "python",
+                "-m",
+                "py_compile",
+                "core/repair_engine.py"
+            ],
+            "cwd": "/data/data/com.termux/files/home/xyfuss-god-mode",
+            "started": "2026-08-27T10:30:24.790849",
+            "finished": "2026-08-27T10:30:25.058397",
+            "return_code": 0,
+            "success": true,
+            "stdout": "",
+            "stderr": "",
+            "timed_out": false
+        },
+        "related_decision": {
+            "problem": "Verify that core/repair_engine.py compiles as Python",
+            "check_type": "python_compile"
+        },
+        "outcome": {
+            "problem_resolved": false,
+            "learnable": false
+        }
     }
 ]

@@ -211,41 +211,31 @@
         "time": "2026-08-19T14:11:07.338011",
         "category": "authentication",
         "event": "authentication_identity_created",
-        "data": {
-            "username": "Khozakhulile27@gmail.co.za"
-        }
+        "data": {}
     },
     {
         "time": "2026-08-19T14:14:57.534635",
         "category": "authentication",
         "event": "authentication_success",
-        "data": {
-            "username": "Khozakhulile27@gmail.co.za"
-        }
+        "data": {}
     },
     {
         "time": "2026-08-19T14:16:07.467537",
         "category": "authentication",
         "event": "authentication_logout",
-        "data": {
-            "username": "Khozakhulile27@gmail.co.za"
-        }
+        "data": {}
     },
     {
         "time": "2026-08-19T14:36:15.700582",
         "category": "authentication",
         "event": "authentication_success",
-        "data": {
-            "username": "Khozakhulile27@gmail.co.za"
-        }
+        "data": {}
     },
     {
         "time": "2026-08-19T14:37:43.367756",
         "category": "authentication",
         "event": "authentication_logout",
-        "data": {
-            "username": "Khozakhulile27@gmail.co.za"
-        }
+        "data": {}
     },
     {
         "time": "2026-08-19T17:34:48.270050",
@@ -287,5 +277,33 @@
             "test": true,
             "source": "notification_pipeline_test"
         }
+    },
+    {
+        "time": "2026-08-27T19:15:23.006889",
+        "category": "authentication",
+        "event": "authentication_failed",
+        "data": {
+            "reason": "invalid_username"
+        }
+    },
+    {
+        "time": "2026-08-27T19:19:01.078090",
+        "category": "authentication",
+        "event": "authentication_failed",
+        "data": {
+            "reason": "invalid_password"
+        }
+    },
+    {
+        "time": "2026-08-27T19:20:03.640310",
+        "category": "authentication",
+        "event": "authentication_success",
+        "data": {}
+    },
+    {
+        "time": "2026-08-27T19:22:18.267746",
+        "category": "authentication",
+        "event": "authentication_logout",
+        "data": {}
     }
 ]

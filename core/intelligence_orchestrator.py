@@ -185,6 +185,35 @@ class IntelligenceOrchestrator:
             + check_type
         )
 
+    def run_project_tests(
+        self,
+        test_path="tests",
+        timeout=300,
+    ):
+        """
+        Run the project's test suite through the Execution Engine.
+
+        This is an evidence-gathering operation only.
+        It does not modify project files.
+        """
+
+        result = self.execution_engine.run_tests(
+            test_path=test_path,
+            timeout=timeout,
+        )
+
+        return {
+            "operation": "project_test_execution",
+            "test_path": test_path,
+            "timeout": timeout,
+            "success": result["success"],
+            "return_code": result["return_code"],
+            "timed_out": result["timed_out"],
+            "stdout": result["stdout"],
+            "stderr": result["stderr"],
+            "evidence": self.execution_engine.evidence(),
+        }
+
     def evaluate_evidence(
         self,
         problem,

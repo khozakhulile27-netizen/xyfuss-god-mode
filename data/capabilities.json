@@ -19,7 +19,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.694820",
-        "updated": "2026-08-26T11:09:15.616525",
+        "updated": "2026-08-27T20:17:50.012238",
         "metadata": {}
     },
     "backup_recovery": {
@@ -39,7 +39,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.695407",
-        "updated": "2026-08-26T11:09:15.618913",
+        "updated": "2026-08-27T20:17:50.015474",
         "metadata": {}
     },
     "security_integrity": {
@@ -59,7 +59,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.695934",
-        "updated": "2026-08-26T11:09:15.621088",
+        "updated": "2026-08-27T20:17:50.016909",
         "metadata": {}
     },
     "feature_automation": {
@@ -79,7 +79,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.696430",
-        "updated": "2026-08-26T11:09:15.623102",
+        "updated": "2026-08-27T20:17:50.018184",
         "metadata": {}
     },
     "event_intelligence": {
@@ -100,7 +100,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.696947",
-        "updated": "2026-08-26T11:09:15.625234",
+        "updated": "2026-08-27T20:17:50.019645",
         "metadata": {}
     },
     "impact_tracking": {
@@ -119,7 +119,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.697538",
-        "updated": "2026-08-26T11:09:15.627294",
+        "updated": "2026-08-27T20:17:50.020975",
         "metadata": {}
     },
     "revenue_tracking": {
@@ -138,7 +138,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.698152",
-        "updated": "2026-08-26T11:09:15.629426",
+        "updated": "2026-08-27T20:17:50.022252",
         "metadata": {}
     },
     "notifications": {
@@ -155,7 +155,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:01:08.698806",
-        "updated": "2026-08-26T11:09:15.631421",
+        "updated": "2026-08-27T20:17:50.023616",
         "metadata": {}
     },
     "stability_monitoring": {
@@ -174,7 +174,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:23:17.304614",
-        "updated": "2026-08-26T11:09:15.633385",
+        "updated": "2026-08-27T20:17:50.024916",
         "metadata": {}
     },
     "failure_diagnostics": {
@@ -194,7 +194,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T16:55:16.554054",
-        "updated": "2026-08-26T11:09:15.635250",
+        "updated": "2026-08-27T20:17:50.026172",
         "metadata": {}
     },
     "recovery_management": {
@@ -215,7 +215,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T17:30:20.673817",
-        "updated": "2026-08-26T11:09:15.637316",
+        "updated": "2026-08-27T20:17:50.027492",
         "metadata": {}
     },
     "maintenance_monitoring": {
@@ -236,7 +236,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T18:09:21.770521",
-        "updated": "2026-08-26T11:09:15.639316",
+        "updated": "2026-08-27T20:17:50.028744",
         "metadata": {}
     },
     "general_maintenance": {
@@ -257,7 +257,7 @@
         ],
         "status": "available",
         "created": "2026-07-30T18:50:40.515867",
-        "updated": "2026-08-26T11:09:15.641622",
+        "updated": "2026-08-27T20:17:50.030001",
         "metadata": {}
     },
     "data_intelligence": {
@@ -302,7 +302,27 @@
         ],
         "status": "available",
         "created": "2026-07-30T19:15:34.219537",
-        "updated": "2026-08-26T11:09:15.643724",
+        "updated": "2026-08-27T20:17:50.031317",
+        "metadata": {}
+    },
+    "authentication": {
+        "name": "authentication",
+        "category": "security",
+        "description": "Authenticate the Xyfuss operator and manage secure sessions.",
+        "commands": [],
+        "services": [
+            "authentication"
+        ],
+        "capabilities": [
+            "setup",
+            "login",
+            "logout",
+            "session",
+            "authentication_status"
+        ],
+        "status": "available",
+        "created": "2026-08-27T18:57:40.695404",
+        "updated": "2026-08-27T20:17:50.010524",
         "metadata": {}
     }
 }

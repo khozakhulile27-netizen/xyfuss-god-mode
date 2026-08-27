@@ -82,6 +82,7 @@ class EvidenceEvaluator:
             or "python compilation" in lowered
             or "python compile" in lowered
             or "compile as python" in lowered
+            or "compiles as python" in lowered
             or "compiled as python" in lowered
             or "compiled successfully" in lowered
             or "compilable" in lowered

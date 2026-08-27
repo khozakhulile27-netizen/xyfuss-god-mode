@@ -1,5 +1,6 @@
 from pathlib import Path
 from datetime import datetime
+from copy import deepcopy
 
 
 class RepairEngine:
@@ -127,7 +128,7 @@ class RepairEngine:
 
         self._audit(
             "REPAIR_EXECUTED",
-            execution_result,
+            self.last_repair,
         )
 
         return self.last_repair
@@ -162,7 +163,7 @@ class RepairEngine:
 
         self._audit(
             "REPAIR_VERIFIED",
-            verification_result,
+            self.last_repair,
         )
 
         return self.last_repair
@@ -179,7 +180,7 @@ class RepairEngine:
             {
                 "event": event,
                 "timestamp": datetime.now().isoformat(),
-                "data": data,
+                "data": deepcopy(data),
             }
         )
 

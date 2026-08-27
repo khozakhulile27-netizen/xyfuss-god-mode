@@ -4,7 +4,7 @@
     "metadata": {
         "schema_version": 2,
         "created": "2026-07-31T16:22:55.431800",
-        "updated": "2026-08-26T12:48:20.138035"
+        "updated": "2026-08-27T17:17:55.253642"
     },
     "records": [
         {
@@ -444,6 +444,57 @@
             "verified": true,
             "created": "2026-08-26T12:48:20.137617",
             "updated": "2026-08-26T12:48:20.137633"
+        },
+        {
+            "id": "56a8e3fa-07f1-44fc-bb4d-65d1e9972303",
+            "type": "experience",
+            "content": "Xyfuss verified that the complete test suite passes.",
+            "source": "system_verification",
+            "context": {
+                "test_command": "python -m unittest discover -s tests -v",
+                "tests_passed": 60,
+                "return_code": 0
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-08-27T17:17:19.387973",
+            "updated": "2026-08-27T17:17:19.387984"
+        },
+        {
+            "id": "e4f8b603-5553-475a-83dc-a9a689362b2a",
+            "type": "solution",
+            "content": "Allow an explicit timeout when running the test suite.",
+            "source": "system_verification",
+            "context": {
+                "cause": "The test runner used a timeout that was too short for the complete suite.",
+                "verification": {
+                    "tests_passed": 60,
+                    "return_code": 0,
+                    "timeout": 300
+                },
+                "lesson": "Long-running verification should support a caller-provided timeout.",
+                "verified_at": "2026-08-27T17:17:55.250297",
+                "problem": "The execution test suite timed out during verification."
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-08-27T17:17:55.250382",
+            "updated": "2026-08-27T17:17:55.250389"
+        },
+        {
+            "id": "92b8c420-fe1a-43d5-9d9d-8966b923d2b6",
+            "type": "lesson",
+            "content": "Long-running verification should support a caller-provided timeout.",
+            "source": "system_verification",
+            "context": {
+                "problem": "The execution test suite timed out during verification.",
+                "cause": "The test runner used a timeout that was too short for the complete suite.",
+                "solution_record_id": "e4f8b603-5553-475a-83dc-a9a689362b2a"
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-08-27T17:17:55.253396",
+            "updated": "2026-08-27T17:17:55.253418"
         }
     ]
 }

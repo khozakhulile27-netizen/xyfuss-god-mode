@@ -241,6 +241,12 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
+        # BUILT-IN SCHEDULER JOBS
+        # -------------------------------------------------
+
+        self.register_builtin_scheduler_jobs()
+
+        # -------------------------------------------------
         # COMMAND CENTER
         # -------------------------------------------------
 
@@ -870,6 +876,24 @@ class XyfussKernel:
         )
 
         self.command_center.register(
+            "scheduler",
+            self.show_scheduler,
+            "Show registered Xyfuss scheduled jobs"
+        )
+
+        self.command_center.register(
+            "scheduler jobs",
+            self.show_scheduler,
+            "List registered Xyfuss scheduled jobs"
+        )
+
+        self.command_center.register(
+            "scheduler run all",
+            self.run_scheduler_all,
+            "Run all registered Xyfuss scheduled jobs"
+        )
+
+        self.command_center.register(
             "services",
             self.services,
             "List registered Xyfuss services"
@@ -1169,12 +1193,54 @@ class XyfussKernel:
         )
 
     # -------------------------------------------------
+    # BUILT-IN SCHEDULER JOBS
+    # -------------------------------------------------
+
+    def register_builtin_scheduler_jobs(self):
+        """Register safe, read-only internal scheduler jobs."""
+
+        self.scheduler.add_job(
+            "system_health_check",
+            self.show_stability,
+            "Run the existing Xyfuss stability status check."
+        )
+
+        self.scheduler.add_job(
+            "opportunity_review",
+            self.show_opportunities,
+            "Review currently discovered opportunities without accepting them."
+        )
+
+        self.scheduler.add_job(
+            "revenue_review",
+            self.show_revenue,
+            "Review verified revenue without creating or modifying transactions."
+        )
+
+    # -------------------------------------------------
     # BUILT-IN CAPABILITIES
     # -------------------------------------------------
 
     def register_builtin_capabilities(self):
 
         capabilities = [
+            {
+                "name": "authentication",
+                "category": "security",
+                "description": (
+                    "Authenticate the Xyfuss operator and manage secure sessions."
+                ),
+                "services": [
+                    "authentication"
+                ],
+                "capabilities": [
+                    "setup",
+                    "login",
+                    "logout",
+                    "session",
+                    "authentication_status"
+                ]
+            },
             {
                 "name": "project_management",
                 "category": "productivity",
@@ -2944,6 +3010,18 @@ class XyfussKernel:
         print(
             self.customer_intelligence.status()
         )
+
+    # -------------------------------------------------
+    # SCHEDULER
+    # -------------------------------------------------
+
+    def show_scheduler(self):
+        """Show registered Xyfuss scheduled jobs."""
+        return self.scheduler.list_jobs()
+
+    def run_scheduler_all(self):
+        """Run all currently registered scheduler jobs."""
+        return self.scheduler.run_all()
 
     # -------------------------------------------------
     # STATUS

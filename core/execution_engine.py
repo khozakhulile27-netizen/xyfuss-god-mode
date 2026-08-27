@@ -227,6 +227,7 @@ class ExecutionEngine:
     def run_tests(
         self,
         test_path=None,
+        timeout=None,
     ):
         """
         Run the project's Python unittest discovery.
@@ -250,7 +251,8 @@ class ExecutionEngine:
             )
 
         return self.run(
-            command
+            command,
+            timeout=timeout,
         )
 
     # =================================================

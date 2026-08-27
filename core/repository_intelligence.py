@@ -622,6 +622,262 @@ class RepositoryIntelligence:
         return result
 
     # =================================================
+    # CODE EXPLANATION
+    # =================================================
+
+    def explain_code(self, file_path, project_path="."):
+        """
+        Produce a structured explanation of a Python repository component.
+
+        This method builds on the existing FileAnalyzer and
+        CodeStructureEngine without modifying either one.
+        """
+
+        project_path = os.path.abspath(project_path)
+        target_path = os.path.abspath(
+            os.path.join(project_path, file_path)
+        )
+
+        if not os.path.isfile(target_path):
+            raise ValueError(
+                f"File does not exist: {target_path}"
+            )
+
+        analysis = self.file_analyzer.analyze(target_path)
+        structure = self.structure_engine.analyze(target_path)
+
+        python_analysis = analysis.get("analysis", {})
+
+        classes = structure.get("classes", [])
+        functions = structure.get("functions", [])
+        imports = structure.get("imports", [])
+        variables = structure.get("variables", [])
+
+        explanation = {
+            "file": file_path,
+            "type": analysis["file"]["type"],
+            "syntax_valid": analysis["analysis"].get(
+                "syntax_valid",
+                structure.get("syntax_valid", True),
+            ),
+            "purpose": (
+                "Python source component containing "
+                f"{len(classes)} classes and "
+                f"{len(functions)} top-level functions."
+            ),
+            "imports": [
+                item.get("module", "")
+                for item in imports
+                if item.get("module")
+            ],
+            "classes": [
+                {
+                    "name": item["name"],
+                    "methods": [
+                        method["name"]
+                        for method in item.get("methods", [])
+                    ],
+                }
+                for item in classes
+            ],
+            "functions": [
+                {
+                    "name": item["name"],
+                    "arguments": item.get("arguments", []),
+                    "calls": item.get("calls", []),
+                }
+                for item in functions
+            ],
+            "variables": [
+                item.get("name")
+                for item in variables
+            ],
+            "statistics": analysis.get(
+                "statistics",
+                {},
+            ),
+            "summary": structure.get(
+                "summary",
+                {},
+            ),
+            "source_analysis": {
+                "imports": python_analysis.get(
+                    "imports",
+                    []
+                ),
+                "control_structures": python_analysis.get(
+                    "control_structures",
+                    {},
+                ),
+            },
+        }
+
+        return {
+            "engine": "Xyfuss Repository Intelligence",
+            "version": "1.0",
+            "operation": "code_explanation",
+            "project": {
+                "name": os.path.basename(project_path),
+                "path": project_path,
+            },
+            "explanation": explanation,
+        }
+
+    # =================================================
+    # CHANGE IMPACT ANALYSIS
+    # =================================================
+
+    def analyze_change_impact(
+        self,
+        file_path,
+        project_path=".",
+    ):
+        """
+        Determine which repository modules may be affected
+        when a Python component changes.
+
+        Uses the existing dependency graph and does not modify
+        repository files.
+        """
+
+        project_path = os.path.abspath(project_path)
+
+        relative_path = os.path.normpath(file_path)
+
+        if os.path.isabs(file_path):
+            target_path = os.path.abspath(file_path)
+
+            try:
+                relative_path = os.path.relpath(
+                    target_path,
+                    project_path,
+                )
+            except ValueError:
+                raise ValueError(
+                    "Target file is outside the project."
+                )
+
+        target_path = os.path.abspath(
+            os.path.join(
+                project_path,
+                relative_path,
+            )
+        )
+
+        if not os.path.isfile(target_path):
+            raise ValueError(
+                f"File does not exist: {target_path}"
+            )
+
+        if not target_path.endswith(".py"):
+            raise ValueError(
+                "Change impact analysis currently supports "
+                "Python files only."
+            )
+
+        scan = self.scanner.scan(project_path)
+
+        python_modules = scan.get(
+            "python_modules",
+            [],
+        )
+
+        dependencies = self._dependency_graph(
+            project_path,
+            python_modules,
+        )
+
+        target_module = self._module_name(
+            relative_path
+        )
+
+        direct_dependents = []
+
+        for relationship in dependencies["internal"]:
+
+            if relationship["target_file"] == relative_path:
+
+                direct_dependents.append(
+                    {
+                        "module": relationship["source"],
+                        "path": relationship["source_file"],
+                        "type": relationship["type"],
+                    }
+                )
+
+        direct_dependents.sort(
+            key=lambda item: item["module"]
+        )
+
+        impacted_modules = []
+        visited = {target_module}
+        queue = [target_module]
+
+        while queue:
+
+            current = queue.pop(0)
+
+            for relationship in dependencies["internal"]:
+
+                if relationship["target"] != current:
+                    continue
+
+                source = relationship["source"]
+
+                if source in visited:
+                    continue
+
+                visited.add(source)
+
+                impacted_modules.append(
+                    {
+                        "module": source,
+                        "path": relationship["source_file"],
+                        "reason": (
+                            f"depends on {current}"
+                        ),
+                    }
+                )
+
+                queue.append(source)
+
+        impacted_modules.sort(
+            key=lambda item: item["module"]
+        )
+
+        risk = "low"
+
+        if len(impacted_modules) >= 10:
+            risk = "high"
+        elif len(impacted_modules) >= 3:
+            risk = "medium"
+
+        return {
+            "engine": "Xyfuss Repository Intelligence",
+            "version": "1.0",
+            "operation": "change_impact_analysis",
+            "project": {
+                "name": os.path.basename(project_path),
+                "path": project_path,
+            },
+            "target": {
+                "file": relative_path,
+                "module": target_module,
+            },
+            "impact": {
+                "direct_dependents": direct_dependents,
+                "direct_dependent_count": len(
+                    direct_dependents
+                ),
+                "impacted_modules": impacted_modules,
+                "impacted_module_count": len(
+                    impacted_modules
+                ),
+                "risk": risk,
+            },
+        }
+
+    # =================================================
     # STATUS
     # =================================================
 

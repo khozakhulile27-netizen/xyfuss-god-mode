@@ -287,9 +287,7 @@ class AuthenticationService:
 
         self._audit(
             "authentication_success",
-            {
-                "username": self.username,
-            },
+            {},
         )
 
         return True
@@ -299,7 +297,6 @@ class AuthenticationService:
     # -------------------------------------------------
 
     def logout(self):
-        previous_username = self.username
 
         self.authenticated = False
         self.session_id = None
@@ -307,9 +304,7 @@ class AuthenticationService:
 
         self._audit(
             "authentication_logout",
-            {
-                "username": previous_username,
-            },
+            {},
         )
 
     # -------------------------------------------------
