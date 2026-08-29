@@ -2444,3 +2444,866 @@ BUILD WHAT DOES NOT YET EXIST.
 VERIFY WHAT IS BUILT.
 LEARN FROM WHAT HAPPENS.
 EXPAND BEYOND THE CURRENT FRONTIER.
+
+# ============================================================
+# XYFUSS CORE ARCHITECTURE EXPANSION
+# ============================================================
+
+## Purpose
+
+The global roadmap defines what Xyfuss should eventually be capable of.
+This architecture defines how those capabilities can work together.
+
+Xyfuss must not become merely a collection of independent modules.
+Its long-term architecture should allow capabilities to discover,
+connect, compose, execute, verify and improve one another.
+
+---
+
+# ARCHITECTURAL PRINCIPLE — CAPABILITY COMPOSITION
+
+Xyfuss should be capable of combining independent capabilities to solve
+problems that no individual module can solve alone.
+
+Example:
+
+EARTH OBSERVATION
++
+WEATHER
++
+AGRICULTURE
++
+ECONOMICS
++
+LOGISTICS
++
+ROBOTICS
++
+BUSINESS
+=
+COMPOSITE AGRICULTURE INTELLIGENCE SERVICE
+
+The architecture must therefore support dynamic capability composition.
+
+⬜ Capability registry
+⬜ Capability discovery
+⬜ Capability dependencies
+⬜ Capability compatibility
+⬜ Capability composition
+⬜ Capability versioning
+⬜ Capability testing
+⬜ Capability validation
+⬜ Capability retirement
+⬜ Capability replacement
+⬜ Capability performance measurement
+
+---
+
+# UNIVERSAL KNOWLEDGE GRAPH
+
+Xyfuss should maintain relationships between information rather than
+storing isolated facts.
+
+The knowledge graph may represent:
+
+⬜ People
+⬜ Organizations
+⬜ Projects
+⬜ Technologies
+⬜ Software
+⬜ Hardware
+⬜ Locations
+⬜ Businesses
+⬜ Markets
+⬜ Scientific discoveries
+⬜ Problems
+⬜ Opportunities
+⬜ Evidence
+⬜ Events
+⬜ Resources
+⬜ Capabilities
+⬜ Contracts
+⬜ Products
+⬜ Services
+⬜ Infrastructure
+⬜ Satellites
+⬜ Robots
+⬜ Environmental systems
+⬜ Research
+⬜ Experiments
+⬜ Outcomes
+
+Relationships:
+
+ENTITY
+↓
+RELATIONSHIP
+↓
+EVIDENCE
+↓
+CONFIDENCE
+↓
+TIME
+↓
+SOURCE
+
+⬜ Entity resolution
+⬜ Relationship discovery
+⬜ Temporal relationships
+⬜ Evidence-linked relationships
+⬜ Confidence scoring
+⬜ Contradiction detection
+⬜ Knowledge versioning
+⬜ Provenance tracking
+
+---
+
+# UNIVERSAL WORLD STATE
+
+Xyfuss should maintain a structured representation of relevant
+real-world states.
+
+WORLD
+↓
+OBSERVATIONS
+↓
+DATA
+↓
+EVENTS
+↓
+ENTITIES
+↓
+RELATIONSHIPS
+↓
+CURRENT STATE
+↓
+POSSIBLE FUTURES
+
+The world state must distinguish:
+
+⬜ Observed facts
+⬜ Reported information
+⬜ Derived information
+⬜ Predictions
+⬜ Simulations
+⬜ Hypotheses
+⬜ Unknowns
+⬜ Conflicting information
+
+Xyfuss must never silently treat a prediction as an observed fact.
+
+---
+
+# DIGITAL TWIN & SIMULATION ENGINE
+
+Xyfuss should eventually model systems before changing them.
+
+⬜ Digital twins
+⬜ System models
+⬜ Environmental models
+⬜ Business models
+⬜ Engineering models
+⬜ Infrastructure models
+⬜ Robotics models
+⬜ Agricultural models
+⬜ Disaster models
+⬜ Logistics models
+⬜ Space-system models
+
+Simulation loop:
+
+REAL WORLD
+↓
+OBSERVE
+↓
+MODEL
+↓
+SIMULATE
+↓
+COMPARE SCENARIOS
+↓
+SELECT STRATEGY
+↓
+REQUEST AUTHORIZATION IF REQUIRED
+↓
+ACT
+↓
+OBSERVE RESULT
+↓
+UPDATE MODEL
+
+---
+
+# PREDICTION & SCENARIO ENGINE
+
+Xyfuss should not only understand the present.
+
+It should model possible futures.
+
+⬜ Scenario generation
+⬜ Probability estimation
+⬜ Trend analysis
+⬜ Risk forecasting
+⬜ Opportunity forecasting
+⬜ Sensitivity analysis
+⬜ Counterfactual analysis
+⬜ Uncertainty estimation
+⬜ Prediction tracking
+⬜ Prediction accuracy measurement
+
+Every prediction should retain:
+
+PREDICTION
+↓
+ASSUMPTIONS
+↓
+EVIDENCE
+↓
+CONFIDENCE
+↓
+EXPECTED OUTCOME
+↓
+ACTUAL OUTCOME
+↓
+ERROR
+↓
+LEARNING
+
+---
+
+# EXPERIMENT ENGINE
+
+Xyfuss should be able to investigate questions scientifically.
+
+QUESTION
+↓
+HYPOTHESIS
+↓
+PREDICTION
+↓
+EXPERIMENT DESIGN
+↓
+TEST
+↓
+MEASUREMENT
+↓
+ANALYSIS
+↓
+RESULT
+↓
+REPLICATION
+↓
+VALIDATION
+↓
+KNOWLEDGE UPDATE
+
+⬜ Hypothesis management
+⬜ Experiment design
+⬜ Controlled testing
+⬜ Automated measurements
+⬜ Statistical analysis
+⬜ Reproducibility tracking
+⬜ Failed-experiment recording
+⬜ Experiment provenance
+⬜ Replication tracking
+
+---
+
+# FAILURE INTELLIGENCE
+
+Xyfuss must learn from verified failure as well as success.
+
+Every significant failure should be represented as:
+
+ATTEMPT
+↓
+EXPECTED RESULT
+↓
+ACTUAL RESULT
+↓
+FAILURE
+↓
+ROOT CAUSE
+↓
+CORRECTION
+↓
+RETEST
+↓
+LESSON
+↓
+PREVENTION RULE
+
+⬜ Failure database
+⬜ Root-cause patterns
+⬜ Repeated-failure detection
+⬜ Regression memory
+⬜ Prevention rules
+⬜ Recovery strategies
+⬜ Rollback knowledge
+
+Xyfuss must never convert an unverified failure explanation into fact.
+
+---
+
+# UNIVERSAL PROVENANCE & TRUTH LAYER
+
+Important information must be traceable.
+
+For important conclusions Xyfuss should be able to answer:
+
+WHERE DID THIS COME FROM?
+WHEN WAS IT OBSERVED?
+WHO OR WHAT PROVIDED IT?
+WHAT EVIDENCE SUPPORTS IT?
+WHAT EVIDENCE CONTRADICTS IT?
+HOW RELIABLE IS IT?
+HAS IT BEEN VERIFIED?
+IS IT CURRENT?
+
+⬜ Source registry
+⬜ Evidence lineage
+⬜ Timestamping
+⬜ Confidence
+⬜ Verification status
+⬜ Contradiction tracking
+⬜ Data freshness
+⬜ Chain of reasoning metadata
+⬜ Auditability
+
+---
+
+# UNIVERSAL INTEROPERABILITY LAYER
+
+Xyfuss should be able to communicate with authorized external systems
+through controlled interfaces.
+
+⬜ REST APIs
+⬜ GraphQL
+⬜ Webhooks
+⬜ Databases
+⬜ File systems
+⬜ Cloud services
+⬜ Scientific datasets
+⬜ GIS systems
+⬜ Earth-observation systems
+⬜ Sensors
+⬜ Robotics systems
+⬜ Hardware interfaces
+⬜ Software repositories
+⬜ Business platforms
+⬜ Payment systems
+⬜ Communication systems
+
+All external integrations require:
+
+DISCOVER
+↓
+AUTHENTICATE
+↓
+AUTHORIZE
+↓
+VALIDATE
+↓
+EXECUTE
+↓
+VERIFY
+↓
+AUDIT
+
+---
+
+# RESOURCE ORCHESTRATION ENGINE
+
+Xyfuss should understand the resources available to accomplish a goal.
+
+Resources may include:
+
+⬜ Computing
+⬜ Storage
+⬜ Network
+⬜ Software
+⬜ Hardware
+⬜ Money
+⬜ Time
+⬜ Human expertise
+⬜ Data
+⬜ Sensors
+⬜ Robots
+⬜ External services
+⬜ Energy
+
+Goal:
+
+OBJECTIVE
+↓
+AVAILABLE RESOURCES
+↓
+CONSTRAINTS
+↓
+RESOURCE PLAN
+↓
+EXECUTION
+↓
+MEASUREMENT
+
+The system must recognize resource limitations rather than assuming
+unlimited capability.
+
+---
+
+# UNIVERSAL GOAL ENGINE
+
+Xyfuss should translate high-level objectives into measurable missions.
+
+Example:
+
+GOAL:
+Build an agricultural intelligence business.
+
+↓
+
+RESEARCH MARKET
+
+↓
+
+IDENTIFY CUSTOMER PROBLEM
+
+↓
+
+COLLECT AUTHORIZED DATA
+
+↓
+
+BUILD PROTOTYPE
+
+↓
+
+TEST
+
+↓
+
+VALIDATE
+
+↓
+
+PILOT
+
+↓
+
+MEASURE CUSTOMER VALUE
+
+↓
+
+COMMERCIALIZE
+
+↓
+
+MEASURE REVENUE
+
+↓
+
+IMPROVE
+
+Every goal should have:
+
+⬜ Objective
+⬜ Constraints
+⬜ Dependencies
+⬜ Milestones
+⬜ Required capabilities
+⬜ Required resources
+⬜ Risks
+⬜ Success criteria
+⬜ Verification criteria
+⬜ Completion evidence
+
+---
+
+# HUMAN-AI COLLABORATION LAYER
+
+Xyfuss should determine when it can act autonomously and when human
+authorization is required.
+
+Possible action states:
+
+⬜ Inform
+⬜ Recommend
+⬜ Prepare
+⬜ Simulate
+⬜ Request approval
+⬜ Execute authorized action
+⬜ Verify
+⬜ Report
+⬜ Stop
+
+Human approval remains required where appropriate for consequential
+financial, legal, external, security-sensitive or irreversible actions.
+
+---
+
+# AUTONOMY CONTROL SYSTEM
+
+Autonomy should be graduated rather than binary.
+
+LEVEL 0 — OBSERVE
+
+LEVEL 1 — ANALYZE
+
+LEVEL 2 — RECOMMEND
+
+LEVEL 3 — PREPARE
+
+LEVEL 4 — EXECUTE WITH APPROVAL
+
+LEVEL 5 — EXECUTE WITHIN DEFINED AUTHORIZATION
+
+LEVEL 6 — CONTINUOUSLY MONITOR AND OPTIMIZE WITHIN AUTHORIZED BOUNDARIES
+
+Each capability must have explicit authority boundaries.
+
+⬜ Permission scopes
+⬜ Action limits
+⬜ Budget limits
+⬜ Domain limits
+⬜ Rate limits
+⬜ Approval policies
+⬜ Emergency stop
+⬜ Rollback
+⬜ Audit logs
+
+---
+
+# CONTINUOUS CAPABILITY DISCOVERY
+
+Xyfuss should continuously identify capabilities that it does not yet
+possess but needs.
+
+WORLD CHANGE
+↓
+NEW PROBLEM
+↓
+CAPABILITY GAP
+↓
+RESEARCH
+↓
+REQUIREMENTS
+↓
+DESIGN
+↓
+PROTOTYPE
+↓
+TEST
+↓
+VALIDATION
+↓
+SECURITY REVIEW
+↓
+INTEGRATION
+↓
+MEASUREMENT
+
+This becomes the mechanism through which Xyfuss expands beyond the
+capabilities originally written in the roadmap.
+
+---
+
+# DIGITAL ↔ PHYSICAL LEARNING LOOP
+
+Xyfuss should eventually connect digital intelligence with physical
+systems.
+
+DIGITAL MODEL
+↓
+ENGINEERING PLAN
+↓
+PHYSICAL SYSTEM
+↓
+SENSORS
+↓
+REAL-WORLD DATA
+↓
+XYFUSS
+↓
+ANALYSIS
+↓
+MODEL UPDATE
+↓
+IMPROVED DESIGN
+↺
+
+Applications may include:
+
+⬜ Robotics
+⬜ Agriculture
+⬜ Infrastructure
+⬜ Environmental monitoring
+⬜ Manufacturing research
+⬜ Disaster response
+⬜ Ocean systems
+⬜ Space systems
+
+---
+
+# ECONOMIC VALUE ENGINE
+
+Xyfuss should connect technical capability to measurable economic value.
+
+PROBLEM
+↓
+CUSTOMER
+↓
+DEMAND
+↓
+VALUE PROPOSITION
+↓
+SOLUTION
+↓
+COST
+↓
+PRICE
+↓
+DELIVERY
+↓
+PAYMENT
+↓
+MARGIN
+↓
+REINVESTMENT
+↓
+GROWTH
+
+⬜ Customer discovery
+⬜ Demand analysis
+⬜ Pricing
+⬜ Cost modelling
+⬜ Revenue modelling
+⬜ Margin analysis
+⬜ Contract tracking
+⬜ Subscription models
+⬜ Product models
+⬜ Service models
+⬜ Licensing
+⬜ Partnerships
+⬜ Commercialization
+⬜ Revenue measurement
+
+---
+
+# FRONTIER RADAR
+
+Xyfuss should continuously monitor legitimate information sources for
+changes at the technological and scientific frontier.
+
+⬜ Scientific discoveries
+⬜ New technologies
+⬜ New industries
+⬜ New markets
+⬜ New engineering methods
+⬜ New computing paradigms
+⬜ New environmental conditions
+⬜ New infrastructure challenges
+⬜ New business models
+⬜ New opportunities
+⬜ Emerging risks
+⬜ New domains
+
+Frontier discovery loop:
+
+MONITOR
+↓
+DETECT
+↓
+VERIFY
+↓
+UNDERSTAND
+↓
+ASSESS RELEVANCE
+↓
+IDENTIFY CAPABILITY GAP
+↓
+PROPOSE RESPONSE
+↓
+VALIDATE
+↓
+INTEGRATE
+
+---
+
+# COMPOSABLE MISSION ARCHITECTURE
+
+A Xyfuss mission should be able to dynamically select the capabilities
+required to complete a legitimate objective.
+
+MISSION
+↓
+UNDERSTAND
+↓
+REQUIRED CAPABILITIES
+↓
+CAPABILITY GRAPH
+↓
+RESOURCE PLAN
+↓
+AGENT/MODULE ASSIGNMENT
+↓
+EXECUTION
+↓
+VERIFICATION
+↓
+DELIVERY
+↓
+OUTCOME
+↓
+LEARNING
+
+This allows one mission to cross multiple domains.
+
+---
+
+# UNIVERSAL OUTCOME SYSTEM
+
+Xyfuss should measure what actually happened after an action.
+
+ACTION
+↓
+EXPECTED OUTCOME
+↓
+OBSERVED OUTCOME
+↓
+DIFFERENCE
+↓
+CAUSE
+↓
+LESSON
+↓
+SYSTEM UPDATE
+
+⬜ Outcome registry
+⬜ Outcome measurement
+⬜ Expected-vs-actual analysis
+⬜ Business outcomes
+⬜ Engineering outcomes
+⬜ Research outcomes
+⬜ Model outcomes
+⬜ Customer outcomes
+⬜ Long-term outcome tracking
+
+---
+
+# XyfUSS META-LEARNING ARCHITECTURE
+
+Xyfuss should learn not only individual answers, but which methods work.
+
+METHOD
+↓
+APPLICATION
+↓
+RESULT
+↓
+VERIFICATION
+↓
+PERFORMANCE
+↓
+GENERALIZATION
+↓
+REUSABLE METHOD
+
+⬜ Strategy library
+⬜ Method comparison
+⬜ Method performance
+⬜ Transfer learning between domains
+⬜ Verified reusable procedures
+⬜ Context-aware strategy selection
+
+---
+
+# ARCHITECTURAL NORTH STAR
+
+The ultimate architecture is:
+
+WORLD
+↓
+OBSERVE
+↓
+DATA
+↓
+KNOWLEDGE
+↓
+EVIDENCE
+↓
+WORLD MODEL
+↓
+GOALS
+↓
+OPPORTUNITIES
+↓
+RESEARCH
+↓
+HYPOTHESES
+↓
+SIMULATION
+↓
+PLAN
+↓
+RESOURCE ORCHESTRATION
+↓
+CAPABILITY COMPOSITION
+↓
+BUILD
+↓
+TEST
+↓
+VERIFY
+↓
+AUTHORIZE
+↓
+EXECUTE
+↓
+MEASURE
+↓
+LEARN
+↓
+IMPROVE
+↓
+DISCOVER NEW CAPABILITIES
+↓
+EXPAND
+↺
+
+This architecture is intended to make the roadmap expandable rather than
+closed.
+
+The objective is not to predict every future technology today.
+
+The objective is to build an architecture capable of discovering,
+evaluating and integrating legitimate future capabilities as they emerge.
+
+---
+
+# ARCHITECTURAL SUCCESS CRITERIA
+
+The architecture should eventually demonstrate:
+
+⬜ Cross-domain reasoning
+⬜ Cross-domain capability composition
+⬜ Evidence-backed conclusions
+⬜ Persistent world state
+⬜ Simulation before consequential action
+⬜ Measured prediction accuracy
+⬜ Scientific experimentation
+⬜ Failure learning
+⬜ Resource-aware planning
+⬜ Authorized interoperability
+⬜ Human-controlled autonomy
+⬜ Real-world outcome measurement
+⬜ Capability discovery
+⬜ New-domain integration
+⬜ Economic value creation
+⬜ Continuous verified improvement
+
+The final system must be judged by demonstrated performance, reproducible
+tests, real-world results, security, reliability and independent evidence.
+
+# ============================================================
+# END OF CORE ARCHITECTURE EXPANSION
+# ============================================================
