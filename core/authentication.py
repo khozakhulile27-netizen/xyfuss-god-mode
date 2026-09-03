@@ -21,10 +21,17 @@ class AuthenticationService:
 
     def __init__(
         self,
-        file_path="data/authentication.json",
+        file_path=None,
         audit_log=None,
         max_attempts=5,
     ):
+        if file_path is None:
+            file_path = os.path.join(
+                os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                "data",
+                "authentication.json",
+            )
+
         self.file_path = file_path
         self.audit_log = audit_log
         self.max_attempts = max_attempts
