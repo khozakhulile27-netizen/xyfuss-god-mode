@@ -199,6 +199,53 @@ class AuthenticationService:
         return True
 
     # -------------------------------------------------
+    # LOCAL PASSWORD RECOVERY
+    # -------------------------------------------------
+
+    def reset_password(self, new_password):
+        """Reset the local operator password during controlled recovery."""
+        if not self.is_configured():
+            raise RuntimeError(
+                "Authentication is not configured."
+            )
+
+        if not new_password:
+            raise ValueError("Password is required.")
+
+        if len(new_password) < 8:
+            raise ValueError(
+                "Password must contain at least 8 characters."
+            )
+
+        salt = secrets.token_bytes(16)
+        password_hash = self._hash_password(
+            new_password,
+            salt,
+        )
+
+        self.data["salt"] = salt.hex()
+        self.data["password_hash"] = password_hash.hex()
+        self.data["updated"] = datetime.now().isoformat()
+        self.data["failed_attempts"] = 0
+
+        self.failed_attempts = 0
+        self.authenticated = False
+        self.session_id = None
+        self.username = None
+
+        self.save()
+
+        self._audit(
+            "authentication_password_reset",
+            {
+                "username": self.data.get("username"),
+                "method": "local_operator_recovery",
+            },
+        )
+
+        return True
+
+    # -------------------------------------------------
     # LOGIN
     # -------------------------------------------------
 
@@ -310,6 +357,23 @@ class AuthenticationService:
     # -------------------------------------------------
     # SESSION
     # -------------------------------------------------
+
+    def authenticate_session(self, session_id):
+        """Validate an existing in-memory authentication session."""
+
+        if not self.authenticated:
+            return False
+
+        if not isinstance(session_id, str) or not session_id:
+            return False
+
+        if self.session_id is None:
+            return False
+
+        return hmac.compare_digest(
+            session_id,
+            self.session_id,
+        )
 
     def require_authentication(self):
         if not self.authenticated:

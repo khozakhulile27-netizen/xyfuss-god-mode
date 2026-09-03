@@ -4,7 +4,7 @@
     "metadata": {
         "schema_version": 2,
         "created": "2026-07-31T16:22:55.431800",
-        "updated": "2026-08-27T17:17:55.253642"
+        "updated": "2026-09-01T17:59:29.799378"
     },
     "records": [
         {
@@ -495,6 +495,122 @@
             "verified": true,
             "created": "2026-08-27T17:17:55.253396",
             "updated": "2026-08-27T17:17:55.253418"
+        },
+        {
+            "id": "1548cc46-0205-444f-bfbc-d3fe5addc359",
+            "type": "knowledge",
+            "content": "Python compilation completed successfully with zero return code.",
+            "source": "global_learning_pipeline",
+            "context": {
+                "global_knowledge_id": "ce12a7d33b561777",
+                "topic": "Python software engineering",
+                "category": "software_engineering",
+                "relevance": "Python development",
+                "potential_capability": "python_software_engineering",
+                "verification": {
+                    "status": "VERIFIED",
+                    "confidence": "high",
+                    "evidence_gate": "PASSED"
+                },
+                "provenance": [
+                    {
+                        "source": "https://docs.python.org/3/",
+                        "source_type": "documentation",
+                        "observed_at": "2026-09-01T17:01:51.208000"
+                    }
+                ]
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-09-01T17:01:51.208282",
+            "updated": "2026-09-01T17:01:51.208304"
+        },
+        {
+            "id": "69ce0a93-bda8-4b74-a0e9-56886385e75f",
+            "type": "knowledge",
+            "content": "A Python compilation check completed successfully with zero return code.",
+            "source": "global_learning_pipeline",
+            "context": {
+                "global_knowledge_id": "f7cb5a4770cda2db",
+                "topic": "Python software engineering",
+                "category": "software_engineering",
+                "relevance": "Python development",
+                "potential_capability": "python_software_engineering",
+                "verification": {
+                    "status": "VERIFIED",
+                    "confidence": "high",
+                    "evidence_gate": "PASSED"
+                },
+                "provenance": [
+                    {
+                        "source": "https://docs.python.org/3/",
+                        "source_type": "documentation",
+                        "observed_at": "2026-09-01T17:07:56.979070"
+                    }
+                ]
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-09-01T17:07:56.979359",
+            "updated": "2026-09-01T17:07:56.979378"
+        },
+        {
+            "id": "63e3950d-9946-449e-96a2-a4ee6fef75c6",
+            "type": "knowledge",
+            "content": "The Python official documentation provides reference material covering Python syntax, language features, standard libraries, installation, usage, and development.",
+            "source": "global_learning_pipeline",
+            "context": {
+                "global_knowledge_id": "50fc5362870b847c",
+                "topic": "Python software engineering",
+                "category": "software_engineering",
+                "relevance": "Python development and software engineering",
+                "potential_capability": "python_software_engineering",
+                "verification": {
+                    "status": "VERIFIED",
+                    "confidence": "high",
+                    "evidence_gate": "PASSED"
+                },
+                "provenance": [
+                    {
+                        "source": "https://docs.python.org/3/",
+                        "source_type": "documentation",
+                        "observed_at": "2026-09-01T17:32:46.693912"
+                    }
+                ]
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-09-01T17:32:46.694197",
+            "updated": "2026-09-01T17:32:46.694219"
+        },
+        {
+            "id": "36c3d1e2-0231-46d5-ba63-30c691cd73ff",
+            "type": "knowledge",
+            "content": "Official Python documentation is a reliable source for Python software engineering information.",
+            "source": "global_learning_pipeline",
+            "context": {
+                "global_knowledge_id": "e23d848ee0090000",
+                "topic": "Python software engineering documentation",
+                "category": "reliability",
+                "relevance": "Python software engineering",
+                "potential_capability": "source reliability assessment",
+                "verification": {
+                    "status": "VERIFIED",
+                    "confidence": "high",
+                    "evidence_gate": "PASSED"
+                },
+                "provenance": [
+                    {
+                        "source": "official Python documentation",
+                        "source_type": "official_documentation",
+                        "observed_at": "2026-09-01T17:59:29.798318"
+                    }
+                ]
+            },
+            "confidence": "high",
+            "verified": true,
+            "created": "2026-09-01T17:59:29.798577",
+            "updated": "2026-09-01T17:59:29.798596"
         }
     ]
 }

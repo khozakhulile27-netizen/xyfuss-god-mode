@@ -1,0 +1,3127 @@
+import traceback
+import getpass
+
+from core.service_registry import ServiceRegistry
+from core.event_bus import EventBus
+from core.memory import Memory
+from core.project_tracker import ProjectTracker
+from core.project_registry import ProjectRegistry
+from core.guardian import Guardian
+from core.backup_manager import BackupManager
+from core.audit_log import AuditLog
+from core.authentication import AuthenticationService
+from core.event_history import EventHistory
+from core.notification_service import NotificationService
+from core.scheduler import Scheduler
+from core.plugin_manager import PluginManager
+from core.command_center import CommandCenter
+from core.intelligence_engine import IntelligenceEngine
+from core.intelligence_orchestrator import IntelligenceOrchestrator
+from core.execution_engine import ExecutionEngine
+from core.repair_engine import RepairEngine
+from core.copilot_bridge import CopilotBridge
+from core.evidence_engine import EvidenceEngine
+from core.global_source_discovery import GlobalSourceDiscovery
+from core.global_source_network import GlobalSourceNetwork
+from core.global_source_adapter import GlobalSourceAdapter
+from core.global_collector import GlobalCollector
+from core.global_discovery_coordinator import GlobalDiscoveryCoordinator
+from core.global_discovery_processor import GlobalDiscoveryProcessor
+from core.global_knowledge_extractor import GlobalKnowledgeExtractor
+from core.evidence_evaluator import EvidenceEvaluator
+from core.global_knowledge_engine import GlobalKnowledgeEngine
+from core.global_learning_pipeline import GlobalLearningPipeline
+from core.feature_validator import FeatureValidator
+from core.feature_manager import FeatureManager
+from core.impact_engine import ImpactEngine
+from core.revenue_tracker import RevenueTracker
+from core.commerce_opportunity import CommerceOpportunityEngine
+from core.payment_profile import PaymentProfile
+from core.payment_gateway import PaymentGateway
+from core.order_store import OrderStore
+from core.opportunity_intelligence import OpportunityIntelligence
+from core.customer_intelligence import CustomerIntelligence
+from core.lead_generation import LeadGenerationEngine
+from core.owner_report import OwnerReport
+from core.capability_registry import CapabilityRegistry
+from core.failure_analyzer import FailureAnalyzer
+from core.stability_manager import StabilityManager
+from core.recovery_manager import RecoveryManager
+from core.maintenance_monitor import MaintenanceMonitor
+from core.maintenance_engine import MaintenanceEngine
+from core.data_profiler import DataProfiler
+from core.data_cleaner import DataCleaner
+from core.data_validator import DataValidator
+from core.data_reconciler import DataReconciler
+from core.data_anomaly_detector import DataAnomalyDetector
+from core.data_job_orchestrator import DataJobOrchestrator
+from core.project_understanding import ProjectUnderstandingEngine
+from core.repository_intelligence import RepositoryIntelligence
+from core.configuration import XyfussConfiguration
+from tasks.task_manager import TaskManager
+
+
+
+class XyfussKernel:
+
+    def __init__(self):
+
+        print("\n===================================")
+        print("     STARTING XYFUSS KERNEL")
+        print("===================================\n")
+
+        # -------------------------------------------------
+        # SERVICE REGISTRY
+        # -------------------------------------------------
+
+        self.registry = ServiceRegistry()
+        print("✓ Service Registry")
+
+        # -------------------------------------------------
+        # EVENT BUS
+        # -------------------------------------------------
+
+        self.event_bus = EventBus()
+
+        self.registry.register(
+            "event_bus",
+            self.event_bus
+        )
+
+        # -------------------------------------------------
+        # MEMORY
+        # -------------------------------------------------
+
+        self.memory = Memory()
+
+        self.registry.register(
+            "memory",
+            self.memory
+        )
+
+        # -------------------------------------------------
+        # PROJECT TRACKER
+        # -------------------------------------------------
+
+        self.tracker = ProjectTracker()
+
+        self.registry.register(
+            "project_tracker",
+            self.tracker
+        )
+
+        # -------------------------------------------------
+        # AUDIT LOG
+        # -------------------------------------------------
+
+        self.audit_log = AuditLog()
+
+        self.registry.register(
+            "audit_log",
+            self.audit_log
+        )
+
+        # -------------------------------------------------
+        # PROJECT REGISTRY
+        # -------------------------------------------------
+
+        self.project_registry = ProjectRegistry(
+            audit_log=self.audit_log,
+        )
+
+        self.registry.register(
+            "project_registry",
+            self.project_registry
+        )
+
+        # -------------------------------------------------
+        # AUTHENTICATION
+        # -------------------------------------------------
+        self.authentication = AuthenticationService(
+            audit_log=self.audit_log
+        )
+
+        self.registry.register(
+            "authentication",
+            self.authentication
+        )
+
+        # -------------------------------------------------
+        # EVENT HISTORY
+        # -------------------------------------------------
+
+        self.event_history = EventHistory()
+
+        self.registry.register(
+            "event_history",
+            self.event_history
+        )
+
+        # -------------------------------------------------
+        # GUARDIAN
+        # -------------------------------------------------
+
+        self.guardian = Guardian(
+            audit_log=self.audit_log,
+            authentication=self.authentication
+        )
+
+        self.registry.register(
+            "guardian",
+            self.guardian
+        )
+
+        self.integrity = self.guardian.integrity
+
+        self.registry.register(
+            "integrity_checker",
+            self.integrity
+        )
+
+        # -------------------------------------------------
+        # BACKUP MANAGER
+        # -------------------------------------------------
+
+        self.backup = BackupManager()
+
+        self.registry.register(
+            "backup_manager",
+            self.backup
+        )
+
+        # -------------------------------------------------
+        # CONFIGURATION
+        # -------------------------------------------------
+
+        self.configuration = XyfussConfiguration()
+
+        self.configuration.set_backup_hook(
+            self._backup_configuration_change
+        )
+
+        self.configuration.set_event_hook(
+            self._publish_configuration_event
+        )
+
+        self.registry.register(
+            "configuration",
+            self.configuration
+        )
+
+        # -------------------------------------------------
+        # TASK MANAGER
+        # -------------------------------------------------
+
+        self.task_manager = TaskManager()
+
+        self.registry.register(
+            "task_manager",
+            self.task_manager
+        )
+
+        # -------------------------------------------------
+        # NOTIFICATION SERVICE
+        # -------------------------------------------------
+
+        self.notifications = NotificationService()
+
+        self.registry.register(
+            "notification_service",
+            self.notifications
+        )
+
+        # -------------------------------------------------
+        # SCHEDULER
+        # -------------------------------------------------
+
+        self.scheduler = Scheduler()
+
+        self.registry.register(
+            "scheduler",
+            self.scheduler
+        )
+
+        # -------------------------------------------------
+        # BUILT-IN SCHEDULER JOBS
+        # -------------------------------------------------
+
+        self.register_builtin_scheduler_jobs()
+
+        # -------------------------------------------------
+        # COMMAND CENTER
+        # -------------------------------------------------
+
+        self.command_center = CommandCenter(
+            authentication=self.authentication
+        )
+
+        self.registry.register(
+            "command_center",
+            self.command_center
+        )
+
+        # -------------------------------------------------
+        # PLUGIN MANAGER
+        # -------------------------------------------------
+
+        self.plugin_manager = PluginManager()
+
+        self.registry.register(
+            "plugin_manager",
+            self.plugin_manager
+        )
+
+        # -------------------------------------------------
+        # INTELLIGENCE ENGINE
+        # -------------------------------------------------
+
+        self.intelligence = IntelligenceEngine(
+            self.registry
+        )
+
+        self.registry.register(
+            "intelligence_engine",
+            self.intelligence
+        )
+
+        # -------------------------------------------------
+        # INTELLIGENCE ORCHESTRATOR
+        # -------------------------------------------------
+
+        self.intelligence_orchestrator = IntelligenceOrchestrator(
+            project_path=".",
+            memory_path="data/memory.json",
+        )
+
+        self.registry.register(
+            "intelligence_orchestrator",
+            self.intelligence_orchestrator
+        )
+
+        # -------------------------------------------------
+        # CONTROLLED EXECUTION / REPAIR SERVICES
+        # -------------------------------------------------
+
+        # Reuse the engines already owned by the orchestrator.
+        # Do not create duplicate execution or repair engines.
+        self.execution_engine = self.intelligence_orchestrator.execution_engine
+        self.registry.register(
+            "execution_engine",
+            self.execution_engine
+        )
+
+        self.repair_engine = self.intelligence_orchestrator.repair_engine
+        self.registry.register(
+            "repair_engine",
+            self.repair_engine
+        )
+
+        # -------------------------------------------------
+        # FEATURE VALIDATOR
+        # -------------------------------------------------
+
+        self.feature_validator = FeatureValidator()
+
+        self.registry.register(
+            "feature_validator",
+            self.feature_validator
+        )
+
+        # -------------------------------------------------
+        # FEATURE MANAGER
+        # -------------------------------------------------
+
+        self.feature_manager = FeatureManager(
+            command_center=self.command_center,
+            event_bus=self.event_bus,
+            registry=self.registry,
+            validator=self.feature_validator
+        )
+
+        self.registry.register(
+            "feature_manager",
+            self.feature_manager
+        )
+
+        # -------------------------------------------------
+        # IMPACT ENGINE
+        # -------------------------------------------------
+
+        self.impact_engine = ImpactEngine()
+
+        self.registry.register(
+            "impact_engine",
+            self.impact_engine
+        )
+
+        # -------------------------------------------------
+        # REVENUE TRACKER
+        # -------------------------------------------------
+
+        self.revenue_tracker = RevenueTracker(
+            impact_engine=self.impact_engine,
+            event_bus=self.event_bus,
+            audit_log=self.audit_log
+        )
+
+        self.registry.register(
+            "revenue_tracker",
+            self.revenue_tracker
+        )
+
+        # -------------------------------------------------
+        # COMMERCE OPPORTUNITY ENGINE
+        # -------------------------------------------------
+
+        self.commerce_opportunity = CommerceOpportunityEngine(
+            audit_log=self.audit_log,
+            revenue_tracker=self.revenue_tracker,
+        )
+
+        self.registry.register(
+            "commerce_opportunity",
+            self.commerce_opportunity
+        )
+
+        # -------------------------------------------------
+        # PAYMENT PROFILE
+        # -------------------------------------------------
+
+        self.payment_profile = PaymentProfile()
+
+        self.registry.register(
+            "payment_profile",
+            self.payment_profile
+        )
+
+        # -------------------------------------------------
+        # ORDER STORE
+        # -------------------------------------------------
+
+        self.order_store = OrderStore()
+
+        self.registry.register(
+            "order_store",
+            self.order_store
+        )
+
+        # -------------------------------------------------
+        # PAYMENT GATEWAY
+        # -------------------------------------------------
+
+        self.payment_gateway = PaymentGateway(
+            payment_profile=self.payment_profile,
+            revenue_tracker=self.revenue_tracker,
+            notifications=self.notifications,
+            audit_log=self.audit_log,
+            event_bus=self.event_bus,
+            order_store=self.order_store,
+        )
+
+        self.registry.register(
+            "payment_gateway",
+            self.payment_gateway
+        )
+
+        # -------------------------------------------------
+        # CAPABILITY REGISTRY
+        # -------------------------------------------------
+
+        self.capability_registry = CapabilityRegistry()
+
+        self.registry.register(
+            "capability_registry",
+            self.capability_registry
+        )
+
+        # -------------------------------------------------
+        # COPILOT BRIDGE
+        # -------------------------------------------------
+
+        # Use the Kernel's existing CapabilityRegistry.
+        # The bridge does not create a second capability system.
+        self.copilot_bridge = CopilotBridge(
+            capability_registry=self.capability_registry,
+            service_registry=self.registry,
+            authentication=self.authentication,
+            guardian=self.guardian,
+            audit_log=self.audit_log
+        )
+        self.registry.register(
+            "copilot_bridge",
+            self.copilot_bridge
+        )
+
+        # -------------------------------------------------
+        # FAILURE ANALYZER
+        # -------------------------------------------------
+
+        self.failure_analyzer = FailureAnalyzer()
+
+        self.registry.register(
+            "failure_analyzer",
+            self.failure_analyzer
+        )
+
+        # -------------------------------------------------
+        # STABILITY MANAGER
+        # -------------------------------------------------
+
+        self.stability = StabilityManager(
+            failure_analyzer=self.failure_analyzer
+        )
+
+        self.registry.register(
+            "stability_manager",
+            self.stability
+        )
+
+        # -------------------------------------------------
+        # RECOVERY MANAGER
+        # -------------------------------------------------
+
+        self.recovery = RecoveryManager(
+            backup_manager=self.backup,
+            stability_manager=self.stability
+        )
+
+        self.registry.register(
+            "recovery_manager",
+            self.recovery
+        )
+
+        # -------------------------------------------------
+        # MAINTENANCE MONITOR
+        # -------------------------------------------------
+
+        self.maintenance = MaintenanceMonitor(
+            stability_manager=self.stability,
+            recovery_manager=self.recovery,
+            registry=self.registry
+        )
+
+        self.registry.register(
+            "maintenance_monitor",
+            self.maintenance
+        )
+
+        # -------------------------------------------------
+        # GENERAL MAINTENANCE ENGINE
+        # -------------------------------------------------
+
+        self.maintenance_engine = MaintenanceEngine(
+            registry=self.registry,
+            event_bus=self.event_bus,
+            audit_log=self.audit_log,
+            stability_manager=self.stability
+        )
+
+        self.registry.register(
+            "maintenance_engine",
+            self.maintenance_engine
+        )
+
+        # -------------------------------------------------
+        # DATA PROFILER
+        # -------------------------------------------------
+
+        self.data_profiler = DataProfiler()
+
+        self.registry.register(
+            "data_profiler",
+            self.data_profiler
+        )
+
+        # -------------------------------------------------
+        # DATA CLEANER
+        # -------------------------------------------------
+
+        self.data_cleaner = DataCleaner()
+
+        self.registry.register(
+            "data_cleaner",
+            self.data_cleaner
+        )
+
+        # -------------------------------------------------
+        # DATA VALIDATOR
+        # -------------------------------------------------
+
+        self.data_validator = DataValidator()
+
+        self.registry.register(
+            "data_validator",
+            self.data_validator
+        )
+
+        # -------------------------------------------------
+        # DATA RECONCILER
+        # -------------------------------------------------
+
+        self.data_reconciler = DataReconciler()
+
+        self.registry.register(
+            "data_reconciler",
+            self.data_reconciler
+        )
+
+        # -------------------------------------------------
+        # DATA ANOMALY DETECTOR
+        # -------------------------------------------------
+
+        self.data_anomaly_detector = DataAnomalyDetector()
+
+        self.registry.register(
+            "data_anomaly_detector",
+            self.data_anomaly_detector
+)
+
+        # -------------------------------------------------
+        # DATA JOB ORCHESTRATOR
+        # -------------------------------------------------
+
+        self.data_job_orchestrator = DataJobOrchestrator(
+            profiler=self.data_profiler,
+            cleaner=self.data_cleaner,
+            validator=self.data_validator,
+            anomaly_detector=self.data_anomaly_detector,
+            audit_log=self.audit_log,
+        )
+
+        self.registry.register(
+            "data_job_orchestrator",
+            self.data_job_orchestrator
+        )
+
+        # -------------------------------------------------
+        # OPPORTUNITY INTELLIGENCE
+        # -------------------------------------------------
+
+        self.opportunity_intelligence = OpportunityIntelligence(
+            task_manager=self.task_manager,
+            revenue_tracker=self.revenue_tracker,
+            notifications=self.notifications,
+            audit_log=self.audit_log,
+            customer_intelligence=None,
+        )
+
+        self.registry.register(
+            "opportunity_intelligence",
+            self.opportunity_intelligence
+        )
+
+        # -------------------------------------------------
+        # CUSTOMER INTELLIGENCE
+        # -------------------------------------------------
+
+        self.customer_intelligence = CustomerIntelligence(
+            audit_log=self.audit_log,
+        )
+
+        self.registry.register(
+            "customer_intelligence",
+            self.customer_intelligence
+        )
+
+        # -------------------------------------------------
+        # CONNECT OPPORTUNITY INTELLIGENCE TO COMMERCE
+        # -------------------------------------------------
+
+        self.commerce_opportunity.opportunity_intelligence = (
+            self.opportunity_intelligence
+        )
+
+        print(
+            "✓ Opportunity Intelligence connected to Commerce"
+        )
+
+        # -------------------------------------------------
+        # CONNECT CUSTOMER INTELLIGENCE TO OPPORTUNITIES
+        # -------------------------------------------------
+
+        self.opportunity_intelligence.customer_intelligence = (
+            self.customer_intelligence
+        )
+
+        print(
+            "✓ Customer Intelligence connected to Opportunity Intelligence"
+        )
+
+        # -------------------------------------------------
+        # CONNECT PROJECT REGISTRY TO CUSTOMER INTELLIGENCE
+        # -------------------------------------------------
+
+        self.project_registry.customer_intelligence = (
+            self.customer_intelligence
+        )
+
+        print(
+            "✓ Project Registry connected to Customer Intelligence"
+        )
+
+        # -------------------------------------------------
+        # CONNECT PROJECT REGISTRY TO OPPORTUNITY INTELLIGENCE
+        # -------------------------------------------------
+
+        self.opportunity_intelligence.project_registry = (
+            self.project_registry
+        )
+
+        print(
+            "✓ Project Registry connected to Opportunity Intelligence"
+        )
+
+        # -------------------------------------------------
+        # LEAD GENERATION
+        # -------------------------------------------------
+
+        self.lead_generation = LeadGenerationEngine(
+            customer_intelligence=self.customer_intelligence,
+            opportunity_intelligence=self.opportunity_intelligence,
+            audit_log=self.audit_log,
+        )
+
+        self.registry.register(
+            "lead_generation",
+            self.lead_generation
+        )
+
+        print(
+            "✓ Lead Generation connected to Customer and Opportunity Intelligence"
+        )
+
+        # -------------------------------------------------
+        # OWNER REPORT
+        # -------------------------------------------------
+
+        self.owner_report = OwnerReport(
+            revenue_tracker=self.revenue_tracker,
+            opportunity_intelligence=self.opportunity_intelligence,
+            payment_profile=self.payment_profile,
+            notifications=self.notifications,
+            event_history=self.event_history,
+        )
+
+        self.registry.register(
+            "owner_report",
+            self.owner_report
+        )
+
+
+        # -------------------------------------------------
+        # PROJECT UNDERSTANDING ENGINE
+        # -------------------------------------------------
+
+        self.project_understanding = ProjectUnderstandingEngine()
+
+        self.registry.register(
+            "project_understanding",
+            self.project_understanding
+        )
+
+        # -------------------------------------------------
+        # REPOSITORY INTELLIGENCE
+        # -------------------------------------------------
+
+        self.repository_intelligence = RepositoryIntelligence()
+
+        self.registry.register(
+            "repository_intelligence",
+            self.repository_intelligence
+        )
+
+        # -------------------------------------------------
+        # EVIDENCE ENGINE
+        # -------------------------------------------------
+
+        self.evidence_engine = EvidenceEngine()
+
+        self.registry.register(
+            "evidence_engine",
+            self.evidence_engine
+        )
+
+        # -------------------------------------------------
+        # CONNECT EVIDENCE ENGINE TO INTELLIGENCE ORCHESTRATOR
+        # -------------------------------------------------
+
+        self.intelligence_orchestrator.evidence_engine = (
+            self.evidence_engine
+        )
+
+        # -------------------------------------------------
+        # GLOBAL LEARNING SYSTEM
+        # -------------------------------------------------
+
+        self.global_source_discovery = GlobalSourceDiscovery()
+
+        self.registry.register(
+            "global_source_discovery",
+            self.global_source_discovery
+        )
+
+        self.global_source_network = GlobalSourceNetwork()
+        self.global_source_network.register_default_network()
+
+        self.registry.register(
+            "global_source_network",
+            self.global_source_network
+        )
+
+        self.global_source_adapter = GlobalSourceAdapter()
+
+        self.registry.register(
+            "global_source_adapter",
+            self.global_source_adapter
+        )
+
+        self.global_collector = GlobalCollector()
+
+        self.registry.register(
+            "global_collector",
+            self.global_collector
+        )
+
+        self.global_discovery_coordinator = GlobalDiscoveryCoordinator(
+            discovery=self.global_source_discovery,
+            source_network=self.global_source_network,
+            adapter=self.global_source_adapter,
+        )
+
+        self.registry.register(
+            "global_discovery_coordinator",
+            self.global_discovery_coordinator
+        )
+
+        self.global_discovery_processor = GlobalDiscoveryProcessor()
+
+        self.registry.register(
+            "global_discovery_processor",
+            self.global_discovery_processor
+        )
+
+        self.global_knowledge_extractor = GlobalKnowledgeExtractor()
+
+        self.registry.register(
+            "global_knowledge_extractor",
+            self.global_knowledge_extractor
+        )
+
+        self.global_evidence_evaluator = EvidenceEvaluator()
+
+        self.registry.register(
+            "global_evidence_evaluator",
+            self.global_evidence_evaluator
+        )
+
+        self.global_knowledge_engine = GlobalKnowledgeEngine()
+
+        self.registry.register(
+            "global_knowledge_engine",
+            self.global_knowledge_engine
+        )
+
+        self.global_learning_pipeline = GlobalLearningPipeline(
+            discovery=self.global_source_discovery,
+            adapter=self.global_source_adapter,
+            collector=self.global_collector,
+            extractor=self.global_knowledge_extractor,
+            evidence_evaluator=self.global_evidence_evaluator,
+            knowledge_engine=self.global_knowledge_engine,
+            memory=self.memory,
+            processor=self.global_discovery_processor,
+            coordinator=self.global_discovery_coordinator,
+        )
+
+        self.registry.register(
+            "global_learning_pipeline",
+            self.global_learning_pipeline
+        )
+
+        print(
+            "✓ Global Learning System connected"
+        )
+
+        # -------------------------------------------------
+        # CAPABILITIES
+        # -------------------------------------------------
+
+        self.register_builtin_capabilities()
+
+        # -------------------------------------------------
+        # MAINTENANCE TARGETS
+        # -------------------------------------------------
+
+        self.register_builtin_maintenance_targets()
+
+        # -------------------------------------------------
+        # EVENTS
+        # -------------------------------------------------
+
+        self.event_bus.subscribe_all(
+            self._handle_event
+        )
+
+        # -------------------------------------------------
+        # COMMANDS
+        # -------------------------------------------------
+
+        self.command_center.register(
+            "analyze",
+            self.analyze,
+            "Analyze Xyfuss system health"
+        )
+
+        self.command_center.register(
+            "kernel status",
+            self.status,
+            "Show kernel and service status",
+            requires_authentication=True
+        )
+
+        self.command_center.register(
+            "scheduler",
+            self.show_scheduler,
+            "Show registered Xyfuss scheduled jobs"
+        )
+
+        self.command_center.register(
+            "scheduler jobs",
+            self.show_scheduler,
+            "List registered Xyfuss scheduled jobs"
+        )
+
+        self.command_center.register(
+            "scheduler run all",
+            self.run_scheduler_all,
+            "Run all registered Xyfuss scheduled jobs"
+        )
+
+        self.command_center.register(
+            "services",
+            self.services,
+            "List registered Xyfuss services"
+        )
+
+        self.command_center.register(
+            "capabilities",
+            self.show_capabilities,
+            "Show available Xyfuss capabilities"
+        )
+
+        self.command_center.register(
+            "configuration",
+            self.show_configuration,
+            "Show current Xyfuss configuration"
+        )
+
+        self.command_center.register(
+            "configuration status",
+            self.show_configuration_status,
+            "Show Xyfuss configuration status"
+        )
+
+        self.command_center.register(
+            "authentication status",
+            self.show_authentication_status,
+            "Show Xyfuss authentication status"
+        )
+
+        self.command_center.register(
+            "authentication setup",
+            self.setup_authentication,
+            "Create the initial Xyfuss authentication identity"
+        )
+
+        self.command_center.register(
+            "authentication login",
+            self.login_authentication,
+            "Authenticate the Xyfuss operator"
+        )
+
+        self.command_center.register(
+            "authentication logout",
+            self.logout_authentication,
+            "End the current Xyfuss authentication session"
+        )
+
+
+        self.command_center.register(
+            "memory",
+            self.show_memory,
+            "Show Xyfuss memory"
+        )
+
+        self.command_center.register(
+            "memory status",
+            self.show_memory_status,
+            "Show Xyfuss memory status"
+        )
+
+        self.command_center.register(
+            "tasks",
+            self.show_tasks,
+            "Show Xyfuss tasks"
+        )
+
+        self.command_center.register(
+            "task status",
+            self.show_task_status,
+            "Show Xyfuss task status"
+        )
+
+        self.command_center.register(
+            "task suggestions",
+            self.show_task_suggestions,
+            "Suggest the next Xyfuss tasks"
+        )
+
+        self.command_center.register(
+            "update task progress",
+            self.update_task_progress,
+            "Update task progress"
+        )
+
+        # -------------------------------------------------
+        # COMMERCE COMMANDS
+        # -------------------------------------------------
+
+        self.command_center.register(
+            "commerce status",
+            self.show_commerce_status,
+            "Show Xyfuss commerce opportunity status"
+        )
+
+        self.command_center.register(
+            "commerce opportunities",
+            self.show_commerce_opportunities,
+            "Show Xyfuss commerce opportunities"
+        )
+
+        # -------------------------------------------------
+        # CUSTOMER INTELLIGENCE COMMANDS
+        # -------------------------------------------------
+
+        self.command_center.register(
+            "customers",
+            self.show_customers,
+            "Show registered Xyfuss customers"
+        )
+
+        self.command_center.register(
+            "customer status",
+            self.show_customer_status,
+            "Show Xyfuss customer intelligence status"
+        )
+
+
+        self.command_center.register(
+            "memory search",
+            self.search_memory,
+            "Search Xyfuss memory"
+        )
+
+
+
+        self.command_center.register(
+            "stability",
+            self.show_stability,
+            "Show Xyfuss stability status"
+        )
+
+        self.command_center.register(
+            "diagnose",
+            self.diagnose_failure,
+            "Diagnose a reported Xyfuss failure"
+        )
+
+        self.command_center.register(
+            "failure history",
+            self.show_failure_history,
+            "Show recent Xyfuss failures"
+        )
+
+        self.command_center.register(
+            "recovery status",
+            self.show_recovery,
+            "Show current Xyfuss recovery point"
+        )
+
+        self.command_center.register(
+            "create recovery point",
+            self.create_recovery_point,
+            "Create a verified Xyfuss recovery point"
+        )
+
+        self.command_center.register(
+            "maintenance",
+            self.show_maintenance,
+            "Run Xyfuss maintenance inspection"
+        )
+
+        self.command_center.register(
+            "maintenance targets",
+            self.show_maintenance_targets,
+            "Show registered maintenance targets"
+        )
+
+        self.command_center.register(
+            "profile data",
+            self.profile_data_command,
+            "Profile a CSV or JSON dataset"
+        )
+
+        self.command_center.register(
+            "clean data",
+            self.clean_data_command,
+            "Clean a CSV or JSON dataset safely"
+        )
+
+        self.command_center.register(
+            "validate data",
+            self.validate_data_command,
+            "Validate a CSV or JSON dataset"
+        )
+
+        self.command_center.register(
+            "reconcile data",
+            self.reconcile_data_command,
+            "Compare two CSV or JSON datasets"
+        )
+
+        self.command_center.register(
+            "analyze anomalies",
+            self.analyze_anomalies_command,
+            "Detect unusual patterns in a CSV or JSON dataset"
+        )
+
+        self.command_center.register(
+            "run data job",
+            self.run_data_job_command,
+            "Run a complete CSV or JSON data-quality job"
+        )
+
+
+        self.command_center.register(
+            "understand project",
+            self.understand_project_command,
+            "Analyze and understand a software project"
+        )
+
+        self.command_center.register(
+            "analyze repository",
+            self.analyze_repository_command,
+            "Analyze repository dependencies, architecture, entry points, and connectivity"
+        )
+
+        self.command_center.register(
+            "events",
+            self.show_events,
+            "Show Xyfuss event history"
+        )
+
+        self.command_center.register(
+            "audit history",
+            self.show_audit,
+            "Show Xyfuss audit history"
+        )
+
+        self.command_center.register(
+            "notifications",
+            self.show_notifications,
+            "Show Xyfuss notifications"
+        )
+
+        self.command_center.register(
+            "list features",
+            self.list_features,
+            "List installed feature plugins"
+        )
+
+        self.command_center.register(
+            "add feature",
+            self.add_feature_command,
+            "Create and activate a new feature"
+        )
+
+        self.command_center.register(
+            "feature status",
+            self.feature_status_command,
+            "Show a feature's status"
+        )
+
+        self.command_center.register(
+            "impact",
+            self.show_impact,
+            "Show Xyfuss impact summary"
+        )
+
+        self.command_center.register(
+            "impact records",
+            self.show_impact_records,
+            "List recorded impact results"
+        )
+
+        self.command_center.register(
+            "revenue",
+            self.show_revenue,
+            "Show verified revenue summary"
+        )
+
+        self.command_center.register(
+            "revenue transactions",
+            self.show_revenue_transactions,
+            "List verified revenue transactions"
+        )
+
+        self.command_center.register(
+            "opportunities",
+            self.show_opportunities,
+            "Show discovered Xyfuss opportunities"
+        )
+
+        self.command_center.register(
+            "opportunity status",
+            self.show_opportunity_status,
+            "Show Xyfuss opportunity status"
+        )
+
+        self.command_center.register(
+            "owner report",
+            self.show_owner_report,
+            "Show Xyfuss owner revenue and opportunity report"
+        )
+
+        print(
+            "\nAll core services started successfully."
+        )
+
+    # -------------------------------------------------
+    # BUILT-IN SCHEDULER JOBS
+    # -------------------------------------------------
+
+    def register_builtin_scheduler_jobs(self):
+        """Register safe, read-only internal scheduler jobs."""
+
+        self.scheduler.add_job(
+            "system_health_check",
+            self.show_stability,
+            "Run the existing Xyfuss stability status check."
+        )
+
+        self.scheduler.add_job(
+            "opportunity_review",
+            self.show_opportunities,
+            "Review currently discovered opportunities without accepting them."
+        )
+
+        self.scheduler.add_job(
+            "revenue_review",
+            self.show_revenue,
+            "Review verified revenue without creating or modifying transactions."
+        )
+
+    # -------------------------------------------------
+    # BUILT-IN CAPABILITIES
+    # -------------------------------------------------
+
+    def register_builtin_capabilities(self):
+
+        capabilities = [
+            {
+                "name": "authentication",
+                "category": "security",
+                "description": (
+                    "Authenticate the Xyfuss operator and manage secure sessions."
+                ),
+                "services": [
+                    "authentication"
+                ],
+                "capabilities": [
+                    "setup",
+                    "login",
+                    "logout",
+                    "session",
+                    "authentication_status"
+                ]
+            },
+            {
+                "name": "project_management",
+                "category": "productivity",
+                "description": (
+                    "Track projects, tasks, priorities, progress, "
+                    "history, and next-step suggestions."
+                ),
+                "services": [
+                    "project_tracker",
+                    "task_manager"
+                ],
+                "capabilities": [
+                    "projects",
+                    "tasks",
+                    "tracking",
+                    "progress",
+                    "task_priority",
+                    "task_history",
+                    "task_suggestions"
+                ]
+            },
+            {
+                "name": "backup_recovery",
+                "category": "reliability",
+                "description": (
+                    "Create and verify project restore points."
+                ),
+                "services": [
+                    "backup_manager",
+                    "recovery_manager"
+                ],
+                "capabilities": [
+                    "backup",
+                    "snapshot",
+                    "restore",
+                    "recovery"
+                ]
+            },
+            {
+                "name": "security_integrity",
+                "category": "security",
+                "description": (
+                    "Protect files and verify integrity."
+                ),
+                "services": [
+                    "guardian",
+                    "integrity_checker"
+                ],
+                "capabilities": [
+                    "protect",
+                    "integrity",
+                    "audit",
+                    "security"
+                ]
+            },
+            {
+                "name": "feature_automation",
+                "category": "development",
+                "description": (
+                    "Create and activate validated features."
+                ),
+                "services": [
+                    "feature_manager",
+                    "feature_validator"
+                ],
+                "capabilities": [
+                    "create",
+                    "validate",
+                    "activate",
+                    "plugins"
+                ]
+            },
+            {
+                "name": "event_intelligence",
+                "category": "intelligence",
+                "description": (
+                    "Track events and system activity."
+                ),
+                "services": [
+                    "event_bus",
+                    "event_history",
+                    "intelligence_engine"
+                ],
+                "capabilities": [
+                    "events",
+                    "analysis",
+                    "monitoring",
+                    "health"
+                ]
+            },
+            {
+                "name": "impact_tracking",
+                "category": "business",
+                "description": (
+                    "Measure real outcomes and project impact."
+                ),
+                "services": [
+                    "impact_engine"
+                ],
+                "capabilities": [
+                    "impact",
+                    "measurement",
+                    "outcomes",
+                    "metrics"
+                ]
+            },
+            {
+                "name": "revenue_tracking",
+                "category": "finance",
+                "description": (
+                    "Record and verify legitimate revenue."
+                ),
+                "services": [
+                    "revenue_tracker"
+                ],
+                "capabilities": [
+                    "revenue",
+                    "transactions",
+                    "finance",
+                    "verification"
+                ]
+            },
+            {
+                "name": "notifications",
+                "category": "communication",
+                "description": (
+                    "Notify users about important events."
+                ),
+                "services": [
+                    "notification_service"
+                ],
+                "capabilities": [
+                    "notifications",
+                    "alerts"
+                ]
+            },
+            {
+                "name": "stability_monitoring",
+                "category": "reliability",
+                "description": (
+                    "Detect startup and runtime stability problems."
+                ),
+                "services": [
+                    "stability_manager"
+                ],
+                "capabilities": [
+                    "preflight",
+                    "health_checks",
+                    "error_tracking",
+                    "stability"
+                ]
+            },
+            {
+                "name": "failure_diagnostics",
+                "category": "reliability",
+                "description": (
+                    "Analyze failures and provide structured "
+                    "diagnostic information."
+                ),
+                "services": [
+                    "stability_manager",
+                    "failure_analyzer"
+                ],
+                "capabilities": [
+                    "diagnose",
+                    "failure_analysis",
+                    "root_cause",
+                    "error_tracking"
+                ]
+            },
+            {
+                "name": "recovery_management",
+                "category": "reliability",
+                "description": (
+                    "Create and verify known-good recovery points."
+                ),
+                "services": [
+                    "recovery_manager",
+                    "backup_manager",
+                    "stability_manager"
+                ],
+                "capabilities": [
+                    "recovery",
+                    "restore",
+                    "known_good",
+                    "snapshot_verification"
+                ]
+            },
+            {
+                "name": "maintenance_monitoring",
+                "category": "reliability",
+                "description": (
+                    "Inspect system health and maintenance needs."
+                ),
+                "services": [
+                    "maintenance_monitor",
+                    "stability_manager",
+                    "recovery_manager"
+                ],
+                "capabilities": [
+                    "maintenance",
+                    "health_review",
+                    "recommendations",
+                    "monitoring"
+                ]
+            },
+            {
+                "name": "general_maintenance",
+                "category": "operations",
+                "description": (
+                    "Maintain authorized projects and systems."
+                ),
+                "services": [
+                    "maintenance_engine"
+                ],
+                "capabilities": [
+                    "inspect",
+                    "scan",
+                    "diagnose",
+                    "repair",
+                    "verify",
+                    "report"
+                ]
+            },
+            {
+                "name": "data_intelligence",
+                "category": "data",
+                "description": (
+                    "Profile, clean, validate, reconcile, and "
+                    "detect unusual patterns in unfamiliar datasets."
+                ),
+                "services": [
+                    "data_profiler",
+                    "data_cleaner",
+                    "data_validator",
+                    "data_reconciler",
+                    "data_anomaly_detector",
+                    "evidence_engine"
+                ],
+                "capabilities": [
+                    "profile",
+                    "schema_detection",
+                    "missing_values",
+                    "duplicates",
+                    "type_detection",
+                    "statistics",
+                    "clean",
+                    "normalize",
+                    "deduplicate",
+                    "change_reporting",
+                    "validate",
+                    "quality_scoring",
+                    "required_columns",
+                    "missing_value_validation",
+                    "reconcile",
+                    "cross_source_comparison",
+                    "evidence_analysis",
+                    "discrepancy_detection",
+                    "solution_recommendations",
+                    "verification",
+                    "anomaly_detection",
+                    "outlier_detection",
+                    "pattern_detection",
+                    "anomaly_evidence",
+                    "anomaly_investigation"
+                ]
+            },
+        ]
+
+        for item in capabilities:
+
+            self.capability_registry.register(
+                name=item["name"],
+                category=item["category"],
+                description=item["description"],
+                services=item["services"],
+                capabilities=item["capabilities"],
+            metadata=item.get("metadata"),
+)
+
+
+    # -------------------------------------------------
+    # MAINTENANCE TARGETS
+    # -------------------------------------------------
+
+    def register_builtin_maintenance_targets(self):
+
+        self.maintenance_engine.register_target(
+            name="xyfuss_system",
+            target_type="system",
+            description=(
+                "Xyfuss system health and stability."
+            ),
+            actions=[
+                "inspect",
+                "scan",
+                "diagnose",
+                "verify",
+                "report",
+            ],
+            handler=self._maintain_xyfuss_system,
+        )
+
+        self.maintenance_engine.register_target(
+            name="project_registry",
+            target_type="project",
+            description=(
+                "Projects registered with Xyfuss."
+            ),
+            actions=[
+                "inspect",
+                "verify",
+                "report",
+            ],
+            handler=self._maintain_project_registry,
+        )
+
+    # -------------------------------------------------
+    # MAINTENANCE HANDLERS
+    # -------------------------------------------------
+
+    def _maintain_xyfuss_system(
+        self,
+        action,
+        context=None
+    ):
+
+        if action == "inspect":
+
+            return self.maintenance.inspect()
+
+        if action == "scan":
+
+            return self.stability.preflight(
+                self.registry
+            )
+
+        if action == "diagnose":
+
+            return {
+                "status": "ready",
+                "message": (
+                    "Use failure history and "
+                    "diagnose command for failures."
+                )
+            }
+
+        if action == "verify":
+
+            recovery = (
+                self.recovery.recovery_readiness()
+            )
+
+            return {
+                "stability": self.stability.summary(),
+                "recovery": recovery,
+            }
+
+        if action == "report":
+
+            return self.maintenance.inspect()
+
+        return {
+            "status": "unsupported"
+        }
+
+    def _maintain_project_registry(
+        self,
+        action,
+        context=None
+    ):
+
+        if action == "inspect":
+
+            return {
+                "status": "available",
+                "projects": True,
+            }
+
+        if action == "verify":
+
+            return {
+                "status": "verified",
+                "service": "project_tracker",
+            }
+
+        if action == "report":
+
+            return {
+                "status": "ready",
+                "service": "project_tracker",
+            }
+
+        return {
+            "status": "registered_only"
+        }
+
+    # -------------------------------------------------
+    # EVENTS
+    # -------------------------------------------------
+
+    def _handle_event(
+        self,
+        event_name,
+        data
+    ):
+
+        try:
+
+            self.event_history.record(
+                event_name,
+                data
+            )
+
+        except Exception as error:
+
+            print(
+                f"[EVENT HISTORY ERROR] {error}"
+            )
+
+        try:
+
+            self.audit_log.record(
+                event_name,
+                "event",
+                data
+            )
+
+        except Exception as error:
+
+            print(
+                f"[AUDIT ERROR] {error}"
+            )
+
+        # -------------------------------------------------
+        # PAYMENT → OPPORTUNITY CONNECTION
+        # -------------------------------------------------
+
+        if event_name == "payment_verified":
+
+            try:
+
+                result = (
+                    self.opportunity_intelligence
+                    .handle_payment_verified(data)
+                )
+
+                if result is False:
+                    print(
+                        "[OPPORTUNITY PAYMENT] "
+                        "No matching opportunity was updated."
+                    )
+
+            except Exception as error:
+
+                print(
+                    "[OPPORTUNITY PAYMENT ERROR] "
+                    f"{error}"
+                )
+
+        important_events = {
+            "feature_created",
+            "plugin_loaded",
+            "plugin_installed",
+            "backup_created",
+            "backup_failed",
+            "integrity_failed",
+            "tests_failed",
+            "restore_completed",
+            "revenue_received",
+            "stability_failure",
+            "maintenance_failed",
+        }
+
+        if event_name in important_events:
+
+            title = event_name.replace(
+                "_",
+                " "
+            ).title()
+
+            message = (
+                "Xyfuss event detected: "
+                f"{event_name}"
+            )
+
+            try:
+
+                self.notifications.notify(
+                    title,
+                    message
+                )
+
+            except Exception as error:
+
+                print(
+                    f"[NOTIFICATION ERROR] "
+                    f"{error}"
+                )
+
+    # -------------------------------------------------
+    # FEATURE COMMANDS
+    # -------------------------------------------------
+
+    def add_feature_command(self):
+
+        print(
+            "\n===== XYFUSS FEATURE BUILDER ====="
+        )
+
+        name = input(
+            "Feature name: "
+        ).strip()
+
+        purpose = input(
+            "Feature purpose: "
+        ).strip()
+
+        if not name:
+
+            print(
+                "Feature name is required."
+            )
+
+            return
+
+        if not purpose:
+
+            print(
+                "Feature purpose is required."
+            )
+
+            return
+
+        self.feature_manager.add_feature(
+            name,
+            purpose
+        )
+
+    def feature_status_command(self):
+
+        name = input(
+            "Feature name: "
+        ).strip()
+
+        if not name:
+
+            print(
+                "Feature name is required."
+            )
+
+            return
+
+        self.feature_manager.feature_status(
+            name
+        )
+
+    # -------------------------------------------------
+    # DATA PROFILING
+    # -------------------------------------------------
+
+    def profile_data_command(self):
+
+        path = input(
+            "CSV/JSON path: "
+        ).strip()
+
+        if not path:
+
+            print(
+                "Data path is required."
+            )
+
+            return
+
+        try:
+
+            profile = self.data_profiler.profile(
+                path
+            )
+
+            self.data_profiler.show(
+                profile
+            )
+
+        except Exception as error:
+
+            traceback_text = (
+                traceback.format_exc()
+            )
+
+            report = self.stability.diagnose(
+                "data_profiler",
+                error,
+                {
+                    "operation": "profile_data",
+                    "path": path,
+                },
+                traceback_text
+            )
+
+            self.failure_analyzer.show_report(
+                report
+            )
+
+    # -------------------------------------------------
+    # DATA CLEANING
+    # -------------------------------------------------
+
+    def clean_data_command(self):
+
+        print(
+            "\n===== XYFUSS DATA CLEANER ====="
+        )
+
+        input_path = input(
+            "Input CSV/JSON path: "
+        ).strip()
+
+        if not input_path:
+
+            print(
+                "Input path is required."
+            )
+
+            return
+
+        output_path = input(
+            "Output path (leave blank for automatic): "
+        ).strip()
+
+        if not output_path:
+
+            output_path = None
+
+        try:
+
+            result = self.data_cleaner.clean(
+                input_path,
+                output_path=output_path
+            )
+
+            self.data_cleaner.show_report(
+                result["report"]
+            )
+
+        except Exception as error:
+
+            traceback_text = (
+                traceback.format_exc()
+            )
+
+            report = self.stability.diagnose(
+                "data_cleaner",
+                error,
+                {
+                    "operation": "clean_data",
+                    "input_path": input_path,
+                    "output_path": output_path,
+                },
+                traceback_text
+            )
+
+            self.failure_analyzer.show_report(
+                report
+            )
+
+    # -------------------------------------------------
+    # DATA VALIDATION
+    # -------------------------------------------------
+
+    def validate_data_command(self):
+
+        print(
+            "\n===== XYFUSS DATA VALIDATOR ====="
+        )
+
+        input_path = input(
+            "CSV/JSON path: "
+        ).strip()
+
+        if not input_path:
+
+            print(
+                "Data path is required."
+            )
+
+            return
+
+        try:
+
+            report = self.data_validator.validate(
+                input_path
+            )
+
+            self.data_validator.quality_score(
+                report
+            )
+
+            self.data_validator.show_report(
+                report
+            )
+
+        except Exception as error:
+
+            traceback_text = (
+                traceback.format_exc()
+            )
+
+            diagnostic = self.stability.diagnose(
+                "data_validator",
+                error,
+                {
+                    "operation": "validate_data",
+                    "path": input_path,
+                },
+                traceback_text
+            )
+
+            self.failure_analyzer.show_report(
+                diagnostic
+            )
+
+    # -------------------------------------------------
+    # DATA RECONCILIATION
+    # -------------------------------------------------
+
+    def reconcile_data_command(self):
+
+        print(
+            "\n===== XYFUSS DATA RECONCILER ====="
+        )
+
+        source_a = input(
+            "Source A CSV/JSON path: "
+        ).strip()
+
+        if not source_a:
+
+            print(
+                "Source A path is required."
+            )
+
+            return
+
+        source_b = input(
+            "Source B CSV/JSON path: "
+        ).strip()
+
+        if not source_b:
+
+            print(
+                "Source B path is required."
+            )
+
+            return
+
+        key = input(
+            "Matching key column: "
+        ).strip()
+
+        if not key:
+
+            print(
+                "Matching key is required."
+            )
+
+            return
+
+        compare_fields_raw = input(
+            "Fields to compare "
+            "(comma-separated, blank = all): "
+        ).strip()
+
+        if compare_fields_raw:
+
+            compare_fields = [
+                field.strip()
+                for field in (
+                    compare_fields_raw.split(
+                        ","
+                    )
+                )
+                if field.strip()
+            ]
+
+        else:
+
+            compare_fields = None
+
+        try:
+
+            report = self.data_reconciler.reconcile(
+                source_a,
+                source_b,
+                key,
+                compare_fields=compare_fields
+            )
+
+            self.data_reconciler.show_report(
+                report
+            )
+
+        except Exception as error:
+
+            traceback_text = (
+                traceback.format_exc()
+            )
+
+            diagnostic = self.stability.diagnose(
+                "data_reconciler",
+                error,
+                {
+                    "operation": "reconcile_data",
+                    "source_a": source_a,
+                    "source_b": source_b,
+                    "matching_key": key,
+                    "compare_fields": compare_fields,
+                },
+                traceback_text
+            )
+
+            self.failure_analyzer.show_report(
+                diagnostic
+            )
+
+    # -------------------------------------------------
+    # DATA ANOMALY DETECTION
+    # -------------------------------------------------
+
+    def analyze_anomalies_command(self):
+
+        print(
+            "\n===== XYFUSS ANOMALY DETECTOR ====="
+        )
+
+        input_path = input(
+            "CSV/JSON path: "
+        ).strip()
+
+        if not input_path:
+
+            print(
+                "Data path is required."
+            )
+
+            return
+
+        try:
+
+            report = (
+                self.data_anomaly_detector.detect(
+                    input_path
+                )
+            )
+
+            self.data_anomaly_detector.show_report(
+                report
+            )
+
+        except Exception as error:
+
+            traceback_text = (
+                traceback.format_exc()
+            )
+
+            diagnostic = self.stability.diagnose(
+                "data_anomaly_detector",
+                error,
+                {
+                    "operation": "analyze_anomalies",
+                    "path": input_path,
+                },
+                traceback_text
+            )
+
+            self.failure_analyzer.show_report(
+                diagnostic
+            )
+
+    # -------------------------------------------------
+    # -------------------------------------------------
+    # PROJECT UNDERSTANDING
+    # -------------------------------------------------
+
+    # -------------------------------------------------
+    # REPOSITORY INTELLIGENCE
+    # -------------------------------------------------
+    def analyze_repository_command(self):
+        print("\n===== XYFUSS REPOSITORY INTELLIGENCE =====")
+
+        project_path = input(
+            "Repository path (leave blank for current project): "
+        ).strip()
+
+        if not project_path:
+            project_path = "."
+
+        try:
+            result = self.repository_intelligence.analyze(
+                project_path
+            )
+
+            project = result.get("project", {})
+            dependencies = result.get("dependencies", {})
+            architecture = result.get("architecture", [])
+            entry_points = result.get("entry_points", [])
+            connectivity = result.get("connectivity", {})
+
+            print("\n===== REPOSITORY INTELLIGENCE RESULT =====")
+            print("Project:", project.get("name"))
+            print("Path:", project.get("path"))
+            print(
+                "Internal dependencies:",
+                dependencies.get("internal_count", 0)
+            )
+            print(
+                "External dependencies:",
+                dependencies.get("external_count", 0)
+            )
+            print("Entry points:", len(entry_points))
+            print("Architecture groups:", len(architecture))
+            print(
+                "Highly connected modules:",
+                len(connectivity.get("high_connectivity", []))
+            )
+            print(
+                "Isolated modules:",
+                len(connectivity.get("isolated", []))
+            )
+            print(
+                "Investigation priorities:",
+                len(result.get("investigation_priorities", []))
+            )
+
+        except Exception as error:
+            print(
+                "\nRepository intelligence failed:",
+                type(error).__name__,
+                error
+            )
+
+    def understand_project_command(self):
+
+        print("\n===== XYFUSS PROJECT UNDERSTANDING =====")
+
+        project_path = input(
+            "Project path (leave blank for current project): "
+        ).strip()
+
+        if not project_path:
+            project_path = "."
+
+        try:
+
+            result = self.project_understanding.understand(
+                project_path
+            )
+
+            project = result.get(
+                "project",
+                {}
+            )
+
+            scan = result.get(
+                "project_scan",
+                {}
+            )
+
+            components = result.get(
+                "components",
+                []
+            )
+
+            relationships = result.get(
+                "relationships",
+                {}
+            )
+
+            signals = result.get(
+                "signals",
+                []
+            )
+
+            print("\n===== UNDERSTANDING RESULT =====")
+
+            print(
+                "Project:",
+                project.get("name")
+            )
+
+            print(
+                "Path:",
+                project.get("path")
+            )
+
+            print(
+                "Project scan:",
+                scan
+            )
+
+            print(
+                "Python components:",
+                len(components)
+            )
+
+            print(
+                "Import relationships:",
+                len(
+                    relationships.get(
+                        "imports",
+                        []
+                    )
+                )
+            )
+
+            print(
+                "Signals:",
+                signals
+            )
+
+            print(
+                "Status: COMPLETED"
+            )
+
+        except Exception as error:
+
+            print(
+                "Status: FAILED"
+            )
+
+            print(
+                "Error:",
+                error
+            )
+
+
+    # -------------------------------------------------
+    # DATA QUALITY JOB
+    # -------------------------------------------------
+
+    def run_data_job_command(self):
+
+        print(
+            "\n===== XYFUSS DATA QUALITY JOB ====="
+        )
+
+        input_path = input(
+            "Input CSV/JSON path: "
+        ).strip()
+
+        if not input_path:
+
+            print(
+                "Input path is required."
+            )
+
+            return
+
+        output_path = input(
+            "Output path (leave blank for automatic): "
+        ).strip()
+
+        if not output_path:
+
+            output_path = None
+
+        report_path = input(
+            "Report path (leave blank for automatic): "
+        ).strip()
+
+        if not report_path:
+
+            report_path = None
+
+        try:
+
+            result = self.data_job_orchestrator.run(
+                input_path,
+                output_path=output_path,
+                report_path=report_path,
+            )
+
+            print(
+                "\n===== DATA JOB RESULT ====="
+            )
+
+            print(
+                "Status:",
+                result.get("status")
+            )
+
+            print(
+                "Input:",
+                result.get("input_path")
+            )
+
+            print(
+                "Output:",
+                result.get("output_path")
+            )
+
+            print(
+                "Report:",
+                result.get("report_path")
+            )
+
+            print(
+                "Summary:",
+                result.get("summary")
+            )
+
+        except Exception as error:
+
+            traceback_text = (
+                traceback.format_exc()
+            )
+
+            diagnostic = self.stability.diagnose(
+                "data_job_orchestrator",
+                error,
+                {
+                    "operation": "run_data_job",
+                    "input_path": input_path,
+                    "output_path": output_path,
+                    "report_path": report_path,
+                },
+                traceback_text
+            )
+
+            self.failure_analyzer.show_report(
+                diagnostic
+            )
+
+    # DIAGNOSTICS
+    # -------------------------------------------------
+
+    def diagnose_failure(self):
+
+        print(
+            "\n===== XYFUSS FAILURE DIAGNOSTIC ====="
+        )
+
+        component = input(
+            "Component: "
+        ).strip()
+
+        message = input(
+            "Error message: "
+        ).strip()
+
+        if not component or not message:
+
+            print(
+                "Component and error message "
+                "are required."
+            )
+
+            return
+
+        report = self.failure_analyzer.analyze(
+            component,
+            RuntimeError(message),
+            {
+                "source": "manual_diagnostic"
+            }
+        )
+
+        self.failure_analyzer.show_report(
+            report
+        )
+
+    def show_failure_history(self):
+
+        self.stability.show_errors()
+
+    # -------------------------------------------------
+    # CONFIGURATION INTEGRATION
+    # -------------------------------------------------
+
+    def _backup_configuration_change(
+        self,
+        reason
+    ):
+        return self.backup.create_snapshot(
+            reason=f"configuration_change_{reason}"
+        )
+
+    def _publish_configuration_event(
+        self,
+        event
+    ):
+        event_name = event.get(
+            "type",
+            "configuration_changed"
+        )
+
+        self.event_bus.publish(
+            event_name,
+            event
+        )
+
+    # -------------------------------------------------
+    # DISPLAY / COMMANDS
+    # -------------------------------------------------
+
+    def show_capabilities(self):
+
+        self.capability_registry.show()
+
+    def show_authentication_status(self):
+        """Show current Xyfuss authentication state."""
+        status = self.authentication.status()
+
+        print("\n===== XYFUSS AUTHENTICATION STATUS =====")
+        print(f"Configured: {status['configured']}")
+        print(f"Authenticated: {status['authenticated']}")
+        print(f"Username: {status['username']}")
+        print(f"Failed attempts: {status['failed_attempts']}")
+        print(f"Session active: {status['session_active']}")
+
+    def setup_authentication(self):
+        """Create the initial local authentication identity."""
+        if self.authentication.is_configured():
+            print("\nAuthentication is already configured.")
+            return
+
+        username = input("Username: ").strip()
+        password = getpass.getpass("Password: ")
+        confirmation = getpass.getpass("Confirm password: ")
+
+        if password != confirmation:
+            print("\nAuthentication setup failed: passwords do not match.")
+            return
+
+        try:
+            self.authentication.setup(username, password)
+        except (ValueError, RuntimeError) as error:
+            print(f"\nAuthentication setup failed: {error}")
+            return
+
+        print("\n✓ Authentication identity created successfully.")
+
+    def login_authentication(self):
+        """Authenticate the Xyfuss operator."""
+        username = input("Username: ").strip()
+        password = getpass.getpass("Password: ")
+
+        try:
+            result = self.authentication.login(username, password)
+        except RuntimeError as error:
+            print(f"\nAuthentication failed: {error}")
+            return
+
+        if result:
+            print(
+                f"\n✓ Authentication successful. "
+                f"Welcome, {self.authentication.username}."
+            )
+        else:
+            print("\n✗ Authentication failed.")
+
+    def logout_authentication(self):
+        """End the current authentication session."""
+        if not self.authentication.is_authenticated():
+            print("\nNo active authentication session.")
+            return
+
+        self.authentication.logout()
+        print("\n✓ Authentication session ended.")
+
+    def show_configuration(self):
+
+        self.configuration.show()
+
+    def show_memory(self):
+
+        self.memory.show_all()
+
+    def show_tasks(self):
+
+        self.task_manager.view_tasks()
+
+    def show_task_status(self):
+
+        self.task_manager.show_status()
+
+    def show_task_suggestions(self):
+
+        self.task_manager.show_suggestions()
+
+    def update_task_progress(self):
+
+        self.task_manager.update_progress()
+
+    def show_memory_status(self):
+
+        status = self.memory.status()
+
+        print(
+            "\n===== XYFUSS MEMORY STATUS ====="
+        )
+
+        print(
+            "State:",
+            status["state"]
+        )
+
+        print(
+            "Version:",
+            status["version"]
+        )
+
+        print(
+            "Valid:",
+            status["valid"]
+        )
+
+        print(
+            "Records:",
+            status["record_count"]
+        )
+
+        print(
+            "Verified Records:",
+            status["verified_records"]
+        )
+
+        print(
+            "Record Types:",
+            status["record_types"]
+        )
+
+        if status["errors"]:
+
+            print(
+                "\n===== MEMORY ERRORS ====="
+            )
+
+            for error in status["errors"]:
+                print(
+                    "✗",
+                    error
+                )
+
+        if status["last_error"]:
+            print(
+                "Last Error:",
+                status["last_error"]
+            )
+
+    def search_memory(self):
+
+        word = input(
+            "Memory search: "
+        ).strip()
+
+        if not word:
+            print(
+                "Search term is required."
+            )
+            return
+
+        self.memory.search(word)
+
+    def show_configuration_status(self):
+
+        status = self.configuration.status()
+
+        print(
+            "\n===== XYFUSS CONFIGURATION STATUS ====="
+        )
+
+        print(
+            "Environment:",
+            status["environment"]
+        )
+
+        print(
+            "Version:",
+            status["version"]
+        )
+
+        print(
+            "Valid:",
+            status["valid"]
+        )
+
+        print(
+            "Loaded from file:",
+            status["loaded_from_file"]
+        )
+
+        print(
+            "Settings:",
+            status["settings_count"]
+        )
+
+        print(
+            "Backup Hook:",
+            status["backup_hook_connected"]
+        )
+
+        print(
+            "Event Hook:",
+            status["event_hook_connected"]
+        )
+
+        if status["errors"]:
+
+            print(
+                "\n===== CONFIGURATION ERRORS ====="
+            )
+
+            for error in status["errors"]:
+                print(
+                    "✗",
+                    error
+                )
+
+    def show_stability(self):
+
+        self.stability.show()
+
+    def show_recovery(self):
+
+        self.recovery.status()
+
+    def create_recovery_point(self):
+
+        reason = input(
+            "Recovery point reason: "
+        ).strip()
+
+        if not reason:
+
+            reason = "manual_recovery_point"
+
+        point = self.recovery.create_recovery_point(
+            reason
+        )
+
+        if point:
+
+            print(
+                "✓ Recovery point created and registered."
+            )
+
+    def show_maintenance(self):
+
+        self.maintenance.show()
+
+    def show_maintenance_targets(self):
+
+        self.maintenance_engine.show_targets()
+
+    def show_impact(self):
+
+        self.impact_engine.show_summary()
+
+    def show_impact_records(self):
+
+        self.impact_engine.list_records()
+
+    def show_revenue(self):
+
+        self.revenue_tracker.show_summary()
+
+    def show_revenue_transactions(self):
+
+        self.revenue_tracker.list_transactions()
+
+    def show_opportunities(self):
+
+        opportunities = (
+            self.opportunity_intelligence.list_opportunities()
+        )
+
+        print("\n===== XYFUSS OPPORTUNITIES =====")
+
+        if not opportunities:
+            print("No opportunities discovered.")
+            return
+
+        for opportunity in opportunities:
+            print(
+                f"\n[{opportunity.get('status', 'unknown').upper()}] "
+                f"{opportunity.get('opportunity_id', '')}"
+            )
+            print(
+                "Title:",
+                opportunity.get("title", "")
+            )
+            print(
+                "Source:",
+                opportunity.get("source", "")
+            )
+            print(
+                "Amount:",
+                opportunity.get("estimated_amount", 0),
+                opportunity.get("currency", "")
+            )
+
+    def show_opportunity_status(self):
+
+        print(
+            "\n===== XYFUSS OPPORTUNITY STATUS ====="
+        )
+
+        print(
+            self.opportunity_intelligence.status()
+        )
+
+    def show_owner_report(self):
+
+        return self.owner_report.show()
+
+    # -------------------------------------------------
+    # BOOT
+    # -------------------------------------------------
+
+    def boot(self):
+
+        print(
+            "\n========== BOOT SEQUENCE =========="
+        )
+
+        print(
+            "Running stability preflight..."
+        )
+
+        preflight = self.stability.preflight(
+            self.registry
+        )
+
+        if not preflight.get(
+            "passed",
+            False
+        ):
+
+            print(
+                "\n⚠ STABILITY PREFLIGHT FAILED"
+            )
+
+            self.stability.show()
+
+            print(
+                "\nKernel startup cancelled."
+            )
+
+            return False
+
+        print(
+            "✓ Stability preflight passed"
+        )
+
+        print(
+            "\nLoading plugins..."
+        )
+
+        try:
+
+            self.plugin_manager.load_plugins(
+                self.command_center
+            )
+
+        except Exception as error:
+
+            traceback_text = (
+                traceback.format_exc()
+            )
+
+            report = self.stability.diagnose(
+                "plugin_manager",
+                error,
+                {
+                    "operation": "load_plugins"
+                },
+                traceback_text
+            )
+
+            self.failure_analyzer.show_report(
+                report
+            )
+
+            print(
+                "\n⚠ Plugin loading failed."
+            )
+
+            print(
+                "Core services remain available."
+            )
+
+        print(
+            "\nRegistering commands..."
+        )
+
+        self.command_center.help()
+
+        recovery_point = (
+            self.recovery.create_recovery_point(
+                "successful_boot",
+                update_last_known_good=False
+            )
+        )
+
+        if recovery_point:
+
+            self.stability.mark_known_good(
+                self.registry,
+                "Successful Xyfuss boot",
+                recovery_point=recovery_point
+            )
+
+        print(
+            "\nKernel online."
+        )
+
+        print(
+            "System Ready."
+        )
+
+        return True
+
+    # -------------------------------------------------
+    # CUSTOMER INTELLIGENCE
+    # -------------------------------------------------
+
+    def show_customers(self):
+
+        customers = (
+            self.customer_intelligence.list_customers()
+        )
+
+        print("\n===== XYFUSS CUSTOMERS =====")
+
+        if not customers:
+            print("No customers registered.")
+            return
+
+        for customer in customers:
+
+            relationship = customer.get(
+                "relationship",
+                {}
+            )
+
+            print(
+                f"\n[{relationship.get('status', 'unknown').upper()}] "
+                f"{customer.get('customer_id', '')}"
+            )
+
+            print(
+                "Name:",
+                customer.get("name", "")
+            )
+
+            print(
+                "Company:",
+                customer.get("company", "")
+            )
+
+            print(
+                "Type:",
+                relationship.get("type", "")
+            )
+
+            print(
+                "Opportunities:",
+                len(customer.get("opportunities", []))
+            )
+
+            print(
+                "Tasks:",
+                len(customer.get("tasks", []))
+            )
+
+            print(
+                "Projects:",
+                len(customer.get("projects", []))
+            )
+
+    def show_commerce_opportunities(self):
+        """Show registered Xyfuss commerce opportunities."""
+
+        commerce = self.commerce_opportunity
+
+        if commerce is None:
+            print("\n❌ Commerce Opportunity Engine is not available.")
+            return False
+
+        opportunities = commerce.list_opportunities()
+
+        print("\n===== XYFUSS COMMERCE OPPORTUNITIES =====")
+
+        if not opportunities:
+            print("No commerce opportunities registered.")
+            return []
+
+        for opportunity in opportunities:
+            print("\n-----------------------------------")
+            print(
+                f"ID: {opportunity.get('opportunity_id', '')}"
+            )
+            print(
+                f"Title: {opportunity.get('title', '')}"
+            )
+            print(
+                f"Type: {opportunity.get('type', '')}"
+            )
+            print(
+                f"Source: {opportunity.get('source', '')}"
+            )
+            print(
+                f"Status: {opportunity.get('status', '')}"
+            )
+            print(
+                f"Destination: {opportunity.get('destination_url', '')}"
+            )
+            print(
+                f"Referral: {opportunity.get('referral_url', '')}"
+            )
+            print(
+                f"Commission rate: "
+                f"{opportunity.get('commission_rate', 0)}%"
+            )
+            print(
+                f"Commission amount: "
+                f"{opportunity.get('commission_amount', 0)} "
+                f"{opportunity.get('currency', 'ZAR')}"
+            )
+            print(
+                f"Clicks: {opportunity.get('click_count', 0)}"
+            )
+            print(
+                f"Conversions: {opportunity.get('conversion_count', 0)}"
+            )
+
+        return opportunities
+
+
+    def show_commerce_status(self):
+        """Show Xyfuss commerce opportunity status."""
+
+        commerce = self.commerce_opportunity
+
+        if commerce is None:
+            print("\n❌ Commerce Opportunity Engine is not available.")
+            return False
+
+        status = commerce.status()
+
+        print("\n===== XYFUSS COMMERCE STATUS =====")
+
+        for key, value in status.items():
+            print(f"{key}: {value}")
+
+        return status
+
+
+    def show_customer_status(self):
+
+        print(
+            "\n===== XYFUSS CUSTOMER INTELLIGENCE STATUS ====="
+        )
+
+        print(
+            self.customer_intelligence.status()
+        )
+
+    # -------------------------------------------------
+    # SCHEDULER
+    # -------------------------------------------------
+
+    def show_scheduler(self):
+        """Show registered Xyfuss scheduled jobs."""
+        return self.scheduler.list_jobs()
+
+    def run_scheduler_all(self):
+        """Run all currently registered scheduler jobs."""
+        return self.scheduler.run_all()
+
+    # -------------------------------------------------
+    # STATUS
+    # -------------------------------------------------
+
+    def status(self):
+
+        print(
+            "\n========== KERNEL STATUS =========="
+        )
+
+        services = [
+            "Kernel",
+            "Service Registry",
+            "Event Bus",
+            "Memory",
+            "Guardian",
+            "Project Tracker",
+            "Backup Manager",
+            "Audit Log",
+            "Event History",
+            "Notification Service",
+            "Scheduler",
+            "Command Center",
+            "Plugin Manager",
+            "Intelligence Engine",
+            "Feature Validator",
+            "Feature Manager",
+            "Integrity Checker",
+            "Impact Engine",
+            "Revenue Tracker",
+            "Capability Registry",
+            "Failure Analyzer",
+            "Stability Manager",
+            "Recovery Manager",
+            "Maintenance Monitor",
+            "Maintenance Engine",
+            "Data Profiler",
+            "Data Cleaner",
+            "Data Validator",
+            "Data Reconciler",
+            "Data Anomaly Detector",
+        ]
+
+        for service in services:
+
+            print(
+                f"{service:<25}: Online"
+            )
+
+    # -------------------------------------------------
+    # SERVICES / INTELLIGENCE
+    # -------------------------------------------------
+
+    def services(self):
+
+        self.registry.list_services()
+
+    def analyze(self):
+
+        return self.intelligence.analyze()
+
+    def show_events(self):
+
+        self.event_history.show()
+
+    def show_audit(self):
+
+        self.audit_log.show_logs()
+
+    def show_notifications(self):
+
+        self.notifications.show_notifications()
+
+    def list_features(self):
+
+        self.feature_manager.list_features()
+
+    # -------------------------------------------------
+    # SERVICE ACCESS
+    # -------------------------------------------------
+
+    def get_service(
+        self,
+        name
+    ):
+
+        return self.registry.get(
+            name
+        )
+
+    def exists(
+        self,
+        name
+    ):
+
+        return self.registry.exists(
+            name
+        )

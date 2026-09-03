@@ -274,7 +274,25 @@ class GlobalLearningPipeline:
         stored = self.store_verified_knowledge(
             topic=topic,
             knowledge=knowledge,
-            sources=sources,
+            sources=[
+                {
+                    "source": (
+                        source.get("url")
+                        or source.get("source")
+                        or source.get("name", "")
+                    ),
+                    "source_type": source.get(
+                        "source_type",
+                        "unknown",
+                    ),
+                    "observed_at": source.get(
+                        "observed_at",
+                    ),
+                }
+                if isinstance(source, dict)
+                else source
+                for source in sources
+            ],
             category=category,
             relevance=relevance,
             capability=capability,

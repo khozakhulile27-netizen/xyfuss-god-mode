@@ -1,0 +1,5 @@
+name,email,city
+Alice,alice@example.com,Pretoria
+Bob,bob@example.com,Johannesburg
+,,Cape Town
+Charlie,charlie@example.com,Durban

@@ -1,7 +1,7 @@
 {
     "job_type": "data_quality",
     "status": "COMPLETED",
-    "started_at": "2026-08-19T10:30:11.433877",
+    "started_at": "2026-08-28T15:19:45.840160",
     "input_path": "data/data_job_tests/sample.csv",
     "output_path": "data/data_job_tests/sample_cleaned.csv",
     "report_path": "data/data_jobs/sample_job.json",
@@ -39,7 +39,7 @@
         }
     },
     "errors": [],
-    "completed_at": "2026-08-19T10:30:11.448608",
+    "completed_at": "2026-08-28T15:19:45.844944",
     "summary": {
         "quality_score": {
             "score": 100.0,

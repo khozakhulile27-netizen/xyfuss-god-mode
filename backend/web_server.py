@@ -1,6 +1,9 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import sys
+import time
+from collections import defaultdict, deque
+from threading import Lock
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -9,22 +12,196 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from core.kernel import XyfussKernel
 
+# One persistent Kernel for the lifetime of the web server.
+# This preserves authentication sessions and keeps all existing services connected.
+WEB_KERNEL = XyfussKernel()
+
 
 HOST = "0.0.0.0"
 PORT = 8080
 
+# Maximum time a client may keep an HTTP connection waiting for data.
+# This prevents slow/incomplete requests from occupying server threads indefinitely.
+REQUEST_TIMEOUT_SECONDS = 30
+
+# Maximum accepted HTTP request body size.
+# This protects the online server from unbounded request bodies.
+MAX_REQUEST_BODY_BYTES = 5 * 1024 * 1024
+
+# In-memory per-client rate limits for the current server process.
+RATE_LIMIT_WINDOW_SECONDS = 60
+LOGIN_RATE_LIMIT = 5
+API_RATE_LIMIT = 60
+
+_RATE_LIMIT_EVENTS = defaultdict(deque)
+_RATE_LIMIT_LOCK = Lock()
+
 
 class XyfussOnlineHandler(BaseHTTPRequestHandler):
 
-    def send_json(self, data, status=200):
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(REQUEST_TIMEOUT_SECONDS)
+
+    def send_json(self, data, status=200, extra_headers=None):
         body = json.dumps(data, indent=2).encode("utf-8")
 
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
+
+        if extra_headers:
+            for name, value in extra_headers.items():
+                self.send_header(name, value)
+
         self.end_headers()
 
         self.wfile.write(body)
+
+    def _check_rate_limit(self, limit):
+        """Apply a thread-safe per-client request limit."""
+        client_ip = self.client_address[0]
+        now = time.monotonic()
+        cutoff = now - RATE_LIMIT_WINDOW_SECONDS
+
+        with _RATE_LIMIT_LOCK:
+            events = _RATE_LIMIT_EVENTS[client_ip]
+
+            while events and events[0] <= cutoff:
+                events.popleft()
+
+            if len(events) >= limit:
+                retry_after = max(
+                    1,
+                    int(events[0] + RATE_LIMIT_WINDOW_SECONDS - now),
+                )
+                return False, retry_after
+
+            events.append(now)
+            return True, None
+
+    def _handle_auth_login(self):
+        """Authenticate the operator and return the active in-memory session ID."""
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self.send_json({
+                "error": "Invalid Content-Length"
+            }, 400)
+            return
+
+        if length <= 0:
+            self.send_json({
+                "error": "Request body is required"
+            }, 400)
+            return
+
+        if length > MAX_REQUEST_BODY_BYTES:
+            self.send_json({
+                "error": "Request body is too large",
+                "max_bytes": MAX_REQUEST_BODY_BYTES,
+            }, 413)
+            return
+
+        try:
+            raw_body = self.rfile.read(length)
+            payload = json.loads(raw_body.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self.send_json({
+                "error": "Request body must contain valid JSON"
+            }, 400)
+            return
+
+        if not isinstance(payload, dict):
+            self.send_json({
+                "error": "Request body must be a JSON object"
+            }, 400)
+            return
+
+        username = payload.get("username")
+        password = payload.get("password")
+
+        if not isinstance(username, str) or not username.strip():
+            self.send_json({
+                "error": "username is required"
+            }, 400)
+            return
+
+        if not isinstance(password, str) or not password:
+            self.send_json({
+                "error": "password is required"
+            }, 400)
+            return
+
+        authentication = WEB_KERNEL.get_service("authentication")
+
+        if authentication is None:
+            self.send_json({
+                "error": "Authentication service unavailable"
+            }, 503)
+            return
+
+        try:
+            authenticated = authentication.login(
+                username.strip(),
+                password,
+            )
+        except RuntimeError as exc:
+            self.send_json({
+                "error": "Authentication unavailable",
+                "detail": str(exc),
+            }, 503)
+            return
+
+        if not authenticated:
+            self.send_json({
+                "error": "Authentication failed"
+            }, 401)
+            return
+
+        self.send_json({
+            "status": "ok",
+            "authenticated": True,
+            "username": authentication.username,
+            "session_id": authentication.session_id,
+        })
+
+    def _handle_auth_logout(self):
+        """End the current in-memory authentication session."""
+        authentication = WEB_KERNEL.get_service("authentication")
+
+        if authentication is None:
+            self.send_json({
+                "error": "Authentication service unavailable"
+            }, 503)
+            return
+
+        authentication.logout()
+
+        self.send_json({
+            "status": "ok",
+            "authenticated": False,
+        })
+
+    def _authenticate_http_session(self):
+        """Validate the existing Xyfuss authentication session."""
+        session_id = self.headers.get("X-Xyfuss-Session")
+
+        authentication = WEB_KERNEL.get_service("authentication")
+
+        if authentication is None:
+            self.send_json({
+                "error": "Authentication service unavailable"
+            }, 503)
+            return False
+
+        if not authentication.authenticate_session(session_id):
+            self.send_json({
+                "error": "Authentication required"
+            }, 401)
+            return False
+
+        return True
 
     def do_GET(self):
         if self.path == "/":
@@ -43,7 +220,7 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
             return
 
         if self.path == "/capabilities":
-            kernel = XyfussKernel()
+            kernel = WEB_KERNEL
 
             registry = kernel.get_service("capability_registry")
 
@@ -59,6 +236,77 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
                 "status": "ok",
                 "capabilities": capabilities
             })
+            return
+
+        if self.path == "/api/dashboard":
+            if not self._authenticate_http_session():
+                return
+
+            kernel = WEB_KERNEL
+
+            commerce = kernel.get_service("commerce_opportunity")
+            customers = kernel.get_service("customer_intelligence")
+            opportunities = kernel.get_service("opportunity_intelligence")
+            projects = kernel.get_service("project_registry")
+            revenue = kernel.get_service("revenue_tracker")
+            owner_report = kernel.get_service("owner_report")
+
+            dashboard = {
+                "status": "ok",
+                "dashboard": "Xyfuss God Mode",
+                "commerce": (
+                    commerce.status()
+                    if commerce is not None
+                    else {"available": False}
+                ),
+                "customers": (
+                    {
+                        "available": True,
+                        "customers": len(customers.list_customers()),
+                    }
+                    if customers is not None
+                    else {"available": False}
+                ),
+                "opportunities": (
+                    opportunities.status()
+                    if opportunities is not None
+                    else {"available": False}
+                ),
+                "projects": (
+                    projects.status()
+                    if projects is not None
+                    else {"available": False}
+                ),
+                "revenue": (
+                    revenue.summary()
+                    if revenue is not None
+                    else {"available": False}
+                ),
+                "owner_report": (
+                    owner_report.generate()
+                    if owner_report is not None
+                    else {"available": False}
+                ),
+            }
+
+            self.send_json(dashboard)
+            return
+
+        if self.path == "/copilot/status":
+            kernel = WEB_KERNEL
+
+            bridge = kernel.get_service("copilot_bridge")
+
+            if bridge is None:
+                self.send_json({
+                    "status": "error",
+                    "error": "Copilot bridge service unavailable"
+                }, 503)
+                return
+
+            self.send_json(
+                bridge.status()
+            )
             return
 
         self.send_json({
@@ -85,6 +333,13 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
             }, 400)
             return
 
+        if length > MAX_REQUEST_BODY_BYTES:
+            self.send_json({
+                "error": "Webhook body is too large",
+                "max_bytes": MAX_REQUEST_BODY_BYTES,
+            }, 413)
+            return
+
         payload = self.rfile.read(length)
 
         signature = self.headers.get(
@@ -98,7 +353,7 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
             return
 
         try:
-            kernel = XyfussKernel()
+            kernel = WEB_KERNEL
 
             gateway = kernel.get_service(
                 "payment_gateway"
@@ -132,15 +387,129 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
                 "detail": str(exc),
             }, 400)
 
+    def _handle_copilot_execute(self):
+        """Execute an existing Xyfuss capability through the Copilot Bridge."""
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self.send_json({
+                "error": "Invalid Content-Length"
+            }, 400)
+            return
+
+        if length <= 0:
+            self.send_json({
+                "error": "Request body is required"
+            }, 400)
+            return
+
+        if length > MAX_REQUEST_BODY_BYTES:
+            self.send_json({
+                "error": "Request body is too large",
+                "max_bytes": MAX_REQUEST_BODY_BYTES,
+            }, 413)
+            return
+
+        try:
+            raw_body = self.rfile.read(length)
+            payload = json.loads(raw_body.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self.send_json({
+                "error": "Request body must contain valid JSON"
+            }, 400)
+            return
+
+        if not isinstance(payload, dict):
+            self.send_json({
+                "error": "Request body must be a JSON object"
+            }, 400)
+            return
+
+        capability = payload.get("capability")
+
+        if not isinstance(capability, str) or not capability.strip():
+            self.send_json({
+                "error": "capability is required"
+            }, 400)
+            return
+
+        try:
+            kernel = WEB_KERNEL
+            bridge = kernel.get_service("copilot_bridge")
+
+            if bridge is None:
+                self.send_json({
+                    "error": "Copilot bridge service unavailable"
+                }, 503)
+                return
+
+            arguments = dict(payload)
+            arguments.pop("capability", None)
+
+            result = bridge.execute(
+                capability.strip(),
+                **arguments
+            )
+
+            self.send_json({
+                "status": "ok",
+                "operation": "copilot_execute",
+                "result": result
+            })
+
+        except Exception as exc:
+            self.send_json({
+                "error": "Copilot execution failed",
+                "detail": str(exc)
+            }, 500)
+
     def do_POST(self):
+        if self.path == "/auth/login":
+            allowed, retry_after = self._check_rate_limit(LOGIN_RATE_LIMIT)
+            if not allowed:
+                self.send_json(
+                    {
+                        "error": "Too many login requests",
+                        "retry_after_seconds": retry_after,
+                    },
+                    429,
+                    {"Retry-After": str(retry_after)},
+                )
+                return
+
+            self._handle_auth_login()
+            return
+
+        if self.path == "/auth/logout":
+            self._handle_auth_logout()
+            return
+
         if self.path == "/stripe/webhook":
             self._handle_stripe_webhook()
             return
 
-        if self.path not in ("/data/profile", "/data/clean", "/data/validate"):
+        if self.path not in (
+            "/copilot/execute",
+            "/data/job",
+            "/data/profile",
+            "/data/clean",
+            "/data/validate",
+        ):
             self.send_json({
                 "error": "Endpoint not found"
             }, 404)
+            return
+
+        allowed, retry_after = self._check_rate_limit(API_RATE_LIMIT)
+        if not allowed:
+            self.send_json(
+                {
+                    "error": "Too many requests",
+                    "retry_after_seconds": retry_after,
+                },
+                429,
+                {"Retry-After": str(retry_after)},
+            )
             return
 
         try:
@@ -157,6 +526,13 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
             }, 400)
             return
 
+        if length > MAX_REQUEST_BODY_BYTES:
+            self.send_json({
+                "error": "Request body is too large",
+                "max_bytes": MAX_REQUEST_BODY_BYTES,
+            }, 413)
+            return
+
         try:
             raw_body = self.rfile.read(length)
             payload = json.loads(raw_body.decode("utf-8"))
@@ -164,6 +540,58 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
             self.send_json({
                 "error": "Request body must contain valid JSON"
             }, 400)
+            return
+
+        # -------------------------------------------------
+        # COPILOT EXECUTION
+        # -------------------------------------------------
+        if self.path == "/copilot/execute":
+            # HTTP authentication is required before the request
+            # can reach the existing Copilot Bridge + Guardian boundary.
+            if not self._authenticate_http_session():
+                return
+
+            # The dedicated handler owns request parsing and execution.
+            # The body has already been consumed above, so this path
+            # intentionally uses the parsed payload directly.
+            capability = payload.get("capability")
+
+            if not isinstance(capability, str) or not capability.strip():
+                self.send_json({
+                    "error": "capability is required"
+                }, 400)
+                return
+
+            try:
+                kernel = WEB_KERNEL
+                bridge = kernel.get_service("copilot_bridge")
+
+                if bridge is None:
+                    self.send_json({
+                        "error": "Copilot bridge service unavailable"
+                    }, 503)
+                    return
+
+                arguments = dict(payload)
+                arguments.pop("capability", None)
+
+                result = bridge.execute(
+                    capability.strip(),
+                    **arguments
+                )
+
+                self.send_json({
+                    "status": "ok",
+                    "operation": "copilot_execute",
+                    "result": result
+                })
+
+            except Exception as exc:
+                self.send_json({
+                    "error": "Copilot execution failed",
+                    "detail": str(exc)
+                }, 500)
+
             return
 
         filename = payload.get("filename")
@@ -247,24 +675,29 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
                     return
 
                 report_path = str(
-                    Path(report_path).with_suffix(".json")
+                    workspace / Path(report_path).with_suffix(".json").name
                 )
 
             try:
-                kernel = XyfussKernel()
+                kernel = WEB_KERNEL
 
-                service = kernel.get_service(
-                    "data_job_orchestrator"
+                if not self._authenticate_http_session():
+                    return
+
+                bridge = kernel.get_service(
+                    "copilot_bridge"
                 )
 
-                if service is None:
+                if bridge is None:
                     self.send_json({
-                        "error": "Data job orchestrator service unavailable"
+                        "error": "Copilot bridge service unavailable"
                     }, 503)
                     return
 
-                result = service.run(
-                    str(input_path),
+                result = bridge.execute(
+                    "data_intelligence",
+                    action="run",
+                    input_path=str(input_path),
                     output_path=(
                         str(output_path)
                         if output_path is not None
@@ -318,7 +751,7 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
                 return
 
             try:
-                kernel = XyfussKernel()
+                kernel = WEB_KERNEL
                 service = kernel.get_service("data_validator")
 
                 if service is None:
@@ -389,7 +822,7 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
         input_path.write_text(content, encoding="utf-8")
 
         try:
-            kernel = XyfussKernel()
+            kernel = WEB_KERNEL
 
             if self.path == "/data/profile":
                 service = kernel.get_service("data_profiler")
@@ -481,6 +914,7 @@ def main():
         (HOST, PORT),
         XyfussOnlineHandler
     )
+    server.timeout = REQUEST_TIMEOUT_SECONDS
 
     try:
         server.serve_forever()

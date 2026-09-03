@@ -38,6 +38,77 @@ class ProblemSolver:
         self.last_post_repair_verification = None
         self.last_learning_record = None
 
+    def solve(
+        self,
+        problem,
+        project_path=".",
+        runtime_verification=None,
+    ):
+        """
+        Create a structured problem-solving plan.
+
+        This method does not modify repository files.
+        It connects existing intake and investigation stages.
+        """
+        problem_record = self.intake(
+            problem,
+            project_path=project_path,
+        )
+
+        investigation = self.investigate(
+            problem_record,
+            project_path=project_path,
+        )
+
+        verification = self.verify_hypotheses(
+            investigation,
+            project_path=project_path,
+            runtime_verification=runtime_verification,
+        )
+
+        determination = self.determine_root_cause(
+            verification,
+            project_path=project_path,
+        )
+
+        repair_plan = self.plan_repair(
+            determination,
+            project_path=project_path,
+        )
+
+        determination_status = determination.get(
+            "determination", {}
+        ).get("status", "undetermined")
+
+        planning_status = repair_plan.get(
+            "planning", {}
+        ).get("status", "blocked")
+
+        if (
+            determination_status == "determined"
+            and planning_status == "planned"
+        ):
+            solve_status = "SUCCESS"
+        else:
+            solve_status = "BLOCKED"
+
+        return {
+            "status": solve_status,
+            "problem": problem_record,
+            "investigation": investigation,
+            "verification": verification,
+            "determination": determination,
+            "repair_plan": repair_plan,
+            "plan": {
+                "problem": problem_record["problem"]["description"],
+                "category": problem_record["problem"]["category"],
+                "severity": problem_record["problem"]["severity"],
+                "affected_components": problem_record["problem"]["affected_components"],
+                "next_step": repair_plan["planning"]["next_step"],
+                "repository_changes_allowed": False,
+            },
+        }
+
     # =================================================
     # PROBLEM CLASSIFICATION
     # =================================================
@@ -475,7 +546,12 @@ class ProblemSolver:
     # HYPOTHESIS VERIFICATION
     # =================================================
 
-    def verify_hypotheses(self, investigation=None, project_path="."):
+    def verify_hypotheses(
+        self,
+        investigation=None,
+        project_path=".",
+        runtime_verification=None,
+    ):
         """
         Verify investigation hypotheses against available
         repository evidence.
@@ -513,6 +589,18 @@ class ProblemSolver:
             [],
         )
 
+        if runtime_verification is None:
+            runtime_verification = {}
+
+        if not isinstance(runtime_verification, dict):
+            raise ValueError(
+                "runtime_verification must be a dictionary or None."
+            )
+
+        runtime_verified = (
+            runtime_verification.get("verified") is True
+        )
+
         verified = []
 
         for hypothesis in hypotheses:
@@ -539,22 +627,32 @@ class ProblemSolver:
                 "supporting_evidence": supporting_evidence,
                 "confidence": confidence,
                 "status": (
-                    "supported"
-                    if supporting_evidence
-                    else "unverified"
+                    "runtime_verified"
+                    if supporting_evidence and runtime_verified
+                    else (
+                        "evidence_supported"
+                        if supporting_evidence
+                        else "unverified"
+                    )
                 ),
             })
 
-        supported_count = sum(
+        runtime_verified_count = sum(
             1
             for item in verified
-            if item["status"] == "supported"
+            if item["status"] == "runtime_verified"
         )
 
-        if supported_count > 0:
+        evidence_supported_count = sum(
+            1
+            for item in verified
+            if item["status"] == "evidence_supported"
+        )
+
+        if runtime_verified_count > 0:
             next_step = "root_cause_determination"
         else:
-            next_step = "additional_evidence_required"
+            next_step = "runtime_verification_required"
 
         verification = {
             "engine": "Xyfuss Problem Solver",
@@ -566,12 +664,22 @@ class ProblemSolver:
             },
             "hypotheses": verified,
             "verification": {
-                "status": "verified",
+                "status": (
+                    "runtime_verified"
+                    if runtime_verified_count > 0
+                    else (
+                        "evidence_supported"
+                        if evidence_supported_count > 0
+                        else "unverified"
+                    )
+                ),
                 "hypothesis_count": len(verified),
-                "supported_count": supported_count,
+                "runtime_verified_count": runtime_verified_count,
+                "evidence_supported_count": evidence_supported_count,
                 "next_step": next_step,
                 "repository_changes_allowed": False,
             },
+            "runtime_verification": runtime_verification,
         }
 
         self.last_verification = verification
@@ -618,7 +726,7 @@ class ProblemSolver:
         supported = [
             hypothesis
             for hypothesis in hypotheses
-            if hypothesis.get("status") == "supported"
+            if hypothesis.get("status") == "runtime_verified"
         ]
 
         if not supported:
@@ -690,7 +798,8 @@ class ProblemSolver:
             ),
             "reasoning": (
                 "The selected root cause is the highest-confidence "
-                "supported hypothesis produced by repository analysis."
+                "hypothesis supported by repository evidence and "
+                "explicit runtime verification."
             ),
             "determination": {
                 "status": "determined",
@@ -1303,11 +1412,11 @@ class ProblemSolver:
         """
 
         if verification is None:
-            if getattr(self, "last_verification", None) is None:
+            if getattr(self, "last_post_repair_verification", None) is None:
                 raise ValueError(
                     "No post-repair verification is available for completion."
                 )
-            verification_record = self.last_verification
+            verification_record = self.last_post_repair_verification
         elif isinstance(verification, dict):
             verification_record = verification
         else:
@@ -1483,7 +1592,16 @@ class ProblemSolver:
         }
 
         if configured_memory_path:
-            memory_dir = Path(configured_memory_path).resolve()
+            configured_path = Path(configured_memory_path).resolve()
+
+            # memory_path normally points to the existing memory database
+            # file (for example data/memory.json). Learning records are
+            # stored beside it in a dedicated JSONL file.
+            if configured_path.exists() and configured_path.is_file():
+                memory_dir = configured_path.parent
+            else:
+                memory_dir = configured_path
+
             memory_dir.mkdir(parents=True, exist_ok=True)
 
             learning_file = memory_dir / "repair_learning.jsonl"

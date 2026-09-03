@@ -1,12 +1,142 @@
 [
     {
+        "task_id": "c65ebc45-086a-4717-b06f-07a46b2fa079",
         "task": "Build Xyfuss AI",
         "priority": "medium",
+        "status": "in_progress",
+        "progress": 50,
+        "done": false,
+        "created": "2026-08-19T17:34:48.245261",
+        "updated": "2026-08-27T22:23:52.489067",
+        "history": [
+            {
+                "event": "progress_changed",
+                "from": 0,
+                "to": 50,
+                "timestamp": "2026-08-27T22:23:52.489067"
+            }
+        ],
+        "customer_id": ""
+    },
+    {
+        "task_id": "e261a2a3-6965-49b1-b10c-d6d3fd58621c",
+        "task": "Test Copilot controlled task execution",
+        "priority": "medium",
+        "status": "in_progress",
+        "progress": 60,
+        "done": false,
+        "created": "2026-08-27T22:23:11.617665",
+        "updated": "2026-08-28T07:59:13.745928",
+        "history": [
+            {
+                "event": "created",
+                "timestamp": "2026-08-27T22:23:11.617665"
+            },
+            {
+                "event": "progress_changed",
+                "from": 0,
+                "to": 50,
+                "timestamp": "2026-08-27T22:26:16.113541"
+            },
+            {
+                "event": "progress_changed",
+                "from": 50,
+                "to": 60,
+                "timestamp": "2026-08-28T07:59:13.745928"
+            }
+        ],
+        "customer_id": ""
+    },
+    {
+        "task_id": "5fee5371-0310-47f4-a8a9-e20a82a8a3d9",
+        "task": "COPILOT BRIDGE WRITE TEST - verify controlled task execution",
+        "priority": "low",
+        "status": "in_progress",
+        "progress": 25,
+        "done": false,
+        "created": "2026-08-28T13:03:32.878501",
+        "updated": "2026-08-28T13:37:31.854514",
+        "history": [
+            {
+                "event": "created",
+                "timestamp": "2026-08-28T13:03:32.878501"
+            },
+            {
+                "event": "progress_changed",
+                "from": 0,
+                "to": 25,
+                "timestamp": "2026-08-28T13:37:31.854514"
+            }
+        ],
+        "customer_id": ""
+    },
+    {
+        "task_id": "0558182d-3350-421d-8bff-3eaf548e79e3",
+        "task": "COPILOT ADD TEST - verify controlled task creation",
+        "priority": "low",
         "status": "pending",
         "progress": 0,
         "done": false,
-        "created": "2026-08-19T17:34:48.245261",
-        "updated": "2026-08-19T17:34:48.245261",
-        "history": []
+        "created": "2026-08-28T13:42:11.712357",
+        "updated": "2026-08-28T13:42:11.712357",
+        "history": [
+            {
+                "event": "created",
+                "timestamp": "2026-08-28T13:42:11.712357"
+            }
+        ],
+        "customer_id": ""
+    },
+    {
+        "task_id": "a2ec5dd0-e5d7-42fb-83f5-3466a652989f",
+        "task": "COPILOT CLI ADD TEST - controlled task creation",
+        "priority": "low",
+        "status": "in_progress",
+        "progress": 25,
+        "done": false,
+        "created": "2026-08-30T21:39:41.224902",
+        "updated": "2026-08-30T21:46:23.906860",
+        "history": [
+            {
+                "event": "created",
+                "timestamp": "2026-08-30T21:39:41.224902"
+            },
+            {
+                "event": "progress_changed",
+                "from": 0,
+                "to": 25,
+                "timestamp": "2026-08-30T21:46:23.906860"
+            }
+        ],
+        "customer_id": ""
+    },
+    {
+        "task_id": "7eff9053-4720-4799-b242-2d3040e91005",
+        "task": "COPILOT RUNTIME WRITE TEST",
+        "priority": "low",
+        "status": "completed",
+        "progress": 100,
+        "done": true,
+        "created": "2026-08-30T22:21:48.044110",
+        "updated": "2026-08-30T22:28:53.444501",
+        "history": [
+            {
+                "event": "created",
+                "timestamp": "2026-08-30T22:21:48.044110"
+            },
+            {
+                "event": "progress_changed",
+                "from": 0,
+                "to": 50,
+                "timestamp": "2026-08-30T22:25:00.070860"
+            },
+            {
+                "event": "progress_changed",
+                "from": 50,
+                "to": 100,
+                "timestamp": "2026-08-30T22:28:53.444501"
+            }
+        ],
+        "customer_id": ""
     }
 ]

@@ -137,7 +137,83 @@ class EvidenceEvaluator:
         ):
             problem_categories.append("revenue_tracking_runtime")
 
+        if (
+            (
+                "source" in lowered
+                or "documentation" in lowered
+                or "official documentation" in lowered
+            )
+            and (
+                "reliability" in lowered
+                or "reliable" in lowered
+                or "authoritative" in lowered
+                or "official" in lowered
+                or "trustworthy" in lowered
+            )
+        ):
+            problem_categories.append("source_reliability")
+
         addresses_problem = False
+
+        # Execution success is not the same as problem resolution.
+        # The evidence content must also support the requested conclusion.
+        evidence_text = " ".join(
+            str(evidence.get(key, ""))
+            for key in ("stdout", "stderr", "output", "result", "message")
+        ).strip().lower()
+
+        evidence_supports_problem = False
+
+        if check_type == "source_reliability":
+            negative_signals = (
+                "no evidence",
+                "no reliable evidence",
+                "insufficient evidence",
+                "evidence unavailable",
+                "unable to determine",
+                "cannot determine",
+                "could not determine",
+                "not enough evidence",
+            )
+
+            reliability_signals = (
+                "reliable",
+                "reliability",
+                "authoritative",
+                "trustworthy",
+                "official source",
+                "official documentation",
+            )
+
+            source_signals = (
+                "source",
+                "documentation",
+                "official documentation",
+                "python documentation",
+            )
+
+            has_negative_signal = any(
+                signal in evidence_text
+                for signal in negative_signals
+            )
+
+            has_source_signal = any(
+                signal in evidence_text
+                for signal in source_signals
+            )
+
+            has_reliability_signal = any(
+                signal in evidence_text
+                for signal in reliability_signals
+            )
+
+            evidence_supports_problem = (
+                not has_negative_signal
+                and has_source_signal
+                and has_reliability_signal
+            )
+
+        addresses_problem = evidence_supports_problem
 
         if (
             check_type == "python_compile"
@@ -176,6 +252,15 @@ class EvidenceEvaluator:
             and check_succeeded
         ):
             addresses_problem = True
+
+        if (
+            check_type == "source_reliability"
+            and "source_reliability" in problem_categories
+            and check_succeeded
+        ):
+            # Source reliability requires supporting evidence content.
+            # Successful execution alone is not sufficient.
+            addresses_problem = evidence_supports_problem
 
         problem_resolved = (
             check_succeeded

@@ -251,14 +251,24 @@ class GlobalCollector:
 
         import re
 
+        # Remove non-content HTML blocks first.
+        cleaned = re.sub(
+            r"<(script|style|noscript).*?>.*?</\1>",
+            " ",
+            raw_text,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+
+        # Remove remaining HTML tags.
         cleaned = re.sub(
             r"<[^>]+>",
             " ",
-            raw_text,
+            cleaned,
         )
 
+        # Normalize whitespace.
         cleaned = re.sub(
-            r"\\s+",
+            r"\s+",
             " ",
             cleaned,
         ).strip()
@@ -270,14 +280,15 @@ class GlobalCollector:
             "characters": len(cleaned),
             "truncated": len(cleaned) < len(
                 re.sub(
-                    r"\\s+",
+                    r"\s+",
                     " ",
                     re.sub(
-                        r"<[^>]+>",
+                        r"<(script|style|noscript).*?>.*?</\1>",
                         " ",
                         raw_text,
+                        flags=re.IGNORECASE | re.DOTALL,
                     ),
-                ).strip()
+                )
             ),
             "text": cleaned,
             "source": extracted.get(

@@ -320,6 +320,149 @@ class EvidenceEngine:
         return self.records
 
     # -------------------------------------------------
+    # QUERY EVIDENCE
+    # -------------------------------------------------
+
+    def query_evidence(
+        self,
+        source=None,
+        evidence_type=None,
+        classification=None,
+        confidence=None,
+        verification=None,
+        tag=None,
+        text=None,
+        problem_resolved=None,
+        learnable=None,
+        limit=None,
+    ):
+        """
+        Query stored evidence records using existing evidence fields.
+
+        All supplied filters are combined using AND semantics.
+        Text searches title, description and observation fields.
+        Returns matching records without modifying stored evidence.
+        """
+
+        records = list(self.records)
+
+        requested_type = (
+            evidence_type
+            if evidence_type is not None
+            else classification
+        )
+
+        if requested_type is not None:
+            requested_type = str(requested_type).strip().lower()
+
+        if confidence is not None:
+            confidence = str(confidence).strip().lower()
+
+        if verification is not None:
+            verification = str(verification).strip().lower()
+
+        if source is not None:
+            source = str(source).strip().lower()
+
+        if tag is not None:
+            tag = str(tag).strip().lower()
+
+        if text is not None:
+            text = str(text).strip().lower()
+
+        matches = []
+
+        for record in records:
+            record_source = str(
+                record.get("source", "")
+            ).strip().lower()
+
+            record_type = str(
+                record.get(
+                    "evidence_type",
+                    record.get("classification", "")
+                )
+            ).strip().lower()
+
+            record_confidence = str(
+                record.get("confidence", "")
+            ).strip().lower()
+
+            record_verification = str(
+                record.get("verification", "")
+            ).strip().lower()
+
+            outcome = record.get("outcome", {})
+            if not isinstance(outcome, dict):
+                outcome = {}
+
+            record_problem_resolved = outcome.get("problem_resolved")
+            record_learnable = outcome.get("learnable")
+
+            record_tags = [
+                str(item).strip().lower()
+                for item in record.get("tags", [])
+            ]
+
+            searchable_text = " ".join(
+                str(record.get(field, ""))
+                for field in (
+                    "title",
+                    "description",
+                    "observation",
+                )
+            ).lower()
+
+            if source is not None and record_source != source:
+                continue
+
+            if (
+                requested_type is not None
+                and record_type != requested_type
+            ):
+                continue
+
+            if (
+                confidence is not None
+                and record_confidence != confidence
+            ):
+                continue
+
+            if (
+                verification is not None
+                and record_verification != verification
+            ):
+                continue
+
+            if tag is not None and tag not in record_tags:
+                continue
+
+            if text is not None and text not in searchable_text:
+                continue
+
+            if (
+                problem_resolved is not None
+                and record_problem_resolved != bool(problem_resolved)
+            ):
+                continue
+
+            if (
+                learnable is not None
+                and record_learnable != bool(learnable)
+            ):
+                continue
+
+            matches.append(record)
+
+            if (
+                limit is not None
+                and len(matches) >= int(limit)
+            ):
+                break
+
+        return matches
+
+    # -------------------------------------------------
     # SHOW RECORDS
     # -------------------------------------------------
 
@@ -382,19 +525,70 @@ class EvidenceEngine:
 
     def status(self):
 
+        verified = 0
+        unverified = 0
+        rejected = 0
+        resolved = 0
+        unresolved = 0
+        learnable = 0
+        not_learnable = 0
+
+        for record in self.records:
+            verification = str(
+                record.get("verification", "")
+            ).strip().lower()
+
+            if verification == "verified":
+                verified += 1
+            elif verification == "unverified":
+                unverified += 1
+            elif verification == "rejected":
+                rejected += 1
+
+            outcome = record.get("outcome", {})
+            if not isinstance(outcome, dict):
+                outcome = {}
+
+            if outcome.get("problem_resolved") is True:
+                resolved += 1
+            elif outcome.get("problem_resolved") is False:
+                unresolved += 1
+
+            if outcome.get("learnable") is True:
+                learnable += 1
+            elif outcome.get("learnable") is False:
+                not_learnable += 1
+
         return {
             "records": len(self.records),
+
+            "verification_counts": {
+                "verified": verified,
+                "unverified": unverified,
+                "rejected": rejected,
+            },
+
+            "outcome_counts": {
+                "resolved": resolved,
+                "unresolved": unresolved,
+                "learnable": learnable,
+                "not_learnable": not_learnable,
+            },
+
             "confidence_levels": [
                 level.value
                 for level in ConfidenceLevel
             ],
+
             "evidence_types": [
                 evidence.value
                 for evidence in EvidenceType
             ],
+
             "verification_statuses": [
                 verification.value
                 for verification in VerificationStatus
             ],
+
             "storage": self.file_path,
         }

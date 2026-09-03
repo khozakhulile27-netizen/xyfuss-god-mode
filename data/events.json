@@ -77,5 +77,73 @@
             "test": true,
             "source": "notification_pipeline_test"
         }
+    },
+    {
+        "time": "2026-08-28 12:33:32",
+        "event": "payment_order_created",
+        "data": {
+            "order_id": "XYFUSS-7233F10AF1AB",
+            "title": "Xyfuss Test Order",
+            "amount": 100.0,
+            "currency": "ZAR",
+            "payment_requirement": "full_payment",
+            "status": "created",
+            "customer_reference": "TEST-CUSTOMER-001",
+            "metadata": {
+                "opportunity_id": "TEST-OPPORTUNITY-001",
+                "test": true,
+                "source": "business_pipeline_dry_run"
+            },
+            "provider": "stripe",
+            "created_at": "2026-08-28T12:33:32.230965"
+        }
+    },
+    {
+        "time": "2026-08-28 12:33:32",
+        "event": "revenue_received",
+        "data": {
+            "transaction_id": "TEST-TXN-001",
+            "source": "order:XYFUSS-7233F10AF1AB",
+            "amount": 100.0,
+            "currency": "ZAR",
+            "received_at": "2026-08-28T12:33:32.250030",
+            "recorded_at": "2026-08-28T12:33:32.252451",
+            "verified": true,
+            "record_type": "real",
+            "description": "Full payment for Xyfuss Test Order",
+            "category": "customer_payment",
+            "customer_reference": "TEST-CUSTOMER-001",
+            "evidence": [],
+            "metadata": {
+                "xyfuss_order_id": "XYFUSS-7233F10AF1AB",
+                "payment_provider": "stripe",
+                "payment_confirmation": true
+            }
+        }
+    },
+    {
+        "time": "2026-08-28 12:33:32",
+        "event": "payment_verified",
+        "data": {
+            "order_id": "XYFUSS-7233F10AF1AB",
+            "title": "Xyfuss Test Order",
+            "amount": 100.0,
+            "currency": "ZAR",
+            "payment_requirement": "full_payment",
+            "status": "paid",
+            "customer_reference": "TEST-CUSTOMER-001",
+            "metadata": {
+                "opportunity_id": "TEST-OPPORTUNITY-001",
+                "test": true,
+                "source": "business_pipeline_dry_run"
+            },
+            "provider": "stripe",
+            "created_at": "2026-08-28T12:33:32.230965",
+            "version": 1,
+            "transaction_id": "TEST-TXN-001",
+            "paid_at": "2026-08-28T12:33:32.250030",
+            "evidence": [],
+            "updated_at": "2026-08-28T12:33:32.250093"
+        }
     }
 ]

@@ -1,0 +1,31 @@
+[
+    {
+        "lead_id": "TEST-LEAD-001",
+        "name": "Xyfuss Test Lead",
+        "company": "Xyfuss Test Company",
+        "contact": {
+            "email": "test@example.invalid",
+            "phone": ""
+        },
+        "source": "integration_test",
+        "description": "Test business lead; no real customer contact.",
+        "score": 80,
+        "status": "qualified",
+        "customer_id": null,
+        "opportunity_id": null,
+        "history": [
+            {
+                "event": "lead_captured",
+                "timestamp": "2026-08-28T12:31:17.735385"
+            },
+            {
+                "event": "lead_qualified",
+                "timestamp": "2026-08-28T12:31:17.740073",
+                "details": {}
+            }
+        ],
+        "metadata": {},
+        "created_at": "2026-08-28T12:31:17.735385",
+        "updated_at": "2026-08-28T12:31:17.740073"
+    }
+]

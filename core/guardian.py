@@ -9,7 +9,8 @@ class Guardian:
         self,
         audit_log=None,
         integrity=None,
-        ownership=None
+        ownership=None,
+        authentication=None
     ):
 
         self.ownership = (
@@ -30,6 +31,8 @@ class Guardian:
             else IntegrityChecker()
         )
 
+        self.authentication = authentication
+
     def status(self):
 
         print(
@@ -47,6 +50,78 @@ class Guardian:
         print(
             "✓ Integrity Checker Active"
         )
+
+    def authorize(self, capability=None, action=None):
+        """
+        Authorize an operation through the Guardian security boundary.
+
+        Authentication establishes the operator session.
+        Guardian authorization decides whether that session may proceed.
+        """
+
+        capability = str(capability or "").strip()
+        action = str(action or "").strip()
+
+        # Fail closed if authentication was not wired.
+        if self.authentication is None:
+            self.audit.record(
+                "guardian_authorization_denied",
+                category="security",
+                data={
+                    "reason": "authentication_service_not_configured",
+                    "capability": capability,
+                    "action": action,
+                },
+            )
+
+            return {
+                "authorized": False,
+                "status": "SECURITY_NOT_CONFIGURED",
+                "capability": capability,
+                "action": action,
+                "reason": "Authentication service is not configured.",
+            }
+
+        # Require an active authenticated session.
+        if not self.authentication.is_authenticated():
+            self.audit.record(
+                "guardian_authorization_denied",
+                category="security",
+                data={
+                    "reason": "authentication_required",
+                    "capability": capability,
+                    "action": action,
+                },
+            )
+
+            return {
+                "authorized": False,
+                "status": "AUTHENTICATION_REQUIRED",
+                "capability": capability,
+                "action": action,
+                "reason": "Authentication is required.",
+            }
+
+        # Current authenticated operator is authorized.
+        username = self.authentication.username
+
+        self.audit.record(
+            "guardian_authorization_granted",
+            category="security",
+            data={
+                "username": username,
+                "capability": capability,
+                "action": action,
+            },
+        )
+
+        return {
+            "authorized": True,
+            "status": "AUTHORIZED",
+            "username": username,
+            "capability": capability,
+            "action": action,
+        }
 
     def identity(self):
 

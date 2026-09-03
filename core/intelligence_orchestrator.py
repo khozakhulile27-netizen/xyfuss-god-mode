@@ -121,6 +121,12 @@ class IntelligenceOrchestrator:
             ),
             "problem_solver_result": plan,
             "investigation": investigation,
+            "determination": plan.get(
+                "determination"
+            ),
+            "repair_plan": plan.get(
+                "repair_plan"
+            ),
             "memory_recall": investigation[
                 "solution_memory"
             ],
@@ -391,6 +397,73 @@ class IntelligenceOrchestrator:
         return self.repair_engine.verify(
             verification_result
         )
+
+    def execute_controlled_repair(
+        self,
+        approval=None,
+        target_file=None,
+        old_text=None,
+        new_text=None,
+        project_path=None,
+    ):
+        """
+        Execute one explicitly approved controlled repair.
+
+        The existing ProblemSolver performs the controlled file change.
+        The existing RepairEngine records the execution result.
+
+        No arbitrary command execution is introduced here.
+        """
+
+        effective_project_path = (
+            self.project_path
+            if project_path is None
+            else project_path
+        )
+
+        result = self.problem_solver.execute_controlled_change(
+            approval=approval,
+            target_file=target_file,
+            old_text=old_text,
+            new_text=new_text,
+            project_path=effective_project_path,
+        )
+
+        execution_data = result.get(
+            "execution",
+            {},
+        )
+
+        normalized_result = {
+            "success": bool(
+                execution_data.get(
+                    "executed",
+                    False,
+                )
+            ),
+            "operation": result.get(
+                "operation",
+                "controlled_change_execution",
+            ),
+            "target": result.get(
+                "target",
+                target_file,
+            ),
+            "backup": result.get(
+                "backup",
+            ),
+            "problem_solver_result": result,
+        }
+
+        repair_record = self.record_repair_execution(
+            normalized_result
+        )
+
+        return {
+            "problem_solver": result,
+            "repair_engine": repair_record,
+            "success": normalized_result["success"],
+        }
 
     def status(self):
         return {

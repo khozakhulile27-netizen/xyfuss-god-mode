@@ -1,0 +1,52 @@
+{
+    "job_type": "data_quality",
+    "status": "COMPLETED",
+    "started_at": "2026-08-30T20:18:53.256363",
+    "input_path": "online_workspace/customer_data.csv",
+    "output_path": "online_workspace/customer_data_cleaned.csv",
+    "report_path": "data/data_jobs/customer_data_job.json",
+    "steps": {
+        "profile": {
+            "completed": true,
+            "rows": 5,
+            "columns": 3,
+            "duplicate_rows": 0
+        },
+        "clean": {
+            "completed": true,
+            "rows_input": 5,
+            "rows_output": 4,
+            "duplicates_removed": 1,
+            "empty_rows_removed": 0,
+            "text_values_normalized": 1,
+            "source_preserved": true
+        },
+        "validate": {
+            "completed": true,
+            "valid": true,
+            "quality_score": {
+                "score": 91.67,
+                "grade": "excellent"
+            },
+            "rows": 4,
+            "columns": 3,
+            "duplicate_rows": 0,
+            "errors": []
+        },
+        "anomaly_detection": {
+            "completed": true,
+            "anomaly_count": 0
+        }
+    },
+    "errors": [],
+    "completed_at": "2026-08-30T20:18:53.262156",
+    "summary": {
+        "quality_score": {
+            "score": 91.67,
+            "grade": "excellent"
+        },
+        "validation_passed": true,
+        "anomalies_detected": 0,
+        "source_preserved": true
+    }
+}

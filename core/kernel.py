@@ -162,7 +162,8 @@ class XyfussKernel:
         # -------------------------------------------------
 
         self.guardian = Guardian(
-            audit_log=self.audit_log
+            audit_log=self.audit_log,
+            authentication=self.authentication
         )
 
         self.registry.register(
@@ -441,7 +442,10 @@ class XyfussKernel:
         # The bridge does not create a second capability system.
         self.copilot_bridge = CopilotBridge(
             capability_registry=self.capability_registry,
-            service_registry=self.registry
+            service_registry=self.registry,
+            authentication=self.authentication,
+            guardian=self.guardian,
+            audit_log=self.audit_log
         )
         self.registry.register(
             "copilot_bridge",
@@ -943,6 +947,98 @@ class XyfussKernel:
 
 
         self.command_center.register(
+            "copilot business status",
+            self.copilot_business_status,
+            "Show business intelligence through the Copilot bridge",
+            requires_authentication=True
+        )
+
+        self.command_center.register(
+            "copilot business list_customers",
+            self.copilot_business_list_customers,
+            "List customers through the Copilot bridge",
+            requires_authentication=True
+        )
+
+        self.command_center.register(
+            "copilot business list_leads",
+            self.copilot_business_list_leads,
+            "List business leads through the Copilot bridge",
+            requires_authentication=True
+        )
+
+        self.command_center.register(
+            "copilot business list_opportunities",
+            self.copilot_business_list_opportunities,
+            "List business opportunities through the Copilot bridge",
+            requires_authentication=True
+        )
+
+        self.command_center.register(
+            "copilot business find_opportunities",
+            self.copilot_business_find_opportunities,
+            "Find business opportunities through the Copilot bridge",
+            requires_authentication=True
+        )
+
+        self.command_center.register(
+            "copilot business deadline_opportunities",
+            self.copilot_business_deadline_opportunities,
+            "Show deadline-related opportunities through the Copilot bridge",
+            requires_authentication=True
+        )
+
+
+        self.command_center.register(
+            "copilot project_management status",
+            self.copilot_project_management_status,
+            "Show project-management status through the Copilot bridge",
+            requires_authentication=True
+        )
+
+        self.command_center.register(
+            "copilot project_management view_tasks",
+            self.copilot_project_management_view_tasks,
+            "View tasks through the Copilot bridge",
+            requires_authentication=True
+        )
+
+        self.command_center.register(
+            "copilot project_management suggestions",
+            self.copilot_project_management_suggestions,
+            "Suggest next tasks through the Copilot bridge",
+            requires_authentication=True
+        )
+
+        self.command_center.register(
+            "copilot project_management add_task",
+            self.copilot_project_management_add_task,
+            "Add a task through the Copilot bridge",
+            requires_authentication=True
+        )
+
+        self.command_center.register(
+            "copilot project_management update_progress",
+            self.copilot_project_management_update_progress,
+            "Update task progress through the Copilot bridge",
+            requires_authentication=True
+        )
+
+        self.command_center.register(
+            "copilot data_intelligence status",
+            self.copilot_data_intelligence_status,
+            "Show data intelligence job status through the Copilot bridge",
+            requires_authentication=True
+        )
+
+        self.command_center.register(
+            "copilot data_intelligence run",
+            self.copilot_data_intelligence_run,
+            "Run an authorized data-quality job through the Copilot bridge",
+            requires_authentication=True
+        )
+
+        self.command_center.register(
             "memory",
             self.show_memory,
             "Show Xyfuss memory"
@@ -1096,6 +1192,13 @@ class XyfussKernel:
             self.run_data_job_command,
             "Run a complete CSV or JSON data-quality job"
         )
+
+        self.command_center.register(
+            "data job status",
+            self.show_data_job_status,
+            "Show the latest Xyfuss data-quality job status"
+        )
+
 
 
         self.command_center.register(
@@ -1506,6 +1609,152 @@ class XyfussKernel:
                     "pattern_detection",
                     "anomaly_evidence",
                     "anomaly_investigation"
+                ]
+            },
+            {
+                "name": "customer_intelligence",
+                "category": "business",
+                "description": (
+                    "Register, track, and maintain customer relationships, "
+                    "history, linked opportunities, projects, tasks, and payments."
+                ),
+                "services": [
+                    "customer_intelligence"
+                ],
+                "capabilities": [
+                    "customers",
+                    "registration",
+                    "customer_history",
+                    "customer_opportunities",
+                    "customer_projects",
+                    "customer_tasks",
+                    "customer_payments"
+                ]
+            },
+            {
+                "name": "lead_generation",
+                "category": "business",
+                "description": (
+                    "Capture, qualify, track, and convert legitimate business leads."
+                ),
+                "services": [
+                    "lead_generation"
+                ],
+                "capabilities": [
+                    "leads",
+                    "capture",
+                    "qualification",
+                    "lead_history",
+                    "conversion",
+                    "lead_opportunities"
+                ]
+            },
+            {
+                "name": "opportunity_intelligence",
+                "category": "business",
+                "description": (
+                    "Register, investigate, accept, track, and manage legitimate "
+                    "business opportunities and their relationships."
+                ),
+                "services": [
+                    "opportunity_intelligence"
+                ],
+                "capabilities": [
+                    "opportunities",
+                    "registration",
+                    "acceptance",
+                    "opportunity_search",
+                    "deadline_tracking",
+                    "opportunity_status",
+                    "opportunity_customers",
+                    "opportunity_projects",
+                    "payment_tracking"
+                ]
+            },
+            {
+                "name": "business_management",
+                "category": "business",
+                "description": (
+                    "Unified business intelligence through the existing "
+                    "customer, lead, and opportunity systems."
+                ),
+                "services": [
+                    "customer_intelligence",
+                    "lead_generation",
+                    "opportunity_intelligence"
+                ],
+                "capabilities": [
+                    "business_status",
+                    "customer_status",
+                    "list_customers",
+                    "get_customer",
+                    "list_leads",
+                    "get_lead",
+                    "lead_status",
+                    "list_opportunities",
+                    "find_opportunities",
+                    "deadline_opportunities",
+                    "opportunity_status"
+                ]
+            },
+            {
+                "name": "commerce_management",
+                "category": "commerce",
+                "description": (
+                    "Manage commercial opportunities, qualification, promotion, "
+                    "clicks, conversions, and commissions."
+                ),
+                "services": [
+                    "commerce_opportunity"
+                ],
+                "capabilities": [
+                    "commerce",
+                    "discovery",
+                    "qualification",
+                    "promotion",
+                    "affiliate",
+                    "click_tracking",
+                    "conversion_tracking",
+                    "commission_tracking"
+                ]
+            },
+            {
+                "name": "payment_management",
+                "category": "finance",
+                "description": (
+                    "Create orders, manage checkout, verify legitimate payments, "
+                    "and support controlled payment workflows."
+                ),
+                "services": [
+                    "payment_gateway",
+                    "payment_profile"
+                ],
+                "capabilities": [
+                    "payments",
+                    "checkout",
+                    "payment_verification",
+                    "payment_confirmation",
+                    "webhooks",
+                    "payment_destination"
+                ]
+            },
+            {
+                "name": "order_management",
+                "category": "commerce",
+                "description": (
+                    "Create, retrieve, update, and track commercial orders "
+                    "and their transaction relationships."
+                ),
+                "services": [
+                    "order_store",
+                    "payment_gateway"
+                ],
+                "capabilities": [
+                    "orders",
+                    "order_creation",
+                    "order_tracking",
+                    "order_updates",
+                    "transaction_lookup"
                 ]
             },
         ]
@@ -2282,6 +2531,22 @@ class XyfussKernel:
     # DATA QUALITY JOB
     # -------------------------------------------------
 
+    def show_data_job_status(self):
+
+        print(
+            "\n===== XYFUSS DATA JOB STATUS ====="
+        )
+
+        status = self.data_job_orchestrator.status()
+
+        for key, value in status.items():
+            label = key.replace("_", " ").title()
+            print(
+                f"{label}: {value}"
+            )
+
+        print()
+
     def run_data_job_command(self):
 
         print(
@@ -2511,6 +2776,166 @@ class XyfussKernel:
 
         self.authentication.logout()
         print("\n✓ Authentication session ended.")
+
+    def copilot_business_status(self):
+        """Show business status through the authenticated Copilot bridge."""
+        result = self.copilot_bridge.execute(
+            "business_management",
+            action="status",
+        )
+
+        print("\n===== COPILOT BUSINESS STATUS =====")
+        print(result)
+
+    def copilot_business_list_customers(self):
+        """List customers through the authenticated Copilot bridge."""
+        result = self.copilot_bridge.execute(
+            "business_management",
+            action="list_customers",
+        )
+
+        print("\n===== COPILOT BUSINESS CUSTOMERS =====")
+        print(result)
+
+    def copilot_business_list_leads(self):
+        """List leads through the authenticated Copilot bridge."""
+        result = self.copilot_bridge.execute(
+            "business_management",
+            action="list_leads",
+        )
+
+        print("\n===== COPILOT BUSINESS LEADS =====")
+        print(result)
+
+    def copilot_business_list_opportunities(self):
+        """List opportunities through the authenticated Copilot bridge."""
+        result = self.copilot_bridge.execute(
+            "business_management",
+            action="list_opportunities",
+        )
+
+        print("\n===== COPILOT BUSINESS OPPORTUNITIES =====")
+        print(result)
+
+    def copilot_business_find_opportunities(self):
+        """Find opportunities through the authenticated Copilot bridge."""
+        result = self.copilot_bridge.execute(
+            "business_management",
+            action="find_opportunities",
+        )
+
+        print("\n===== COPILOT BUSINESS OPPORTUNITY SEARCH =====")
+        print(result)
+
+    def copilot_business_deadline_opportunities(self):
+        """List deadline-related opportunities through the authenticated Copilot bridge."""
+        result = self.copilot_bridge.execute(
+            "business_management",
+            action="deadline_opportunities",
+        )
+
+        print("\n===== COPILOT BUSINESS DEADLINE OPPORTUNITIES =====")
+        print(result)
+
+    def copilot_project_management_status(self):
+        """Show project-management status through the authenticated Copilot bridge."""
+        result = self.copilot_bridge.execute(
+            "project_management",
+            action="status",
+        )
+
+        print("\n===== COPILOT PROJECT MANAGEMENT STATUS =====")
+        print(result)
+
+    def copilot_project_management_view_tasks(self):
+        """View tasks through the authenticated Copilot bridge."""
+        result = self.copilot_bridge.execute(
+            "project_management",
+            action="view_tasks",
+        )
+
+        print("\n===== COPILOT PROJECT MANAGEMENT TASKS =====")
+        print(result)
+
+    def copilot_project_management_suggestions(self):
+        """Suggest next tasks through the authenticated Copilot bridge."""
+        result = self.copilot_bridge.execute(
+            "project_management",
+            action="suggestions",
+        )
+
+        print("\n===== COPILOT PROJECT MANAGEMENT SUGGESTIONS =====")
+        print(result)
+
+    def copilot_project_management_add_task(self):
+        """Add a task through the authenticated Copilot bridge."""
+        task = input("Task: ").strip()
+        priority = input("Priority (high/medium/low): ").strip()
+
+        result = self.copilot_bridge.execute(
+            "project_management",
+            action="add_task",
+            task=task,
+            priority=priority,
+        )
+
+        print("\n===== COPILOT PROJECT MANAGEMENT ADD TASK =====")
+        print(result)
+
+    def copilot_project_management_update_progress(self):
+        """Update task progress through the authenticated Copilot bridge."""
+        number = input("Task number: ").strip()
+        progress = input("Progress (0-100): ").strip()
+
+        result = self.copilot_bridge.execute(
+            "project_management",
+            action="update_progress",
+            number=number,
+            progress=progress,
+        )
+
+        print("\n===== COPILOT PROJECT MANAGEMENT UPDATE PROGRESS =====")
+        print(result)
+
+    def copilot_data_intelligence_status(self):
+        """Show data-intelligence status through the authenticated Copilot bridge."""
+        result = self.copilot_bridge.execute(
+            "data_intelligence",
+            action="status",
+        )
+
+        print("\n===== COPILOT DATA INTELLIGENCE STATUS =====")
+        print(result)
+
+    def copilot_data_intelligence_run(self):
+        """Run a data-quality job through the authenticated Copilot bridge."""
+
+        input_path = input(
+            "Input CSV/JSON path: "
+        ).strip()
+
+        if not input_path:
+            print("Input path is required.")
+            return
+
+        output_path = input(
+            "Output path (leave blank for automatic): "
+        ).strip()
+
+        report_path = input(
+            "Report path (leave blank for automatic): "
+        ).strip()
+
+        result = self.copilot_bridge.execute(
+            "data_intelligence",
+            action="run",
+            input_path=input_path,
+            output_path=output_path or None,
+            report_path=report_path or None,
+        )
+
+        print("\n===== COPILOT DATA INTELLIGENCE JOB =====")
+        print(result)
 
     def show_configuration(self):
 

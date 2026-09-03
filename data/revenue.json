@@ -1,0 +1,21 @@
+[
+    {
+        "transaction_id": "TEST-TXN-001",
+        "source": "order:XYFUSS-7233F10AF1AB",
+        "amount": 100.0,
+        "currency": "ZAR",
+        "received_at": "2026-08-28T12:33:32.250030",
+        "recorded_at": "2026-08-28T12:33:32.252451",
+        "verified": true,
+        "record_type": "real",
+        "description": "Full payment for Xyfuss Test Order",
+        "category": "customer_payment",
+        "customer_reference": "TEST-CUSTOMER-001",
+        "evidence": [],
+        "metadata": {
+            "xyfuss_order_id": "XYFUSS-7233F10AF1AB",
+            "payment_provider": "stripe",
+            "payment_confirmation": true
+        }
+    }
+]
