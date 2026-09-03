@@ -1,5 +1,6 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 import sys
 import time
 from collections import defaultdict, deque
@@ -18,7 +19,7 @@ WEB_KERNEL = XyfussKernel()
 
 
 HOST = "0.0.0.0"
-PORT = 8080
+PORT = int(os.environ.get("PORT", 8080))
 
 # Maximum time a client may keep an HTTP connection waiting for data.
 # This prevents slow/incomplete requests from occupying server threads indefinitely.
