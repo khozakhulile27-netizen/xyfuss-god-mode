@@ -206,11 +206,241 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/":
-            self.send_json({
-                "name": "Xyfuss God Mode",
-                "status": "online",
-                "version": "0.1"
-            })
+            html = """<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xyfuss God Mode</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #0b1020;
+            color: #ffffff;
+        }
+        .container {
+            max-width: 1100px;
+            margin: auto;
+            padding: 24px;
+        }
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0 40px;
+        }
+        .logo {
+            font-size: 24px;
+            font-weight: 800;
+        }
+        .status {
+            font-size: 13px;
+            padding: 8px 12px;
+            border-radius: 20px;
+            background: #14213d;
+            color: #8ff0b0;
+        }
+        .hero {
+            padding: 60px 0;
+            text-align: center;
+        }
+        h1 {
+            font-size: clamp(42px, 8vw, 76px);
+            margin: 0 0 20px;
+        }
+        .hero p {
+            max-width: 700px;
+            margin: 0 auto 32px;
+            font-size: 19px;
+            line-height: 1.6;
+            color: #b9c2d0;
+        }
+        .buttons {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+        button, .button {
+            border: 0;
+            border-radius: 10px;
+            padding: 14px 22px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .primary {
+            background: #ffffff;
+            color: #0b1020;
+        }
+        .secondary {
+            background: #18233d;
+            color: #ffffff;
+        }
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 18px;
+            margin-top: 50px;
+        }
+        .card {
+            background: #111a2e;
+            border: 1px solid #24304a;
+            border-radius: 16px;
+            padding: 24px;
+        }
+        .card h2 {
+            margin-top: 0;
+            font-size: 20px;
+        }
+        .card p {
+            color: #aeb8c9;
+            line-height: 1.5;
+        }
+        #message {
+            margin-top: 24px;
+            color: #8ff0b0;
+            min-height: 24px;
+        }
+        footer {
+            text-align: center;
+            padding: 60px 0 20px;
+            color: #69758a;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav>
+            <div class="logo">Xyfuss</div>
+            <div class="status">● Online</div>
+        </nav>
+
+        <section class="hero">
+            <h1>AI that helps you get things done.</h1>
+            <p>
+                Xyfuss is an intelligent system designed to investigate,
+                plan, execute, verify and track legitimate work through
+                controlled AI workflows.
+            </p>
+
+            <div class="buttons">
+                <button class="primary" onclick="startHelp()">Get Started</button>
+                <a class="button secondary" href="/capabilities">Explore Capabilities</a>
+            </div>
+
+            <div id="message"></div>
+        </section>
+
+        <section class="cards">
+            <div class="card">
+                <h2>Business</h2>
+                <p>Find opportunities, organize work and support business operations.</p>
+            </div>
+
+            <div class="card">
+                <h2>AI Assistance</h2>
+                <p>Connect customer needs to Xyfuss intelligence and controlled execution.</p>
+            </div>
+
+            <div class="card">
+                <h2>Verified Work</h2>
+                <p>Results are designed to be checked before they are delivered.</p>
+            </div>
+
+            <div class="card">
+                <h2>Secure by Design</h2>
+                <p>Authentication and controlled capability gates protect sensitive operations.</p>
+            </div>
+        </section>
+
+        <footer>
+            Xyfuss God Mode · Version 0.1
+        </footer>
+    </div>
+
+    <script>
+        function startHelp() {
+            const message = document.getElementById("message");
+
+            message.innerHTML = `
+                <div style="max-width:700px;margin:30px auto 0;text-align:left;background:#111a2e;border:1px solid #24304a;border-radius:16px;padding:24px;">
+                    <h2 style="margin-top:0;">How can Xyfuss help?</h2>
+                    <p style="color:#aeb8c9;line-height:1.5;">
+                        Tell Xyfuss what you need help with. Start with a simple request.
+                    </p>
+
+                    <textarea
+                        id="customerRequest"
+                        rows="5"
+                        placeholder="Example: I need help finding business opportunities."
+                        style="width:100%;padding:14px;border-radius:10px;border:1px solid #33415c;background:#0b1020;color:#ffffff;font-size:16px;resize:vertical;"
+                    ></textarea>
+
+                    <button
+                        class="primary"
+                        style="margin-top:14px;"
+                        onclick="sendCustomerRequest()"
+                    >
+                        Ask Xyfuss
+                    </button>
+
+                    <div id="assistantResult" style="margin-top:20px;color:#b9c2d0;"></div>
+                </div>
+            `;
+        }
+
+        async function sendCustomerRequest() {
+            const input = document.getElementById("customerRequest");
+            const result = document.getElementById("assistantResult");
+
+            if (!input || !input.value.trim()) {
+                result.textContent = "Please tell Xyfuss what you need help with.";
+                return;
+            }
+
+            result.textContent = "Xyfuss is processing your request...";
+
+            try {
+                const response = await fetch("/customer/assist", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        request: input.value.trim()
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    result.textContent =
+                        data.error || "Xyfuss could not process the request.";
+                    return;
+                }
+
+                result.textContent = data.message || "Request received by Xyfuss.";
+            } catch (error) {
+                result.textContent =
+                    "Unable to connect to Xyfuss right now.";
+            }
+        }
+    </script>
+</body>
+</html>
+"""
+            body = html.encode("utf-8")
+
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
             return
 
         if self.path == "/health":
@@ -464,6 +694,116 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
                 "detail": str(exc)
             }, 500)
 
+    def _handle_customer_assist(self):
+        """Handle the narrow public customer-assistance request."""
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self.send_json({
+                "error": "Invalid Content-Length"
+            }, 400)
+            return
+
+        if length <= 0:
+            self.send_json({
+                "error": "Request body is required"
+            }, 400)
+            return
+
+        if length > MAX_REQUEST_BODY_BYTES:
+            self.send_json({
+                "error": "Request body is too large",
+                "max_bytes": MAX_REQUEST_BODY_BYTES,
+            }, 413)
+            return
+
+        try:
+            raw_body = self.rfile.read(length)
+            payload = json.loads(raw_body.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self.send_json({
+                "error": "Request body must contain valid JSON"
+            }, 400)
+            return
+
+        request_text = payload.get("request")
+
+        if not isinstance(request_text, str) or not request_text.strip():
+            self.send_json({
+                "error": "request is required"
+            }, 400)
+            return
+
+        request_text = request_text.strip()
+
+        if len(request_text) > 5000:
+            self.send_json({
+                "error": "request is too long",
+                "max_characters": 5000,
+            }, 413)
+            return
+
+        request_lower = request_text.lower()
+
+        # Narrow public routing: business-opportunity requests only.
+        if any(
+            phrase in request_lower
+            for phrase in (
+                "business opportunity",
+                "business opportunities",
+                "find opportunities",
+                "find business opportunities",
+                "looking for opportunities",
+            )
+        ):
+            try:
+                opportunity_service = WEB_KERNEL.get_service(
+                    "commerce_opportunity"
+                )
+
+                if opportunity_service is None:
+                    self.send_json({
+                        "status": "unavailable",
+                        "operation": "customer_assistance",
+                        "message": (
+                            "Xyfuss could not access its opportunity "
+                            "intelligence service right now."
+                        ),
+                    }, 503)
+                    return
+
+                result = opportunity_service.qualify_opportunities()
+
+                self.send_json({
+                    "status": "processed",
+                    "operation": "customer_assistance",
+                    "capability": "commerce_opportunity",
+                    "message": (
+                        "Xyfuss processed your request using its "
+                        "read-only commercial opportunity qualification."
+                    ),
+                    "result": result,
+                })
+                return
+
+            except Exception:
+                self.send_json({
+                    "status": "error",
+                    "operation": "customer_assistance",
+                    "message": (
+                        "Xyfuss received your request, but could not "
+                        "process it right now."
+                    ),
+                }, 500)
+                return
+
+        self.send_json({
+            "status": "received",
+            "operation": "customer_assistance",
+            "message": "Your request was received by Xyfuss.",
+            "request_length": len(request_text),
+        })
+
     def do_POST(self):
         if self.path == "/auth/login":
             allowed, retry_after = self._check_rate_limit(LOGIN_RATE_LIMIT)
@@ -487,6 +827,10 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
 
         if self.path == "/stripe/webhook":
             self._handle_stripe_webhook()
+            return
+
+        if self.path == "/customer/assist":
+            self._handle_customer_assist()
             return
 
         if self.path not in (

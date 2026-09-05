@@ -1539,6 +1539,144 @@ class CopilotBridge:
             "error": "Business action was not handled.",
         }
 
+    def _execute_payment_management(
+        self,
+        capability,
+        action="status",
+        **kwargs
+    ):
+        """
+        Execute controlled payment-management operations through
+        the existing PaymentGateway service.
+
+        Payment confirmation and webhook processing remain outside
+        Copilot execution. A real payment can only become verified
+        revenue through the Stripe webhook verification path.
+        """
+        action = str(action or "status").strip().lower()
+
+        allowed_actions = {
+            "status",
+            "create_order",
+            "create_checkout",
+        }
+
+        if action not in allowed_actions:
+            return {
+                "status": "UNSUPPORTED_ACTION",
+                "capability_name": "payment_management",
+                "action": action,
+                "message": (
+                    "Only controlled payment actions are currently "
+                    "enabled: status, create_order, create_checkout."
+                ),
+            }
+
+        payment_gateway = self.service_registry.get(
+            "payment_gateway"
+        )
+
+        if payment_gateway is None:
+            return {
+                "status": "SERVICE_UNAVAILABLE",
+                "capability_name": "payment_management",
+                "action": action,
+                "service": "payment_gateway",
+                "message": (
+                    "The existing PaymentGateway service "
+                    "is not registered."
+                ),
+            }
+
+        try:
+            if action == "status":
+                result = payment_gateway.status()
+
+            elif action == "create_order":
+                title = kwargs.get("title")
+                amount = kwargs.get("amount")
+
+                if title is None or not str(title).strip():
+                    return {
+                        "status": "ERROR",
+                        "capability_name": "payment_management",
+                        "action": action,
+                        "error": "title is required.",
+                    }
+
+                if amount is None:
+                    return {
+                        "status": "ERROR",
+                        "capability_name": "payment_management",
+                        "action": action,
+                        "error": "amount is required.",
+                    }
+
+                result = payment_gateway.create_order(
+                    title=title,
+                    amount=amount,
+                    customer_reference=kwargs.get(
+                        "customer_reference"
+                    ),
+                    metadata=kwargs.get("metadata"),
+                )
+
+            else:
+                order = kwargs.get("order")
+                success_url = kwargs.get("success_url")
+                cancel_url = kwargs.get("cancel_url")
+
+                if not isinstance(order, dict):
+                    return {
+                        "status": "ERROR",
+                        "capability_name": "payment_management",
+                        "action": action,
+                        "error": "order must be an object.",
+                    }
+
+                if success_url is None or not str(success_url).strip():
+                    return {
+                        "status": "ERROR",
+                        "capability_name": "payment_management",
+                        "action": action,
+                        "error": "success_url is required.",
+                    }
+
+                if cancel_url is None or not str(cancel_url).strip():
+                    return {
+                        "status": "ERROR",
+                        "capability_name": "payment_management",
+                        "action": action,
+                        "error": "cancel_url is required.",
+                    }
+
+                result = payment_gateway.create_checkout_session(
+                    order=order,
+                    success_url=success_url,
+                    cancel_url=cancel_url,
+                )
+
+            return {
+                "status": "SUCCESS",
+                "capability_name": "payment_management",
+                "action": action,
+                "service": "payment_gateway",
+                "result": result,
+                "message": (
+                    "Payment-management operation executed through "
+                    "the existing PaymentGateway service."
+                ),
+            }
+
+        except (ValueError, RuntimeError, TypeError) as exc:
+            return {
+                "status": "ERROR",
+                "capability_name": "payment_management",
+                "action": action,
+                "service": "payment_gateway",
+                "error": str(exc),
+            }
+
     def execute(self, capability_name, **kwargs):
         """
         Controlled execution entry point.
@@ -1626,6 +1764,12 @@ class CopilotBridge:
 
         if name == "opportunity_intelligence":
             return self._execute_opportunity_intelligence(
+                capability,
+                **kwargs
+            )
+
+        if name == "payment_management":
+            return self._execute_payment_management(
                 capability,
                 **kwargs
             )
