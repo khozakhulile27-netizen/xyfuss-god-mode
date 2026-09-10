@@ -1,0 +1,508 @@
+import hashlib
+import json
+import os
+from datetime import datetime
+
+
+class WorkHunter:
+    """
+    Shared work-discovery orchestration for Xyfuss.
+
+    Hunting lanes:
+    - commerce
+    - coding
+    - xyfuss_capability
+
+    This first version is discovery/matching only.
+    It does not apply for work, accept contracts, execute jobs,
+    spend money, or perform external consequential actions.
+    """
+
+    VERSION = 1
+
+    VALID_LANES = {
+        "commerce",
+        "coding",
+        "xyfuss_capability",
+    }
+
+    VALID_ACTIONS = {
+        "reject",
+        "hold",
+        "approval_required",
+    }
+
+    def __init__(
+        self,
+        work_service_registry,
+        work_service_matcher,
+        opportunity_intelligence=None,
+        collector=None,
+        evidence_engine=None,
+        file_path="data/work_candidates.json",
+    ):
+        self.work_service_registry = work_service_registry
+        self.work_service_matcher = work_service_matcher
+        self.opportunity_intelligence = opportunity_intelligence
+        self.collector = collector
+        self.evidence_engine = evidence_engine
+        self.file_path = file_path
+
+        self.candidates = []
+        self.last_candidate = None
+
+        self.load()
+
+    # -------------------------------------------------
+    # STORAGE
+    # -------------------------------------------------
+
+    def load(self):
+        if not os.path.exists(self.file_path):
+            self.candidates = []
+            return
+
+        try:
+            with open(
+                self.file_path,
+                "r",
+                encoding="utf-8",
+            ) as file:
+                data = json.load(file)
+
+            self.candidates = (
+                data if isinstance(data, list) else []
+            )
+
+        except (
+            OSError,
+            json.JSONDecodeError,
+        ):
+            self.candidates = []
+
+    def save(self):
+        folder = os.path.dirname(self.file_path)
+
+        if folder:
+            os.makedirs(
+                folder,
+                exist_ok=True,
+            )
+
+        with open(
+            self.file_path,
+            "w",
+            encoding="utf-8",
+        ) as file:
+            json.dump(
+                self.candidates,
+                file,
+                indent=4,
+                ensure_ascii=False,
+            )
+
+    # -------------------------------------------------
+    # HELPERS
+    # -------------------------------------------------
+
+    @staticmethod
+    def _text(value, default=""):
+        if value is None:
+            return default
+
+        return str(value).strip()
+
+    @staticmethod
+    def _normalise_lane(lane):
+        return str(lane or "").strip().lower()
+
+    @staticmethod
+    def _candidate_id(source, url, title):
+        raw = "|".join(
+            [
+                str(source or "").strip().lower(),
+                str(url or "").strip(),
+                str(title or "").strip().lower(),
+            ]
+        )
+
+        digest = hashlib.sha256(
+            raw.encode("utf-8")
+        ).hexdigest()[:16]
+
+        return "work_" + digest
+
+    # -------------------------------------------------
+    # CANDIDATE VALIDATION
+    # -------------------------------------------------
+
+    def validate_candidate_input(self, candidate):
+        if not isinstance(candidate, dict):
+            return {
+                "valid": False,
+                "errors": ["candidate must be a dictionary"],
+            }
+
+        errors = []
+
+        lane = self._normalise_lane(
+            candidate.get("lane")
+        )
+
+        if lane not in self.VALID_LANES:
+            errors.append(
+                "lane must be commerce, coding, or xyfuss_capability"
+            )
+
+        if not self._text(candidate.get("title")):
+            errors.append("title is required")
+
+        if not self._text(candidate.get("source")):
+            errors.append("source is required")
+
+        return {
+            "valid": not errors,
+            "errors": errors,
+        }
+
+    # -------------------------------------------------
+    # BASIC EVIDENCE CHECK
+    # -------------------------------------------------
+
+    def assess_evidence(self, candidate):
+        evidence = candidate.get("evidence")
+
+        if not isinstance(evidence, list):
+            evidence = []
+
+        url = self._text(candidate.get("url"))
+
+        evidence_count = len(
+            [
+                item
+                for item in evidence
+                if isinstance(item, dict)
+            ]
+        )
+
+        has_source = bool(
+            self._text(candidate.get("source"))
+        )
+
+        has_url = bool(url)
+
+        if has_source and has_url and evidence_count > 0:
+            status = "supported"
+        elif has_source and has_url:
+            status = "partial"
+        else:
+            status = "insufficient"
+
+        return {
+            "status": status,
+            "evidence_count": evidence_count,
+            "has_source": has_source,
+            "has_url": has_url,
+        }
+
+    # -------------------------------------------------
+    # SERVICE MATCHING
+    # -------------------------------------------------
+
+    def match_service(self, candidate):
+        try:
+            result = self.work_service_matcher.best_match(
+                candidate
+            )
+        except Exception as exc:
+            return {
+                "match": False,
+                "error": type(exc).__name__,
+                "message": str(exc),
+            }
+
+        if not result:
+            return {
+                "match": False,
+                "service": None,
+                "capability": None,
+                "executor": None,
+            }
+
+        return result
+
+    # -------------------------------------------------
+    # HUNT CANDIDATE
+    # -------------------------------------------------
+
+    def hunt_candidate(self, candidate):
+        validation = self.validate_candidate_input(
+            candidate
+        )
+
+        if not validation["valid"]:
+            raise ValueError(
+                "; ".join(validation["errors"])
+            )
+
+        lane = self._normalise_lane(
+            candidate.get("lane")
+        )
+
+        title = self._text(
+            candidate.get("title")
+        )
+
+        source = self._text(
+            candidate.get("source")
+        )
+
+        url = self._text(
+            candidate.get("url")
+        )
+
+        candidate_id = (
+            self._text(candidate.get("candidate_id"))
+            or self._candidate_id(
+                source,
+                url,
+                title,
+            )
+        )
+
+        evidence_assessment = self.assess_evidence(
+            candidate
+        )
+
+        service_match = self.match_service(
+            candidate
+        )
+
+        if evidence_assessment["status"] == "supported":
+            if service_match.get("match"):
+                next_action = "approval_required"
+            else:
+                next_action = "hold"
+        else:
+            next_action = "hold"
+
+        record = {
+            "candidate_id": candidate_id,
+            "lane": lane,
+            "title": title,
+            "source": source,
+            "description": self._text(
+                candidate.get("description")
+            ),
+            "url": url,
+            "estimated_amount": max(
+                0.0,
+                float(
+                    candidate.get(
+                        "estimated_amount",
+                        0,
+                    )
+                    or 0
+                ),
+            ),
+            "currency": self._text(
+                candidate.get(
+                    "currency",
+                    "ZAR",
+                ),
+                "ZAR",
+            ).upper(),
+            "category": self._text(
+                candidate.get(
+                    "category",
+                    lane,
+                ),
+                lane,
+            ),
+            "skills": (
+                candidate.get("skills")
+                if isinstance(
+                    candidate.get("skills"),
+                    list,
+                )
+                else []
+            ),
+            "evidence": (
+                candidate.get("evidence")
+                if isinstance(
+                    candidate.get("evidence"),
+                    list,
+                )
+                else []
+            ),
+            "evidence_assessment": evidence_assessment,
+            "service_match": service_match,
+            "next_action": next_action,
+            "status": "candidate",
+            "created_at": datetime.now().isoformat(),
+            "updated_at": datetime.now().isoformat(),
+            "metadata": (
+                candidate.get("metadata")
+                if isinstance(
+                    candidate.get("metadata"),
+                    dict,
+                )
+                else {}
+            ),
+        }
+
+        existing = next(
+            (
+                item
+                for item in self.candidates
+                if item.get("candidate_id")
+                == candidate_id
+            ),
+            None,
+        )
+
+        if existing is None:
+            self.candidates.append(record)
+        else:
+            existing.update(record)
+            record = existing
+
+        self.last_candidate = record
+        self.save()
+
+        return record
+
+    # -------------------------------------------------
+    # REGISTER VERIFIED OPPORTUNITY
+    # -------------------------------------------------
+
+    def register_opportunity(
+        self,
+        candidate_id,
+        approved=False,
+    ):
+        """
+        Promote a Work Hunter candidate into the existing
+        authoritative OpportunityIntelligence store.
+
+        This method does not accept the opportunity or execute work.
+        """
+
+        if self.opportunity_intelligence is None:
+            raise RuntimeError(
+                "OpportunityIntelligence is not connected."
+            )
+
+        candidate = next(
+            (
+                item
+                for item in self.candidates
+                if item.get("candidate_id")
+                == self._text(candidate_id)
+            ),
+            None,
+        )
+
+        if candidate is None:
+            return None
+
+        if candidate.get("next_action") != "approval_required":
+            return {
+                "status": "not_registered",
+                "reason": "candidate_not_ready_for_approval",
+                "candidate_id": candidate["candidate_id"],
+            }
+
+        if approved is not True:
+            return {
+                "status": "not_registered",
+                "reason": "explicit_human_approval_required",
+                "candidate_id": candidate["candidate_id"],
+            }
+
+        opportunity_id = (
+            "opp_"
+            + candidate["candidate_id"].replace(
+                "work_",
+                "",
+            )
+        )
+
+        result = self.opportunity_intelligence.register(
+            opportunity_id=opportunity_id,
+            title=candidate["title"],
+            source=candidate["source"],
+            description=candidate.get(
+                "description",
+                "",
+            ),
+            url=candidate.get(
+                "url",
+                "",
+            ),
+            estimated_amount=candidate.get(
+                "estimated_amount",
+                0,
+            ),
+            currency=candidate.get(
+                "currency",
+                "ZAR",
+            ),
+            category=candidate.get(
+                "category",
+                candidate.get("lane", "general"),
+            ),
+            evidence=candidate.get(
+                "evidence",
+                [],
+            ),
+            metadata={
+                "work_hunter_candidate_id": candidate[
+                    "candidate_id"
+                ],
+                "work_hunter_lane": candidate.get(
+                    "lane"
+                ),
+                **(
+                    candidate.get("metadata")
+                    if isinstance(
+                        candidate.get("metadata"),
+                        dict,
+                    )
+                    else {}
+                ),
+            },
+            deadline=candidate.get(
+                "deadline"
+            ),
+            project=candidate.get(
+                "project",
+                "",
+            ),
+            skills=candidate.get(
+                "skills",
+                [],
+            ),
+        )
+
+        return result
+
+    # -------------------------------------------------
+    # STATUS
+    # -------------------------------------------------
+
+    def status(self):
+        return {
+            "version": self.VERSION,
+            "candidate_count": len(
+                self.candidates
+            ),
+            "last_candidate": (
+                self.last_candidate
+                is not None
+            ),
+            "lanes": sorted(
+                self.VALID_LANES
+            ),
+            "mode": "discovery_and_matching_only",
+        }
