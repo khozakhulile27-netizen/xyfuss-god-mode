@@ -116,6 +116,14 @@ class XyfussConfiguration:
         "allow_automatic_rollback": True,
 
         # ---------------------------------------------
+        # SEARCH PROVIDER
+        # ---------------------------------------------
+        "searxng_enabled": True,
+        "searxng_base_url": "https://145-241-184-186.nip.io",
+        "searxng_timeout": 15,
+        "searxng_max_results": 20,
+
+        # ---------------------------------------------
         # GENERATIONAL MEMORY
         # ---------------------------------------------
         "generational_memory_enabled": True,
@@ -614,6 +622,7 @@ class XyfussConfiguration:
             "require_integrity_check",
             "allow_automatic_rollback",
             "generational_memory_enabled",
+            "searxng_enabled",
             "archive_evolution_milestones",
             "archive_architectural_decisions",
             "archive_learned_lessons",
@@ -842,6 +851,48 @@ class XyfussConfiguration:
             ):
                 errors.append(
                     f"{key} must be between 0.0 and 1.0"
+                )
+
+        # ---------------------------------------------
+        # SEARCH PROVIDER
+        # ---------------------------------------------
+
+        searxng_base_url = self.settings.get(
+            "searxng_base_url"
+        )
+
+        if (
+            not isinstance(
+                searxng_base_url,
+                str,
+            )
+            or not searxng_base_url.strip()
+        ):
+            errors.append(
+                "searxng_base_url must be a non-empty string"
+            )
+
+        for key in (
+            "searxng_timeout",
+            "searxng_max_results",
+        ):
+            value = self.settings.get(
+                key
+            )
+
+            if (
+                not isinstance(
+                    value,
+                    int,
+                )
+                or isinstance(
+                    value,
+                    bool,
+                )
+                or value < 1
+            ):
+                errors.append(
+                    f"{key} must be a positive integer"
                 )
 
         # ---------------------------------------------

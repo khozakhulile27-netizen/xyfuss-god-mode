@@ -44,6 +44,14 @@ from core.customer_intelligence import CustomerIntelligence
 from core.lead_generation import LeadGenerationEngine
 from core.owner_report import OwnerReport
 from core.capability_registry import CapabilityRegistry
+from core.work_service_registry import WorkServiceRegistry
+from core.work_service_matcher import WorkServiceMatcher
+from core.work_hunter import WorkHunter
+from core.work_opportunity_discovery import WorkOpportunityDiscovery
+from core.work_opportunity_url_discovery import WorkOpportunityURLDiscovery
+from core.work_opportunity_search_provider import WorkOpportunitySearchProvider
+from core.work_opportunity_discovery_coordinator import WorkOpportunityDiscoveryCoordinator
+from core.searxng_search_provider import SearXNGSearchProvider
 from core.failure_analyzer import FailureAnalyzer
 from core.stability_manager import StabilityManager
 from core.recovery_manager import RecoveryManager
@@ -435,6 +443,43 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
+        # WORK SERVICE REGISTRY
+        # -------------------------------------------------
+
+        self.work_service_registry = WorkServiceRegistry()
+
+        self.registry.register(
+            "work_service_registry",
+            self.work_service_registry
+        )
+
+        self.work_service_matcher = WorkServiceMatcher(
+            self.work_service_registry
+        )
+
+        self.registry.register(
+            "work_service_matcher",
+            self.work_service_matcher
+        )
+
+        # -------------------------------------------------
+        # WORK HUNTER
+        # -------------------------------------------------
+
+        self.work_hunter = WorkHunter(
+            work_service_registry=self.work_service_registry,
+            work_service_matcher=self.work_service_matcher,
+            opportunity_intelligence=None,
+            collector=None,
+            evidence_engine=None,
+        )
+
+        self.registry.register(
+            "work_hunter",
+            self.work_hunter
+        )
+
+        # -------------------------------------------------
         # COPILOT BRIDGE
         # -------------------------------------------------
 
@@ -782,6 +827,64 @@ class XyfussKernel:
             self.global_collector
         )
 
+        # -------------------------------------------------
+        # CONNECT WORK HUNTER TO EXISTING WORK SERVICES
+        # -------------------------------------------------
+
+        self.work_hunter.opportunity_intelligence = (
+            self.opportunity_intelligence
+        )
+        self.work_hunter.collector = self.global_collector
+        self.work_hunter.evidence_engine = self.evidence_engine
+
+        # -------------------------------------------------
+        # WORK OPPORTUNITY DISCOVERY
+        # -------------------------------------------------
+
+        self.work_opportunity_discovery = WorkOpportunityDiscovery(
+            collector=self.global_collector,
+            work_hunter=self.work_hunter,
+            evidence_engine=self.evidence_engine,
+        )
+
+        self.registry.register(
+            "work_opportunity_discovery",
+            self.work_opportunity_discovery
+        )
+
+        self.work_opportunity_url_discovery = WorkOpportunityURLDiscovery()
+
+        self.registry.register(
+            "work_opportunity_url_discovery",
+            self.work_opportunity_url_discovery
+        )
+
+        # -------------------------------------------------
+        # SEARXNG SEARCH PROVIDER
+        # -------------------------------------------------
+
+        self.searxng_search_provider = SearXNGSearchProvider(
+            self.configuration
+        )
+
+        self.registry.register(
+            "searxng_search_provider",
+            self.searxng_search_provider
+        )
+
+        self.work_opportunity_discovery_coordinator = (
+            WorkOpportunityDiscoveryCoordinator(
+                search_provider=self.searxng_search_provider,
+                url_discovery=self.work_opportunity_url_discovery,
+                work_discovery=self.work_opportunity_discovery,
+            )
+        )
+
+        self.registry.register(
+            "work_opportunity_discovery_coordinator",
+            self.work_opportunity_discovery_coordinator
+        )
+
         self.global_discovery_coordinator = GlobalDiscoveryCoordinator(
             discovery=self.global_source_discovery,
             source_network=self.global_source_network,
@@ -847,6 +950,7 @@ class XyfussKernel:
         # -------------------------------------------------
 
         self.register_builtin_capabilities()
+        self.register_builtin_work_services()
 
         # -------------------------------------------------
         # MAINTENANCE TARGETS
@@ -1769,6 +1873,44 @@ class XyfussKernel:
                 capabilities=item["capabilities"],
             metadata=item.get("metadata"),
 )
+
+
+    # -------------------------------------------------
+    # BUILT-IN WORK SERVICES
+    # -------------------------------------------------
+
+    def register_builtin_work_services(self):
+
+        self.work_service_registry.register(
+            name="data_quality",
+            category="data",
+            description=(
+                "Profile, clean, validate, reconcile, and analyze datasets."
+            ),
+            capability="data_intelligence",
+            executor="data_job_orchestrator",
+            inputs=[
+                "CSV or JSON dataset"
+            ],
+            deliverables=[
+                "cleaned dataset",
+                "data quality report"
+            ],
+            verification=[
+                "validation",
+                "quality scoring",
+                "anomaly detection",
+                "source preservation"
+            ],
+            risk_level="low",
+            autonomy="approval_required",
+            matching_skills=[
+                "data_cleaning",
+                "data_validation",
+                "data_quality",
+                "data_analysis"
+            ]
+        )
 
 
     # -------------------------------------------------
