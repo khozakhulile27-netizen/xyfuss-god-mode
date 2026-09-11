@@ -463,6 +463,10 @@ class WorkHunter:
                 "work_hunter_lane": candidate.get(
                     "lane"
                 ),
+                "service_match": candidate.get(
+                    "service_match",
+                    {},
+                ),
                 **(
                     candidate.get("metadata")
                     if isinstance(
