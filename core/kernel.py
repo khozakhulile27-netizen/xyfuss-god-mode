@@ -47,6 +47,7 @@ from core.capability_registry import CapabilityRegistry
 from core.work_service_registry import WorkServiceRegistry
 from core.work_service_matcher import WorkServiceMatcher
 from core.work_hunter import WorkHunter
+from core.work_execution_coordinator import WorkExecutionCoordinator
 from core.work_opportunity_discovery import WorkOpportunityDiscovery
 from core.work_opportunity_url_discovery import WorkOpportunityURLDiscovery
 from core.work_opportunity_search_provider import WorkOpportunitySearchProvider
@@ -784,6 +785,21 @@ class XyfussKernel:
         self.registry.register(
             "evidence_engine",
             self.evidence_engine
+        )
+
+        # -------------------------------------------------
+        # WORK EXECUTION COORDINATOR
+        # -------------------------------------------------
+
+        self.work_execution_coordinator = WorkExecutionCoordinator(
+            work_service_registry=self.work_service_registry,
+            service_registry=self.registry,
+            evidence_engine=self.evidence_engine,
+        )
+
+        self.registry.register(
+            "work_execution_coordinator",
+            self.work_execution_coordinator
         )
 
         # -------------------------------------------------
