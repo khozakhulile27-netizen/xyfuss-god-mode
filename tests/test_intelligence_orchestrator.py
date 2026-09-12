@@ -43,6 +43,39 @@ class TestIntelligenceOrchestrator(unittest.TestCase):
             "project_test_execution",
         )
 
+    def test_solve_with_runtime_verification_accepts_passing_project_tests(self):
+        expected = {
+            "success": True,
+            "return_code": 0,
+            "timed_out": False,
+            "stdout": "All tests passed.",
+            "stderr": "",
+        }
+
+        with patch.object(
+            self.orchestrator.execution_engine,
+            "run_tests",
+            return_value=expected,
+        ) as mocked_run:
+            result = self.orchestrator.solve_with_runtime_verification(
+                "Verify that the project test suite passes without regression failures.",
+                test_path="tests/test_intelligence_orchestrator.py",
+                timeout=60,
+            )
+
+        mocked_run.assert_called_once_with(
+            test_path="tests/test_intelligence_orchestrator.py",
+            timeout=60,
+        )
+
+        self.assertTrue(result["runtime_evidence"]["success"])
+        self.assertTrue(result["evidence_evaluation"]["problem_resolved"])
+        self.assertEqual(
+            result["problem_solver_result"]["status"],
+            "SUCCESS",
+        )
+        self.assertEqual(result["status"], "SUCCESS")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -138,6 +138,19 @@ class EvidenceEvaluator:
             problem_categories.append("revenue_tracking_runtime")
 
         if (
+            ("test suite" in lowered or "test execution" in lowered)
+            and (
+                "project" in lowered
+                or "regression" in lowered
+                or "verify" in lowered
+                or "verification" in lowered
+                or "pass" in lowered
+                or "passing" in lowered
+            )
+        ):
+            problem_categories.append("project_test_execution")
+
+        if (
             (
                 "source" in lowered
                 or "documentation" in lowered
@@ -249,6 +262,13 @@ class EvidenceEvaluator:
         if (
             check_type == "revenue_tracking_runtime"
             and "revenue_tracking_runtime" in problem_categories
+            and check_succeeded
+        ):
+            addresses_problem = True
+
+        if (
+            check_type == "project_test_execution"
+            and "project_test_execution" in problem_categories
             and check_succeeded
         ):
             addresses_problem = True
