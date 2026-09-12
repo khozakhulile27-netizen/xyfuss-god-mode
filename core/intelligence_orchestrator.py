@@ -136,6 +136,56 @@ class IntelligenceOrchestrator:
             },
         }
 
+    def solve_with_runtime_verification(
+        self,
+        problem,
+        test_path="tests",
+        timeout=300,
+    ):
+        """
+        Solve a problem using explicit runtime test evidence.
+
+        This connects the existing test execution, evidence evaluation,
+        and ProblemSolver verification stages without replacing any
+        existing component or changing the normal solve() behavior.
+        """
+        problem = str(problem).strip()
+
+        if not problem:
+            raise ValueError("Problem description is required.")
+
+        runtime_result = self.run_project_tests(
+            test_path=test_path,
+            timeout=timeout,
+        )
+
+        evaluation = self.evaluate_evidence(
+            problem=problem,
+            evidence=runtime_result,
+            check_type="project_test_execution",
+        )
+
+        runtime_verification = {
+            "verified": evaluation.get("problem_resolved", False),
+            "evidence": runtime_result,
+            "evaluation": evaluation,
+        }
+
+        result = self.problem_solver.solve(
+            problem,
+            project_path=self.project_path,
+            runtime_verification=runtime_verification,
+        )
+
+        return {
+            "problem": problem,
+            "runtime_evidence": runtime_result,
+            "evidence_evaluation": evaluation,
+            "runtime_verification": runtime_verification,
+            "problem_solver_result": result,
+            "status": result.get("status", "BLOCKED"),
+        }
+
     def verify_python_file(self, relative_path):
         """
         Safely verify that a Python file compiles.

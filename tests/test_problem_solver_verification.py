@@ -44,7 +44,7 @@ class TestProblemSolverVerification(unittest.TestCase):
 
         self.assertEqual(
             result["verification"]["status"],
-            "verified",
+            "evidence_supported",
         )
 
         self.assertGreaterEqual(
@@ -53,13 +53,13 @@ class TestProblemSolverVerification(unittest.TestCase):
         )
 
         self.assertGreaterEqual(
-            result["verification"]["supported_count"],
+            result["verification"]["evidence_supported_count"],
             1,
         )
 
         self.assertEqual(
             result["verification"]["next_step"],
-            "root_cause_determination",
+            "runtime_verification_required",
         )
 
         self.assertFalse(
@@ -73,7 +73,7 @@ class TestProblemSolverVerification(unittest.TestCase):
 
         self.assertEqual(
             result["verification"]["status"],
-            "verified",
+            "evidence_supported",
         )
 
     def test_supported_hypothesis_contains_evidence(self):
@@ -88,7 +88,7 @@ class TestProblemSolverVerification(unittest.TestCase):
 
         self.assertEqual(
             hypothesis["status"],
-            "supported",
+            "evidence_supported",
         )
 
         self.assertGreaterEqual(

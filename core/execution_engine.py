@@ -21,6 +21,7 @@ The first version is intentionally conservative.
 import os
 import subprocess
 from datetime import datetime
+from pathlib import Path
 
 
 class ExecutionEngine:
@@ -239,16 +240,23 @@ class ExecutionEngine:
             "python",
             "-m",
             "unittest",
-            "discover",
         ]
 
         if test_path:
-            command.extend(
-                [
-                    "-s",
-                    str(test_path),
-                ]
-            )
+            path = Path(test_path)
+
+            if path.is_file():
+                command.append(str(test_path))
+            else:
+                command.extend(
+                    [
+                        "discover",
+                        "-s",
+                        str(test_path),
+                    ]
+                )
+        else:
+            command.append("discover")
 
         return self.run(
             command,
