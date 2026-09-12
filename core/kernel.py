@@ -49,6 +49,8 @@ from core.work_service_matcher import WorkServiceMatcher
 from core.work_hunter import WorkHunter
 from core.approval_service import ApprovalService
 from core.work_execution_coordinator import WorkExecutionCoordinator
+from core.work_delivery_verifier import WorkDeliveryVerifier
+from core.work_lifecycle_coordinator import WorkLifecycleCoordinator
 from core.work_opportunity_discovery import WorkOpportunityDiscovery
 from core.work_opportunity_url_discovery import WorkOpportunityURLDiscovery
 from core.work_opportunity_search_provider import WorkOpportunitySearchProvider
@@ -815,6 +817,33 @@ class XyfussKernel:
         self.registry.register(
             "work_execution_coordinator",
             self.work_execution_coordinator
+        )
+
+        # -------------------------------------------------
+        # WORK DELIVERY VERIFIER
+        # -------------------------------------------------
+        self.work_delivery_verifier = WorkDeliveryVerifier(
+            work_service_registry=self.work_service_registry,
+            evidence_engine=self.evidence_engine,
+            opportunity_intelligence=self.opportunity_intelligence,
+        )
+        self.registry.register(
+            "work_delivery_verifier",
+            self.work_delivery_verifier
+        )
+
+        # -------------------------------------------------
+        # WORK LIFECYCLE COORDINATOR
+        # -------------------------------------------------
+        self.work_lifecycle_coordinator = WorkLifecycleCoordinator(
+            opportunity_intelligence=self.opportunity_intelligence,
+            approval_service=self.approval_service,
+            work_execution_coordinator=self.work_execution_coordinator,
+            work_delivery_verifier=self.work_delivery_verifier,
+        )
+        self.registry.register(
+            "work_lifecycle_coordinator",
+            self.work_lifecycle_coordinator
         )
 
         # -------------------------------------------------
