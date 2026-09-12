@@ -180,14 +180,73 @@ class WorkExecutionCoordinator:
                 "executor": executor_name,
             }
 
-        result = {
-            "status": "ready",
+        run_method = getattr(executor, "run", None)
+
+        if not callable(run_method):
+            return {
+                "status": "not_executable",
+                "reason": (
+                    f"Registered executor does not provide "
+                    f"a callable run method: {executor_name}"
+                ),
+                "opportunity_id": opportunity_id,
+                "service": service_name,
+                "executor": executor_name,
+            }
+
+        execution = {
+            "status": "started",
             "opportunity_id": opportunity_id,
             "service": service_name,
             "executor": executor_name,
             "inputs": inputs,
         }
 
-        self.last_execution = result
+        self.last_execution = execution
 
-        return result
+        try:
+            job_result = run_method(**inputs)
+
+        except Exception as error:
+            execution["status"] = "failed"
+            execution["error"] = {
+                "type": type(error).__name__,
+                "message": str(error),
+            }
+
+            if self.evidence_engine is not None:
+                self.evidence_engine.create_record(
+                    source=executor_name,
+                    observation=execution,
+                    classification="result",
+                    confidence="HIGH",
+                    verification="unverified",
+                    related_decision=opportunity_id,
+                )
+
+            self.last_execution = execution
+            raise
+
+        execution["status"] = "completed"
+        execution["result"] = job_result
+
+        if self.evidence_engine is not None:
+            verification = (
+                "verified"
+                if isinstance(job_result, dict)
+                and job_result.get("status") == "COMPLETED"
+                else "unverified"
+            )
+
+            self.evidence_engine.create_record(
+                source=executor_name,
+                observation=execution,
+                classification="result",
+                confidence="HIGH",
+                verification=verification,
+                related_decision=opportunity_id,
+            )
+
+        self.last_execution = execution
+
+        return execution

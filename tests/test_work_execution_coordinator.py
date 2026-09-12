@@ -17,10 +17,32 @@ class FakeWorkServiceRegistry:
         return self.services.get(name)
 
 
+class FakeExecutor:
+    def run(self, **inputs):
+        return {
+            "status": "COMPLETED",
+            "inputs": inputs,
+        }
+
+
+class FakeEvidenceEngine:
+    def __init__(self):
+        self.records = []
+
+    def create_record(self, **kwargs):
+        self.records.append(kwargs)
+        return kwargs
+
+
+class FailingExecutor:
+    def run(self, **inputs):
+        raise RuntimeError("simulated executor failure")
+
+
 class FakeServiceRegistry:
     def __init__(self):
         self.services = {
-            "data_job_orchestrator": object()
+            "data_job_orchestrator": FakeExecutor()
         }
 
     def get(self, name):
@@ -30,9 +52,12 @@ class FakeServiceRegistry:
 class TestWorkExecutionCoordinator(unittest.TestCase):
 
     def setUp(self):
+        self.evidence_engine = FakeEvidenceEngine()
+
         self.coordinator = WorkExecutionCoordinator(
             work_service_registry=FakeWorkServiceRegistry(),
             service_registry=FakeServiceRegistry(),
+            evidence_engine=self.evidence_engine,
         )
 
         self.opportunity = {
@@ -72,14 +97,14 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
             "not_executable",
         )
 
-    def test_valid_approved_opportunity_is_ready(self):
+    def test_valid_approved_opportunity_executes(self):
         result = self.coordinator.execute(
             self.opportunity,
             approved=True,
             input_path="example.csv",
         )
 
-        self.assertEqual(result["status"], "ready")
+        self.assertEqual(result["status"], "completed")
         self.assertEqual(
             result["service"],
             "data_quality",
@@ -92,6 +117,76 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
             result["inputs"]["input_path"],
             "example.csv",
         )
+        self.assertEqual(len(self.evidence_engine.records), 1)
+        self.assertEqual(
+            self.evidence_engine.records[0]["classification"],
+            "result",
+        )
+        self.assertEqual(
+            self.evidence_engine.records[0]["verification"],
+            "verified",
+        )
+        self.assertEqual(
+            self.evidence_engine.records[0]["related_decision"],
+            "opp_test_001",
+        )
+
+    def test_validation_errors_are_not_verified(self):
+        class ValidationErrorExecutor:
+            def run(self, **inputs):
+                return {
+                    "status": "COMPLETED_WITH_VALIDATION_ERRORS",
+                    "inputs": inputs,
+                }
+
+        registry = FakeServiceRegistry()
+        registry.services["data_job_orchestrator"] = ValidationErrorExecutor()
+
+        coordinator = WorkExecutionCoordinator(
+            work_service_registry=FakeWorkServiceRegistry(),
+            service_registry=registry,
+            evidence_engine=self.evidence_engine,
+        )
+
+        result = coordinator.execute(
+            self.opportunity,
+            approved=True,
+            input_path="example.csv",
+        )
+
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(
+            self.evidence_engine.records[0]["verification"],
+            "unverified",
+        )
+
+    def test_executor_failure_is_recorded(self):
+        failing_registry = FakeServiceRegistry()
+        failing_registry.services["data_job_orchestrator"] = FailingExecutor()
+
+        coordinator = WorkExecutionCoordinator(
+            work_service_registry=FakeWorkServiceRegistry(),
+            service_registry=failing_registry,
+            evidence_engine=self.evidence_engine,
+        )
+
+        with self.assertRaises(RuntimeError):
+            coordinator.execute(
+                self.opportunity,
+                approved=True,
+                input_path="example.csv",
+            )
+
+        self.assertEqual(len(self.evidence_engine.records), 1)
+        self.assertEqual(
+            self.evidence_engine.records[0]["verification"],
+            "unverified",
+        )
+        self.assertEqual(
+            self.evidence_engine.records[0]["related_decision"],
+            "opp_test_001",
+        )
+
 
     def test_rejects_missing_service_match(self):
         opportunity = dict(self.opportunity)
