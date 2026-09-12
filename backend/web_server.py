@@ -205,244 +205,337 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
         return True
 
     def do_GET(self):
+        if self.path == "/static/xyfuss.js":
+            js_path = PROJECT_ROOT / "backend" / "static" / "xyfuss.js"
+            try:
+                js = js_path.read_text(encoding="utf-8")
+            except OSError:
+                self.send_error(404, "Static file not found")
+                return
+
+            body = js.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/javascript; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
         if self.path == "/":
             html = """<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Xyfuss God Mode</title>
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #0b1020;
-            color: #ffffff;
-        }
-        .container {
-            max-width: 1100px;
-            margin: auto;
-            padding: 24px;
-        }
-        nav {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px 0 40px;
-        }
-        .logo {
-            font-size: 24px;
-            font-weight: 800;
-        }
-        .status {
-            font-size: 13px;
-            padding: 8px 12px;
-            border-radius: 20px;
-            background: #14213d;
-            color: #8ff0b0;
-        }
-        .hero {
-            padding: 60px 0;
-            text-align: center;
-        }
-        h1 {
-            font-size: clamp(42px, 8vw, 76px);
-            margin: 0 0 20px;
-        }
-        .hero p {
-            max-width: 700px;
-            margin: 0 auto 32px;
-            font-size: 19px;
-            line-height: 1.6;
-            color: #b9c2d0;
-        }
-        .buttons {
-            display: flex;
-            justify-content: center;
-            gap: 14px;
-            flex-wrap: wrap;
-        }
-        button, .button {
-            border: 0;
-            border-radius: 10px;
-            padding: 14px 22px;
-            font-size: 16px;
-            font-weight: 700;
-            cursor: pointer;
-            text-decoration: none;
-        }
-        .primary {
-            background: #ffffff;
-            color: #0b1020;
-        }
-        .secondary {
-            background: #18233d;
-            color: #ffffff;
-        }
-        .cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 18px;
-            margin-top: 50px;
-        }
-        .card {
-            background: #111a2e;
-            border: 1px solid #24304a;
-            border-radius: 16px;
-            padding: 24px;
-        }
-        .card h2 {
-            margin-top: 0;
-            font-size: 20px;
-        }
-        .card p {
-            color: #aeb8c9;
-            line-height: 1.5;
-        }
-        #message {
-            margin-top: 24px;
-            color: #8ff0b0;
-            min-height: 24px;
-        }
-        footer {
-            text-align: center;
-            padding: 60px 0 20px;
-            color: #69758a;
-            font-size: 13px;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Xyfuss God Mode</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #080d18;
+    color: #fff;
+}
+.container {
+    max-width: 1100px;
+    margin: auto;
+    padding: 24px;
+}
+nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0 30px;
+}
+.logo {
+    font-size: 25px;
+    font-weight: 800;
+}
+.status {
+    color: #8ff0b0;
+    background: #12223a;
+    padding: 8px 13px;
+    border-radius: 20px;
+    font-size: 13px;
+}
+.hero {
+    text-align: center;
+    padding: 55px 0 35px;
+}
+.hero h1 {
+    font-size: clamp(42px, 8vw, 76px);
+    line-height: 1;
+    margin: 0 0 22px;
+}
+.hero p {
+    max-width: 720px;
+    margin: auto;
+    color: #aeb8c9;
+    font-size: 19px;
+    line-height: 1.6;
+}
+.panel {
+    max-width: 760px;
+    margin: 35px auto 0;
+    background: #111a2e;
+    border: 1px solid #263451;
+    border-radius: 18px;
+    padding: 26px;
+}
+textarea, input {
+    width: 100%;
+    padding: 14px;
+    margin-top: 10px;
+    border-radius: 10px;
+    border: 1px solid #33415c;
+    background: #0b1020;
+    color: #fff;
+    font-size: 16px;
+}
+textarea {
+    min-height: 130px;
+    resize: vertical;
+}
+button, .button {
+    border: 0;
+    border-radius: 10px;
+    padding: 13px 20px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+}
+.primary {
+    background: #fff;
+    color: #080d18;
+}
+.secondary {
+    background: #1b2945;
+    color: #fff;
+}
+.buttons {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 20px;
+}
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+    margin-top: 45px;
+}
+.card {
+    background: #111a2e;
+    border: 1px solid #24304a;
+    border-radius: 16px;
+    padding: 22px;
+}
+.card h2 {
+    margin-top: 0;
+    font-size: 19px;
+}
+.card p {
+    color: #aeb8c9;
+    line-height: 1.5;
+}
+.result {
+    margin-top: 18px;
+    color: #b9c2d0;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+.login {
+    display: none;
+}
+.dashboard {
+    display: none;
+}
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+    margin-top: 22px;
+}
+
+.metric {
+    background: #0b1020;
+    border: 1px solid #263451;
+    border-radius: 14px;
+    padding: 18px;
+}
+
+.metric span {
+    display: block;
+    color: #7f8ca3;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.metric strong {
+    display: block;
+    font-size: 25px;
+}
+
+.dashboard-section {
+    margin-top: 22px;
+    background: #0b1020;
+    border: 1px solid #263451;
+    border-radius: 14px;
+    padding: 18px;
+}
+
+.dashboard-section h3 {
+    margin-top: 0;
+    margin-bottom: 8px;
+}
+.small {
+    color: #7f8ca3;
+    font-size: 13px;
+}
+footer {
+    text-align: center;
+    padding: 55px 0 20px;
+    color: #69758a;
+    font-size: 13px;
+}
+</style>
 </head>
 <body>
-    <div class="container">
-        <nav>
-            <div class="logo">Xyfuss</div>
-            <div class="status">● Online</div>
-        </nav>
+<div class="container">
 
-        <section class="hero">
-            <h1>AI that helps you get things done.</h1>
-            <p>
-                Xyfuss is an intelligent system designed to investigate,
-                plan, execute, verify and track legitimate work through
-                controlled AI workflows.
-            </p>
+<nav>
+    <div class="logo">Xyfuss</div>
+    <div class="status">● Online</div>
+</nav>
 
-            <div class="buttons">
-                <button class="primary" onclick="startHelp()">Get Started</button>
-                <a class="button secondary" href="/capabilities">Explore Capabilities</a>
-            </div>
+<section class="hero">
+    <h1>AI that helps you get things done.</h1>
+    <p>
+        Xyfuss investigates, plans, executes, verifies and tracks
+        legitimate work through controlled AI workflows.
+    </p>
 
-            <div id="message"></div>
-        </section>
+    <div class="buttons">
+        <button class="primary" onclick="showAssistant()">Get Started</button>
+        <button class="secondary" onclick="showLogin()">Operator Login</button>
+        <a class="button secondary" href="/capabilities">Capabilities</a>
+    </div>
+</section>
 
-        <section class="cards">
-            <div class="card">
-                <h2>Business</h2>
-                <p>Find opportunities, organize work and support business operations.</p>
-            </div>
+<section id="assistant" class="panel">
+    <h2>How can Xyfuss help?</h2>
+    <p class="small">
+        Tell Xyfuss what you need. Start with a simple request.
+    </p>
 
-            <div class="card">
-                <h2>AI Assistance</h2>
-                <p>Connect customer needs to Xyfuss intelligence and controlled execution.</p>
-            </div>
+    <textarea id="customerRequest"
+        placeholder="Example: I need help finding business opportunities."></textarea>
 
-            <div class="card">
-                <h2>Verified Work</h2>
-                <p>Results are designed to be checked before they are delivered.</p>
-            </div>
-
-            <div class="card">
-                <h2>Secure by Design</h2>
-                <p>Authentication and controlled capability gates protect sensitive operations.</p>
-            </div>
-        </section>
-
-        <footer>
-            Xyfuss God Mode · Version 0.1
-        </footer>
+    <div class="buttons" style="justify-content:flex-start;">
+        <button class="primary" onclick="sendCustomerRequest()">Ask Xyfuss</button>
     </div>
 
-    <script>
-        function startHelp() {
-            const message = document.getElementById("message");
+    <div id="assistantResult" class="result"></div>
+</section>
 
-            message.innerHTML = `
-                <div style="max-width:700px;margin:30px auto 0;text-align:left;background:#111a2e;border:1px solid #24304a;border-radius:16px;padding:24px;">
-                    <h2 style="margin-top:0;">How can Xyfuss help?</h2>
-                    <p style="color:#aeb8c9;line-height:1.5;">
-                        Tell Xyfuss what you need help with. Start with a simple request.
-                    </p>
+<section id="login" class="panel login">
+    <h2>Operator Login</h2>
+    <p class="small">
+        Protected Xyfuss operations require authentication.
+    </p>
 
-                    <textarea
-                        id="customerRequest"
-                        rows="5"
-                        placeholder="Example: I need help finding business opportunities."
-                        style="width:100%;padding:14px;border-radius:10px;border:1px solid #33415c;background:#0b1020;color:#ffffff;font-size:16px;resize:vertical;"
-                    ></textarea>
+    <input id="username" type="text" placeholder="Username" autocomplete="username">
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password">
 
-                    <button
-                        class="primary"
-                        style="margin-top:14px;"
-                        onclick="sendCustomerRequest()"
-                    >
-                        Ask Xyfuss
-                    </button>
+    <div class="buttons" style="justify-content:flex-start;">
+        <button class="primary" onclick="login()">Sign In</button>
+        <button class="secondary" onclick="hideLogin()">Back</button>
+    </div>
 
-                    <div id="assistantResult" style="margin-top:20px;color:#b9c2d0;"></div>
-                </div>
-            `;
-        }
+    <div id="loginResult" class="result"></div>
+</section>
 
-        async function sendCustomerRequest() {
-            const input = document.getElementById("customerRequest");
-            const result = document.getElementById("assistantResult");
+<section id="dashboard" class="panel dashboard">
+    <h2>Xyfuss Dashboard</h2>
+    <p class="small">Authenticated operator view.</p>
 
-            if (!input || !input.value.trim()) {
-                result.textContent = "Please tell Xyfuss what you need help with.";
-                return;
-            }
+    <div class="dashboard-grid">
+        <div class="metric">
+            <span>Customers</span>
+            <strong id="metricCustomers">—</strong>
+        </div>
 
-            result.textContent = "Xyfuss is processing your request...";
+        <div class="metric">
+            <span>Opportunities</span>
+            <strong id="metricOpportunities">—</strong>
+        </div>
 
-            try {
-                const response = await fetch("/customer/assist", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        request: input.value.trim()
-                    })
-                });
+        <div class="metric">
+            <span>Projects</span>
+            <strong id="metricProjects">—</strong>
+        </div>
 
-                const data = await response.json();
+        <div class="metric">
+            <span>Revenue</span>
+            <strong id="metricRevenue">—</strong>
+        </div>
+    </div>
 
-                if (!response.ok) {
-                    result.textContent =
-                        data.error || "Xyfuss could not process the request.";
-                    return;
-                }
+    <div class="dashboard-section">
+        <h3>System Overview</h3>
+        <div id="dashboardStatus" class="result">
+            Loading Xyfuss dashboard...
+        </div>
+    </div>
 
-                result.textContent = data.message || "Request received by Xyfuss.";
-            } catch (error) {
-                result.textContent =
-                    "Unable to connect to Xyfuss right now.";
-            }
-        }
-    </script>
+    <div class="buttons" style="justify-content:flex-start;">
+        <button class="secondary" onclick="loadDashboard()">Refresh Dashboard</button>
+        <button class="secondary" onclick="logout()">Logout</button>
+    </div>
+</section>
+
+<section class="cards">
+    <div class="card">
+        <h2>Business Intelligence</h2>
+        <p>Investigate and qualify commercial opportunities through controlled workflows.</p>
+    </div>
+
+    <div class="card">
+        <h2>AI Assistance</h2>
+        <p>Connect customer requests to Xyfuss intelligence and controlled execution.</p>
+    </div>
+
+    <div class="card">
+        <h2>Verified Work</h2>
+        <p>Results can be checked and supported with evidence before delivery.</p>
+    </div>
+
+    <div class="card">
+        <h2>Secure Operations</h2>
+        <p>Authentication and capability gates protect sensitive operations.</p>
+    </div>
+</section>
+
+<footer>
+    Xyfuss God Mode · Version 0.1
+</footer>
+
+</div>
+
+<script src="/static/xyfuss.js"></script>
 </body>
 </html>
 """
             body = html.encode("utf-8")
-
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
             return
-
         if self.path == "/health":
             self.send_json({
                 "status": "healthy",
