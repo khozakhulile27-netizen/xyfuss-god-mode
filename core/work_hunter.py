@@ -39,6 +39,7 @@ class WorkHunter:
         opportunity_intelligence=None,
         collector=None,
         evidence_engine=None,
+        legitimacy_assessor=None,
         file_path="data/work_candidates.json",
     ):
         self.work_service_registry = work_service_registry
@@ -46,6 +47,7 @@ class WorkHunter:
         self.opportunity_intelligence = opportunity_intelligence
         self.collector = collector
         self.evidence_engine = evidence_engine
+        self.legitimacy_assessor = legitimacy_assessor
         self.file_path = file_path
 
         self.candidates = []
@@ -278,11 +280,33 @@ class WorkHunter:
             candidate
         )
 
-        if evidence_assessment["status"] == "supported":
-            if service_match.get("match"):
-                next_action = "approval_required"
-            else:
-                next_action = "hold"
+        if self.legitimacy_assessor is not None:
+            legitimacy_assessment = (
+                self.legitimacy_assessor.assess(candidate)
+            )
+        else:
+            legitimacy_assessment = {
+                "status": "hold",
+                "risk_level": "unknown",
+                "confidence": "LOW",
+                "reasons": [
+                    "legitimacy assessor is not configured"
+                ],
+                "warning_signals": [
+                    "legitimacy_assessor_unavailable"
+                ],
+                "required_checks": [
+                    "configure opportunity legitimacy assessment"
+                ],
+                "recommendation": "hold",
+            }
+
+        if (
+            evidence_assessment["status"] == "supported"
+            and service_match.get("match")
+            and legitimacy_assessment.get("status") == "pass"
+        ):
+            next_action = "approval_required"
         else:
             next_action = "hold"
 
@@ -337,6 +361,7 @@ class WorkHunter:
             ),
             "evidence_assessment": evidence_assessment,
             "service_match": service_match,
+            "legitimacy_assessment": legitimacy_assessment,
             "next_action": next_action,
             "status": "candidate",
             "created_at": datetime.now().isoformat(),

@@ -47,6 +47,7 @@ from core.capability_registry import CapabilityRegistry
 from core.work_service_registry import WorkServiceRegistry
 from core.work_service_matcher import WorkServiceMatcher
 from core.work_hunter import WorkHunter
+from core.opportunity_legitimacy_assessor import OpportunityLegitimacyAssessor
 from core.approval_service import ApprovalService
 from core.work_execution_coordinator import WorkExecutionCoordinator
 from core.work_delivery_verifier import WorkDeliveryVerifier
@@ -804,6 +805,17 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
+        # OPPORTUNITY LEGITIMACY ASSESSOR
+        # -------------------------------------------------
+        self.opportunity_legitimacy_assessor = (
+            OpportunityLegitimacyAssessor()
+        )
+        self.registry.register(
+            "opportunity_legitimacy_assessor",
+            self.opportunity_legitimacy_assessor
+        )
+
+        # -------------------------------------------------
         # WORK EXECUTION COORDINATOR
         # -------------------------------------------------
 
@@ -896,6 +908,9 @@ class XyfussKernel:
         )
         self.work_hunter.collector = self.global_collector
         self.work_hunter.evidence_engine = self.evidence_engine
+        self.work_hunter.legitimacy_assessor = (
+            self.opportunity_legitimacy_assessor
+        )
 
         # -------------------------------------------------
         # WORK OPPORTUNITY DISCOVERY
