@@ -47,6 +47,7 @@ from core.capability_registry import CapabilityRegistry
 from core.work_service_registry import WorkServiceRegistry
 from core.work_service_matcher import WorkServiceMatcher
 from core.work_hunter import WorkHunter
+from core.approval_service import ApprovalService
 from core.work_execution_coordinator import WorkExecutionCoordinator
 from core.work_opportunity_discovery import WorkOpportunityDiscovery
 from core.work_opportunity_url_discovery import WorkOpportunityURLDiscovery
@@ -237,6 +238,19 @@ class XyfussKernel:
         self.registry.register(
             "notification_service",
             self.notifications
+        )
+
+        # -------------------------------------------------
+        # APPROVAL SERVICE
+        # -------------------------------------------------
+        self.approval_service = ApprovalService(
+            notification_service=self.notifications,
+            audit_log=self.audit_log,
+        )
+
+        self.registry.register(
+            "approval_service",
+            self.approval_service
         )
 
         # -------------------------------------------------
@@ -795,6 +809,7 @@ class XyfussKernel:
             work_service_registry=self.work_service_registry,
             service_registry=self.registry,
             evidence_engine=self.evidence_engine,
+            approval_service=self.approval_service,
         )
 
         self.registry.register(

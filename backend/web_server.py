@@ -1,11 +1,13 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+from html import escape
 import sys
 import time
 from collections import defaultdict, deque
 from threading import Lock
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -217,6 +219,198 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/javascript; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        if urlparse(self.path).path == "/approval":
+            parsed = urlparse(self.path)
+            query = parse_qs(parsed.query)
+            token = query.get("token", [""])[0]
+
+            approval_service = WEB_KERNEL.get_service(
+                "approval_service"
+            )
+
+            if approval_service is None:
+                self.send_error(
+                    503,
+                    "Approval service unavailable",
+                )
+                return
+
+            approval = None
+            if token:
+                approval = approval_service._find_by_token(token)
+
+            if approval is None:
+                self.send_error(
+                    404,
+                    "Approval request not found or token is invalid",
+                )
+                return
+
+            approval_id = str(
+                approval.get("approval_id", "")
+            )
+            action = str(
+                approval.get("action", "")
+            )
+            scope = str(
+                approval.get("scope", "")
+            )
+            reason = str(
+                approval.get("reason", "")
+            )
+            risk = str(
+                approval.get("risk", "")
+            )
+            opportunity_id = str(
+                approval.get("opportunity_id", "")
+            )
+            expires_at = str(
+                approval.get("expires_at", "")
+            )
+            status = str(
+                approval.get("status", "")
+            )
+
+            html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+<title>Xyfuss Approval</title>
+<style>
+body {{
+    margin: 0;
+    padding: 30px;
+    font-family: Arial, sans-serif;
+    background: #080d18;
+    color: #fff;
+}}
+.card {{
+    max-width: 720px;
+    margin: 40px auto;
+    padding: 28px;
+    background: #111a2b;
+    border-radius: 14px;
+}}
+h1 {{
+    margin-top: 0;
+}}
+.item {{
+    margin: 14px 0;
+    padding: 12px;
+    background: #0b1220;
+    border-radius: 8px;
+}}
+.label {{
+    font-weight: 700;
+    color: #8ff0b0;
+}}
+.actions {{
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+}}
+button {{
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+}}
+.accept {{
+    background: #36c275;
+    color: #08120c;
+}}
+.decline {{
+    background: #d9534f;
+    color: #fff;
+}}
+.note {{
+    color: #aeb8c9;
+    line-height: 1.5;
+}}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>Xyfuss Human Approval</h1>
+<p class="note">
+Xyfuss is requesting permission for one specific action.
+Opening this page does not approve or decline the request.
+</p>
+
+<div class="item">
+<span class="label">Approval ID:</span>
+{escape(approval_id)}
+</div>
+
+<div class="item">
+<span class="label">Opportunity:</span>
+{escape(opportunity_id)}
+</div>
+
+<div class="item">
+<span class="label">Action:</span>
+{escape(action)}
+</div>
+
+<div class="item">
+<span class="label">Scope:</span>
+{escape(scope)}
+</div>
+
+<div class="item">
+<span class="label">Reason:</span>
+{escape(reason)}
+</div>
+
+<div class="item">
+<span class="label">Risk:</span>
+{escape(risk)}
+</div>
+
+<div class="item">
+<span class="label">Expires:</span>
+{escape(expires_at)}
+</div>
+
+<div class="item">
+<span class="label">Current status:</span>
+{escape(status)}
+</div>
+
+<div class="actions">
+<form method="POST" action="/approval/decision">
+<input type="hidden" name="token" value="{escape(token)}">
+<input type="hidden" name="decision" value="accept">
+<button class="accept" type="submit">Accept</button>
+</form>
+
+<form method="POST" action="/approval/decision">
+<input type="hidden" name="token" value="{escape(token)}">
+<input type="hidden" name="decision" value="decline">
+<button class="decline" type="submit">Decline</button>
+</form>
+</div>
+</div>
+</body>
+</html>"""
+
+            body = html.encode("utf-8")
+            self.send_response(200)
+            self.send_header(
+                "Content-Type",
+                "text/html; charset=utf-8",
+            )
+            self.send_header(
+                "Content-Length",
+                str(len(body)),
+            )
             self.end_headers()
             self.wfile.write(body)
             return
@@ -916,6 +1110,190 @@ footer {
 
         if self.path == "/auth/logout":
             self._handle_auth_logout()
+            return
+
+        if self.path == "/approval/decision":
+            allowed, retry_after = self._check_rate_limit(API_RATE_LIMIT)
+            if not allowed:
+                self.send_json(
+                    {
+                        "error": "Too many approval requests",
+                        "retry_after_seconds": retry_after,
+                    },
+                    429,
+                    {"Retry-After": str(retry_after)},
+                )
+                return
+
+            try:
+                length = int(
+                    self.headers.get("Content-Length", "0")
+                )
+            except ValueError:
+                self.send_json(
+                    {"error": "Invalid Content-Length"},
+                    400,
+                )
+                return
+
+            if length <= 0:
+                self.send_json(
+                    {"error": "Request body is required"},
+                    400,
+                )
+                return
+
+            if length > MAX_REQUEST_BODY_BYTES:
+                self.send_json(
+                    {
+                        "error": "Request body is too large",
+                        "max_bytes": MAX_REQUEST_BODY_BYTES,
+                    },
+                    413,
+                )
+                return
+
+            try:
+                raw_body = self.rfile.read(length)
+                form = parse_qs(
+                    raw_body.decode("utf-8"),
+                    keep_blank_values=True,
+                )
+            except UnicodeDecodeError:
+                self.send_json(
+                    {"error": "Request body must be valid UTF-8"},
+                    400,
+                )
+                return
+
+            token = form.get("token", [""])[0].strip()
+            decision = form.get("decision", [""])[0].strip().lower()
+
+            if not token:
+                self.send_json(
+                    {"error": "Approval token is required"},
+                    400,
+                )
+                return
+
+            if decision not in ("accept", "decline"):
+                self.send_json(
+                    {
+                        "error": (
+                            "Decision must be either "
+                            "accept or decline"
+                        )
+                    },
+                    400,
+                )
+                return
+
+            approval_service = WEB_KERNEL.get_service(
+                "approval_service"
+            )
+
+            if approval_service is None:
+                self.send_json(
+                    {"error": "Approval service unavailable"},
+                    503,
+                )
+                return
+
+            result = approval_service.respond(
+                token=token,
+                decision=decision,
+            )
+
+            status = str(result.get("status", "unknown"))
+            approved = bool(result.get("approved", False))
+            reason = str(result.get("reason", ""))
+
+            if status == "approved":
+                title = "Approval accepted"
+                message = (
+                    "The requested Xyfuss action has been "
+                    "approved. Execution remains subject to "
+                    "the existing scoped execution controls."
+                )
+            elif status == "declined":
+                title = "Approval declined"
+                message = (
+                    "The requested Xyfuss action has been "
+                    "declined and cannot proceed under this "
+                    "approval request."
+                )
+            else:
+                title = "Approval not changed"
+                message = (
+                    "Xyfuss could not apply this approval "
+                    "decision."
+                )
+
+            html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+<title>{escape(title)}</title>
+<style>
+body {{
+    margin: 0;
+    padding: 30px;
+    font-family: Arial, sans-serif;
+    background: #080d18;
+    color: #fff;
+}}
+.card {{
+    max-width: 720px;
+    margin: 40px auto;
+    padding: 28px;
+    background: #111a2b;
+    border-radius: 14px;
+}}
+h1 {{
+    margin-top: 0;
+}}
+.message {{
+    margin: 18px 0;
+    line-height: 1.6;
+}}
+.status {{
+    padding: 12px;
+    background: #0b1220;
+    border-radius: 8px;
+}}
+.note {{
+    color: #aeb8c9;
+    line-height: 1.5;
+}}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>{escape(title)}</h1>
+<p class="message">{escape(message)}</p>
+<div class="status">
+<strong>Status:</strong> {escape(status)}<br>
+<strong>Approved:</strong> {escape(str(approved))}
+</div>
+<p class="note">{escape(reason)}</p>
+</div>
+</body>
+</html>"""
+
+            body = html.encode("utf-8")
+            self.send_response(200)
+            self.send_header(
+                "Content-Type",
+                "text/html; charset=utf-8",
+            )
+            self.send_header(
+                "Content-Length",
+                str(len(body)),
+            )
+            self.end_headers()
+            self.wfile.write(body)
             return
 
         if self.path == "/stripe/webhook":

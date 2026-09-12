@@ -39,6 +39,34 @@ class FailingExecutor:
         raise RuntimeError("simulated executor failure")
 
 
+class FakeApprovalService:
+    def __init__(self):
+        self.consumed = []
+        self.should_consume = True
+
+    def consume(self, approval_id, action, opportunity_id=""):
+        self.consumed.append(
+            {
+                "approval_id": approval_id,
+                "action": action,
+                "opportunity_id": opportunity_id,
+            }
+        )
+
+        if not self.should_consume:
+            return {
+                "consumed": False,
+                "reason": "Approval was not granted.",
+            }
+
+        return {
+            "consumed": True,
+            "approval_id": approval_id,
+            "action": action,
+            "opportunity_id": opportunity_id,
+        }
+
+
 class FakeServiceRegistry:
     def __init__(self):
         self.services = {
@@ -82,6 +110,54 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
             result["status"],
             "approval_required",
         )
+
+    def test_structured_approval_is_required_and_consumed(self):
+        approval_service = FakeApprovalService()
+
+        coordinator = WorkExecutionCoordinator(
+            work_service_registry=FakeWorkServiceRegistry(),
+            service_registry=FakeServiceRegistry(),
+            evidence_engine=self.evidence_engine,
+            approval_service=approval_service,
+        )
+
+        blocked = coordinator.execute(
+            self.opportunity,
+            approved=True,
+            input_path="example.csv",
+        )
+
+        self.assertEqual(
+            blocked["status"],
+            "approval_required",
+        )
+        self.assertEqual(
+            approval_service.consumed,
+            [],
+        )
+
+        completed = coordinator.execute(
+            self.opportunity,
+            approved=True,
+            approval_id="approval_test_001",
+            input_path="example.csv",
+        )
+
+        self.assertEqual(
+            completed["status"],
+            "completed",
+        )
+        self.assertEqual(
+            approval_service.consumed,
+            [
+                {
+                    "approval_id": "approval_test_001",
+                    "action": "execute_work",
+                    "opportunity_id": "opp_test_001",
+                }
+            ],
+        )
+
 
     def test_rejects_unaccepted_opportunity(self):
         opportunity = dict(self.opportunity)

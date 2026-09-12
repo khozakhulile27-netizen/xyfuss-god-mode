@@ -23,16 +23,19 @@ class WorkExecutionCoordinator:
         work_service_registry,
         service_registry,
         evidence_engine=None,
+        approval_service=None,
     ):
         self.work_service_registry = work_service_registry
         self.service_registry = service_registry
         self.evidence_engine = evidence_engine
+        self.approval_service = approval_service
         self.last_execution = None
 
     def execute(
         self,
         opportunity,
         approved=False,
+        approval_id=None,
         **inputs,
     ):
         """
@@ -193,6 +196,34 @@ class WorkExecutionCoordinator:
                 "service": service_name,
                 "executor": executor_name,
             }
+
+        if self.approval_service is not None:
+            if not approval_id:
+                return {
+                    "status": "approval_required",
+                    "reason": (
+                        "A structured approval request is required "
+                        "before execution."
+                    ),
+                    "opportunity_id": opportunity_id,
+                }
+
+            approval_result = self.approval_service.consume(
+                approval_id=approval_id,
+                action="execute_work",
+                opportunity_id=opportunity_id,
+            )
+
+            if not approval_result.get("consumed"):
+                return {
+                    "status": "approval_required",
+                    "reason": approval_result.get(
+                        "reason",
+                        "Structured approval was not granted.",
+                    ),
+                    "opportunity_id": opportunity_id,
+                    "approval_id": approval_id,
+                }
 
         execution = {
             "status": "started",
