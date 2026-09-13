@@ -71,6 +71,19 @@ class XyfussConfiguration:
         "log_level": "INFO",
         "max_history_items": 1000,
 
+    # ---------------------------------------------
+    # CONTINUOUS RUNTIME
+    # ---------------------------------------------
+    "continuous_runtime_enabled": False,
+    "runtime_cycle_interval_seconds": 300,
+    # ---------------------------------------------
+    # WORK EXECUTION POLICY
+    # ---------------------------------------------
+    "work_execution_enabled": False,
+    "automatic_work_execution_enabled": False,
+    "maximum_automatic_work_risk": "low",
+
+
         # ---------------------------------------------
         # SAFETY
         # ---------------------------------------------
@@ -627,6 +640,8 @@ class XyfussConfiguration:
             "archive_architectural_decisions",
             "archive_learned_lessons",
             "retain_state_history",
+            "work_execution_enabled",
+            "automatic_work_execution_enabled",
         }
 
         for key in sorted(
@@ -683,6 +698,51 @@ class XyfussConfiguration:
             errors.append(
                 "max_history_items must be "
                 "a positive integer"
+            )
+
+        # ---------------------------------------------
+        # CONTINUOUS RUNTIME
+        # ---------------------------------------------
+
+        continuous_runtime_enabled = self.settings.get(
+            "continuous_runtime_enabled"
+        )
+
+        if not isinstance(continuous_runtime_enabled, bool):
+            errors.append(
+                "continuous_runtime_enabled must be a boolean"
+            )
+
+        runtime_cycle_interval = self.settings.get(
+            "runtime_cycle_interval_seconds"
+        )
+
+        if (
+            not isinstance(runtime_cycle_interval, int)
+            or isinstance(runtime_cycle_interval, bool)
+            or runtime_cycle_interval < 60
+        ):
+            errors.append(
+                "runtime_cycle_interval_seconds must be "
+                "an integer of at least 60 seconds"
+            )
+
+        # ---------------------------------------------
+        # WORK EXECUTION POLICY
+        # ---------------------------------------------
+
+        maximum_automatic_work_risk = self.settings.get(
+            "maximum_automatic_work_risk"
+        )
+
+        if maximum_automatic_work_risk not in {
+            "low",
+            "medium",
+            "high",
+        }:
+            errors.append(
+                "maximum_automatic_work_risk must be one of: "
+                "low, medium, high"
             )
 
         # ---------------------------------------------

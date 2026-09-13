@@ -50,6 +50,7 @@ from core.work_hunter import WorkHunter
 from core.opportunity_legitimacy_assessor import OpportunityLegitimacyAssessor
 from core.approval_service import ApprovalService
 from core.work_execution_coordinator import WorkExecutionCoordinator
+from core.work_execution_policy import WorkExecutionPolicy
 from core.work_delivery_verifier import WorkDeliveryVerifier
 from core.work_lifecycle_coordinator import WorkLifecycleCoordinator
 from core.work_opportunity_discovery import WorkOpportunityDiscovery
@@ -62,6 +63,7 @@ from core.stability_manager import StabilityManager
 from core.recovery_manager import RecoveryManager
 from core.maintenance_monitor import MaintenanceMonitor
 from core.maintenance_engine import MaintenanceEngine
+from core.runtime_controller import RuntimeController
 from core.data_profiler import DataProfiler
 from core.data_cleaner import DataCleaner
 from core.data_validator import DataValidator
@@ -478,6 +480,18 @@ class XyfussKernel:
         self.registry.register(
             "work_service_matcher",
             self.work_service_matcher
+        )
+
+        # -------------------------------------------------
+        # WORK EXECUTION POLICY
+        # -------------------------------------------------
+        self.work_execution_policy = WorkExecutionPolicy(
+            configuration=self.configuration,
+            work_service_registry=self.work_service_registry
+        )
+        self.registry.register(
+            "work_execution_policy",
+            self.work_execution_policy
         )
 
         # -------------------------------------------------
@@ -958,6 +972,24 @@ class XyfussKernel:
         self.registry.register(
             "work_opportunity_discovery_coordinator",
             self.work_opportunity_discovery_coordinator
+        )
+
+        # -------------------------------------------------
+        # CONTINUOUS RUNTIME CONTROLLER
+        # -------------------------------------------------
+        self.runtime_controller = RuntimeController(
+            configuration=self.configuration,
+            maintenance_monitor=self.maintenance,
+            recovery_manager=self.recovery,
+            work_opportunity_discovery_coordinator=(
+                self.work_opportunity_discovery_coordinator
+            ),
+            work_hunter=self.work_hunter,
+        )
+
+        self.registry.register(
+            "runtime_controller",
+            self.runtime_controller
         )
 
         self.global_discovery_coordinator = GlobalDiscoveryCoordinator(
