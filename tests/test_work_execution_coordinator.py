@@ -1,6 +1,20 @@
 import unittest
 
+from core.runtime_authorization import RuntimeAuthorization
 from core.work_execution_coordinator import WorkExecutionCoordinator
+
+
+class RealRuntimeConfiguration:
+    def __init__(self):
+        self.settings = {
+            "maximum_automatic_work_risk": "low",
+            "continuous_runtime_enabled": True,
+            "work_execution_enabled": True,
+            "automatic_work_execution_enabled": True,
+        }
+
+    def get(self, key, default=None):
+        return self.settings.get(key, default)
 
 
 class FakeWorkServiceRegistry:
@@ -77,6 +91,59 @@ class FakeServiceRegistry:
         return self.services.get(name)
 
 
+class FakeRuntimeAuthorization:
+    def __init__(self, authorized=True):
+        self.authorized = authorized
+        self.calls = []
+
+    def validate(
+        self,
+        token,
+        opportunity_id,
+        action,
+        service,
+        executor,
+        inputs,
+    ):
+        self.calls.append(
+            {
+                "token": token,
+                "opportunity_id": opportunity_id,
+                "action": action,
+                "service": service,
+                "executor": executor,
+                "inputs": inputs,
+            }
+        )
+
+        if not self.authorized:
+            return {
+                "authorized": False,
+                "reason": "Runtime authorization was not granted.",
+            }
+
+        return {
+            "authorized": True,
+            "authorization_id": "runtime_auth_test_001",
+            "service": service,
+            "executor": executor,
+            "inputs": inputs,
+            "risk_level": "low",
+        }
+
+    def consume(self, authorization_id):
+        if authorization_id != "runtime_auth_test_001":
+            return {
+                "consumed": False,
+                "reason": "Unknown runtime authorization.",
+            }
+
+        return {
+            "consumed": True,
+            "authorization_id": authorization_id,
+        }
+
+
 class TestWorkExecutionCoordinator(unittest.TestCase):
 
     def setUp(self):
@@ -99,6 +166,238 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
                 }
             },
         }
+
+    def test_runtime_authorization_validation_does_not_execute(self):
+        runtime_authorization = FakeRuntimeAuthorization()
+
+        coordinator = WorkExecutionCoordinator(
+            work_service_registry=FakeWorkServiceRegistry(),
+            service_registry=FakeServiceRegistry(),
+            evidence_engine=self.evidence_engine,
+            runtime_authorization=runtime_authorization,
+        )
+
+        result = coordinator.authorize_runtime_execution(
+            token="runtime-token",
+            opportunity=self.opportunity,
+            service="data_quality",
+            executor="data_job_orchestrator",
+            inputs={"input_path": "example.csv"},
+        )
+
+        self.assertTrue(result["authorized"])
+        self.assertEqual(
+            result["authorization_id"],
+            "runtime_auth_test_001",
+        )
+        self.assertEqual(
+            runtime_authorization.calls[0]["action"],
+            "execute_work",
+        )
+        self.assertIsNone(coordinator.last_execution)
+        self.assertEqual(
+            len(self.evidence_engine.records),
+            0,
+        )
+
+    def test_runtime_authorization_denial_does_not_execute(self):
+        runtime_authorization = FakeRuntimeAuthorization(
+            authorized=False
+        )
+
+        coordinator = WorkExecutionCoordinator(
+            work_service_registry=FakeWorkServiceRegistry(),
+            service_registry=FakeServiceRegistry(),
+            evidence_engine=self.evidence_engine,
+            runtime_authorization=runtime_authorization,
+        )
+
+        result = coordinator.authorize_runtime_execution(
+            token="runtime-token",
+            opportunity=self.opportunity,
+            service="data_quality",
+            executor="data_job_orchestrator",
+            inputs={"input_path": "example.csv"},
+        )
+
+        self.assertFalse(result["authorized"])
+        self.assertIsNone(coordinator.last_execution)
+        self.assertEqual(
+            len(self.evidence_engine.records),
+            0,
+        )
+
+    def test_runtime_execution_runs_only_after_authorization(self):
+        runtime_authorization = FakeRuntimeAuthorization()
+
+        coordinator = WorkExecutionCoordinator(
+            work_service_registry=FakeWorkServiceRegistry(),
+            service_registry=FakeServiceRegistry(),
+            evidence_engine=self.evidence_engine,
+            runtime_authorization=runtime_authorization,
+        )
+
+        result = coordinator.execute_runtime(
+            token="runtime-token",
+            opportunity=self.opportunity,
+            service="data_quality",
+            executor="data_job_orchestrator",
+            inputs={"input_path": "example.csv"},
+        )
+
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(
+            result["authorization_type"],
+            "runtime",
+        )
+        self.assertEqual(
+            result["authorization_id"],
+            "runtime_auth_test_001",
+        )
+        self.assertEqual(
+            result["result"]["status"],
+            "COMPLETED",
+        )
+        self.assertEqual(
+            runtime_authorization.calls[0]["action"],
+            "execute_work",
+        )
+
+    def test_runtime_execution_denial_does_not_execute(self):
+        runtime_authorization = FakeRuntimeAuthorization(
+            authorized=False
+        )
+
+        coordinator = WorkExecutionCoordinator(
+            work_service_registry=FakeWorkServiceRegistry(),
+            service_registry=FakeServiceRegistry(),
+            evidence_engine=self.evidence_engine,
+            runtime_authorization=runtime_authorization,
+        )
+
+        result = coordinator.execute_runtime(
+            token="runtime-token",
+            opportunity=self.opportunity,
+            service="data_quality",
+            executor="data_job_orchestrator",
+            inputs={"input_path": "example.csv"},
+        )
+
+        self.assertEqual(
+            result["status"],
+            "authorization_required",
+        )
+        self.assertIsNone(coordinator.last_execution)
+        self.assertEqual(
+            len(self.evidence_engine.records),
+            0,
+        )
+
+    def test_runtime_execution_rejects_changed_inputs(self):
+        configuration = RealRuntimeConfiguration()
+
+        registry = FakeWorkServiceRegistry()
+        registry.services["data_quality"]["risk_level"] = "low"
+        registry.services["data_quality"]["autonomy"] = "automatic"
+
+        runtime_authorization = RuntimeAuthorization(
+            configuration=configuration,
+            work_service_registry=registry,
+        )
+
+        created = runtime_authorization.create(
+            opportunity_id=self.opportunity["opportunity_id"],
+            action="execute_work",
+            service="data_quality",
+            executor="data_job_orchestrator",
+            inputs={"input_path": "example.csv"},
+            risk_level="low",
+        )
+
+        coordinator = WorkExecutionCoordinator(
+            work_service_registry=registry,
+            service_registry=FakeServiceRegistry(),
+            evidence_engine=self.evidence_engine,
+            runtime_authorization=runtime_authorization,
+        )
+
+        result = coordinator.execute_runtime(
+            token=created["token"],
+            opportunity=self.opportunity,
+            service="data_quality",
+            executor="data_job_orchestrator",
+            inputs={"input_path": "different.csv"},
+        )
+
+        self.assertEqual(
+            result["status"],
+            "authorization_required",
+        )
+        self.assertEqual(
+            result["reason"],
+            "Runtime authorization scope does not match.",
+        )
+        self.assertIsNone(coordinator.last_execution)
+        self.assertEqual(
+            len(self.evidence_engine.records),
+            0,
+        )
+
+    def test_runtime_execution_with_real_authorization(self):
+        configuration = RealRuntimeConfiguration()
+
+        registry = FakeWorkServiceRegistry()
+        registry.services["data_quality"]["risk_level"] = "low"
+        registry.services["data_quality"]["autonomy"] = "automatic"
+
+        runtime_authorization = RuntimeAuthorization(
+            configuration=configuration,
+            work_service_registry=registry,
+        )
+
+        created = runtime_authorization.create(
+            opportunity_id=self.opportunity["opportunity_id"],
+            action="execute_work",
+            service="data_quality",
+            executor="data_job_orchestrator",
+            inputs={"input_path": "example.csv"},
+            risk_level="low",
+        )
+
+        coordinator = WorkExecutionCoordinator(
+            work_service_registry=registry,
+            service_registry=FakeServiceRegistry(),
+            evidence_engine=self.evidence_engine,
+            runtime_authorization=runtime_authorization,
+        )
+
+        result = coordinator.execute_runtime(
+            token=created["token"],
+            opportunity=self.opportunity,
+            service="data_quality",
+            executor="data_job_orchestrator",
+            inputs={"input_path": "example.csv"},
+        )
+
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(
+            result["authorization_type"],
+            "runtime",
+        )
+        self.assertEqual(
+            result["authorization_id"],
+            created["authorization_id"],
+        )
+        self.assertEqual(
+            result["result"]["status"],
+            "COMPLETED",
+        )
+        self.assertEqual(
+            runtime_authorization.authorizations[
+                created["authorization_id"]
+            ]["status"],
+            RuntimeAuthorization.STATUS_CONSUMED,
+        )
 
     def test_requires_approval(self):
         result = self.coordinator.execute(

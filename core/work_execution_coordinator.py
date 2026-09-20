@@ -24,12 +24,260 @@ class WorkExecutionCoordinator:
         service_registry,
         evidence_engine=None,
         approval_service=None,
+        runtime_authorization=None,
     ):
         self.work_service_registry = work_service_registry
         self.service_registry = service_registry
         self.evidence_engine = evidence_engine
         self.approval_service = approval_service
+        self.runtime_authorization = runtime_authorization
         self.last_execution = None
+
+
+    def authorize_runtime_execution(
+        self,
+        token,
+        opportunity,
+        service,
+        executor,
+        inputs,
+    ):
+        """
+        Validate a bounded runtime authorization without executing work.
+
+        This method does not replace human approval and does not execute
+        the registered work service.
+        """
+        if self.runtime_authorization is None:
+            return {
+                "authorized": False,
+                "reason": "Runtime authorization is not configured.",
+            }
+
+        if not isinstance(opportunity, dict):
+            return {
+                "authorized": False,
+                "reason": "opportunity must be a dictionary.",
+            }
+
+        opportunity_id = str(
+            opportunity.get("opportunity_id", "")
+        ).strip()
+
+        if not opportunity_id:
+            return {
+                "authorized": False,
+                "reason": "opportunity_id is required.",
+            }
+
+        if opportunity.get("status") != "accepted":
+            return {
+                "authorized": False,
+                "reason": (
+                    "Opportunity must have status "
+                    "'accepted' before runtime execution."
+                ),
+                "opportunity_id": opportunity_id,
+            }
+
+        result = self.runtime_authorization.validate(
+            token=token,
+            opportunity_id=opportunity_id,
+            action="execute_work",
+            service=service,
+            executor=executor,
+            inputs=inputs,
+        )
+
+        if not result.get("authorized"):
+            return result
+
+        return {
+            "authorized": True,
+            "authorization_id": result.get("authorization_id"),
+            "opportunity_id": opportunity_id,
+            "service": result.get("service"),
+            "executor": result.get("executor"),
+            "inputs": result.get("inputs"),
+            "risk_level": result.get("risk_level"),
+        }
+
+    def execute_runtime(
+        self,
+        token,
+        opportunity,
+        service,
+        executor,
+        inputs,
+    ):
+        """
+        Execute one accepted opportunity through a bounded runtime
+        authorization.
+
+        This path is separate from human approval and never treats
+        runtime authorization as human approval.
+        """
+        authorization = self.authorize_runtime_execution(
+            token=token,
+            opportunity=opportunity,
+            service=service,
+            executor=executor,
+            inputs=inputs,
+        )
+
+        if not authorization.get("authorized"):
+            return {
+                "status": "authorization_required",
+                "reason": authorization.get(
+                    "reason",
+                    "Runtime authorization was not granted.",
+                ),
+                "opportunity_id": authorization.get(
+                    "opportunity_id"
+                ),
+            }
+
+        service_record = self.work_service_registry.get(service)
+
+        if service_record is None:
+            return {
+                "status": "not_executable",
+                "reason": (
+                    f"Registered work service not found: {service}"
+                ),
+                "opportunity_id": authorization["opportunity_id"],
+                "service": service,
+            }
+
+        if service_record.get("status") != "available":
+            return {
+                "status": "not_executable",
+                "reason": (
+                    f"Work service is not available: {service}"
+                ),
+                "opportunity_id": authorization["opportunity_id"],
+                "service": service,
+            }
+
+        if service_record.get("executor") != executor:
+            return {
+                "status": "not_executable",
+                "reason": (
+                    "Runtime executor does not match "
+                    "the currently registered service executor."
+                ),
+                "opportunity_id": authorization["opportunity_id"],
+                "service": service,
+                "expected_executor": service_record.get("executor"),
+                "requested_executor": executor,
+            }
+
+        executor_instance = self.service_registry.get(executor)
+
+        if executor_instance is None:
+            return {
+                "status": "not_executable",
+                "reason": (
+                    f"Executor is not registered: {executor}"
+                ),
+                "opportunity_id": authorization["opportunity_id"],
+                "service": service,
+                "executor": executor,
+            }
+
+        run_method = getattr(executor_instance, "run", None)
+
+        if not callable(run_method):
+            return {
+                "status": "not_executable",
+                "reason": (
+                    "Registered executor does not provide "
+                    f"a callable run method: {executor}"
+                ),
+                "opportunity_id": authorization["opportunity_id"],
+                "service": service,
+                "executor": executor,
+            }
+
+        consumed = self.runtime_authorization.consume(
+            authorization["authorization_id"]
+        )
+
+        if not consumed.get("consumed"):
+            return {
+                "status": "authorization_required",
+                "reason": consumed.get(
+                    "reason",
+                    "Runtime authorization could not be consumed.",
+                ),
+                "opportunity_id": authorization["opportunity_id"],
+                "authorization_id": authorization[
+                    "authorization_id"
+                ],
+            }
+
+        execution = {
+            "status": "started",
+            "authorization_type": "runtime",
+            "authorization_id": authorization[
+                "authorization_id"
+            ],
+            "opportunity_id": authorization["opportunity_id"],
+            "service": service,
+            "executor": executor,
+            "inputs": inputs,
+        }
+        self.last_execution = execution
+
+        try:
+            job_result = run_method(**inputs)
+
+        except Exception as error:
+            execution["status"] = "failed"
+            execution["error"] = {
+                "type": type(error).__name__,
+                "message": str(error),
+            }
+
+            if self.evidence_engine is not None:
+                self.evidence_engine.create_record(
+                    source=executor,
+                    observation=execution,
+                    classification="result",
+                    confidence="HIGH",
+                    verification="unverified",
+                    related_decision=authorization[
+                        "opportunity_id"
+                    ],
+                )
+
+            self.last_execution = execution
+            raise
+
+        execution["status"] = "completed"
+        execution["result"] = job_result
+
+        if self.evidence_engine is not None:
+            verification = (
+                "verified"
+                if isinstance(job_result, dict)
+                and job_result.get("status") == "COMPLETED"
+                else "unverified"
+            )
+
+            self.evidence_engine.create_record(
+                source=executor,
+                observation=execution,
+                classification="result",
+                confidence="HIGH",
+                verification=verification,
+                related_decision=authorization[
+                    "opportunity_id"
+                ],
+            )
+
+        self.last_execution = execution
+        return execution
 
     def execute(
         self,
