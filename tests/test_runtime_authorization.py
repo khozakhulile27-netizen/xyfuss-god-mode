@@ -1,7 +1,10 @@
+import tempfile
 import unittest
 from datetime import datetime, timedelta
+from pathlib import Path
 
 from core.runtime_authorization import RuntimeAuthorization
+from core.runtime_path_policy import RuntimePathPolicy
 
 
 class FakeConfiguration:
@@ -53,20 +56,34 @@ class TestRuntimeAuthorization(unittest.TestCase):
         self.registry = FakeWorkServiceRegistry()
         self.audit_log = FakeAuditLog()
 
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.workspace = Path(self.temp_dir.name) / "runtime_workspace"
+        self.workspace.mkdir()
+
+        self.runtime_path_policy = RuntimePathPolicy(
+            workspace_path=self.workspace
+        )
+
         self.authorization = RuntimeAuthorization(
             configuration=self.configuration,
             work_service_registry=self.registry,
             audit_log=self.audit_log,
+            runtime_path_policy=self.runtime_path_policy,
         )
+
+        self.input_path = self.workspace / "example.csv"
 
         self.scope = {
             "opportunity_id": "opp_runtime_001",
             "action": "execute_work",
             "service": "test_auto_service",
             "executor": "test_executor",
-            "inputs": {"input_path": "example.csv"},
+            "inputs": {"input_path": str(self.input_path)},
             "risk_level": "low",
         }
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
 
     def create_authorization(self):
         return self.authorization.create(**self.scope)
@@ -83,6 +100,71 @@ class TestRuntimeAuthorization(unittest.TestCase):
             executor=scope["executor"],
             inputs=scope["inputs"],
         )
+
+    def test_filesystem_input_outside_workspace_is_rejected(self):
+        outside_path = Path(self.temp_dir.name) / "outside.csv"
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "Runtime input_path must remain inside the runtime workspace.",
+        ):
+            self.authorization.create(
+                **{
+                    **self.scope,
+                    "inputs": {"input_path": str(outside_path)},
+                }
+            )
+
+    def test_filesystem_output_outside_workspace_is_rejected(self):
+        outside_path = Path(self.temp_dir.name) / "outside.csv"
+
+        inputs = {
+            "input_path": str(self.input_path),
+            "output_path": str(outside_path),
+        }
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "Runtime output_path must remain inside the runtime workspace.",
+        ):
+            self.authorization.create(
+                **{
+                    **self.scope,
+                    "inputs": inputs,
+                }
+            )
+
+    def test_filesystem_report_outside_workspace_is_rejected(self):
+        outside_path = Path(self.temp_dir.name) / "outside.json"
+
+        inputs = {
+            "input_path": str(self.input_path),
+            "report_path": str(outside_path),
+        }
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "Runtime report_path must remain inside the runtime workspace.",
+        ):
+            self.authorization.create(
+                **{
+                    **self.scope,
+                    "inputs": inputs,
+                }
+            )
+
+    def test_filesystem_work_without_path_policy_fails_closed(self):
+        authorization = RuntimeAuthorization(
+            configuration=self.configuration,
+            work_service_registry=self.registry,
+            audit_log=self.audit_log,
+        )
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "Runtime path policy is required for filesystem-bound work.",
+        ):
+            authorization.create(**self.scope)
 
     def test_invalid_token_is_denied(self):
         result = self.validate("invalid-token")

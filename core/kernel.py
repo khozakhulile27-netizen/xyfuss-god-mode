@@ -52,6 +52,7 @@ from core.approval_service import ApprovalService
 from core.work_execution_coordinator import WorkExecutionCoordinator
 from core.work_execution_policy import WorkExecutionPolicy
 from core.runtime_authorization import RuntimeAuthorization
+from core.runtime_path_policy import RuntimePathPolicy
 from core.work_delivery_verifier import WorkDeliveryVerifier
 from core.work_lifecycle_coordinator import WorkLifecycleCoordinator
 from core.work_opportunity_discovery import WorkOpportunityDiscovery
@@ -496,12 +497,24 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
+        # RUNTIME PATH POLICY
+        # -------------------------------------------------
+        self.runtime_path_policy = RuntimePathPolicy(
+            workspace_path="data/runtime_workspace"
+        )
+        self.registry.register(
+            "runtime_path_policy",
+            self.runtime_path_policy
+        )
+
+        # -------------------------------------------------
         # RUNTIME AUTHORIZATION
         # -------------------------------------------------
         self.runtime_authorization = RuntimeAuthorization(
             configuration=self.configuration,
             work_service_registry=self.work_service_registry,
             audit_log=self.audit_log,
+            runtime_path_policy=self.runtime_path_policy,
         )
         self.registry.register(
             "runtime_authorization",

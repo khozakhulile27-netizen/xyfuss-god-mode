@@ -1,6 +1,9 @@
+import tempfile
 import unittest
+from pathlib import Path
 
 from core.runtime_authorization import RuntimeAuthorization
+from core.runtime_path_policy import RuntimePathPolicy
 from core.work_execution_coordinator import WorkExecutionCoordinator
 
 
@@ -149,6 +152,15 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
     def setUp(self):
         self.evidence_engine = FakeEvidenceEngine()
 
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.workspace = Path(self.temp_dir.name) / "runtime_workspace"
+        self.workspace.mkdir()
+
+        self.runtime_path_policy = RuntimePathPolicy(
+            workspace_path=self.workspace
+        )
+        self.input_path = self.workspace / "example.csv"
+
         self.coordinator = WorkExecutionCoordinator(
             work_service_registry=FakeWorkServiceRegistry(),
             service_registry=FakeServiceRegistry(),
@@ -167,6 +179,9 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
             },
         }
 
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
     def test_runtime_authorization_validation_does_not_execute(self):
         runtime_authorization = FakeRuntimeAuthorization()
 
@@ -182,7 +197,7 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
             opportunity=self.opportunity,
             service="data_quality",
             executor="data_job_orchestrator",
-            inputs={"input_path": "example.csv"},
+            inputs={"input_path": str(self.input_path)},
         )
 
         self.assertTrue(result["authorized"])
@@ -217,7 +232,7 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
             opportunity=self.opportunity,
             service="data_quality",
             executor="data_job_orchestrator",
-            inputs={"input_path": "example.csv"},
+            inputs={"input_path": str(self.input_path)},
         )
 
         self.assertFalse(result["authorized"])
@@ -303,6 +318,7 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
         runtime_authorization = RuntimeAuthorization(
             configuration=configuration,
             work_service_registry=registry,
+            runtime_path_policy=self.runtime_path_policy,
         )
 
         created = runtime_authorization.create(
@@ -310,7 +326,7 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
             action="execute_work",
             service="data_quality",
             executor="data_job_orchestrator",
-            inputs={"input_path": "example.csv"},
+            inputs={"input_path": str(self.input_path)},
             risk_level="low",
         )
 
@@ -326,7 +342,7 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
             opportunity=self.opportunity,
             service="data_quality",
             executor="data_job_orchestrator",
-            inputs={"input_path": "different.csv"},
+            inputs={"input_path": str(self.workspace / "different.csv")},
         )
 
         self.assertEqual(
@@ -353,6 +369,7 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
         runtime_authorization = RuntimeAuthorization(
             configuration=configuration,
             work_service_registry=registry,
+            runtime_path_policy=self.runtime_path_policy,
         )
 
         created = runtime_authorization.create(
@@ -360,7 +377,7 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
             action="execute_work",
             service="data_quality",
             executor="data_job_orchestrator",
-            inputs={"input_path": "example.csv"},
+            inputs={"input_path": str(self.input_path)},
             risk_level="low",
         )
 
@@ -376,7 +393,7 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
             opportunity=self.opportunity,
             service="data_quality",
             executor="data_job_orchestrator",
-            inputs={"input_path": "example.csv"},
+            inputs={"input_path": str(self.input_path)},
         )
 
         self.assertEqual(result["status"], "completed")

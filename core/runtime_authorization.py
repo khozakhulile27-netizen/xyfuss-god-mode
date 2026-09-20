@@ -52,6 +52,7 @@ class RuntimeAuthorization:
         work_service_registry,
         audit_log=None,
         expiry_minutes=30,
+        runtime_path_policy=None,
     ):
         if configuration is None:
             raise ValueError("configuration is required.")
@@ -66,6 +67,7 @@ class RuntimeAuthorization:
         self.work_service_registry = work_service_registry
         self.audit_log = audit_log
         self.expiry_minutes = expiry_minutes
+        self.runtime_path_policy = runtime_path_policy
         self.authorizations = {}
 
     @staticmethod
@@ -110,6 +112,40 @@ class RuntimeAuthorization:
                 data=data,
             )
 
+    def _validate_runtime_paths(self, inputs):
+        path_keys = (
+            "input_path",
+            "output_path",
+            "report_path",
+        )
+
+        present_keys = [
+            key
+            for key in path_keys
+            if key in inputs and inputs.get(key) is not None
+        ]
+
+        if not present_keys:
+            return inputs
+
+        if self.runtime_path_policy is None:
+            raise ValueError(
+                "Runtime path policy is required for filesystem-bound work."
+            )
+
+        validated = dict(inputs)
+
+        for key in present_keys:
+            validated[key] = self.runtime_path_policy.validate(
+                inputs[key],
+                role=key,
+            )
+
+        return {
+            key: validated[key]
+            for key in sorted(validated)
+        }
+
     def _risk_allowed(self, risk_level, maximum_risk):
         risk_level = self._text(risk_level).lower()
         maximum_risk = self._text(maximum_risk).lower()
@@ -144,6 +180,10 @@ class RuntimeAuthorization:
         service = self._text(service)
         executor = self._text(executor)
         normalized_inputs = self._normalize_inputs(inputs)
+        if normalized_inputs is not None:
+            normalized_inputs = self._validate_runtime_paths(
+                normalized_inputs
+            )
         risk_level = self._text(risk_level).lower()
 
         if not opportunity_id:
@@ -420,6 +460,26 @@ class RuntimeAuthorization:
             return {
                 "authorized": False,
                 "reason": "Execution inputs must be a dictionary.",
+            }
+
+        try:
+            normalized_inputs = self._validate_runtime_paths(
+                normalized_inputs
+            )
+        except ValueError as error:
+            self._audit(
+                "runtime_authorization_denied",
+                {
+                    "authorization_id": record.get(
+                        "authorization_id"
+                    ),
+                    "reason": "runtime_path_policy_rejected",
+                    "error": str(error),
+                },
+            )
+            return {
+                "authorized": False,
+                "reason": str(error),
             }
 
         checks = {
