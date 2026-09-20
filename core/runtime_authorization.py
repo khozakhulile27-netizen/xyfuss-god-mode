@@ -174,6 +174,23 @@ class RuntimeAuthorization:
                 "Unknown risk cannot receive runtime authorization."
             )
 
+        if not self.configuration.get("continuous_runtime_enabled"):
+            raise ValueError(
+                "Continuous runtime is disabled."
+            )
+
+        if not self.configuration.get("work_execution_enabled"):
+            raise ValueError(
+                "Work execution is disabled."
+            )
+
+        if not self.configuration.get(
+            "automatic_work_execution_enabled"
+        ):
+            raise ValueError(
+                "Automatic work execution is disabled."
+            )
+
         registered_service = self.work_service_registry.get(service)
 
         if not isinstance(registered_service, dict):
