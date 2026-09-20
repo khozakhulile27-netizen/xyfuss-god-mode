@@ -117,6 +117,159 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
             work_delivery_verifier=self.delivery_verifier,
         )
 
+    def test_automatic_execution_requires_policy_permission(self):
+        class DenyingPolicy:
+            AUTO_EXECUTE = "AUTO_EXECUTE"
+
+            def decide(self, opportunity):
+                return {
+                    "decision": "APPROVAL_REQUIRED",
+                    "reason": "Automatic execution is disabled.",
+                }
+
+        class FakeRuntimeAuthorization:
+            def __init__(self):
+                self.create_calls = []
+
+            def create(self, **kwargs):
+                self.create_calls.append(kwargs)
+                return {"token": "should_not_be_created"}
+
+        self.execution_coordinator.work_service_registry = type(
+            "FakeRegistry",
+            (),
+            {
+                "get": lambda self, service: {
+                    "name": service,
+                    "risk_level": "low",
+                }
+            },
+        )()
+
+        runtime_authorization = FakeRuntimeAuthorization()
+
+        coordinator = WorkLifecycleCoordinator(
+            opportunity_intelligence=self.opportunity_intelligence,
+            approval_service=self.approval_service,
+            work_execution_coordinator=self.execution_coordinator,
+            work_delivery_verifier=self.delivery_verifier,
+            work_execution_policy=DenyingPolicy(),
+            runtime_authorization=runtime_authorization,
+        )
+
+        result = coordinator.execute_automatic(
+            opportunity_id="opp_test_001",
+            inputs={"input_path": "automatic.csv"},
+        )
+
+        self.assertEqual(result["status"], "approval_required")
+        self.assertEqual(runtime_authorization.create_calls, [])
+        self.assertEqual(self.execution_coordinator.calls, [])
+
+    def test_automatic_execution_uses_bounded_runtime_authorization(self):
+        class AllowingPolicy:
+            AUTO_EXECUTE = "AUTO_EXECUTE"
+
+            def decide(self, opportunity):
+                return {
+                    "decision": self.AUTO_EXECUTE,
+                    "reason": "Policy permits bounded automatic execution.",
+                }
+
+        class FakeRuntimeAuthorization:
+            def __init__(self):
+                self.create_calls = []
+
+            def create(self, **kwargs):
+                self.create_calls.append(kwargs)
+                return {"token": "runtime-token-001"}
+
+        class RuntimeExecutionCoordinator(FakeWorkExecutionCoordinator):
+            def __init__(self):
+                super().__init__()
+                self.work_service_registry = type(
+                    "FakeRegistry",
+                    (),
+                    {
+                        "get": lambda self, service: {
+                            "name": service,
+                            "risk_level": "low",
+                        }
+                    },
+                )()
+
+            def execute_runtime(
+                self,
+                token,
+                opportunity,
+                service,
+                executor,
+                inputs,
+            ):
+                self.calls.append(
+                    {
+                        "token": token,
+                        "opportunity_id": opportunity["opportunity_id"],
+                        "service": service,
+                        "executor": executor,
+                        "inputs": inputs,
+                    }
+                )
+                return {
+                    "status": "completed",
+                    "opportunity_id": opportunity["opportunity_id"],
+                    "inputs": inputs,
+                }
+
+        execution_coordinator = RuntimeExecutionCoordinator()
+        runtime_authorization = FakeRuntimeAuthorization()
+
+        coordinator = WorkLifecycleCoordinator(
+            opportunity_intelligence=self.opportunity_intelligence,
+            approval_service=self.approval_service,
+            work_execution_coordinator=execution_coordinator,
+            work_delivery_verifier=self.delivery_verifier,
+            work_execution_policy=AllowingPolicy(),
+            runtime_authorization=runtime_authorization,
+        )
+
+        result = coordinator.execute_automatic(
+            opportunity_id="opp_test_001",
+            inputs={"input_path": "automatic.csv"},
+        )
+
+        self.assertEqual(result["status"], "delivered")
+        self.assertEqual(len(runtime_authorization.create_calls), 1)
+        self.assertEqual(
+            runtime_authorization.create_calls[0]["opportunity_id"],
+            "opp_test_001",
+        )
+        self.assertEqual(
+            runtime_authorization.create_calls[0]["action"],
+            "execute_work",
+        )
+        self.assertEqual(
+            runtime_authorization.create_calls[0]["service"],
+            "data_quality",
+        )
+        self.assertEqual(
+            runtime_authorization.create_calls[0]["executor"],
+            "data_job_orchestrator",
+        )
+        self.assertEqual(
+            execution_coordinator.calls[0]["token"],
+            "runtime-token-001",
+        )
+        self.assertEqual(
+            execution_coordinator.calls[0]["inputs"],
+            {"input_path": "automatic.csv"},
+        )
+        self.assertEqual(
+            result["verification"]["status"],
+            "verified",
+        )
+
+
     def test_matching_approved_inputs_execute_and_verify(self):
         request = self.coordinator.request_execution(
             opportunity_id="opp_test_001",

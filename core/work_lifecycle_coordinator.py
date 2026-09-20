@@ -15,11 +15,15 @@ class WorkLifecycleCoordinator:
         approval_service,
         work_execution_coordinator,
         work_delivery_verifier,
+        work_execution_policy=None,
+        runtime_authorization=None,
     ):
         self.opportunity_intelligence = opportunity_intelligence
         self.approval_service = approval_service
         self.work_execution_coordinator = work_execution_coordinator
         self.work_delivery_verifier = work_delivery_verifier
+        self.work_execution_policy = work_execution_policy
+        self.runtime_authorization = runtime_authorization
 
     def request_execution(
         self,
@@ -59,6 +63,125 @@ class WorkLifecycleCoordinator:
             "opportunity_id": opportunity_id,
             "approval_id": approval["approval_id"],
             "notified": notified,
+        }
+
+    def execute_automatic(self, opportunity_id, inputs=None):
+        """
+        Execute one opportunity through the automatic execution policy.
+
+        Automatic execution is allowed only when the policy returns
+        AUTO_EXECUTE and a bounded runtime authorization can be created.
+        """
+        opportunity = self._get_opportunity(opportunity_id)
+
+        if opportunity.get("status") != "accepted":
+            return {
+                "status": "not_executable",
+                "reason": (
+                    "Opportunity must be accepted before automatic execution."
+                ),
+                "opportunity_id": opportunity_id,
+            }
+
+        self._validate_service_match(opportunity)
+
+        if self.work_execution_policy is None:
+            return {
+                "status": "not_ready",
+                "reason": "Work execution policy is not configured.",
+                "opportunity_id": opportunity_id,
+            }
+
+        if self.runtime_authorization is None:
+            return {
+                "status": "not_ready",
+                "reason": "Runtime authorization is not configured.",
+                "opportunity_id": opportunity_id,
+            }
+
+        if not isinstance(inputs, dict):
+            inputs = {}
+
+        decision = self.work_execution_policy.decide(opportunity)
+
+        if decision.get("decision") != self.work_execution_policy.AUTO_EXECUTE:
+            return {
+                "status": "approval_required",
+                "reason": decision.get(
+                    "reason",
+                    "Automatic execution policy did not permit execution.",
+                ),
+                "opportunity_id": opportunity_id,
+                "policy_decision": decision,
+            }
+
+        service_match = opportunity["metadata"]["service_match"]
+        service = service_match["service"]
+        executor = service_match["executor"]
+
+        service_record = (
+            self.work_execution_coordinator.work_service_registry.get(
+                service
+            )
+        )
+
+        if not isinstance(service_record, dict):
+            return {
+                "status": "not_executable",
+                "reason": "Matched work service is not registered.",
+                "opportunity_id": opportunity_id,
+                "service": service,
+            }
+
+        risk_level = str(
+            service_record.get("risk_level", "unknown")
+        ).strip().lower()
+
+        try:
+            authorization = self.runtime_authorization.create(
+                opportunity_id=opportunity_id,
+                action="execute_work",
+                service=service,
+                executor=executor,
+                inputs=inputs,
+                risk_level=risk_level,
+            )
+        except ValueError as exc:
+            return {
+                "status": "approval_required",
+                "reason": str(exc),
+                "opportunity_id": opportunity_id,
+                "service": service,
+                "policy_decision": decision,
+            }
+
+        execution = self.work_execution_coordinator.execute_runtime(
+            token=authorization["token"],
+            opportunity=opportunity,
+            service=service,
+            executor=executor,
+            inputs=inputs,
+        )
+
+        if execution.get("status") != "completed":
+            return {
+                "status": "execution_failed",
+                "opportunity_id": opportunity_id,
+                "execution": execution,
+                "policy_decision": decision,
+            }
+
+        verification = self.work_delivery_verifier.verify(
+            opportunity,
+            execution,
+        )
+
+        return {
+            "status": "delivered",
+            "opportunity_id": opportunity_id,
+            "execution": execution,
+            "verification": verification,
+            "policy_decision": decision,
         }
 
     def execute_approved(self, opportunity_id, approval_id, inputs=None):
