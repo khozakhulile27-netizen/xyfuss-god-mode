@@ -1311,6 +1311,57 @@ footer {
                 decision=decision,
             )
 
+            # Customer-work acceptance is a separate approval boundary
+            # from work execution. Approval records the owner's decision;
+            # this block only promotes the approved opportunity to the
+            # existing accepted state. It does not execute the work.
+            if (
+                result.get("status") == "approved"
+                and result.get("approved") is True
+                and result.get("action") == "accept_customer_work"
+            ):
+                opportunity_id = str(
+                    result.get("opportunity_id", "")
+                ).strip()
+
+                if not opportunity_id:
+                    result["status"] = "approval_error"
+                    result["approved"] = False
+                    result["reason"] = (
+                        "Customer-work approval has no opportunity ID."
+                    )
+                else:
+                    opportunity_service = WEB_KERNEL.get_service(
+                        "opportunity_intelligence"
+                    )
+
+                    if opportunity_service is None:
+                        result["status"] = "approval_error"
+                        result["approved"] = False
+                        result["reason"] = (
+                            "Opportunity intelligence service unavailable."
+                        )
+                    else:
+                        accepted = (
+                            opportunity_service.accept_opportunity(
+                                opportunity_id
+                            )
+                        )
+
+                        if not accepted:
+                            result["status"] = "approval_error"
+                            result["approved"] = False
+                            result["reason"] = (
+                                "Customer-work approval was recorded, "
+                                "but the opportunity could not be accepted."
+                            )
+                        else:
+                            result["customer_work_accepted"] = True
+                            result["reason"] = (
+                                "Customer work was approved and accepted. "
+                                "Execution remains separately controlled."
+                            )
+
             status = str(result.get("status", "unknown"))
             approved = bool(result.get("approved", False))
             reason = str(result.get("reason", ""))
