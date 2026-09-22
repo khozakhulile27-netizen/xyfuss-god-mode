@@ -137,6 +137,14 @@ class XyfussConfiguration:
         "searxng_max_results": 20,
 
         # ---------------------------------------------
+        # SHOPIFY COMMERCE CHANNEL
+        # ---------------------------------------------
+        "shopify_enabled": False,
+        "shopify_store_domain": "",
+        "shopify_api_version": "2026-07",
+        "shopify_timeout": 15,
+
+        # ---------------------------------------------
         # GENERATIONAL MEMORY
         # ---------------------------------------------
         "generational_memory_enabled": True,
