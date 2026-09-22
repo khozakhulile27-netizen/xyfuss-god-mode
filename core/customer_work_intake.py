@@ -1,0 +1,204 @@
+import uuid
+from datetime import datetime
+
+
+class CustomerWorkIntake:
+    """
+    Convert an incoming customer work request into a tracked opportunity.
+
+    This component only performs intake and registration.
+    It does not accept work, execute work, deliver work, or process
+    payments.
+    """
+
+    VERSION = "1.0"
+
+    def __init__(
+        self,
+        customer_intelligence,
+        opportunity_intelligence,
+        notifications=None,
+    ):
+        if customer_intelligence is None:
+            raise ValueError(
+                "Customer intelligence service is required."
+            )
+
+        if opportunity_intelligence is None:
+            raise ValueError(
+                "Opportunity intelligence service is required."
+            )
+
+        self.customer_intelligence = customer_intelligence
+        self.opportunity_intelligence = opportunity_intelligence
+        self.notifications = notifications
+
+    @staticmethod
+    def _text(value, default=""):
+        if value is None:
+            return default
+
+        return str(value).strip()
+
+    def _customer_id(self):
+        return (
+            "CUS-"
+            + uuid.uuid4().hex[:12].upper()
+        )
+
+    def _opportunity_id(self):
+        return (
+            "OPP-"
+            + uuid.uuid4().hex[:12].upper()
+        )
+
+    def submit_request(
+        self,
+        request,
+        customer_id="",
+        customer_name="",
+        company="",
+        email="",
+        phone="",
+        estimated_amount=0,
+        currency="ZAR",
+        category="customer_work",
+        skills=None,
+    ):
+        request = self._text(request)
+
+        customer_id = self._text(customer_id)
+        customer_name = self._text(customer_name)
+        company = self._text(company)
+        email = self._text(email)
+        phone = self._text(phone)
+        currency = self._text(
+            currency,
+            "ZAR",
+        ).upper()
+        category = self._text(
+            category,
+            "customer_work",
+        )
+
+        if not request:
+            raise ValueError(
+                "Customer work request is required."
+            )
+
+        if len(request) > 5000:
+            raise ValueError(
+                "Customer work request is too long."
+            )
+
+        if not customer_id and not customer_name:
+            raise ValueError(
+                "Customer name or customer ID is required."
+            )
+
+        if customer_id:
+            customer = (
+                self.customer_intelligence.get_customer(
+                    customer_id
+                )
+            )
+
+            if customer is None:
+                raise ValueError(
+                    "Customer ID was not found."
+                )
+
+        else:
+            customer_id = self._customer_id()
+
+            customer = (
+                self.customer_intelligence.register_customer(
+                    customer_id=customer_id,
+                    name=customer_name,
+                    company=company,
+                    email=email,
+                    phone=phone,
+                    customer_type="one_time",
+                    status="prospect",
+                    notes="Created from customer work intake.",
+                )
+            )
+
+            if customer is False:
+                raise ValueError(
+                    "Customer could not be registered."
+                )
+
+        try:
+            amount = float(
+                estimated_amount or 0
+            )
+        except (TypeError, ValueError) as error:
+            raise ValueError(
+                "Estimated amount must be numeric."
+            ) from error
+
+        if amount < 0:
+            raise ValueError(
+                "Estimated amount cannot be negative."
+            )
+
+        opportunity_id = self._opportunity_id()
+        now = datetime.now().isoformat()
+
+        metadata = {
+            "source": "customer_work_intake",
+            "customer_work_request": request,
+            "intake_timestamp": now,
+            "intake_status": "awaiting_owner_review",
+        }
+
+        if company:
+            metadata["customer_company"] = company
+
+        if email:
+            metadata["customer_email"] = email
+
+        if phone:
+            metadata["customer_phone"] = phone
+
+        opportunity = self.opportunity_intelligence.register(
+            opportunity_id=opportunity_id,
+            title=request[:120],
+            source="customer_work_intake",
+            description=request,
+            estimated_amount=amount,
+            currency=currency,
+            category=category,
+            skills=skills or [],
+            customer_id=customer_id,
+            metadata=metadata,
+        )
+
+        if opportunity is False:
+            raise ValueError(
+                "Customer work opportunity could not be registered."
+            )
+
+        if self.notifications is not None:
+            self.notifications.notify(
+                "New customer work request",
+                (
+                    f"Customer: {customer.get('name', customer_id)}\n"
+                    f"Opportunity: {opportunity_id}\n"
+                    f"Request: {request}\n"
+                    "Status: awaiting owner review"
+                ),
+            )
+
+        return {
+            "status": "received",
+            "customer_id": customer_id,
+            "opportunity_id": opportunity_id,
+            "opportunity_status": opportunity.get(
+                "status",
+                "discovered",
+            ),
+            "intake_status": "awaiting_owner_review",
+            "requires_owner_approval": True,
+        }

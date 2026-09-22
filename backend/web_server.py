@@ -1084,12 +1084,84 @@ footer {
                 }, 500)
                 return
 
-        self.send_json({
-            "status": "received",
-            "operation": "customer_assistance",
-            "message": "Your request was received by Xyfuss.",
-            "request_length": len(request_text),
-        })
+        try:
+            customer_work_service = WEB_KERNEL.get_service(
+                "customer_work_intake"
+            )
+
+            if customer_work_service is None:
+                self.send_json({
+                    "status": "unavailable",
+                    "operation": "customer_work_intake",
+                    "message": (
+                        "Xyfuss could not access its customer work "
+                        "intake service right now."
+                    ),
+                }, 503)
+                return
+
+            skills = payload.get("skills", [])
+
+            if skills is None:
+                skills = []
+
+            if not isinstance(skills, list):
+                self.send_json({
+                    "error": "skills must be a list"
+                }, 400)
+                return
+
+            result = customer_work_service.submit_request(
+                request=request_text,
+                customer_id=payload.get("customer_id", ""),
+                customer_name=payload.get("customer_name", ""),
+                company=payload.get("company", ""),
+                email=payload.get("email", ""),
+                phone=payload.get("phone", ""),
+                estimated_amount=payload.get(
+                    "estimated_amount",
+                    0,
+                ),
+                currency=payload.get(
+                    "currency",
+                    "ZAR",
+                ),
+                category=payload.get(
+                    "category",
+                    "customer_work",
+                ),
+                skills=skills,
+            )
+
+            self.send_json({
+                "status": result["status"],
+                "operation": "customer_work_intake",
+                "message": (
+                    "Xyfuss received the customer work request. "
+                    "It is awaiting owner review and approval."
+                ),
+                "result": result,
+            })
+            return
+
+        except ValueError as exc:
+            self.send_json({
+                "status": "rejected",
+                "operation": "customer_work_intake",
+                "error": str(exc),
+            }, 400)
+            return
+
+        except Exception:
+            self.send_json({
+                "status": "error",
+                "operation": "customer_work_intake",
+                "message": (
+                    "Xyfuss received the request, but could not "
+                    "register the customer work right now."
+                ),
+            }, 500)
+            return
 
     def do_POST(self):
         if self.path == "/auth/login":
@@ -1301,6 +1373,18 @@ h1 {{
             return
 
         if self.path == "/customer/assist":
+            allowed, retry_after = self._check_rate_limit(API_RATE_LIMIT)
+            if not allowed:
+                self.send_json(
+                    {
+                        "error": "Too many customer assistance requests",
+                        "retry_after_seconds": retry_after,
+                    },
+                    429,
+                    {"Retry-After": str(retry_after)},
+                )
+                return
+
             self._handle_customer_assist()
             return
 

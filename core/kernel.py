@@ -41,6 +41,7 @@ from core.payment_gateway import PaymentGateway
 from core.order_store import OrderStore
 from core.opportunity_intelligence import OpportunityIntelligence
 from core.customer_intelligence import CustomerIntelligence
+from core.customer_work_intake import CustomerWorkIntake
 from core.lead_generation import LeadGenerationEngine
 from core.owner_report import OwnerReport
 from core.capability_registry import CapabilityRegistry
@@ -749,6 +750,25 @@ class XyfussKernel:
 
         print(
             "✓ Customer Intelligence connected to Opportunity Intelligence"
+        )
+
+        # -------------------------------------------------
+        # CUSTOMER WORK INTAKE
+        # -------------------------------------------------
+
+        self.customer_work_intake = CustomerWorkIntake(
+            customer_intelligence=self.customer_intelligence,
+            opportunity_intelligence=self.opportunity_intelligence,
+            notifications=self.notifications,
+        )
+
+        self.registry.register(
+            "customer_work_intake",
+            self.customer_work_intake
+        )
+
+        print(
+            "✓ Customer Work Intake connected"
         )
 
         # -------------------------------------------------
