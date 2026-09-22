@@ -207,6 +207,18 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
         return True
 
     def do_GET(self):
+        if self.path == "/favicon.ico":
+            body = b"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<rect width="64" height="64" rx="12" fill="#080d18"/>
+<text x="32" y="45" text-anchor="middle" font-family="Arial, sans-serif" font-size="38" font-weight="700" fill="#ffffff">X</text>
+</svg>"""
+            self.send_response(200)
+            self.send_header("Content-Type", "image/svg+xml")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
         if self.path == "/static/xyfuss.js":
             js_path = PROJECT_ROOT / "backend" / "static" / "xyfuss.js"
             try:
