@@ -634,11 +634,34 @@ footer {
 <section id="assistant" class="panel">
     <h2>How can Xyfuss help?</h2>
     <p class="small">
-        Tell Xyfuss what you need. Start with a simple request.
+        Choose what you want Xyfuss to help with.
     </p>
+
+    <select id="requestType" onchange="toggleCustomerDetails()">
+        <option value="opportunity">Find legitimate opportunities</option>
+        <option value="customer_work">Request Xyfuss work</option>
+    </select>
 
     <textarea id="customerRequest"
         placeholder="Example: I need help finding business opportunities."></textarea>
+
+    <div id="customerDetails" style="display:none;">
+        <input id="customerName"
+            type="text"
+            placeholder="Your name">
+
+        <input id="customerEmail"
+            type="email"
+            placeholder="Email address">
+
+        <input id="customerPhone"
+            type="tel"
+            placeholder="Phone number">
+
+        <input id="customerCompany"
+            type="text"
+            placeholder="Company (optional)">
+    </div>
 
     <div class="buttons" style="justify-content:flex-start;">
         <button class="primary" onclick="sendCustomerRequest()">Ask Xyfuss</button>

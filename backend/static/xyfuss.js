@@ -19,13 +19,44 @@ function hideLogin() {
     showAssistant();
 }
 
+function toggleCustomerDetails() {
+    const requestType = document.getElementById("requestType");
+    const details = document.getElementById("customerDetails");
+
+    if (requestType && details) {
+        details.style.display =
+            requestType.value === "customer_work" ? "block" : "none";
+    }
+}
+
 async function sendCustomerRequest() {
     const input = document.getElementById("customerRequest");
     const result = document.getElementById("assistantResult");
+    const requestType = document.getElementById("requestType");
 
     if (!input.value.trim()) {
         result.textContent = "Please tell Xyfuss what you need help with.";
         return;
+    }
+
+    const payload = {
+        request: input.value.trim()
+    };
+
+    if (requestType && requestType.value === "customer_work") {
+        payload.customer_name =
+            document.getElementById("customerName").value.trim();
+        payload.email =
+            document.getElementById("customerEmail").value.trim();
+        payload.phone =
+            document.getElementById("customerPhone").value.trim();
+        payload.company =
+            document.getElementById("customerCompany").value.trim();
+
+        if (!payload.customer_name) {
+            result.textContent = "Please enter your name for a work request.";
+            return;
+        }
     }
 
     result.textContent = "Xyfuss is processing your request...";
@@ -34,22 +65,24 @@ async function sendCustomerRequest() {
         const response = await fetch("/customer/assist", {
             method: "POST",
             headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({request: input.value.trim()})
+            body: JSON.stringify(payload)
         });
 
         const data = await response.json();
 
         if (!response.ok) {
-            result.textContent = data.error || "Xyfuss could not process the request.";
+            result.textContent =
+                data.error || "Xyfuss could not process the request.";
             return;
         }
 
         if (data.result && Array.isArray(data.result)) {
             result.textContent =
-                data.message + "\\n\\nQualified opportunities: " +
+                data.message + "\n\nQualified opportunities: " +
                 data.result.length;
         } else {
-            result.textContent = data.message || "Request received by Xyfuss.";
+            result.textContent =
+                data.message || "Request received by Xyfuss.";
         }
     } catch (error) {
         result.textContent = "Unable to connect to Xyfuss right now.";
