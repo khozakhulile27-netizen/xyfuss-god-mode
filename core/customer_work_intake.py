@@ -11,13 +11,14 @@ class CustomerWorkIntake:
     payments.
     """
 
-    VERSION = "1.0"
+    VERSION = "1.1"
 
     def __init__(
         self,
         customer_intelligence,
         opportunity_intelligence,
         notifications=None,
+        approval_service=None,
     ):
         if customer_intelligence is None:
             raise ValueError(
@@ -32,6 +33,7 @@ class CustomerWorkIntake:
         self.customer_intelligence = customer_intelligence
         self.opportunity_intelligence = opportunity_intelligence
         self.notifications = notifications
+        self.approval_service = approval_service
 
     @staticmethod
     def _text(value, default=""):
@@ -180,6 +182,24 @@ class CustomerWorkIntake:
                 "Customer work opportunity could not be registered."
             )
 
+        approval = None
+        approval_notified = False
+        if self.approval_service is not None:
+            approval = self.approval_service.create_request(
+                action="accept_customer_work",
+                scope=f"Accept customer work opportunity {opportunity_id}",
+                reason="New customer work request requires owner approval.",
+                risk="Customer work acceptance may create a work commitment.",
+                opportunity_id=opportunity_id,
+                metadata={
+                    "customer_id": customer_id,
+                    "source": "customer_work_intake",
+                },
+            )
+            approval_notified = self.approval_service.notify_request(
+                approval
+            )
+
         if self.notifications is not None:
             self.notifications.notify(
                 "New customer work request",
@@ -201,4 +221,8 @@ class CustomerWorkIntake:
             ),
             "intake_status": "awaiting_owner_review",
             "requires_owner_approval": True,
+            "approval_id": (
+                approval.get("approval_id") if approval else None
+            ),
+            "approval_notified": approval_notified,
         }

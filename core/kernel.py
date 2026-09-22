@@ -760,6 +760,7 @@ class XyfussKernel:
             customer_intelligence=self.customer_intelligence,
             opportunity_intelligence=self.opportunity_intelligence,
             notifications=self.notifications,
+            approval_service=self.approval_service,
         )
 
         self.registry.register(

@@ -19,6 +19,38 @@ class FakeNotifications:
         })
 
 
+class FakeApprovalService:
+    def __init__(self):
+        self.requests = []
+        self.notifications = []
+
+    def create_request(
+        self,
+        action,
+        scope,
+        reason="",
+        risk="",
+        opportunity_id="",
+        metadata=None,
+    ):
+        approval = {
+            "approval_id": "approval-test-001",
+            "token": "secret-test-token",
+            "action": action,
+            "scope": scope,
+            "reason": reason,
+            "risk": risk,
+            "opportunity_id": opportunity_id,
+            "metadata": metadata or {},
+        }
+        self.requests.append(approval)
+        return approval
+
+    def notify_request(self, approval):
+        self.notifications.append(approval)
+        return True
+
+
 class TestCustomerWorkIntake(unittest.TestCase):
 
     def setUp(self):
@@ -45,10 +77,12 @@ class TestCustomerWorkIntake(unittest.TestCase):
 
         self.notifications = FakeNotifications()
 
+        self.approval_service = FakeApprovalService()
         self.intake = CustomerWorkIntake(
             customer_intelligence=self.customer_intelligence,
             opportunity_intelligence=self.opportunity_intelligence,
             notifications=self.notifications,
+            approval_service=self.approval_service,
         )
 
     def tearDown(self):
@@ -138,6 +172,48 @@ class TestCustomerWorkIntake(unittest.TestCase):
             len(self.notifications.items),
             1,
         )
+
+    def test_customer_request_creates_owner_approval(self):
+        result = self.intake.submit_request(
+            request="Prepare a customer data quality report.",
+            customer_name="Approval Test Customer",
+            email="approval@example.test",
+            estimated_amount=900,
+        )
+
+        self.assertEqual(result["status"], "received")
+        self.assertEqual(result["approval_id"], "approval-test-001")
+        self.assertTrue(result["approval_notified"])
+
+        self.assertEqual(len(self.approval_service.requests), 1)
+        approval = self.approval_service.requests[0]
+
+        self.assertEqual(
+            approval["action"],
+            "accept_customer_work",
+        )
+        self.assertEqual(
+            approval["opportunity_id"],
+            result["opportunity_id"],
+        )
+        self.assertEqual(
+            approval["scope"],
+            (
+                "Accept customer work opportunity "
+                + result["opportunity_id"]
+            ),
+        )
+
+        self.assertEqual(
+            len(self.approval_service.notifications),
+            1,
+        )
+        self.assertIs(
+            self.approval_service.notifications[0],
+            approval,
+        )
+
+        self.assertEqual(len(self.notifications.items), 1)
 
     def test_existing_customer_can_submit_request(self):
         customer = (
