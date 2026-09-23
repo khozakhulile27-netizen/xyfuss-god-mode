@@ -15,6 +15,16 @@ class OpportunityIntelligence:
         "rejected",
     }
 
+    VALID_TRANSITIONS = {
+        "discovered": {"qualified", "accepted", "rejected"},
+        "qualified": {"accepted", "rejected"},
+        "accepted": {"delivered", "rejected"},
+        "working": {"delivered", "rejected"},
+        "delivered": {"paid"},
+        "paid": set(),
+        "rejected": set(),
+    }
+
     def __init__(
         self,
         file_path="data/opportunities.json",
@@ -288,7 +298,14 @@ class OpportunityIntelligence:
             }:
                 return False
 
-            opportunity["status"] = "accepted"
+            updated = self.update_status(
+                opportunity_id,
+                "accepted",
+            )
+            if updated is None:
+                return False
+
+            opportunity = updated
 
             task_record = None
 
@@ -917,6 +934,9 @@ class OpportunityIntelligence:
         status,
     ):
 
+        opportunity_id = self._text(
+            opportunity_id
+        )
         status = self._text(
             status
         ).lower()
@@ -934,6 +954,27 @@ class OpportunityIntelligence:
                 )
                 == opportunity_id
             ):
+
+                current_status = self._text(
+                    opportunity.get(
+                        "status",
+                        "discovered",
+                    )
+                ).lower()
+
+                if status == current_status:
+                    return opportunity
+
+                allowed_statuses = self.VALID_TRANSITIONS.get(
+                    current_status,
+                    set(),
+                )
+
+                if status not in allowed_statuses:
+                    raise ValueError(
+                        "Invalid opportunity status transition: "
+                        f"{current_status} -> {status}."
+                    )
 
                 opportunity["status"] = status
                 opportunity["updated_at"] = (

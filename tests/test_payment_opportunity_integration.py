@@ -218,6 +218,18 @@ class TestPaymentOpportunityIntegration(unittest.TestCase):
 
         self.assertIsNot(opportunity, False)
 
+        accepted = self.opportunity_intelligence.update_status(
+            "TEST-OPP-001",
+            "accepted",
+        )
+        self.assertIsNotNone(accepted)
+
+        delivered = self.opportunity_intelligence.update_status(
+            "TEST-OPP-001",
+            "delivered",
+        )
+        self.assertIsNotNone(delivered)
+
         order = self.payment_gateway.create_order(
             title="Integration Test Order",
             amount=500.00,
