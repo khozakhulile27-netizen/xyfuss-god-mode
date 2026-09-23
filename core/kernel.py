@@ -17,6 +17,7 @@ from core.plugin_manager import PluginManager
 from core.command_center import CommandCenter
 from core.intelligence_engine import IntelligenceEngine
 from core.intelligence_orchestrator import IntelligenceOrchestrator
+from core.coding_work_executor import CodingWorkExecutor
 from core.execution_engine import ExecutionEngine
 from core.repair_engine import RepairEngine
 from core.copilot_bridge import CopilotBridge
@@ -506,6 +507,18 @@ class XyfussKernel:
         self.registry.register(
             "runtime_path_policy",
             self.runtime_path_policy
+        )
+
+        # -------------------------------------------------
+        # CODING WORK EXECUTOR
+        # -------------------------------------------------
+        self.coding_work_executor = CodingWorkExecutor(
+            workspace_path="data/runtime_workspace",
+            memory_path="data/memory.json",
+        )
+        self.registry.register(
+            "coding_work_executor",
+            self.coding_work_executor
         )
 
         # -------------------------------------------------
@@ -1679,6 +1692,24 @@ class XyfussKernel:
                 ]
             },
             {
+                "name": "coding",
+                "category": "development",
+                "description": (
+                    "Perform controlled debugging, bug fixing, software development, "
+                    "repository analysis, and testing."
+                ),
+                "services": [
+                    "coding_work"
+                ],
+                "capabilities": [
+                    "debugging",
+                    "bug_fixing",
+                    "software_development",
+                    "repository_analysis",
+                    "testing"
+                ]
+            },
+            {
                 "name": "event_intelligence",
                 "category": "intelligence",
                 "description": (
@@ -2067,6 +2098,46 @@ class XyfussKernel:
                 "data_validation",
                 "data_quality",
                 "data_analysis"
+            ]
+        )
+
+        self.work_service_registry.register(
+            name="coding_work",
+            category="coding",
+            description=(
+                "Analyze, debug, repair, develop, and test software projects."
+            ),
+            capability="coding",
+            executor="coding_work_executor",
+            inputs=[
+                "problem",
+                "project_path",
+                "target_file",
+                "old_text",
+                "new_text",
+                "approval",
+                "test_path",
+            ],
+            deliverables=[
+                "modified project workspace",
+                "verification report",
+                "test evidence",
+            ],
+            verification=[
+                "Python syntax verification",
+                "project tests",
+                "evidence evaluation",
+                "verification record",
+                "learning eligibility",
+            ],
+            risk_level="high",
+            autonomy="approval_required",
+            matching_skills=[
+                "debugging",
+                "bug_fixing",
+                "software_development",
+                "testing",
+                "repository_analysis",
             ]
         )
 
