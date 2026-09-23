@@ -604,3 +604,4 @@ class RevenueTracker:
                     False
                 )
             )
+        return True
