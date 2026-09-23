@@ -157,6 +157,19 @@ class WorkLifecycleCoordinator:
                 "policy_decision": decision,
             }
 
+        updated = self.opportunity_intelligence.update_status(
+            opportunity_id,
+            "working",
+        )
+        if updated is None:
+            return {
+                "status": "execution_failed",
+                "reason": "Opportunity could not transition to working.",
+                "opportunity_id": opportunity_id,
+                "policy_decision": decision,
+            }
+        opportunity = updated
+
         execution = self.work_execution_coordinator.execute_runtime(
             token=authorization["token"],
             opportunity=opportunity,
@@ -242,6 +255,19 @@ class WorkLifecycleCoordinator:
                 "opportunity_id": opportunity_id,
                 "approval_id": approval_id,
             }
+
+        updated = self.opportunity_intelligence.update_status(
+            opportunity_id,
+            "working",
+        )
+        if updated is None:
+            return {
+                "status": "execution_failed",
+                "reason": "Opportunity could not transition to working.",
+                "opportunity_id": opportunity_id,
+                "approval_id": approval_id,
+            }
+        opportunity = updated
 
         execution = self.work_execution_coordinator.execute(
             opportunity,

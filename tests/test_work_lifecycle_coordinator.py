@@ -6,9 +6,17 @@ from core.work_lifecycle_coordinator import WorkLifecycleCoordinator
 class FakeOpportunityIntelligence:
     def __init__(self, opportunity):
         self.opportunity = opportunity
+        self.status_updates = []
 
     def list_opportunities(self):
         return [self.opportunity]
+
+    def update_status(self, opportunity_id, status):
+        if opportunity_id != self.opportunity["opportunity_id"]:
+            return None
+        self.status_updates.append(status)
+        self.opportunity["status"] = status
+        return self.opportunity
 
 
 class FakeApprovalService:
@@ -253,6 +261,10 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
         )
 
         self.assertEqual(result["status"], "delivered")
+        self.assertEqual(
+            self.opportunity_intelligence.status_updates,
+            ["working"],
+        )
         self.assertEqual(len(runtime_authorization.create_calls), 1)
         self.assertEqual(
             runtime_authorization.create_calls[0]["opportunity_id"],
@@ -303,6 +315,10 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
         )
 
         self.assertEqual(result["status"], "delivered")
+        self.assertEqual(
+            self.opportunity_intelligence.status_updates,
+            ["working"],
+        )
         self.assertEqual(
             self.execution_coordinator.calls[0]["inputs"],
             {"input_path": "approved.csv"},
