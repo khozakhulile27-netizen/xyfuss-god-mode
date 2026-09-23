@@ -932,6 +932,7 @@ class XyfussKernel:
             work_service_registry=self.work_service_registry,
             work_execution_policy=self.work_execution_policy,
             runtime_authorization=self.runtime_authorization,
+            memory=self.memory,
         )
         self.registry.register(
             "work_lifecycle_coordinator",

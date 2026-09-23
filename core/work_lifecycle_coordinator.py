@@ -18,6 +18,7 @@ class WorkLifecycleCoordinator:
         work_service_registry=None,
         work_execution_policy=None,
         runtime_authorization=None,
+        memory=None,
     ):
         self.opportunity_intelligence = opportunity_intelligence
         self.approval_service = approval_service
@@ -26,6 +27,7 @@ class WorkLifecycleCoordinator:
         self.work_service_registry = work_service_registry
         self.work_execution_policy = work_execution_policy
         self.runtime_authorization = runtime_authorization
+        self.memory = memory
 
     def request_execution(
         self,
@@ -191,11 +193,17 @@ class WorkLifecycleCoordinator:
             execution,
         )
 
+        learning = self.record_verified_outcome(
+            opportunity,
+            verification,
+        )
+
         return {
             "status": "delivered",
             "opportunity_id": opportunity_id,
             "execution": execution,
             "verification": verification,
+            "learning": learning,
             "policy_decision": decision,
         }
 
@@ -288,11 +296,17 @@ class WorkLifecycleCoordinator:
             execution,
         )
 
+        learning = self.record_verified_outcome(
+            opportunity,
+            verification,
+        )
+
         return {
             "status": "delivered",
             "opportunity_id": opportunity_id,
             "execution": execution,
             "verification": verification,
+            "learning": learning,
         }
 
     def _get_opportunity(self, opportunity_id):
@@ -306,6 +320,63 @@ class WorkLifecycleCoordinator:
                 return opportunity
 
         raise ValueError("Opportunity was not found.")
+
+    def record_verified_outcome(self, opportunity, verification):
+        """Record a work outcome only after delivery has been verified."""
+        if self.memory is None:
+            return {
+                "status": "learning_not_recorded",
+                "reason": "Shared memory is not configured.",
+            }
+
+        if not isinstance(opportunity, dict):
+            raise ValueError("Opportunity must be a dictionary.")
+
+        if not isinstance(verification, dict):
+            raise ValueError("Verification must be a dictionary.")
+
+        if verification.get("verified") is not True:
+            return {
+                "status": "learning_not_recorded",
+                "reason": "Delivery verification is not verified.",
+                "opportunity_id": opportunity.get("opportunity_id"),
+            }
+
+        if opportunity.get("status") != "delivered":
+            return {
+                "status": "learning_not_recorded",
+                "reason": "Opportunity is not in delivered state.",
+                "opportunity_id": opportunity.get("opportunity_id"),
+            }
+
+        opportunity_id = opportunity.get("opportunity_id")
+        service = verification.get("service")
+
+        lesson = (
+            f"Verified work outcome for opportunity {opportunity_id}: "
+            f"service {service} completed delivery successfully."
+        )
+
+        record = self.memory.record_lesson(
+            lesson=lesson,
+            source="work_lifecycle_coordinator",
+            context={
+                "opportunity_id": opportunity_id,
+                "service": service,
+                "deliverables": verification.get("deliverables", []),
+                "verification": verification.get("verification", []),
+                "summary": verification.get("summary"),
+                "outcome_status": "delivered",
+            },
+            confidence="high",
+            verified=True,
+        )
+
+        return {
+            "status": "learning_recorded",
+            "opportunity_id": opportunity_id,
+            "record": record,
+        }
 
     def _validate_service_match(self, opportunity):
         metadata = opportunity.get("metadata")

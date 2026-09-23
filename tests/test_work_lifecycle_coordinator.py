@@ -100,11 +100,47 @@ class FakeWorkExecutionCoordinator:
 
 
 class FakeWorkDeliveryVerifier:
+    def __init__(self, opportunity_intelligence):
+        self.opportunity_intelligence = opportunity_intelligence
+
     def verify(self, opportunity, execution):
+        self.opportunity_intelligence.update_status(
+            opportunity["opportunity_id"],
+            "delivered",
+        )
+        opportunity["status"] = "delivered"
         return {
             "status": "verified",
+            "verified": True,
             "opportunity_id": opportunity["opportunity_id"],
+            "service": opportunity["metadata"]["service_match"]["service"],
+            "deliverables": ["cleaned dataset", "data quality report"],
+            "verification": ["validation", "quality scoring"],
+            "summary": "Verified data quality delivery.",
         }
+
+
+class FakeMemory:
+    def __init__(self):
+        self.lessons = []
+
+    def record_lesson(
+        self,
+        lesson,
+        source="xyfuss",
+        context=None,
+        confidence="medium",
+        verified=False,
+    ):
+        record = {
+            "lesson": lesson,
+            "source": source,
+            "context": context or {},
+            "confidence": confidence,
+            "verified": verified,
+        }
+        self.lessons.append(record)
+        return record
 
 
 class TestWorkLifecycleCoordinator(unittest.TestCase):
@@ -127,7 +163,9 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
         self.approval_service = FakeApprovalService()
         self.work_service_registry = FakeWorkServiceRegistry()
         self.execution_coordinator = FakeWorkExecutionCoordinator()
-        self.delivery_verifier = FakeWorkDeliveryVerifier()
+        self.delivery_verifier = FakeWorkDeliveryVerifier(
+            self.opportunity_intelligence
+        )
 
         self.coordinator = WorkLifecycleCoordinator(
             opportunity_intelligence=self.opportunity_intelligence,
@@ -136,6 +174,34 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
             work_delivery_verifier=self.delivery_verifier,
             work_service_registry=self.work_service_registry,
         )
+
+    def test_record_verified_outcome_records_only_verified_delivery(self):
+        memory = FakeMemory()
+        self.coordinator.memory = memory
+        self.opportunity["status"] = "delivered"
+
+        verification = {
+            "verified": True,
+            "opportunity_id": "opp_test_001",
+            "service": "data_quality",
+            "deliverables": ["cleaned dataset", "data quality report"],
+            "verification": ["validation", "quality scoring"],
+            "summary": "Verified data quality delivery.",
+        }
+
+        result = self.coordinator.record_verified_outcome(
+            self.opportunity,
+            verification,
+        )
+
+        self.assertEqual(result["status"], "learning_recorded")
+        self.assertEqual(len(memory.lessons), 1)
+        self.assertTrue(memory.lessons[0]["verified"])
+        self.assertEqual(
+            memory.lessons[0]["context"]["opportunity_id"],
+            "opp_test_001",
+        )
+
 
     def test_automatic_execution_requires_policy_permission(self):
         class DenyingPolicy:
@@ -244,6 +310,7 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
 
         execution_coordinator = RuntimeExecutionCoordinator()
         runtime_authorization = FakeRuntimeAuthorization()
+        memory = FakeMemory()
 
         coordinator = WorkLifecycleCoordinator(
             opportunity_intelligence=self.opportunity_intelligence,
@@ -253,6 +320,7 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
             work_service_registry=self.work_service_registry,
             work_execution_policy=AllowingPolicy(),
             runtime_authorization=runtime_authorization,
+            memory=memory,
         )
 
         result = coordinator.execute_automatic(
@@ -263,7 +331,7 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
         self.assertEqual(result["status"], "delivered")
         self.assertEqual(
             self.opportunity_intelligence.status_updates,
-            ["working"],
+            ["working", "delivered"],
         )
         self.assertEqual(len(runtime_authorization.create_calls), 1)
         self.assertEqual(
@@ -294,6 +362,13 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
             result["verification"]["status"],
             "verified",
         )
+        self.assertEqual(result["learning"]["status"], "learning_recorded")
+        self.assertEqual(len(memory.lessons), 1)
+        self.assertTrue(memory.lessons[0]["verified"])
+        self.assertEqual(
+            memory.lessons[0]["context"]["opportunity_id"],
+            "opp_test_001",
+        )
 
 
     def test_matching_approved_inputs_execute_and_verify(self):
@@ -317,7 +392,7 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
         self.assertEqual(result["status"], "delivered")
         self.assertEqual(
             self.opportunity_intelligence.status_updates,
-            ["working"],
+            ["working", "delivered"],
         )
         self.assertEqual(
             self.execution_coordinator.calls[0]["inputs"],
