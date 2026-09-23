@@ -1,0 +1,207 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from core.coding_work_executor import CodingWorkExecutor
+
+
+class FakeOrchestrator:
+    def __init__(self, project_path=".", memory_path="data/memory.json"):
+        self.project_path = project_path
+        self.memory_path = memory_path
+
+    def solve(self, problem):
+        return {
+            "status": "SUCCESS",
+            "problem": {
+                "problem": {
+                    "description": problem,
+                }
+            },
+            "determination": {
+                "determination": {
+                    "status": "determined",
+                }
+            },
+            "repair_plan": {
+                "planning": {
+                    "status": "planned",
+                }
+            },
+        }
+
+    def execute_controlled_repair(
+        self,
+        approval=None,
+        target_file=None,
+        old_text=None,
+        new_text=None,
+        project_path=None,
+    ):
+        return {
+            "success": True,
+            "problem_solver": {
+                "execution": {
+                    "executed": True,
+                    "target": target_file,
+                }
+            },
+            "repair_engine": {
+                "status": "EXECUTED",
+            },
+        }
+
+    def verify_python_file(self, relative_path):
+        return {
+            "target": relative_path,
+            "success": True,
+            "return_code": 0,
+            "timed_out": False,
+            "stdout": "",
+            "stderr": "",
+            "evidence": {},
+        }
+
+    def run_project_tests(self, test_path="tests", timeout=300):
+        return {
+            "operation": "project_test_execution",
+            "test_path": test_path,
+            "timeout": timeout,
+            "success": True,
+            "return_code": 0,
+            "timed_out": False,
+            "stdout": "tests passed",
+            "stderr": "",
+            "evidence": {
+                "tests_passed": True,
+            },
+        }
+
+    def evaluate_evidence(self, problem, evidence, check_type):
+        return {
+            "problem_resolved": True,
+            "learnable": True,
+            "confidence": "HIGH",
+            "conclusion": "Project tests prove the coding problem was resolved.",
+            "cause": "Example function returned the incorrect greeting.",
+            "solution": "Updated the greeting returned by the example function.",
+            "lesson": "Verified coding changes through project-test evidence.",
+        }
+
+    def learn_verified_solution(
+        self,
+        problem,
+        cause,
+        solution,
+        lesson,
+        verification,
+    ):
+        return {
+            "learned": True,
+            "record": {
+                "problem": problem,
+                "cause": cause,
+                "solution": solution,
+                "lesson": lesson,
+                "verification": verification,
+            },
+        }
+
+
+class TestCodingWorkExecutor(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.workspace = Path(self.temp_dir.name) / "runtime_workspace"
+        self.workspace.mkdir()
+
+        self.project = self.workspace / "coding_job"
+        self.project.mkdir()
+
+        self.target = self.project / "example.py"
+        self.target.write_text(
+            "def greet():\n"
+            "    return 'hello'\n",
+            encoding="utf-8",
+        )
+
+        self.executor = CodingWorkExecutor(
+            workspace_path=self.workspace,
+        )
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def test_rejects_project_outside_workspace(self):
+        outside = Path(self.temp_dir.name) / "outside"
+        outside.mkdir()
+
+        with self.assertRaises(ValueError):
+            self.executor.run(
+                problem="Fix the example function.",
+                project_path=outside,
+            )
+
+    def test_requires_problem(self):
+        with self.assertRaises(ValueError):
+            self.executor.run(
+                problem="",
+                project_path=self.project,
+            )
+
+    @patch(
+        "core.coding_work_executor.IntelligenceOrchestrator",
+        FakeOrchestrator,
+    )
+    def test_requires_approval_before_change(self):
+        result = self.executor.run(
+            problem="Fix the example function.",
+            project_path=self.project,
+        )
+
+        self.assertEqual(result["status"], "APPROVAL_REQUIRED")
+        self.assertFalse(result["execution"])
+
+        self.assertEqual(
+            self.target.read_text(encoding="utf-8"),
+            "def greet():\n"
+            "    return 'hello'\n",
+        )
+
+    @patch(
+        "core.coding_work_executor.IntelligenceOrchestrator",
+        FakeOrchestrator,
+    )
+    def test_requires_change_details_after_approval(self):
+        with self.assertRaises(ValueError):
+            self.executor.run(
+                problem="Fix the example function.",
+                project_path=self.project,
+                approval={"approved": True},
+            )
+
+    @patch(
+        "core.coding_work_executor.IntelligenceOrchestrator",
+        FakeOrchestrator,
+    )
+    def test_successful_controlled_execution(self):
+        result = self.executor.run(
+            problem="Fix the example function.",
+            project_path=self.project,
+            target_file="example.py",
+            old_text="return 'hello'",
+            new_text="return 'hello world'",
+            approval={"approved": True},
+        )
+
+        self.assertEqual(result["status"], "COMPLETED_VERIFIED")
+        self.assertTrue(result["execution"])
+        self.assertTrue(result["verification"]["success"])
+        self.assertTrue(result["tests"]["success"])
+        self.assertTrue(result["evidence_evaluation"]["problem_resolved"])
+        self.assertTrue(result["verification_record"]["learnable"])
+        self.assertTrue(result["learning"]["learned"])
+
+
+if __name__ == "__main__":
+    unittest.main()

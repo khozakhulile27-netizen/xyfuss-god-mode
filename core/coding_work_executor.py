@@ -1,0 +1,205 @@
+from pathlib import Path
+
+from core.intelligence_orchestrator import IntelligenceOrchestrator
+
+
+class CodingWorkExecutor:
+    """
+    Controlled executor for approved coding work.
+
+    This first version operates only on repositories already prepared
+    inside the configured runtime workspace.
+
+    It delegates repository understanding, problem solving, repair
+    preparation, controlled modification, and verification to the
+    existing Xyfuss intelligence components.
+    """
+
+    VERSION = "1.0"
+
+    def __init__(
+        self,
+        workspace_path="data/runtime_workspace",
+        memory_path="data/memory.json",
+    ):
+        self.workspace_path = Path(workspace_path).resolve()
+        self.memory_path = memory_path
+        self.last_execution = None
+
+    def _resolve_workspace(self, project_path):
+        if not project_path:
+            raise ValueError("Coding project path is required.")
+
+        resolved = Path(project_path).resolve()
+
+        try:
+            resolved.relative_to(self.workspace_path)
+        except ValueError as error:
+            raise ValueError(
+                "Coding project must remain inside the runtime workspace."
+            ) from error
+
+        if not resolved.exists():
+            raise ValueError("Coding project does not exist.")
+
+        if not resolved.is_dir():
+            raise ValueError("Coding project must be a directory.")
+
+        return resolved
+
+    def run(
+        self,
+        problem,
+        project_path,
+        target_file=None,
+        old_text=None,
+        new_text=None,
+        approval=None,
+        test_path="tests",
+    ):
+        """
+        Execute one controlled coding task.
+
+        Analysis and planning are performed through the existing
+        IntelligenceOrchestrator. Repository modification requires
+        an explicit approved repair record.
+        """
+        if not str(problem).strip():
+            raise ValueError("Coding problem is required.")
+
+        project = self._resolve_workspace(project_path)
+
+        orchestrator = IntelligenceOrchestrator(
+            project_path=str(project),
+            memory_path=self.memory_path,
+        )
+
+        plan = orchestrator.solve(str(problem))
+
+        if plan.get("status") != "SUCCESS":
+            result = {
+                "status": "BLOCKED",
+                "execution": False,
+                "reason": "Problem could not be resolved into a verified repair plan.",
+                "project_path": str(project),
+                "problem_solver": plan,
+            }
+            self.last_execution = result
+            return result
+
+        if approval is None:
+            result = {
+                "status": "APPROVAL_REQUIRED",
+                "execution": False,
+                "reason": "Explicit coding repair approval is required.",
+                "project_path": str(project),
+                "problem_solver": plan,
+            }
+            self.last_execution = result
+            return result
+
+        if target_file is None or old_text is None or new_text is None:
+            raise ValueError(
+                "Approved coding execution requires target_file, "
+                "old_text, and new_text."
+            )
+
+        repair = orchestrator.execute_controlled_repair(
+            approval=approval,
+            target_file=target_file,
+            old_text=old_text,
+            new_text=new_text,
+            project_path=str(project),
+        )
+
+        if not repair.get("success", False):
+            result = {
+                "status": "FAILED",
+                "execution": False,
+                "project_path": str(project),
+                "repair": repair,
+            }
+            self.last_execution = result
+            return result
+
+        verification = orchestrator.verify_python_file(target_file)
+
+        if not verification.get("success", False):
+            result = {
+                "status": "COMPLETED_WITH_VERIFICATION_FAILURE",
+                "execution": True,
+                "project_path": str(project),
+                "repair": repair,
+                "verification": verification,
+                "test_path": test_path,
+                "tests": None,
+                "evidence_evaluation": None,
+                "learning": None,
+            }
+            self.last_execution = result
+            return result
+
+        tests = orchestrator.run_project_tests(test_path=test_path)
+
+        evidence_evaluation = orchestrator.evaluate_evidence(
+            problem=str(problem),
+            evidence=tests,
+            check_type="project_test_execution",
+        )
+
+        verification_record = {
+            "success": bool(tests.get("success", False)),
+            "problem_resolved": bool(
+                evidence_evaluation.get("problem_resolved", False)
+            ),
+            "learnable": bool(evidence_evaluation.get("learnable", False)),
+            "evidence": tests,
+            "evaluation": evidence_evaluation,
+        }
+
+        learning = orchestrator.learn_verified_solution(
+            problem=str(problem),
+            cause=evidence_evaluation.get(
+                "cause",
+                "Cause established through verified project-test evidence.",
+            ),
+            solution=evidence_evaluation.get(
+                "solution",
+                "Controlled coding repair verified through project-test evidence.",
+            ),
+            lesson=evidence_evaluation.get(
+                "lesson",
+                "A controlled coding repair was evaluated using project-test evidence.",
+            ),
+            verification=verification_record,
+        )
+
+        if verification_record["success"] and verification_record["problem_resolved"]:
+            status = "COMPLETED_VERIFIED"
+        elif verification_record["success"]:
+            status = "COMPLETED_WITH_UNVERIFIED_EVIDENCE"
+        else:
+            status = "COMPLETED_WITH_TEST_FAILURE"
+
+        result = {
+            "status": status,
+            "execution": True,
+            "project_path": str(project),
+            "repair": repair,
+            "verification": verification,
+            "tests": tests,
+            "evidence_evaluation": evidence_evaluation,
+            "verification_record": verification_record,
+            "learning": learning,
+            "test_path": test_path,
+        }
+
+        self.last_execution = result
+        return result
+
+    def status(self):
+        return {
+            "version": self.VERSION,
+            "workspace_path": str(self.workspace_path),
+            "last_execution": self.last_execution,
+        }
