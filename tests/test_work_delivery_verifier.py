@@ -26,6 +26,31 @@ class FakeWorkServiceRegistry:
         return self.services.get(name)
 
 
+class FakeCodingWorkServiceRegistry:
+    def __init__(self):
+        self.services = {
+            "coding_work": {
+                "name": "coding_work",
+                "status": "available",
+                "deliverables": [
+                    "modified project workspace",
+                    "verification report",
+                    "test evidence",
+                ],
+                "verification": [
+                    "Python syntax verification",
+                    "project tests",
+                    "evidence evaluation",
+                    "verification record",
+                    "learning eligibility",
+                ],
+            }
+        }
+
+    def get(self, name):
+        return self.services.get(name)
+
+
 class FakeEvidenceEngine:
     def __init__(self):
         self.records = []
@@ -164,6 +189,113 @@ class TestWorkDeliveryVerifier(unittest.TestCase):
             self.evidence_engine.records[0]["verification"],
             "verified",
         )
+
+    def test_coding_verified_result_is_delivered(self):
+        verifier = WorkDeliveryVerifier(
+            work_service_registry=FakeCodingWorkServiceRegistry(),
+            evidence_engine=self.evidence_engine,
+            opportunity_intelligence=self.opportunity_intelligence,
+        )
+
+        opportunity = {
+            "opportunity_id": "opp_coding_001",
+            "status": "accepted",
+            "metadata": {
+                "service_match": {
+                    "match": True,
+                    "service": "coding_work",
+                    "executor": "coding_work_executor",
+                }
+            },
+        }
+
+        execution = {
+            "status": "completed",
+            "opportunity_id": "opp_coding_001",
+            "service": "coding_work",
+            "executor": "coding_work_executor",
+            "result": {
+                "status": "COMPLETED_VERIFIED",
+                "modified project workspace": "project",
+                "verification report": "verification.json",
+                "test evidence": "tests.json",
+                "summary": {
+                    "python_syntax_verification": True,
+                    "project_tests": True,
+                    "evidence_evaluation": True,
+                    "verification_record": True,
+                    "learning_eligibility": True,
+                },
+            },
+        }
+
+        result = verifier.verify(
+            opportunity=opportunity,
+            execution=execution,
+        )
+
+        self.assertTrue(result["verified"])
+        self.assertEqual(
+            result["service"],
+            "coding_work",
+        )
+        self.assertEqual(
+            self.opportunity_intelligence.updates,
+            [
+                {
+                    "opportunity_id": "opp_coding_001",
+                    "status": "delivered",
+                }
+            ],
+        )
+
+    def test_coding_unverified_result_is_not_delivered(self):
+        verifier = WorkDeliveryVerifier(
+            work_service_registry=FakeCodingWorkServiceRegistry(),
+            evidence_engine=self.evidence_engine,
+            opportunity_intelligence=self.opportunity_intelligence,
+        )
+
+        opportunity = {
+            "opportunity_id": "opp_coding_002",
+            "status": "accepted",
+            "metadata": {
+                "service_match": {
+                    "match": True,
+                    "service": "coding_work",
+                    "executor": "coding_work_executor",
+                }
+            },
+        }
+
+        execution = {
+            "status": "completed",
+            "opportunity_id": "opp_coding_002",
+            "service": "coding_work",
+            "executor": "coding_work_executor",
+            "result": {
+                "status": "COMPLETED_WITH_TEST_FAILURE",
+                "modified project workspace": "project",
+                "verification report": "verification.json",
+                "test evidence": "tests.json",
+                "summary": {
+                    "python_syntax_verification": True,
+                    "project_tests": False,
+                    "evidence_evaluation": False,
+                    "verification_record": False,
+                    "learning_eligibility": False,
+                },
+            },
+        }
+
+        with self.assertRaises(ValueError):
+            verifier.verify(
+                opportunity=opportunity,
+                execution=execution,
+            )
+
+        self.assertEqual(self.opportunity_intelligence.updates, [])
+        self.assertEqual(self.evidence_engine.records, [])
 
 
 if __name__ == "__main__":

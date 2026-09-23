@@ -258,12 +258,16 @@ class WorkExecutionCoordinator:
         execution["result"] = job_result
 
         if self.evidence_engine is not None:
-            verification = (
-                "verified"
-                if isinstance(job_result, dict)
-                and job_result.get("status") == "COMPLETED"
-                else "unverified"
-            )
+            verification = "unverified"
+            if isinstance(job_result, dict):
+                result_status = job_result.get("status")
+                if (
+                    executor == "coding_work_executor"
+                    and result_status == "COMPLETED_VERIFIED"
+                ):
+                    verification = "verified"
+                elif result_status == "COMPLETED":
+                    verification = "verified"
 
             self.evidence_engine.create_record(
                 source=executor,
@@ -510,12 +514,16 @@ class WorkExecutionCoordinator:
         execution["result"] = job_result
 
         if self.evidence_engine is not None:
-            verification = (
-                "verified"
-                if isinstance(job_result, dict)
-                and job_result.get("status") == "COMPLETED"
-                else "unverified"
-            )
+            verification = "unverified"
+            if isinstance(job_result, dict):
+                result_status = job_result.get("status")
+                if (
+                    executor_name == "coding_work_executor"
+                    and result_status == "COMPLETED_VERIFIED"
+                ):
+                    verification = "verified"
+                elif result_status == "COMPLETED":
+                    verification = "verified"
 
             self.evidence_engine.create_record(
                 source=executor_name,

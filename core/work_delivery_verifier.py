@@ -66,7 +66,11 @@ class WorkDeliveryVerifier:
         if not isinstance(result, dict):
             raise ValueError("Execution result is required.")
 
-        if result.get("status") != "COMPLETED":
+        result_status = result.get("status")
+        if service_name == "coding_work":
+            if result_status != "COMPLETED_VERIFIED":
+                raise ValueError("Coding work result is not successfully verified.")
+        elif result_status != "COMPLETED":
             raise ValueError("Execution result is not successfully completed.")
 
         declared_deliverables = service.get("deliverables")
