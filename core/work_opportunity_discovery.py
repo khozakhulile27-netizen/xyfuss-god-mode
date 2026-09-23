@@ -1,6 +1,8 @@
 import re
 from datetime import datetime
 
+from core.work_opportunity_lane_classifier import WorkOpportunityLaneClassifier
+
 
 class WorkOpportunityDiscovery:
     """
@@ -44,6 +46,7 @@ class WorkOpportunityDiscovery:
         collector,
         work_hunter,
         evidence_engine=None,
+        lane_classifier=None,
     ):
         if collector is None:
             raise ValueError("collector is required.")
@@ -53,6 +56,11 @@ class WorkOpportunityDiscovery:
         self.collector = collector
         self.work_hunter = work_hunter
         self.evidence_engine = evidence_engine
+        self.lane_classifier = (
+            lane_classifier
+            if lane_classifier is not None
+            else WorkOpportunityLaneClassifier()
+        )
         self.discoveries = []
         self.last_discovery = None
 
@@ -161,8 +169,8 @@ class WorkOpportunityDiscovery:
     def discover_url(
         self,
         url,
-        lane,
-        title,
+        lane=None,
+        title=None,
         source_name="public_web",
         source_type="web",
         category=None,
@@ -186,8 +194,8 @@ class WorkOpportunityDiscovery:
         if not title:
             raise ValueError("title is required.")
 
-        lane = self._text(lane).lower()
-        if lane not in self.work_hunter.VALID_LANES:
+        lane = self._text(lane).lower() if lane is not None else None
+        if lane is not None and lane not in self.work_hunter.VALID_LANES:
             raise ValueError(
                 "lane must be commerce, coding, or xyfuss_capability"
             )
@@ -217,6 +225,24 @@ class WorkOpportunityDiscovery:
         cleaned = self.collector.clean_extracted_text(extracted)
 
         text = cleaned.get("text", "")
+
+        if lane is None:
+            lane_classification = self.lane_classifier.classify(
+                {
+                    "title": title,
+                    "description": text[:3000],
+                    "category": category,
+                    "skills": skills if isinstance(skills, list) else [],
+                }
+            )
+            lane = lane_classification["lane"]
+        else:
+            lane_classification = {
+                "lane": lane,
+                "confidence": "provider_supplied",
+                "evidence": ["Explicit lane supplied by caller."],
+                "scores": {},
+            }
 
         application_mode = self.classify_application_mode(text)
         availability = self.classify_availability(text)
@@ -264,6 +290,7 @@ class WorkOpportunityDiscovery:
             "skills": skills if isinstance(skills, list) else [],
             "evidence": evidence,
             "metadata": {
+                "lane_classification": lane_classification,
                 "application_mode": application_mode["mode"],
                 "application_indicator": application_mode[
                     "application_indicator"
@@ -289,6 +316,23 @@ class WorkOpportunityDiscovery:
                 ),
             },
         }
+
+        if lane == "unknown":
+            result = {
+                "status": "lane_unclassified",
+                "candidate": candidate,
+                "observation": {
+                    "retrieval": observation.get("retrieval", {}),
+                    "source": observation.get("source", {}),
+                },
+                "application_mode": application_mode,
+                "availability": availability,
+                "created_at": datetime.now().isoformat(),
+            }
+
+            self.discoveries.append(result)
+            self.last_discovery = result
+            return result
 
         work_candidate = self.work_hunter.hunt_candidate(candidate)
 

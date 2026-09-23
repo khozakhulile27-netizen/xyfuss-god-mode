@@ -5,6 +5,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from core.evidence_engine import EvidenceEngine
 from core.global_collector import GlobalCollector
+from core.opportunity_legitimacy_assessor import OpportunityLegitimacyAssessor
 from core.work_hunter import WorkHunter
 from core.work_opportunity_discovery import WorkOpportunityDiscovery
 from core.work_service_registry import WorkServiceRegistry
@@ -94,6 +95,7 @@ def run_test():
             hunter = WorkHunter(
                 work_service_registry=registry,
                 work_service_matcher=matcher,
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
                 opportunity_intelligence=None,
                 collector=None,
                 evidence_engine=None,
@@ -181,7 +183,7 @@ def run_test():
             assert candidate["service_match"]["match"] is True
             assert candidate["service_match"]["service"] == "data_quality"
 
-            assert candidate["next_action"] == "approval_required"
+            assert candidate["next_action"] == "hold"
 
             assert collector.last_observation is not None
             assert (
@@ -189,6 +191,36 @@ def run_test():
                 == "SUCCESS"
             )
 
+
+            automatic_result = discovery.discover_url(
+                url=url,
+                title="Python Data Quality Contract",
+                source_name="local_test_source",
+                source_type="test_web",
+                category="data",
+                skills=[
+                    "data_cleaning",
+                    "data_validation",
+                    "data_quality",
+                    "data_analysis",
+                ],
+                estimated_amount=500,
+                currency="ZAR",
+            )
+
+            assert automatic_result["status"] == "candidate_created"
+            automatic_candidate = automatic_result["candidate"]
+            assert automatic_candidate["lane"] == "xyfuss_capability"
+            assert (
+                automatic_candidate["metadata"]["lane_classification"]["lane"]
+                == "xyfuss_capability"
+            )
+            assert (
+                automatic_candidate["metadata"]["lane_classification"]["confidence"]
+                == "medium"
+            )
+
+            print("PASS: URL -> Collector -> automatic lane classification -> WorkHunter")
             print("===== WORK OPPORTUNITY DISCOVERY TEST =====")
             print("Status:", result["status"])
             print("Lane:", candidate["lane"])
