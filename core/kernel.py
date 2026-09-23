@@ -545,6 +545,7 @@ class XyfussKernel:
             opportunity_intelligence=None,
             collector=None,
             evidence_engine=None,
+            approval_service=self.approval_service,
         )
 
         self.registry.register(

@@ -40,6 +40,7 @@ class WorkHunter:
         collector=None,
         evidence_engine=None,
         legitimacy_assessor=None,
+        approval_service=None,
         file_path="data/work_candidates.json",
     ):
         self.work_service_registry = work_service_registry
@@ -48,6 +49,7 @@ class WorkHunter:
         self.collector = collector
         self.evidence_engine = evidence_engine
         self.legitimacy_assessor = legitimacy_assessor
+        self.approval_service = approval_service
         self.file_path = file_path
 
         self.candidates = []
@@ -398,6 +400,63 @@ class WorkHunter:
         return record
 
     # -------------------------------------------------
+    # REQUEST CANDIDATE PROMOTION APPROVAL
+    # -------------------------------------------------
+
+    def request_candidate_promotion(self, candidate_id):
+        """Create a scoped human approval request for candidate promotion."""
+        if self.approval_service is None:
+            raise RuntimeError(
+                "ApprovalService is not connected."
+            )
+
+        candidate = next(
+            (
+                item
+                for item in self.candidates
+                if item.get("candidate_id")
+                == self._text(candidate_id)
+            ),
+            None,
+        )
+
+        if candidate is None:
+            return None
+
+        if candidate.get("next_action") != "approval_required":
+            return {
+                "status": "approval_not_required",
+                "candidate_id": candidate["candidate_id"],
+                "reason": "candidate_not_ready_for_approval",
+            }
+
+        approval = self.approval_service.create_request(
+            action="promote_work_candidate",
+            scope=f"work_candidate:{candidate['candidate_id']}",
+            reason=(
+                "Promote a verified Work Hunter candidate into "
+                "OpportunityIntelligence."
+            ),
+            risk=candidate.get("legitimacy_assessment", {}).get("risk_level", ""),
+            opportunity_id=candidate["candidate_id"],
+            metadata={
+                "candidate_id": candidate["candidate_id"],
+                "lane": candidate.get("lane"),
+                "service_match": candidate.get("service_match", {}),
+            },
+        )
+
+        notified = self.approval_service.notify_request(approval)
+
+        return {
+            "status": "approval_required",
+            "candidate_id": candidate["candidate_id"],
+            "approval_id": approval["approval_id"],
+            "token": approval["token"],
+            "notified": notified,
+        }
+
+    # -------------------------------------------------
     # REGISTER VERIFIED OPPORTUNITY
     # -------------------------------------------------
 
@@ -405,6 +464,7 @@ class WorkHunter:
         self,
         candidate_id,
         approved=False,
+        approval_id=None,
     ):
         """
         Promote a Work Hunter candidate into the existing
@@ -438,11 +498,33 @@ class WorkHunter:
                 "candidate_id": candidate["candidate_id"],
             }
 
-        if approved is not True:
+        if self.approval_service is None:
+            raise RuntimeError(
+                "ApprovalService is not connected."
+            )
+
+        if not approval_id:
             return {
                 "status": "not_registered",
-                "reason": "explicit_human_approval_required",
+                "reason": "approval_id_required",
                 "candidate_id": candidate["candidate_id"],
+            }
+
+        approval_result = self.approval_service.consume(
+            approval_id=approval_id,
+            action="promote_work_candidate",
+            opportunity_id=candidate["candidate_id"],
+        )
+
+        if not approval_result.get("consumed"):
+            return {
+                "status": "not_registered",
+                "reason": approval_result.get(
+                    "reason",
+                    "candidate_promotion_approval_required",
+                ),
+                "candidate_id": candidate["candidate_id"],
+                "approval_id": approval_id,
             }
 
         opportunity_id = (

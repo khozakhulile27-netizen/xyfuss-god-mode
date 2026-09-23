@@ -3,6 +3,7 @@ import tempfile
 import unittest
 
 from core.opportunity_intelligence import OpportunityIntelligence
+from core.approval_service import ApprovalService
 from core.opportunity_legitimacy_assessor import OpportunityLegitimacyAssessor
 from core.work_hunter import WorkHunter
 from core.work_service_matcher import WorkServiceMatcher
@@ -24,6 +25,10 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
             opportunities_path = os.path.join(
                 temp_dir,
                 "opportunities.json",
+            )
+            approvals_path = os.path.join(
+                temp_dir,
+                "approvals.json",
             )
 
             registry = WorkServiceRegistry(
@@ -61,12 +66,18 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
             opportunity_intelligence = OpportunityIntelligence(
                 file_path=opportunities_path
             )
+            approval_service = ApprovalService(
+                notification_service=None,
+                audit_log=None,
+                file_path=approvals_path,
+            )
 
             hunter = WorkHunter(
                 work_service_registry=registry,
                 work_service_matcher=matcher,
                 opportunity_intelligence=opportunity_intelligence,
                 legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                approval_service=approval_service,
                 file_path=candidates_path,
             )
 
@@ -115,9 +126,32 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
                 "approval_required",
             )
 
+            approval_request = hunter.request_candidate_promotion(
+                candidate["candidate_id"]
+            )
+
+            self.assertIsInstance(approval_request, dict)
+            self.assertEqual(
+                approval_request["status"],
+                "approval_required",
+            )
+            self.assertTrue(approval_request["approval_id"])
+
+            approval = hunter.approval_service.get(
+                approval_request["approval_id"]
+            )
+            self.assertIsNotNone(approval)
+
+            response = hunter.approval_service.respond(
+                approval_request["token"],
+                "accept",
+            )
+            self.assertEqual(response["status"], "approved")
+            self.assertTrue(response["approved"])
+
             result = hunter.register_opportunity(
                 candidate["candidate_id"],
-                approved=True,
+                approval_id=approval_request["approval_id"],
             )
 
             self.assertIsInstance(result, dict)
@@ -142,6 +176,365 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
             )
 
 
+    def test_boolean_approval_alone_cannot_promote_candidate(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            services_path = os.path.join(
+                temp_dir,
+                "work_services.json",
+            )
+            candidates_path = os.path.join(
+                temp_dir,
+                "work_candidates.json",
+            )
+            opportunities_path = os.path.join(
+                temp_dir,
+                "opportunities.json",
+            )
+            approvals_path = os.path.join(
+                temp_dir,
+                "approvals.json",
+            )
+
+            registry = WorkServiceRegistry(
+                file_path=services_path
+            )
+            registry.register(
+                name="data_quality",
+                category="data",
+                description="Data quality work",
+                capability="data_intelligence",
+                executor="data_job_orchestrator",
+                inputs=["CSV or JSON dataset"],
+                deliverables=[
+                    "cleaned dataset",
+                    "data quality report",
+                ],
+                verification=[
+                    "validation",
+                    "quality scoring",
+                    "anomaly detection",
+                ],
+                risk_level="low",
+                autonomy="approval_required",
+                matching_skills=[
+                    "data_cleaning",
+                    "data_validation",
+                    "data_quality",
+                    "data_analysis",
+                ],
+            )
+
+            matcher = WorkServiceMatcher(registry)
+            opportunity_intelligence = OpportunityIntelligence(
+                file_path=opportunities_path
+            )
+            approval_service = ApprovalService(
+                notification_service=None,
+                audit_log=None,
+                file_path=approvals_path,
+            )
+
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=matcher,
+                opportunity_intelligence=opportunity_intelligence,
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                approval_service=approval_service,
+                file_path=candidates_path,
+            )
+
+            candidate = hunter.hunt_candidate(
+                {
+                    "lane": "xyfuss_capability",
+                    "title": "Data Quality Contract",
+                    "source": "test",
+                    "url": "https://example.com/data-quality",
+                    "description": "Clean and validate a CSV dataset.",
+                    "skills": [
+                        "data_cleaning",
+                        "data_validation",
+                        "data_quality",
+                        "data_analysis",
+                    ],
+                    "evidence": [
+                        {
+                            "source": "test",
+                            "claim": "Data quality contract exists.",
+                            "verification": "verified",
+                            "confidence": "HIGH",
+                        }
+                    ],
+                    "estimated_amount": 500,
+                    "currency": "ZAR",
+                    "category": "data",
+                }
+            )
+
+            result = hunter.register_opportunity(
+                candidate["candidate_id"],
+                approved=True,
+            )
+
+            self.assertEqual(result["status"], "not_registered")
+            self.assertEqual(
+                result["reason"],
+                "approval_id_required",
+            )
+    def test_promotion_approval_is_scoped_to_candidate(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            services_path = os.path.join(temp_dir, "work_services.json")
+            candidates_path = os.path.join(
+                temp_dir, "work_candidates.json"
+            )
+            opportunities_path = os.path.join(
+                temp_dir, "opportunities.json"
+            )
+            approvals_path = os.path.join(temp_dir, "approvals.json")
+
+            registry = WorkServiceRegistry(file_path=services_path)
+            registry.register(
+                name="data_quality",
+                category="data",
+                description="Data quality work",
+                capability="data_intelligence",
+                executor="data_job_orchestrator",
+                inputs=["CSV or JSON dataset"],
+                deliverables=[
+                    "cleaned dataset",
+                    "data quality report",
+                ],
+                verification=[
+                    "validation",
+                    "quality scoring",
+                    "anomaly detection",
+                ],
+                risk_level="low",
+                autonomy="approval_required",
+                matching_skills=[
+                    "data_cleaning",
+                    "data_validation",
+                    "data_quality",
+                    "data_analysis",
+                ],
+            )
+
+            approval_service = ApprovalService(
+                notification_service=None,
+                audit_log=None,
+                file_path=approvals_path,
+            )
+
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=WorkServiceMatcher(registry),
+                opportunity_intelligence=OpportunityIntelligence(
+                    file_path=opportunities_path
+                ),
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                approval_service=approval_service,
+                file_path=candidates_path,
+            )
+
+            candidate_one = hunter.hunt_candidate(
+                {
+                    "lane": "xyfuss_capability",
+                    "title": "Data Quality Contract One",
+                    "source": "test",
+                    "url": "https://example.com/data-quality-one",
+                    "description": "Clean and validate a CSV dataset.",
+                    "skills": [
+                        "data_cleaning",
+                        "data_validation",
+                        "data_quality",
+                        "data_analysis",
+                    ],
+                    "evidence": [
+                        {
+                            "source": "test",
+                            "claim": "Data quality contract exists.",
+                            "verification": "verified",
+                            "confidence": "HIGH",
+                        }
+                    ],
+                    "estimated_amount": 500,
+                    "currency": "ZAR",
+                    "category": "data",
+                }
+            )
+
+            candidate_two = hunter.hunt_candidate(
+                {
+                    "lane": "xyfuss_capability",
+                    "title": "Data Quality Contract Two",
+                    "source": "test",
+                    "url": "https://example.com/data-quality-two",
+                    "description": "Clean and validate another CSV dataset.",
+                    "skills": [
+                        "data_cleaning",
+                        "data_validation",
+                        "data_quality",
+                        "data_analysis",
+                    ],
+                    "evidence": [
+                        {
+                            "source": "test",
+                            "claim": "Another data quality contract exists.",
+                            "verification": "verified",
+                            "confidence": "HIGH",
+                        }
+                    ],
+                    "estimated_amount": 600,
+                    "currency": "ZAR",
+                    "category": "data",
+                }
+            )
+
+            approval_request = hunter.request_candidate_promotion(
+                candidate_one["candidate_id"]
+            )
+
+            approval = approval_service.get(
+                approval_request["approval_id"]
+            )
+            self.assertIsNotNone(approval)
+
+            response = approval_service.respond(
+                approval_request["token"],
+                "accept",
+            )
+            self.assertEqual(response["status"], "approved")
+            self.assertTrue(response["approved"])
+
+            result = hunter.register_opportunity(
+                candidate_two["candidate_id"],
+                approval_id=approval_request["approval_id"],
+            )
+
+            self.assertEqual(result["status"], "not_registered")
+            self.assertEqual(
+                result["reason"],
+                "Approval opportunity scope does not match.",
+            )
+    def test_promotion_approval_cannot_be_reused(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            services_path = os.path.join(temp_dir, "work_services.json")
+            candidates_path = os.path.join(
+                temp_dir,
+                "work_candidates.json",
+            )
+            opportunities_path = os.path.join(
+                temp_dir,
+                "opportunities.json",
+            )
+            approvals_path = os.path.join(temp_dir, "approvals.json")
+
+            registry = WorkServiceRegistry(file_path=services_path)
+            registry.register(
+                name="data_quality",
+                category="data",
+                description="Data quality work",
+                capability="data_intelligence",
+                executor="data_job_orchestrator",
+                inputs=["CSV or JSON dataset"],
+                deliverables=[
+                    "cleaned dataset",
+                    "data quality report",
+                ],
+                verification=[
+                    "validation",
+                    "quality scoring",
+                    "anomaly detection",
+                ],
+                risk_level="low",
+                autonomy="approval_required",
+                matching_skills=[
+                    "data_cleaning",
+                    "data_validation",
+                    "data_quality",
+                    "data_analysis",
+                ],
+            )
+
+            approval_service = ApprovalService(
+                notification_service=None,
+                audit_log=None,
+                file_path=approvals_path,
+            )
+
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=WorkServiceMatcher(registry),
+                opportunity_intelligence=OpportunityIntelligence(
+                    file_path=opportunities_path
+                ),
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                approval_service=approval_service,
+                file_path=candidates_path,
+            )
+
+            candidate = hunter.hunt_candidate(
+                {
+                    "lane": "xyfuss_capability",
+                    "title": "Data Quality Contract",
+                    "source": "test",
+                    "url": "https://example.com/data-quality",
+                    "description": "Clean and validate a CSV dataset.",
+                    "skills": [
+                        "data_cleaning",
+                        "data_validation",
+                        "data_quality",
+                        "data_analysis",
+                    ],
+                    "evidence": [
+                        {
+                            "source": "test",
+                            "claim": "Data quality contract exists.",
+                            "verification": "verified",
+                            "confidence": "HIGH",
+                        }
+                    ],
+                    "estimated_amount": 500,
+                    "currency": "ZAR",
+                    "category": "data",
+                }
+            )
+
+            approval_request = hunter.request_candidate_promotion(
+                candidate["candidate_id"]
+            )
+
+            approval = approval_service.get(
+                approval_request["approval_id"]
+            )
+            self.assertIsNotNone(approval)
+
+            response = approval_service.respond(
+                approval_request["token"],
+                "accept",
+            )
+            self.assertEqual(response["status"], "approved")
+            self.assertTrue(response["approved"])
+
+            first_result = hunter.register_opportunity(
+                candidate["candidate_id"],
+                approval_id=approval_request["approval_id"],
+            )
+
+            self.assertEqual(first_result["status"], "discovered")
+
+            second_result = hunter.register_opportunity(
+                candidate["candidate_id"],
+                approval_id=approval_request["approval_id"],
+            )
+
+            self.assertEqual(
+                second_result["status"],
+                "not_registered",
+            )
+            self.assertEqual(
+                second_result["reason"],
+                "Approval has already been consumed.",
+            )
     def test_unverified_candidate_is_held(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             services_path = os.path.join(
