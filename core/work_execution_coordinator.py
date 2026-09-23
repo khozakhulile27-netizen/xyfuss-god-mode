@@ -13,6 +13,8 @@ External acceptance, customer contact, spending, and payment actions
 remain outside this coordinator unless explicitly approved and supported.
 """
 
+from core.work_delivery_contract import WorkDeliveryContract
+
 
 class WorkExecutionCoordinator:
 
@@ -257,18 +259,14 @@ class WorkExecutionCoordinator:
         execution["status"] = "completed"
         execution["result"] = job_result
 
-        if self.evidence_engine is not None:
-            verification = "unverified"
-            if isinstance(job_result, dict):
-                result_status = job_result.get("status")
-                if (
-                    executor == "coding_work_executor"
-                    and result_status == "COMPLETED_VERIFIED"
-                ):
-                    verification = "verified"
-                elif result_status == "COMPLETED":
-                    verification = "verified"
+        delivery_contract = WorkDeliveryContract.from_result(job_result)
 
+        if self.evidence_engine is not None:
+            verification = (
+                "verified"
+                if delivery_contract["execution_completed"]
+                else "unverified"
+            )
             self.evidence_engine.create_record(
                 source=executor,
                 observation=execution,
@@ -513,18 +511,14 @@ class WorkExecutionCoordinator:
         execution["status"] = "completed"
         execution["result"] = job_result
 
-        if self.evidence_engine is not None:
-            verification = "unverified"
-            if isinstance(job_result, dict):
-                result_status = job_result.get("status")
-                if (
-                    executor_name == "coding_work_executor"
-                    and result_status == "COMPLETED_VERIFIED"
-                ):
-                    verification = "verified"
-                elif result_status == "COMPLETED":
-                    verification = "verified"
+        delivery_contract = WorkDeliveryContract.from_result(job_result)
 
+        if self.evidence_engine is not None:
+            verification = (
+                "verified"
+                if delivery_contract["execution_completed"]
+                else "unverified"
+            )
             self.evidence_engine.create_record(
                 source=executor_name,
                 observation=execution,
