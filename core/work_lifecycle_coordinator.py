@@ -15,6 +15,7 @@ class WorkLifecycleCoordinator:
         approval_service,
         work_execution_coordinator,
         work_delivery_verifier,
+        work_service_registry=None,
         work_execution_policy=None,
         runtime_authorization=None,
     ):
@@ -22,6 +23,7 @@ class WorkLifecycleCoordinator:
         self.approval_service = approval_service
         self.work_execution_coordinator = work_execution_coordinator
         self.work_delivery_verifier = work_delivery_verifier
+        self.work_service_registry = work_service_registry
         self.work_execution_policy = work_execution_policy
         self.runtime_authorization = runtime_authorization
 
@@ -279,8 +281,7 @@ class WorkLifecycleCoordinator:
 
         raise ValueError("Opportunity was not found.")
 
-    @staticmethod
-    def _validate_service_match(opportunity):
+    def _validate_service_match(self, opportunity):
         metadata = opportunity.get("metadata")
 
         if not isinstance(metadata, dict):
@@ -294,8 +295,29 @@ class WorkLifecycleCoordinator:
         if service_match.get("match") is not True:
             raise ValueError("Opportunity does not have a valid service match.")
 
-        if not service_match.get("service"):
+        service_name = service_match.get("service")
+
+        if not service_name:
             raise ValueError("Matched service is required.")
 
-        if not service_match.get("executor"):
+        executor_name = service_match.get("executor")
+
+        if not executor_name:
             raise ValueError("Matched executor is required.")
+
+        if self.work_service_registry is None:
+            raise ValueError("Work service registry is not configured.")
+
+        service = self.work_service_registry.get(service_name)
+
+        if not isinstance(service, dict):
+            raise ValueError("Matched work service is not registered.")
+
+        if service.get("status") != "available":
+            raise ValueError("Matched work service is not available.")
+
+        if service.get("executor") != executor_name:
+            raise ValueError(
+                "Registered work service executor does not match "
+                "the opportunity service match."
+            )

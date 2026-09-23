@@ -929,6 +929,7 @@ class XyfussKernel:
             approval_service=self.approval_service,
             work_execution_coordinator=self.work_execution_coordinator,
             work_delivery_verifier=self.work_delivery_verifier,
+            work_service_registry=self.work_service_registry,
             work_execution_policy=self.work_execution_policy,
             runtime_authorization=self.runtime_authorization,
         )

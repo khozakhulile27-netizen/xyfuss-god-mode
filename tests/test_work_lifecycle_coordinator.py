@@ -61,6 +61,16 @@ class FakeApprovalService:
         }
 
 
+class FakeWorkServiceRegistry:
+    def get(self, service):
+        return {
+            "name": service,
+            "status": "available",
+            "executor": "data_job_orchestrator",
+            "risk_level": "low",
+        }
+
+
 class FakeWorkExecutionCoordinator:
     def __init__(self):
         self.calls = []
@@ -107,6 +117,7 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
             self.opportunity
         )
         self.approval_service = FakeApprovalService()
+        self.work_service_registry = FakeWorkServiceRegistry()
         self.execution_coordinator = FakeWorkExecutionCoordinator()
         self.delivery_verifier = FakeWorkDeliveryVerifier()
 
@@ -115,6 +126,7 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
             approval_service=self.approval_service,
             work_execution_coordinator=self.execution_coordinator,
             work_delivery_verifier=self.delivery_verifier,
+            work_service_registry=self.work_service_registry,
         )
 
     def test_automatic_execution_requires_policy_permission(self):
@@ -153,6 +165,7 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
             approval_service=self.approval_service,
             work_execution_coordinator=self.execution_coordinator,
             work_delivery_verifier=self.delivery_verifier,
+            work_service_registry=self.work_service_registry,
             work_execution_policy=DenyingPolicy(),
             runtime_authorization=runtime_authorization,
         )
@@ -229,6 +242,7 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
             approval_service=self.approval_service,
             work_execution_coordinator=execution_coordinator,
             work_delivery_verifier=self.delivery_verifier,
+            work_service_registry=self.work_service_registry,
             work_execution_policy=AllowingPolicy(),
             runtime_authorization=runtime_authorization,
         )
@@ -320,6 +334,251 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
         self.assertNotEqual(result["status"], "delivered")
         self.assertEqual(self.execution_coordinator.calls, [])
         self.assertEqual(self.approval_service.consumed, [])
+
+
+    def test_execution_rejects_unregistered_service(self):
+        class EmptyRegistry:
+            def get(self, service):
+                return None
+
+        coordinator = WorkLifecycleCoordinator(
+            opportunity_intelligence=self.opportunity_intelligence,
+            approval_service=self.approval_service,
+            work_execution_coordinator=self.execution_coordinator,
+            work_delivery_verifier=self.delivery_verifier,
+            work_service_registry=EmptyRegistry(),
+        )
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "Matched work service is not registered.",
+        ):
+            coordinator.request_execution(
+                opportunity_id="opp_test_001",
+                inputs={"input_path": "unregistered.csv"},
+            )
+
+        self.assertEqual(self.execution_coordinator.calls, [])
+
+
+    def test_execution_rejects_unavailable_service(self):
+        class UnavailableRegistry:
+            def get(self, service):
+                return {
+                    "name": service,
+                    "status": "disabled",
+                    "executor": "data_job_orchestrator",
+                }
+
+        coordinator = WorkLifecycleCoordinator(
+            opportunity_intelligence=self.opportunity_intelligence,
+            approval_service=self.approval_service,
+            work_execution_coordinator=self.execution_coordinator,
+            work_delivery_verifier=self.delivery_verifier,
+            work_service_registry=UnavailableRegistry(),
+        )
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "Matched work service is not available.",
+        ):
+            coordinator.request_execution(
+                opportunity_id="opp_test_001",
+                inputs={"input_path": "unavailable.csv"},
+            )
+
+        self.assertEqual(self.execution_coordinator.calls, [])
+
+
+    def test_execution_rejects_registered_executor_mismatch(self):
+        class MismatchedExecutorRegistry:
+            def get(self, service):
+                return {
+                    "name": service,
+                    "status": "available",
+                    "executor": "different_executor",
+                }
+
+        coordinator = WorkLifecycleCoordinator(
+            opportunity_intelligence=self.opportunity_intelligence,
+            approval_service=self.approval_service,
+            work_execution_coordinator=self.execution_coordinator,
+            work_delivery_verifier=self.delivery_verifier,
+            work_service_registry=MismatchedExecutorRegistry(),
+        )
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "Registered work service executor does not match",
+        ):
+            coordinator.request_execution(
+                opportunity_id="opp_test_001",
+                inputs={"input_path": "mismatch.csv"},
+            )
+
+        self.assertEqual(self.execution_coordinator.calls, [])
+
+
+    def test_execution_rejects_unregistered_service(self):
+        class EmptyRegistry:
+            def get(self, service):
+                return None
+
+        coordinator = WorkLifecycleCoordinator(
+            opportunity_intelligence=self.opportunity_intelligence,
+            approval_service=self.approval_service,
+            work_execution_coordinator=self.execution_coordinator,
+            work_delivery_verifier=self.delivery_verifier,
+            work_service_registry=EmptyRegistry(),
+        )
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "Matched work service is not registered.",
+        ):
+            coordinator.request_execution(
+                opportunity_id="opp_test_001",
+                inputs={"input_path": "unregistered.csv"},
+            )
+
+        self.assertEqual(self.execution_coordinator.calls, [])
+
+    def test_execution_rejects_unavailable_service(self):
+        class UnavailableRegistry:
+            def get(self, service):
+                return {
+                    "name": service,
+                    "status": "disabled",
+                    "executor": "data_job_orchestrator",
+                }
+
+        coordinator = WorkLifecycleCoordinator(
+            opportunity_intelligence=self.opportunity_intelligence,
+            approval_service=self.approval_service,
+            work_execution_coordinator=self.execution_coordinator,
+            work_delivery_verifier=self.delivery_verifier,
+            work_service_registry=UnavailableRegistry(),
+        )
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "Matched work service is not available.",
+        ):
+            coordinator.request_execution(
+                opportunity_id="opp_test_001",
+                inputs={"input_path": "unavailable.csv"},
+            )
+
+        self.assertEqual(self.execution_coordinator.calls, [])
+
+    def test_execution_rejects_registered_executor_mismatch(self):
+        class MismatchedExecutorRegistry:
+            def get(self, service):
+                return {
+                    "name": service,
+                    "status": "available",
+                    "executor": "different_executor",
+                }
+
+        coordinator = WorkLifecycleCoordinator(
+            opportunity_intelligence=self.opportunity_intelligence,
+            approval_service=self.approval_service,
+            work_execution_coordinator=self.execution_coordinator,
+            work_delivery_verifier=self.delivery_verifier,
+            work_service_registry=MismatchedExecutorRegistry(),
+        )
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "Registered work service executor does not match",
+        ):
+            coordinator.request_execution(
+                opportunity_id="opp_test_001",
+                inputs={"input_path": "mismatch.csv"},
+            )
+
+        self.assertEqual(self.execution_coordinator.calls, [])
+
+
+    def test_execution_rejects_unregistered_service(self):
+        class EmptyRegistry:
+            def get(self, service):
+                return None
+
+        coordinator = WorkLifecycleCoordinator(
+            opportunity_intelligence=self.opportunity_intelligence,
+            approval_service=self.approval_service,
+            work_execution_coordinator=self.execution_coordinator,
+            work_delivery_verifier=self.delivery_verifier,
+            work_service_registry=EmptyRegistry(),
+        )
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "Matched work service is not registered.",
+        ):
+            coordinator.request_execution(
+                opportunity_id="opp_test_001",
+                inputs={"input_path": "unregistered.csv"},
+            )
+
+        self.assertEqual(self.execution_coordinator.calls, [])
+
+    def test_execution_rejects_unavailable_service(self):
+        class UnavailableRegistry:
+            def get(self, service):
+                return {
+                    "name": service,
+                    "status": "disabled",
+                    "executor": "data_job_orchestrator",
+                }
+
+        coordinator = WorkLifecycleCoordinator(
+            opportunity_intelligence=self.opportunity_intelligence,
+            approval_service=self.approval_service,
+            work_execution_coordinator=self.execution_coordinator,
+            work_delivery_verifier=self.delivery_verifier,
+            work_service_registry=UnavailableRegistry(),
+        )
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "Matched work service is not available.",
+        ):
+            coordinator.request_execution(
+                opportunity_id="opp_test_001",
+                inputs={"input_path": "unavailable.csv"},
+            )
+
+        self.assertEqual(self.execution_coordinator.calls, [])
+
+    def test_execution_rejects_registered_executor_mismatch(self):
+        class MismatchedExecutorRegistry:
+            def get(self, service):
+                return {
+                    "name": service,
+                    "status": "available",
+                    "executor": "different_executor",
+                }
+
+        coordinator = WorkLifecycleCoordinator(
+            opportunity_intelligence=self.opportunity_intelligence,
+            approval_service=self.approval_service,
+            work_execution_coordinator=self.execution_coordinator,
+            work_delivery_verifier=self.delivery_verifier,
+            work_service_registry=MismatchedExecutorRegistry(),
+        )
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "Registered work service executor does not match",
+        ):
+            coordinator.request_execution(
+                opportunity_id="opp_test_001",
+                inputs={"input_path": "mismatch.csv"},
+            )
+
+        self.assertEqual(self.execution_coordinator.calls, [])
 
 
 if __name__ == "__main__":
