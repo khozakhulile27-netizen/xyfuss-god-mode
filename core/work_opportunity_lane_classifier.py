@@ -67,13 +67,22 @@ class WorkOpportunityLaneClassifier:
 
     XYFUSS_CAPABILITY_TERMS = {
         "data cleaning",
+        "data cleansing",
         "data validation",
+        "data verification",
         "data quality",
         "data analysis",
+        "data management",
+        "data mining",
+        "data entry",
         "dataset cleaning",
+        "dataset cleansing",
         "dataset validation",
         "data reconciliation",
         "anomaly detection",
+        "spreadsheet",
+        "csv",
+        "excel",
     }
 
     @staticmethod
@@ -91,7 +100,12 @@ class WorkOpportunityLaneClassifier:
             opportunity.get("title"),
             opportunity.get("description"),
             opportunity.get("category"),
+            opportunity.get("content"),
         ]
+
+        metadata = opportunity.get("metadata", {})
+        if isinstance(metadata, dict):
+            parts.append(metadata.get("content"))
 
         skills = opportunity.get("skills", [])
         if isinstance(skills, list):
