@@ -307,6 +307,16 @@ class WorkHunter:
             evidence_assessment["status"] == "supported"
             and service_match.get("match")
             and legitimacy_assessment.get("status") == "pass"
+            and legitimacy_assessment.get("recommendation")
+            == "approval_required"
+        ):
+            next_action = "approval_required"
+        elif (
+            evidence_assessment["status"] == "supported"
+            and service_match.get("match")
+            and legitimacy_assessment.get("status") == "review"
+            and legitimacy_assessment.get("recommendation")
+            == "human_review"
         ):
             next_action = "approval_required"
         else:

@@ -621,7 +621,7 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
             )
             self.assertEqual(
                 candidate["next_action"],
-                "hold",
+                "approval_required",
             )
 
 
