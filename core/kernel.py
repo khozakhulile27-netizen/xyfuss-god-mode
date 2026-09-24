@@ -56,6 +56,7 @@ from core.work_execution_policy import WorkExecutionPolicy
 from core.runtime_authorization import RuntimeAuthorization
 from core.runtime_path_policy import RuntimePathPolicy
 from core.work_delivery_verifier import WorkDeliveryVerifier
+from core.client_requirement_verifier import ClientRequirementVerifier
 from core.work_lifecycle_coordinator import WorkLifecycleCoordinator
 from core.work_opportunity_discovery import WorkOpportunityDiscovery
 from core.work_opportunity_url_discovery import WorkOpportunityURLDiscovery
@@ -923,6 +924,15 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
+        # CLIENT REQUIREMENT VERIFIER
+        # -------------------------------------------------
+        self.client_requirement_verifier = ClientRequirementVerifier()
+        self.registry.register(
+            "client_requirement_verifier",
+            self.client_requirement_verifier
+        )
+
+        # -------------------------------------------------
         # WORK LIFECYCLE COORDINATOR
         # -------------------------------------------------
         self.work_lifecycle_coordinator = WorkLifecycleCoordinator(
@@ -930,6 +940,7 @@ class XyfussKernel:
             approval_service=self.approval_service,
             work_execution_coordinator=self.work_execution_coordinator,
             work_delivery_verifier=self.work_delivery_verifier,
+            client_requirement_verifier=self.client_requirement_verifier,
             work_service_registry=self.work_service_registry,
             work_execution_policy=self.work_execution_policy,
             runtime_authorization=self.runtime_authorization,

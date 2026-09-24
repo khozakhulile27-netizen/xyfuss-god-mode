@@ -99,11 +99,41 @@ class FakeWorkExecutionCoordinator:
         }
 
 
+class FakeClientRequirementVerifier:
+    def __init__(self, status="satisfied", verified=True):
+        self.status = status
+        self.verified = verified
+        self.calls = []
+
+    def verify(self, opportunity, execution, requirement_specification):
+        self.calls.append(
+            {
+                "opportunity_id": opportunity["opportunity_id"],
+                "execution": execution,
+                "requirement_specification": requirement_specification,
+            }
+        )
+        return {
+            "contract_version": "1.0",
+            "verified": self.verified,
+            "status": self.status,
+            "opportunity_id": opportunity["opportunity_id"],
+            "checks": {},
+        }
+
+
 class FakeWorkDeliveryVerifier:
     def __init__(self, opportunity_intelligence):
         self.opportunity_intelligence = opportunity_intelligence
+        self.calls = []
 
     def verify(self, opportunity, execution):
+        self.calls.append(
+            {
+                "opportunity_id": opportunity["opportunity_id"],
+                "execution": execution,
+            }
+        )
         self.opportunity_intelligence.update_status(
             opportunity["opportunity_id"],
             "delivered",
@@ -153,6 +183,24 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
                     "match": True,
                     "service": "data_quality",
                     "executor": "data_job_orchestrator",
+                },
+                "requirement_specification": {
+                    "contract_version": "1.0",
+                    "original_request": "Complete the accepted data quality work.",
+                    "requested_tasks": [],
+                    "required_inputs": [],
+                    "required_deliverables": [],
+                    "output_format": [],
+                    "constraints": [],
+                    "client_instructions": [],
+                    "acceptance_criteria": [],
+                    "deadline": None,
+                    "payment_terms": {},
+                    "unknowns": [],
+                    "client_questions": [],
+                    "evidence": [],
+                    "confidence": "high",
+                    "investigation_status": "sufficient_for_scope_review",
                 }
             },
         }
@@ -166,13 +214,91 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
         self.delivery_verifier = FakeWorkDeliveryVerifier(
             self.opportunity_intelligence
         )
+        self.client_requirement_verifier = FakeClientRequirementVerifier()
 
         self.coordinator = WorkLifecycleCoordinator(
             opportunity_intelligence=self.opportunity_intelligence,
             approval_service=self.approval_service,
             work_execution_coordinator=self.execution_coordinator,
             work_delivery_verifier=self.delivery_verifier,
+            client_requirement_verifier=self.client_requirement_verifier,
             work_service_registry=self.work_service_registry,
+        )
+
+    def test_failed_client_requirements_block_delivery(self):
+        self.client_requirement_verifier.status = "failed"
+        self.client_requirement_verifier.verified = False
+
+        request = self.coordinator.request_execution(
+            opportunity_id="opp_test_001",
+            inputs={"input_path": "failed-requirements.csv"},
+        )
+
+        self.assertEqual(request["status"], "approval_required")
+
+        approval = self.approval_service.get("approval_test_001")
+        approval["status"] = "approved"
+        approval["approved"] = True
+
+        result = self.coordinator.execute_approved(
+            opportunity_id="opp_test_001",
+            approval_id="approval_test_001",
+            inputs={"input_path": "failed-requirements.csv"},
+        )
+
+        self.assertEqual(
+            result["status"],
+            "client_requirements_not_verified",
+        )
+        self.assertEqual(
+            result["client_requirement_verification"]["status"],
+            "failed",
+        )
+        self.assertEqual(
+            len(self.delivery_verifier.calls),
+            0,
+        )
+        self.assertNotEqual(
+            self.opportunity["status"],
+            "delivered",
+        )
+
+    def test_unclear_client_requirements_block_delivery(self):
+        self.client_requirement_verifier.status = "needs_clarification"
+        self.client_requirement_verifier.verified = False
+
+        request = self.coordinator.request_execution(
+            opportunity_id="opp_test_001",
+            inputs={"input_path": "unclear-requirements.csv"},
+        )
+
+        self.assertEqual(request["status"], "approval_required")
+
+        approval = self.approval_service.get("approval_test_001")
+        approval["status"] = "approved"
+        approval["approved"] = True
+
+        result = self.coordinator.execute_approved(
+            opportunity_id="opp_test_001",
+            approval_id="approval_test_001",
+            inputs={"input_path": "unclear-requirements.csv"},
+        )
+
+        self.assertEqual(
+            result["status"],
+            "client_requirements_not_verified",
+        )
+        self.assertEqual(
+            result["client_requirement_verification"]["status"],
+            "needs_clarification",
+        )
+        self.assertEqual(
+            len(self.delivery_verifier.calls),
+            0,
+        )
+        self.assertNotEqual(
+            self.opportunity["status"],
+            "delivered",
         )
 
     def test_record_verified_outcome_records_only_verified_delivery(self):
@@ -317,6 +443,7 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
             approval_service=self.approval_service,
             work_execution_coordinator=execution_coordinator,
             work_delivery_verifier=self.delivery_verifier,
+            client_requirement_verifier=self.client_requirement_verifier,
             work_service_registry=self.work_service_registry,
             work_execution_policy=AllowingPolicy(),
             runtime_authorization=runtime_authorization,

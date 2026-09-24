@@ -15,6 +15,7 @@ class WorkLifecycleCoordinator:
         approval_service,
         work_execution_coordinator,
         work_delivery_verifier,
+        client_requirement_verifier=None,
         work_service_registry=None,
         work_execution_policy=None,
         runtime_authorization=None,
@@ -24,6 +25,7 @@ class WorkLifecycleCoordinator:
         self.approval_service = approval_service
         self.work_execution_coordinator = work_execution_coordinator
         self.work_delivery_verifier = work_delivery_verifier
+        self.client_requirement_verifier = client_requirement_verifier
         self.work_service_registry = work_service_registry
         self.work_execution_policy = work_execution_policy
         self.runtime_authorization = runtime_authorization
@@ -188,6 +190,19 @@ class WorkLifecycleCoordinator:
                 "policy_decision": decision,
             }
 
+        requirement_verification = self._verify_client_requirements(
+            opportunity,
+            execution,
+        )
+        if requirement_verification.get("verified") is not True:
+            return {
+                "status": "client_requirements_not_verified",
+                "opportunity_id": opportunity_id,
+                "execution": execution,
+                "client_requirement_verification": requirement_verification,
+                "policy_decision": decision,
+            }
+
         verification = self.work_delivery_verifier.verify(
             opportunity,
             execution,
@@ -291,6 +306,18 @@ class WorkLifecycleCoordinator:
                 "execution": execution,
             }
 
+        requirement_verification = self._verify_client_requirements(
+            opportunity,
+            execution,
+        )
+        if requirement_verification.get("verified") is not True:
+            return {
+                "status": "client_requirements_not_verified",
+                "opportunity_id": opportunity_id,
+                "execution": execution,
+                "client_requirement_verification": requirement_verification,
+            }
+
         verification = self.work_delivery_verifier.verify(
             opportunity,
             execution,
@@ -308,6 +335,45 @@ class WorkLifecycleCoordinator:
             "verification": verification,
             "learning": learning,
         }
+
+    def _verify_client_requirements(self, opportunity, execution):
+        """Verify the executed work against the client's requirements."""
+        if self.client_requirement_verifier is None:
+            return {
+                "contract_version": "1.0",
+                "verified": False,
+                "status": "needs_clarification",
+                "reason": "Client requirement verifier is not configured.",
+                "opportunity_id": opportunity.get("opportunity_id"),
+            }
+
+        metadata = opportunity.get("metadata")
+        if not isinstance(metadata, dict):
+            return {
+                "contract_version": "1.0",
+                "verified": False,
+                "status": "needs_clarification",
+                "reason": "Client requirement metadata is missing.",
+                "opportunity_id": opportunity.get("opportunity_id"),
+            }
+
+        requirement_specification = metadata.get(
+            "requirement_specification"
+        )
+        if not isinstance(requirement_specification, dict):
+            return {
+                "contract_version": "1.0",
+                "verified": False,
+                "status": "needs_clarification",
+                "reason": "Client requirement specification is missing.",
+                "opportunity_id": opportunity.get("opportunity_id"),
+            }
+
+        return self.client_requirement_verifier.verify(
+            opportunity,
+            execution,
+            requirement_specification,
+        )
 
     def _get_opportunity(self, opportunity_id):
         if not opportunity_id:
