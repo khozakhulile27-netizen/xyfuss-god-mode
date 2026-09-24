@@ -545,6 +545,10 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
                 temp_dir,
                 "work_candidates.json",
             )
+            approvals_path = os.path.join(
+                temp_dir,
+                "approvals.json",
+            )
 
             registry = WorkServiceRegistry(
                 file_path=services_path
@@ -577,11 +581,16 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
             )
 
             matcher = WorkServiceMatcher(registry)
+            approval_service = ApprovalService(
+                file_path=approvals_path,
+                notification_service=None,
+            )
 
             hunter = WorkHunter(
                 work_service_registry=registry,
                 work_service_matcher=matcher,
                 legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                approval_service=approval_service,
                 file_path=candidates_path,
             )
 
@@ -624,6 +633,35 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
                 "approval_required",
             )
 
+
+            approval_request = hunter.request_candidate_promotion(
+                candidate["candidate_id"]
+            )
+
+            self.assertEqual(
+                approval_request["status"],
+                "approval_required",
+            )
+            self.assertTrue(approval_request["approval_id"])
+            self.assertTrue(approval_request["token"])
+
+            approval = approval_service.get(
+                approval_request["approval_id"]
+            )
+
+            self.assertIsNotNone(approval)
+            self.assertEqual(
+                approval["scope"],
+                f"work_candidate:{candidate['candidate_id']}",
+            )
+
+            response = approval_service.respond(
+                approval_request["token"],
+                "accept",
+            )
+
+            self.assertEqual(response["status"], "approved")
+            self.assertTrue(response["approved"])
 
 if __name__ == "__main__":
     unittest.main()
