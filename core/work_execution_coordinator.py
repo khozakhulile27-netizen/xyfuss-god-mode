@@ -309,12 +309,12 @@ class WorkExecutionCoordinator:
                 "opportunity_id is required"
             )
 
-        if opportunity.get("status") != "accepted":
+        if opportunity.get("status") not in {"accepted", "working"}:
             return {
                 "status": "not_executable",
                 "reason": (
                     "Opportunity must have status "
-                    "'accepted' before execution."
+                    "'accepted' or 'working' before execution."
                 ),
                 "opportunity_id": opportunity_id,
             }

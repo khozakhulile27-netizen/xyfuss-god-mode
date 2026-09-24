@@ -18,7 +18,7 @@ class OpportunityIntelligence:
     VALID_TRANSITIONS = {
         "discovered": {"qualified", "accepted", "rejected"},
         "qualified": {"accepted", "rejected"},
-        "accepted": {"delivered", "rejected"},
+        "accepted": {"working", "delivered", "rejected"},
         "working": {"delivered", "rejected"},
         "delivered": {"paid"},
         "paid": set(),
