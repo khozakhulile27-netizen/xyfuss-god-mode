@@ -419,6 +419,11 @@ Opening this page does not approve or decline the request.
                 "Content-Type",
                 "text/html; charset=utf-8",
             )
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Pragma", "no-cache")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
             self.send_header(
                 "Content-Length",
                 str(len(body)),
@@ -1446,6 +1451,11 @@ h1 {{
                 "Content-Type",
                 "text/html; charset=utf-8",
             )
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Pragma", "no-cache")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
             self.send_header(
                 "Content-Length",
                 str(len(body)),
