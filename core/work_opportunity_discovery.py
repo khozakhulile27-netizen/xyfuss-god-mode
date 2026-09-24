@@ -2,6 +2,7 @@ import re
 from datetime import datetime
 
 from core.work_opportunity_lane_classifier import WorkOpportunityLaneClassifier
+from core.work_requirement_investigator import WorkRequirementInvestigator
 
 
 class WorkOpportunityDiscovery:
@@ -47,6 +48,7 @@ class WorkOpportunityDiscovery:
         work_hunter,
         evidence_engine=None,
         lane_classifier=None,
+        requirement_investigator=None,
     ):
         if collector is None:
             raise ValueError("collector is required.")
@@ -60,6 +62,11 @@ class WorkOpportunityDiscovery:
             lane_classifier
             if lane_classifier is not None
             else WorkOpportunityLaneClassifier()
+        )
+        self.requirement_investigator = (
+            requirement_investigator
+            if requirement_investigator is not None
+            else WorkRequirementInvestigator()
         )
         self.discoveries = []
         self.last_discovery = None
@@ -324,6 +331,18 @@ class WorkOpportunityDiscovery:
             )
         )
 
+        requirement_specification = self.requirement_investigator.investigate(
+            request=text[:5000],
+            source=source_name,
+            url=url,
+            metadata={
+                "request_type": "public_job_page",
+                "title": title,
+                "lane": lane,
+                "category": category or lane,
+            },
+        )
+
         candidate = {
             "lane": lane,
             "title": title,
@@ -337,6 +356,7 @@ class WorkOpportunityDiscovery:
             "evidence": evidence,
             "metadata": {
                 "lane_classification": lane_classification,
+            "requirement_specification": requirement_specification,
                 "application_mode": application_mode["mode"],
                 "application_indicator": application_mode[
                     "application_indicator"
