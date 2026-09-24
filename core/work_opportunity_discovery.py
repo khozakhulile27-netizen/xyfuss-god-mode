@@ -78,6 +78,40 @@ class WorkOpportunityDiscovery:
             for pattern in patterns
         )
 
+    @staticmethod
+    def _canonical_skills_from_classification(classification):
+        if not isinstance(classification, dict):
+            return []
+
+        evidence = classification.get("evidence", {})
+        if not isinstance(evidence, dict):
+            return []
+
+        capability_matches = evidence.get("xyfuss_capability", [])
+        if not isinstance(capability_matches, list):
+            return []
+
+        skill_map = {
+            "data cleaning": "data_cleaning",
+            "data cleansing": "data_cleaning",
+            "dataset cleaning": "data_cleaning",
+            "dataset cleansing": "data_cleaning",
+            "data validation": "data_validation",
+            "data verification": "data_validation",
+            "dataset validation": "data_validation",
+            "data reconciliation": "data_validation",
+            "data quality": "data_quality",
+            "data analysis": "data_analysis",
+        }
+
+        return sorted(
+            {
+                skill_map[match]
+                for match in capability_matches
+                if match in skill_map
+            }
+        )
+
     def classify_application_mode(self, text):
         """
         Classify only from observable page language.
@@ -226,15 +260,19 @@ class WorkOpportunityDiscovery:
 
         text = cleaned.get("text", "")
 
+        classification_input = {
+            "title": title,
+            "description": text[:3000],
+            "category": category,
+            "skills": skills if isinstance(skills, list) else [],
+        }
+
+        observed_classification = self.lane_classifier.classify(
+            classification_input
+        )
+
         if lane is None:
-            lane_classification = self.lane_classifier.classify(
-                {
-                    "title": title,
-                    "description": text[:3000],
-                    "category": category,
-                    "skills": skills if isinstance(skills, list) else [],
-                }
-            )
+            lane_classification = observed_classification
             lane = lane_classification["lane"]
         else:
             lane_classification = {
@@ -278,6 +316,14 @@ class WorkOpportunityDiscovery:
             }
         ]
 
+        normalized_skills = (
+            skills
+            if isinstance(skills, list) and skills
+            else self._canonical_skills_from_classification(
+                observed_classification
+            )
+        )
+
         candidate = {
             "lane": lane,
             "title": title,
@@ -287,7 +333,7 @@ class WorkOpportunityDiscovery:
             "estimated_amount": estimated_amount,
             "currency": currency,
             "category": category or lane,
-            "skills": skills if isinstance(skills, list) else [],
+            "skills": normalized_skills,
             "evidence": evidence,
             "metadata": {
                 "lane_classification": lane_classification,
