@@ -137,6 +137,15 @@ class XyfussConfiguration:
         "searxng_max_results": 20,
 
         # ---------------------------------------------
+        # FREELANCER WORK OPPORTUNITY PROVIDER
+        # ---------------------------------------------
+        "freelancer_enabled": False,
+        "freelancer_base_url": "https://www.freelancer.com",
+        "freelancer_timeout": 15,
+        "freelancer_max_results": 20,
+        "freelancer_token_environment_variable": "XYFUSS_FREELANCER_ACCESS_TOKEN",
+
+        # ---------------------------------------------
         # SHOPIFY COMMERCE CHANNEL
         # ---------------------------------------------
         "shopify_enabled": False,
@@ -644,6 +653,7 @@ class XyfussConfiguration:
             "allow_automatic_rollback",
             "generational_memory_enabled",
             "searxng_enabled",
+            "freelancer_enabled",
             "archive_evolution_milestones",
             "archive_architectural_decisions",
             "archive_learned_lessons",
@@ -962,6 +972,62 @@ class XyfussConfiguration:
                 errors.append(
                     f"{key} must be a positive integer"
                 )
+
+        # ---------------------------------------------
+        # FREELANCER WORK OPPORTUNITY PROVIDER
+        # ---------------------------------------------
+
+        freelancer_base_url = self.settings.get(
+            "freelancer_base_url"
+        )
+
+        if (
+            not isinstance(
+                freelancer_base_url,
+                str,
+            )
+            or not freelancer_base_url.strip()
+        ):
+            errors.append(
+                "freelancer_base_url must be a non-empty string"
+            )
+
+        for key in (
+            "freelancer_timeout",
+            "freelancer_max_results",
+        ):
+            value = self.settings.get(key)
+
+            if (
+                not isinstance(
+                    value,
+                    int,
+                )
+                or isinstance(
+                    value,
+                    bool,
+                )
+                or value < 1
+            ):
+                errors.append(
+                    f"{key} must be a positive integer"
+                )
+
+        freelancer_token_environment_variable = self.settings.get(
+            "freelancer_token_environment_variable"
+        )
+
+        if (
+            not isinstance(
+                freelancer_token_environment_variable,
+                str,
+            )
+            or not freelancer_token_environment_variable.strip()
+        ):
+            errors.append(
+                "freelancer_token_environment_variable "
+                "must be a non-empty string"
+            )
 
         # ---------------------------------------------
         # SURVIVAL THRESHOLDS

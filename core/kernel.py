@@ -62,6 +62,7 @@ from core.work_opportunity_url_discovery import WorkOpportunityURLDiscovery
 from core.work_opportunity_search_provider import WorkOpportunitySearchProvider
 from core.work_opportunity_discovery_coordinator import WorkOpportunityDiscoveryCoordinator
 from core.searxng_search_provider import SearXNGSearchProvider
+from core.freelancer_search_provider import FreelancerSearchProvider
 from core.failure_analyzer import FailureAnalyzer
 from core.stability_manager import StabilityManager
 from core.recovery_manager import RecoveryManager
@@ -1028,9 +1029,22 @@ class XyfussKernel:
             self.searxng_search_provider
         )
 
+        self.freelancer_search_provider = FreelancerSearchProvider(
+            self.configuration
+        )
+
+        self.registry.register(
+            "freelancer_search_provider",
+            self.freelancer_search_provider
+        )
+
         self.work_opportunity_discovery_coordinator = (
             WorkOpportunityDiscoveryCoordinator(
                 search_provider=self.searxng_search_provider,
+                search_providers={
+                    "searxng": self.searxng_search_provider,
+                    "freelancer": self.freelancer_search_provider,
+                },
                 url_discovery=self.work_opportunity_url_discovery,
                 work_discovery=self.work_opportunity_discovery,
             )

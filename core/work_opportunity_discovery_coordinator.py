@@ -24,6 +24,7 @@ class WorkOpportunityDiscoveryCoordinator:
         search_provider,
         url_discovery,
         work_discovery,
+        search_providers=None,
     ):
         if search_provider is None:
             raise ValueError("search_provider is required.")
@@ -35,11 +36,31 @@ class WorkOpportunityDiscoveryCoordinator:
             raise ValueError("work_discovery is required.")
 
         self.search_provider = search_provider
+        self.search_providers = dict(search_providers or {})
+        self.search_providers.setdefault("default", search_provider)
         self.url_discovery = url_discovery
         self.work_discovery = work_discovery
 
         self.runs = []
         self.last_run = None
+
+    def _select_search_provider(self, provider=None):
+        """Select a registered search provider without changing the pipeline."""
+        if provider is None:
+            return self.search_provider
+
+        if not isinstance(provider, str) or not provider.strip():
+            raise ValueError("provider must be a non-empty string.")
+
+        provider_name = provider.strip()
+        selected = self.search_providers.get(provider_name)
+
+        if selected is None:
+            raise ValueError(
+                f"Unknown search provider: {provider_name}"
+            )
+
+        return selected
 
     def discover(self, query, **kwargs):
         """
@@ -55,8 +76,11 @@ class WorkOpportunityDiscoveryCoordinator:
         if not query:
             raise ValueError("query is required.")
 
+        provider_name = kwargs.pop("provider", None)
+        selected_provider = self._select_search_provider(provider_name)
+
         search_result = self.url_discovery.search(
-            self.search_provider,
+            selected_provider,
             query,
             **kwargs,
         )
@@ -135,4 +159,5 @@ class WorkOpportunityDiscoveryCoordinator:
             "version": self.VERSION,
             "runs": len(self.runs),
             "has_last_run": self.last_run is not None,
+            "providers": sorted(self.search_providers.keys()),
         }
