@@ -94,7 +94,11 @@ class WorkOpportunityDiscoveryCoordinator:
             try:
                 result = self.work_discovery.discover_url(
                     url=opportunity["url"],
-                    lane=opportunity["lane"],
+                    lane=(
+                        opportunity["lane"]
+                        if opportunity.get("lane") in self.work_discovery.work_hunter.VALID_LANES
+                        else None
+                    ),
                     title=opportunity["title"],
                     source_name=opportunity["source"],
                     source_type=opportunity["source_type"],
