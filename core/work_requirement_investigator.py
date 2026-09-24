@@ -20,10 +20,13 @@ class WorkRequirementInvestigator:
     _TASK_PATTERNS = (
         r"\b(?:needs?|need|requires?|require|looking for|wants?|want)\s+"
         r"(?P<task>[^.;]+)",
+        r"^\s*(?!A\s+client\b|The\s+client\b|Client\b)"
+        r"(?P<task>[^.;]+?)(?=\.|\bdeliver\b|\bsubmit\b)",
     )
 
     _DELIVERABLE_PATTERNS = (
         r"\bdeliver(?:able|ables)?\s*[:\-]\s*(?P<value>[^.;]+)",
+        r"\bdeliver\s+(?P<value>[^.;]+?)(?=\s+\bby\b|\s+\bdeadline\b|[.;]|$)",
         r"\bsubmit\s+(?P<value>[^.;]+)",
         r"\bprovide\s+(?P<value>[^.;]+)",
         r"\breturn\s+(?P<value>[^.;]+)",
@@ -40,6 +43,9 @@ class WorkRequirementInvestigator:
         r"\bdeadline\s*[:\-]\s*(?P<value>[^.;]+)",
         r"\bdue\s+(?P<value>[^.;]+)",
         r"\bby\s+(?P<value>\d{4}[-/]\d{1,2}[-/]\d{1,2})\b",
+        r"\bby\s+(?P<value>\d{1,2}\s+"
+        r"(?:January|February|March|April|May|June|July|August|"
+        r"September|October|November|December)\s+\d{4})\b",
     )
 
     _ACCEPTANCE_PATTERNS = (
@@ -102,7 +108,12 @@ class WorkRequirementInvestigator:
         # "A client needs data cleaning and validation services"
         # is useful evidence, but we should not pretend every noun phrase
         # in a page is a separate customer requirement.
-        return tasks
+        filtered_tasks = [
+            task
+            for task in tasks
+            if not task.strip().lower().endswith("before delivery")
+        ]
+        return cls._unique(filtered_tasks)
 
     @classmethod
     def _extract_deliverables(cls, text):

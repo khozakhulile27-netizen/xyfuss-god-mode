@@ -62,6 +62,36 @@ class TestWorkRequirementInvestigator(unittest.TestCase):
             spec["unknowns"],
         )
 
+    def test_extracts_direct_task_without_requirement_false_positive(self):
+        request = (
+            "Clean and validate a CSV dataset. "
+            "Deliver a cleaned CSV file and a data quality report "
+            "by 30 September 2026. "
+            "The client requires validation before delivery."
+        )
+
+        spec = WorkRequirementInvestigator.investigate(
+            request=request,
+            source="test_web",
+        )
+
+        self.assertEqual(
+            spec["requested_tasks"],
+            ["Clean and validate a CSV dataset"],
+        )
+        self.assertEqual(
+            spec["required_deliverables"],
+            ["a cleaned CSV file and a data quality report"],
+        )
+        self.assertEqual(
+            spec["deadline"],
+            "30 September 2026",
+        )
+        self.assertNotIn(
+            "validation before delivery",
+            spec["requested_tasks"],
+        )
+
     def test_requires_a_request(self):
         with self.assertRaises(ValueError):
             WorkRequirementInvestigator.investigate("")
