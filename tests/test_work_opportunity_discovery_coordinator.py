@@ -97,5 +97,219 @@ class WorkOpportunityDiscoveryCoordinatorTests(unittest.TestCase):
         )
 
 
+    def test_real_discovery_pipeline_reaches_work_hunter(self):
+        import os
+        import tempfile
+        import threading
+        from pathlib import Path
+        from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+        from core.evidence_engine import EvidenceEngine
+        from core.global_collector import GlobalCollector
+        from core.work_hunter import WorkHunter
+        from core.work_opportunity_discovery import WorkOpportunityDiscovery
+        from core.work_opportunity_url_discovery import WorkOpportunityURLDiscovery
+        from core.work_service_matcher import WorkServiceMatcher
+        from core.work_service_registry import WorkServiceRegistry
+
+        class SilentHandler(SimpleHTTPRequestHandler):
+            def log_message(self, format, *args):
+                pass
+
+        class Provider:
+            def search(self, query, **kwargs):
+                return [
+                    {
+                        "url": self.url,
+                        "title": "Data Quality Contract",
+                        "source": "integration_provider",
+                        "source_type": "web",
+                        "lane": "xyfuss_capability",
+                        "category": "data",
+                        "skills": [
+                            "data_cleaning",
+                            "data_validation",
+                            "data_quality",
+                            "data_analysis",
+                        ],
+                        "estimated_amount": 500,
+                        "currency": "ZAR",
+                    }
+                ]
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            page_path = os.path.join(temp_dir, "opportunity.html")
+
+            Path(page_path).write_text(
+                """
+                <html>
+                  <body>
+                    <h1>Data Quality Contract</h1>
+                    <p>
+                      A client needs data cleaning and validation services.
+                    </p>
+                    <p>
+                      This is a freelance project. Contact us for the project.
+                    </p>
+                    <p>Payment: ZAR 500.</p>
+                  </body>
+                </html>
+                """,
+                encoding="utf-8",
+            )
+
+            server = ThreadingHTTPServer(
+                ("127.0.0.1", 0),
+                SilentHandler,
+            )
+
+            original_directory = os.getcwd()
+            os.chdir(temp_dir)
+
+            thread = threading.Thread(
+                target=server.serve_forever,
+                daemon=True,
+            )
+            thread.start()
+
+            try:
+                registry = WorkServiceRegistry(
+                    file_path=os.path.join(
+                        temp_dir,
+                        "work_services.json",
+                    )
+                )
+
+                registry.register(
+                    name="data_quality",
+                    category="data",
+                    description=(
+                        "Profile, clean, validate, reconcile, "
+                        "and analyze datasets."
+                    ),
+                    capability="data_intelligence",
+                    executor="data_job_orchestrator",
+                    inputs=["CSV or JSON dataset"],
+                    deliverables=[
+                        "cleaned dataset",
+                        "data quality report",
+                    ],
+                    verification=[
+                        "validation",
+                        "quality scoring",
+                    ],
+                    risk_level="low",
+                    autonomy="approval_required",
+                    matching_skills=[
+                        "data_cleaning",
+                        "data_validation",
+                        "data_quality",
+                        "data_analysis",
+                    ],
+                )
+
+                matcher = WorkServiceMatcher(registry)
+
+                evidence_engine = EvidenceEngine(
+                    registry=registry,
+                    file_path=os.path.join(
+                        temp_dir,
+                        "evidence.json",
+                    ),
+                )
+
+                hunter = WorkHunter(
+                    work_service_registry=registry,
+                    work_service_matcher=matcher,
+                    opportunity_intelligence=None,
+                    collector=None,
+                    evidence_engine=evidence_engine,
+                    legitimacy_assessor=None,
+                    file_path=os.path.join(
+                        temp_dir,
+                        "work_candidates.json",
+                    ),
+                )
+
+                class PassingLegitimacyAssessor:
+                    def assess(self, candidate):
+                        return {
+                            "status": "pass",
+                            "risk_level": "low",
+                            "confidence": "HIGH",
+                            "reasons": [
+                                "integration test legitimacy pass"
+                            ],
+                            "warning_signals": [],
+                            "required_checks": [],
+                            "recommendation": "approval_required",
+                        }
+
+                hunter.legitimacy_assessor = (
+                    PassingLegitimacyAssessor()
+                )
+
+                collector = GlobalCollector(
+                    timeout=5,
+                    max_content_bytes=50000,
+                )
+
+                work_discovery = WorkOpportunityDiscovery(
+                    collector=collector,
+                    work_hunter=hunter,
+                    evidence_engine=evidence_engine,
+                )
+
+                provider = Provider()
+                provider.url = (
+                    "http://127.0.0.1:"
+                    + str(server.server_port)
+                    + "/opportunity.html"
+                )
+
+                coordinator = WorkOpportunityDiscoveryCoordinator(
+                    search_provider=provider,
+                    url_discovery=WorkOpportunityURLDiscovery(),
+                    work_discovery=work_discovery,
+                )
+
+                result = coordinator.discover(
+                    "data quality freelance work"
+                )
+
+                self.assertEqual(result["status"], "completed")
+                self.assertEqual(result["accepted_count"], 1)
+                self.assertEqual(result["investigated_count"], 1)
+                self.assertEqual(result["failure_count"], 0)
+
+                investigation = result["investigations"][0]
+                self.assertEqual(
+                    investigation["status"],
+                    "candidate_created",
+                )
+
+                candidate = investigation["candidate"]
+
+                self.assertEqual(
+                    candidate["lane"],
+                    "xyfuss_capability",
+                )
+                self.assertTrue(
+                    candidate["service_match"]["match"]
+                )
+                self.assertEqual(
+                    candidate["next_action"],
+                    "approval_required",
+                )
+                self.assertEqual(
+                    len(evidence_engine.records),
+                    1,
+                )
+            finally:
+                server.shutdown()
+                server.server_close()
+                os.chdir(original_directory)
+
+
 if __name__ == "__main__":
     unittest.main()
