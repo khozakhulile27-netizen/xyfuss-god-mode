@@ -13,6 +13,7 @@ from core.data_validator import DataValidator
 from core.evidence_engine import EvidenceEngine
 from core.memory import Memory
 from core.opportunity_intelligence import OpportunityIntelligence
+from core.client_requirement_verifier import ClientRequirementVerifier
 from core.work_delivery_verifier import WorkDeliveryVerifier
 from core.work_execution_coordinator import WorkExecutionCoordinator
 from core.work_lifecycle_coordinator import WorkLifecycleCoordinator
@@ -177,6 +178,7 @@ class TestWorkEndToEndIntegration(unittest.TestCase):
                 runtime_authorization=runtime_authorization,
             )
 
+            client_requirement_verifier = ClientRequirementVerifier()
             delivery_verifier = WorkDeliveryVerifier(
                 work_service_registry=work_service_registry,
                 evidence_engine=evidence_engine,
@@ -188,6 +190,7 @@ class TestWorkEndToEndIntegration(unittest.TestCase):
                 approval_service=approval_service,
                 work_execution_coordinator=execution_coordinator,
                 work_delivery_verifier=delivery_verifier,
+                client_requirement_verifier=client_requirement_verifier,
                 work_service_registry=work_service_registry,
                 memory=memory,
             )
@@ -209,6 +212,31 @@ class TestWorkEndToEndIntegration(unittest.TestCase):
                         "service": "data_quality",
                         "executor": "data_job_orchestrator",
                     },
+            "requirement_specification": {
+                "contract_version": "1.0",
+                "original_request": (
+                    "Clean and validate the CSV dataset and provide "
+                    "a cleaned CSV file and a data quality report."
+                ),
+                "requested_tasks": [
+                    "Clean and validate the CSV dataset"
+                ],
+                "required_inputs": ["CSV dataset"],
+                "required_deliverables": [
+                    "output_path",
+                    "report_path",
+                ],
+                "constraints": [],
+                "client_instructions": [],
+                "acceptance_criteria": [],
+                "deadline": None,
+                "payment_terms": {},
+                "unknowns": [],
+                "client_questions": [],
+                "evidence": [],
+                "confidence": "high",
+                "investigation_status": "sufficient_for_scope_review",
+            },
                 },
             }
 

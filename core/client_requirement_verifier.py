@@ -126,10 +126,10 @@ class ClientRequirementVerifier:
 
         if not formats:
             return {
-                "status": "unknown",
+                "status": "not_applicable",
                 "requirement": None,
                 "evidence": None,
-                "reason": "No explicit output format was specified.",
+                "reason": "No explicit output format was required.",
             }
 
         actual_format = execution_result.get("output_format")
