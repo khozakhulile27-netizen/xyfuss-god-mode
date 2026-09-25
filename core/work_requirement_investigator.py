@@ -719,6 +719,10 @@ class WorkRequirementInvestigator:
     )
 
     _FORMAT_PATTERNS = (
+        r"\bas\s+(?P<value>(?:CSV|JSON|Google Sheets)"
+        r"(?:\s*,\s*(?:CSV|JSON|Google Sheets))*"
+        r"(?:\s*,?\s*or\s+(?:CSV|JSON|Google Sheets))?)"
+        r"(?:\s+files?)?\b",
         r"\b(?:format|file format|output format)\s*[:\-]\s*"
         r"(?P<value>[^.;]+)",
         r"\bin\s+(?P<value>CSV|JSON|Excel|XLSX|PDF|DOCX|TXT|XLS)\b",
@@ -741,9 +745,17 @@ class WorkRequirementInvestigator:
         r"\baccepted\s+when\s*[:\-]\s*(?P<value>[^.;]+)",
     )
 
+    _WORKLOAD_PATTERNS = (
+        r"\b(?P<value>(?:at\s+least\s+)?\d+\+?\s+"
+        r"(?:hour|hours|hr|hrs)(?:\s+per\s+week|\s+weekly|/\s*week))\b",
+    )
+
     _PAYMENT_PATTERNS = (
         r"(?P<currency>₹|INR|ZAR|USD|EUR|GBP)\s*"
         r"(?P<amount>\d+(?:[.,]\d{1,2})?)",
+        r"\$(?P<amount>\d+(?:[.,]\d{1,2})?)"
+        r"(?:\s*(?:per|/)\s*(?:hour|hr|day|week|month))?"
+        r"\s*(?:in\s+)?(?P<currency>USD)\b",
         r"(?P<amount>\d+(?:[.,]\d{1,2})?)\s*"
         r"(?P<currency>INR|ZAR|USD|EUR|GBP)",
         r"\bpayment\s*[:\-]\s*(?P<value>[^.;]+)",
@@ -1321,6 +1333,13 @@ class WorkRequirementInvestigator:
         )
 
     @classmethod
+    def _extract_workload(cls, text):
+        return cls._extract_pattern_values(
+            text,
+            cls._WORKLOAD_PATTERNS,
+        )
+
+    @classmethod
     def _extract_deadlines(cls, text):
         return cls._extract_pattern_values(
             text,
@@ -1410,6 +1429,7 @@ class WorkRequirementInvestigator:
         deliverables = cls._extract_deliverables(original_request)
         output_formats = cls._extract_formats(original_request)
         deadlines = cls._extract_deadlines(original_request)
+        workload = cls._extract_workload(original_request)
         acceptance_criteria = cls._extract_acceptance_criteria(
             original_request
         )
@@ -1471,6 +1491,7 @@ class WorkRequirementInvestigator:
             "required_inputs": [],
             "required_deliverables": deliverables,
             "output_format": output_formats,
+            "workload": workload,
             "constraints": [],
             "client_instructions": client_instructions,
             "acceptance_criteria": acceptance_criteria,

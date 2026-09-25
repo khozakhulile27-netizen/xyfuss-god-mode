@@ -1,6 +1,12 @@
 import unittest
 
-from core.work_requirement_investigator import WorkRequirementInvestigator
+from core.work_requirement_investigator import (
+    FragmentSourceType,
+    FragmentVoice,
+    ObservedFragment,
+    RequirementClassifier,
+    WorkRequirementInvestigator,
+)
 
 
 class TestWorkRequirementInvestigator(unittest.TestCase):
@@ -116,6 +122,92 @@ class TestWorkRequirementInvestigator(unittest.TestCase):
             "sufficient_for_scope_review",
         )
         self.assertEqual(spec["confidence"], "high")
+
+
+    def test_extracts_modern_technical_job_requirements(self):
+        request = (
+            "The contractor will own web scraping and data extraction workflows "
+            "from start to finish. Scrape JavaScript-rendered websites with Python "
+            "and tools such as BeautifulSoup, Selenium, or Playwright. "
+            "Extract information from multi-level site structures. "
+            "Use Apify and custom scripts to collect data. "
+            "Handle changing website structures with selectors, fallback methods, "
+            "and retries. Clean, normalize, and validate data before delivering "
+            "it as CSV, JSON, or Google Sheets files. "
+            "Use batching and parallelization for large scraping jobs. "
+            "Use LLMs and AI tools for prompting, automation, and extraction support. "
+            "This is a part-time contractor role requiring at least 20 hours per week. "
+            "Applicants should have at least 1 year of experience in web scraping, "
+            "data engineering, software development, automation, or data analysis. "
+            "Fluent English at B2+ level is required. Payment: USD 20 per hour."
+        )
+
+        spec = WorkRequirementInvestigator.investigate(
+            request=request,
+            source="test_web",
+        )
+
+        self.assertTrue(spec["requested_tasks"])
+        task_text = " ".join(spec["requested_tasks"]).lower()
+
+        for expected in (
+            "web scraping",
+            "data extraction",
+            "clean",
+            "normalize",
+            "validate",
+        ):
+            self.assertIn(expected, task_text)
+
+        deliverable_text = " ".join(
+            spec["required_deliverables"]
+        ).lower()
+
+        self.assertIn("csv", deliverable_text)
+        self.assertIn("json", deliverable_text)
+        self.assertIn("google sheets", deliverable_text)
+
+        self.assertIn("USD", spec["payment_terms"]["currency"])
+        self.assertEqual(spec["payment_terms"]["amount"], 20.0)
+        self.assertEqual(spec["workload"], ["at least 20 hours per week"])
+
+        self.assertNotIn(
+            "utm_source",
+            " ".join(spec["required_deliverables"]).lower(),
+        )
+
+    def test_classifier_preserves_modern_job_requirements_as_evidence(self):
+        fragment = ObservedFragment(
+            fragment_id="modern_job_1",
+            raw_text=(
+                "Scrape JavaScript-rendered websites with Python and "
+                "Playwright. Clean, normalize, and validate data. "
+                "Applicants must have at least 1 year of experience."
+            ),
+            normalized_text=(
+                "Scrape JavaScript-rendered websites with Python and "
+                "Playwright. Clean, normalize, and validate data. "
+                "Applicants must have at least 1 year of experience."
+            ),
+            source_type=FragmentSourceType.PARAGRAPH,
+            voice=FragmentVoice.ACTIVE,
+            position=1,
+        )
+
+        requirements = RequirementClassifier.extract_requirements(
+            [fragment]
+        )
+
+        self.assertTrue(requirements)
+
+        combined = " ".join(
+            requirement.statement
+            for requirement in requirements
+        ).lower()
+
+        self.assertIn("scrape", combined)
+        self.assertIn("clean", combined)
+        self.assertIn("experience", combined)
 
 
 if __name__ == "__main__":
