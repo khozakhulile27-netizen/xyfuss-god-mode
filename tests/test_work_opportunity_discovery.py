@@ -183,7 +183,7 @@ def run_test():
             assert candidate["service_match"]["match"] is True
             assert candidate["service_match"]["service"] == "data_quality"
 
-            assert candidate["next_action"] == "hold"
+            assert candidate["next_action"] == "approval_required"
 
             assert collector.last_observation is not None
             assert (

@@ -297,6 +297,71 @@ class GlobalCollector:
             ),
         }
 
+
+    def extract_json_ld(self, observation, content, max_records=50):
+        """
+        Extract Schema.org JSON-LD records from retrieved HTML.
+
+        Structured data is returned for downstream analysis only. This method
+        does not decide whether the information is true, legitimate, or safe,
+        and it does not write anything into Xyfuss memory.
+        """
+        import json
+        import re
+
+        if not isinstance(observation, dict):
+            raise TypeError("observation must be a dictionary.")
+
+        if not isinstance(content, (bytes, str)):
+            raise TypeError("content must be bytes or str.")
+
+        max_records = int(max_records)
+        if max_records <= 0:
+            raise ValueError("max_records must be greater than zero.")
+
+        if isinstance(content, bytes):
+            raw_text = content.decode("utf-8", errors="replace")
+        else:
+            raw_text = str(content)
+
+        blocks = re.findall(
+            r'<script[^>]*type=["\']application/ld\+json["\'][^>]*>'
+            r'(.*?)'
+            r'</script>',
+            raw_text,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+
+        records = []
+
+        for block in blocks:
+            if len(records) >= max_records:
+                break
+
+            try:
+                parsed = json.loads(block.strip())
+            except (TypeError, ValueError, json.JSONDecodeError):
+                continue
+
+            if isinstance(parsed, list):
+                candidates = parsed
+            else:
+                candidates = [parsed]
+
+            for candidate in candidates:
+                if len(records) >= max_records:
+                    break
+
+                if isinstance(candidate, dict):
+                    records.append(candidate)
+
+        return {
+            "available": bool(records),
+            "records": records,
+            "record_count": len(records),
+            "source": observation.get("source", {}),
+        }
+
     def status(self):
         return {
             "version": self.VERSION,
