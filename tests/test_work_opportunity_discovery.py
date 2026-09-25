@@ -239,3 +239,192 @@ def run_test():
 
 if __name__ == "__main__":
     run_test()
+
+
+def test_discover_url_uses_json_ld_job_posting_for_requirements():
+    with tempfile.TemporaryDirectory() as temp_dir:
+        page_path = os.path.join(temp_dir, "structured-job.html")
+
+        with open(page_path, "w", encoding="utf-8") as file:
+            file.write(
+                """
+                <html>
+                <head>
+                    <title>Structured Opportunity</title>
+                    <script type="application/ld+json">
+                    {
+                        "@context": "https://schema.org",
+                        "@type": "JobPosting",
+                        "title": "Python Web Data Extraction Specialist",
+                        "description": "Build Python web scraping workflows for dynamic websites. Clean, validate, and deliver structured datasets in CSV or JSON.",
+                        "employmentType": "CONTRACTOR",
+                        "jobLocationType": "TELECOMMUTE",
+                        "hiringOrganization": {
+                            "@type": "Organization",
+                            "name": "Structured Test Employer"
+                        },
+                        "baseSalary": {
+                            "@type": "MonetaryAmount",
+                            "currency": "USD",
+                            "value": {
+                                "@type": "QuantitativeValue",
+                                "value": 20,
+                                "unitText": "HOUR"
+                            }
+                        }
+                    }
+                    </script>
+                </head>
+                <body>
+                    <h1>Structured Opportunity</h1>
+                    <p>Public opportunity page.</p>
+                </body>
+                </html>
+                """
+            )
+
+        server = ThreadingHTTPServer(
+            ("127.0.0.1", 0),
+            SilentHandler,
+        )
+
+        original_directory = os.getcwd()
+        os.chdir(temp_dir)
+
+        thread = threading.Thread(
+            target=server.serve_forever,
+            daemon=True,
+        )
+        thread.start()
+
+        try:
+            registry = WorkServiceRegistry(
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_services.json",
+                )
+            )
+
+            registry.register(
+                name="web_data_extraction",
+                category="coding",
+                description=(
+                    "Perform controlled web scraping, data extraction, "
+                    "cleaning, validation, and structured data delivery."
+                ),
+                capability="web_data_extraction",
+                executor="web_data_extraction_executor",
+                inputs=["web page", "requirements"],
+                deliverables=[
+                    "structured dataset",
+                    "validation report",
+                ],
+                verification=[
+                    "source preservation",
+                    "data validation",
+                ],
+                risk_level="medium",
+                autonomy="approval_required",
+                matching_skills=[
+                    "python",
+                    "web_scraping",
+                    "data_extraction",
+                    "data_cleaning",
+                    "data_validation",
+                ],
+            )
+
+            matcher = WorkServiceMatcher(registry)
+
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=matcher,
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                opportunity_intelligence=None,
+                collector=None,
+                evidence_engine=None,
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_candidates.json",
+                ),
+            )
+
+            collector = GlobalCollector(
+                timeout=5,
+                max_content_bytes=50000,
+            )
+
+            evidence_engine = EvidenceEngine(
+                registry=registry,
+                file_path=os.path.join(
+                    temp_dir,
+                    "evidence.json",
+                ),
+            )
+
+            discovery = WorkOpportunityDiscovery(
+                collector=collector,
+                work_hunter=hunter,
+                evidence_engine=evidence_engine,
+            )
+
+            url = (
+                "http://127.0.0.1:"
+                + str(server.server_port)
+                + "/structured-job.html"
+            )
+
+            result = discovery.discover_url(
+                url=url,
+                lane="coding",
+                title="Structured Opportunity",
+                source_name="local_structured_test",
+                source_type="test_web",
+                category="coding",
+                skills=[
+                    "python",
+                    "web_scraping",
+                    "data_extraction",
+                    "data_cleaning",
+                    "data_validation",
+                ],
+                estimated_amount=20,
+                currency="USD",
+            )
+
+            assert result["status"] == "candidate_created"
+
+            candidate = result["candidate"]
+            specification = candidate["metadata"][
+                "requirement_specification"
+            ]
+
+            original_request = specification["original_request"]
+
+            assert (
+                "Structured job title: "
+                "Python Web Data Extraction Specialist"
+                in original_request
+            )
+            assert (
+                "Structured job description:"
+                in original_request
+            )
+            assert "web scraping workflows" in original_request
+            assert "structured datasets in CSV or JSON" in original_request
+            assert "Structured employment type: CONTRACTOR" in original_request
+            assert "Structured location type: TELECOMMUTE" in original_request
+            assert "Structured hiring organization: Structured Test Employer" in original_request
+            assert "Structured compensation: 20 USD per hour" in original_request
+
+            assert candidate["description"] != original_request
+            assert "Public opportunity page." in candidate["description"]
+
+            print(
+                "PASS: discover_url uses JSON-LD JobPosting "
+                "metadata for requirement analysis"
+            )
+        finally:
+            server.shutdown()
+            server.server_close()
+            os.chdir(original_directory)
