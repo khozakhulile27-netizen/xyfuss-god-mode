@@ -119,6 +119,176 @@ class WorkOpportunityDiscovery:
             }
         )
 
+    @staticmethod
+    def _structured_job_text(structured_data, max_chars=6000):
+        """
+        Build bounded analysis text from observed Schema.org JobPosting data.
+
+        Structured metadata is treated as source-published information only.
+        It is not treated as verified, legitimate, or safe.
+        """
+        if not isinstance(structured_data, dict):
+            return ""
+
+        records = structured_data.get("records", [])
+        if not isinstance(records, list):
+            return ""
+
+        sections = []
+
+        for record in records:
+            if not isinstance(record, dict):
+                continue
+
+            record_type = record.get("@type")
+            if isinstance(record_type, list):
+                is_job_posting = "JobPosting" in record_type
+            else:
+                is_job_posting = record_type == "JobPosting"
+
+            if not is_job_posting:
+                continue
+
+            lines = []
+
+            title = record.get("title")
+            if title:
+                lines.append(f"Structured job title: {title}")
+
+            description = record.get("description")
+            if description:
+                description = re.sub(
+                    r"<[^>]+>",
+                    " ",
+                    str(description),
+                )
+                description = " ".join(description.split())
+                if description:
+                    lines.append(
+                        f"Structured job description: {description}"
+                    )
+
+            employment_type = record.get("employmentType")
+            if employment_type:
+                if isinstance(employment_type, list):
+                    employment_type = ", ".join(
+                        str(item) for item in employment_type
+                    )
+                lines.append(
+                    f"Structured employment type: {employment_type}"
+                )
+
+            location_type = record.get("jobLocationType")
+            if location_type:
+                lines.append(
+                    f"Structured location type: {location_type}"
+                )
+
+            date_posted = record.get("datePosted")
+            if date_posted:
+                lines.append(
+                    f"Structured date posted: {date_posted}"
+                )
+
+            valid_through = record.get("validThrough")
+            if valid_through:
+                lines.append(
+                    f"Structured valid through: {valid_through}"
+                )
+
+            direct_apply = record.get("directApply")
+            if direct_apply is not None:
+                lines.append(
+                    f"Structured direct apply: {direct_apply}"
+                )
+
+            organization = record.get("hiringOrganization")
+            if isinstance(organization, dict):
+                organization_name = organization.get("name")
+                if organization_name:
+                    lines.append(
+                        f"Structured hiring organization: "
+                        f"{organization_name}"
+                    )
+
+            salary = record.get("baseSalary")
+            if isinstance(salary, dict):
+                salary_currency = salary.get("currency")
+                salary_value = salary.get("value")
+
+                if isinstance(salary_value, dict):
+                    salary_amount = salary_value.get("value")
+                    salary_unit = salary_value.get("unitText")
+                else:
+                    salary_amount = salary_value
+                    salary_unit = None
+
+                if salary_amount is not None:
+                    salary_text = f"{salary_amount}"
+
+                    if salary_currency:
+                        salary_text = (
+                            f"{salary_text} {salary_currency}"
+                        )
+
+                    if salary_unit:
+                        salary_text = (
+                            f"{salary_text} per {salary_unit.lower()}"
+                        )
+
+                    lines.append(
+                        f"Structured compensation: {salary_text}"
+                    )
+
+            structured_skills = record.get("skills")
+            if structured_skills:
+                if isinstance(structured_skills, list):
+                    structured_skills = ", ".join(
+                        str(item) for item in structured_skills
+                    )
+
+                lines.append(
+                    f"Structured skills: {structured_skills}"
+                )
+
+            job_url = record.get("url")
+            if job_url:
+                lines.append(
+                    f"Structured job URL: {job_url}"
+                )
+
+            applicant_locations = record.get(
+                "applicantLocationRequirements"
+            )
+
+            if isinstance(applicant_locations, list):
+                location_names = []
+
+                for location in applicant_locations:
+                    if isinstance(location, dict):
+                        name = location.get("name")
+                        if name:
+                            location_names.append(str(name))
+
+                if location_names:
+                    preview = location_names[:20]
+                    location_text = ", ".join(preview)
+
+                    if len(location_names) > len(preview):
+                        location_text += (
+                            f" ... ({len(location_names)} locations total)"
+                        )
+
+                    lines.append(
+                        "Structured applicant locations: "
+                        + location_text
+                    )
+
+            if lines:
+                sections.append("\n".join(lines))
+
+        return "\n\n".join(sections)[:max_chars]
+
     def classify_application_mode(self, text):
         """
         Classify only from observable page language.
@@ -267,9 +437,23 @@ class WorkOpportunityDiscovery:
 
         text = cleaned.get("text", "")
 
+        structured_data = self.collector.extract_json_ld(
+            observation,
+            observation.get("content", b""),
+        )
+        structured_job_text = self._structured_job_text(structured_data)
+
+        if structured_job_text:
+            analysis_text = (
+                f"{structured_job_text}\n\n"
+                f"{text[:3000]}"
+            )[:9000]
+        else:
+            analysis_text = text[:3000]
+
         classification_input = {
             "title": title,
-            "description": text[:3000],
+            "description": analysis_text,
             "category": category,
             "skills": skills if isinstance(skills, list) else [],
         }
@@ -289,7 +473,7 @@ class WorkOpportunityDiscovery:
                 "scores": {},
             }
 
-        application_mode = self.classify_application_mode(text)
+        application_mode = self.classify_application_mode(analysis_text)
         availability = self.classify_availability(text)
 
         if self.evidence_engine is not None:
@@ -332,7 +516,7 @@ class WorkOpportunityDiscovery:
         )
 
         requirement_specification = self.requirement_investigator.investigate(
-            request=text[:5000],
+            request=analysis_text[:5000],
             source=source_name,
             url=url,
             metadata={
