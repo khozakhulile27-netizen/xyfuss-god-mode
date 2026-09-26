@@ -76,6 +76,7 @@ from core.data_validator import DataValidator
 from core.data_reconciler import DataReconciler
 from core.data_anomaly_detector import DataAnomalyDetector
 from core.data_job_orchestrator import DataJobOrchestrator
+from core.web_data_extraction_executor import WebDataExtractionExecutor
 from core.project_understanding import ProjectUnderstandingEngine
 from core.repository_intelligence import RepositoryIntelligence
 from core.configuration import XyfussConfiguration
@@ -990,6 +991,22 @@ class XyfussKernel:
         self.registry.register(
             "global_collector",
             self.global_collector
+        )
+
+        # -------------------------------------------------
+        # WEB DATA EXTRACTION EXECUTOR
+        # -------------------------------------------------
+        self.web_data_extraction_executor = WebDataExtractionExecutor(
+            collector=self.global_collector,
+            data_job_orchestrator=self.data_job_orchestrator,
+            runtime_path_policy=self.runtime_path_policy,
+            evidence_engine=self.evidence_engine,
+            audit_log=self.audit_log,
+        )
+
+        self.registry.register(
+            "web_data_extraction_executor",
+            self.web_data_extraction_executor
         )
 
         # -------------------------------------------------
@@ -2127,6 +2144,44 @@ class XyfussKernel:
                 "data_quality",
                 "data_analysis"
             ]
+        )
+
+        self.work_service_registry.register(
+            name="web_data_extraction",
+            category="data",
+            description=(
+                "Extract bounded structured JSON-LD data from explicitly "
+                "supplied public HTTP/HTTPS URLs and pass the resulting "
+                "dataset through the existing data-quality pipeline."
+            ),
+            capability="web_data_extraction",
+            executor="web_data_extraction_executor",
+            inputs=[
+                "HTTP or HTTPS URLs",
+                "output_path",
+                "report_path",
+                "max_pages",
+                "max_records_per_page",
+            ],
+            deliverables=[
+                "cleaned dataset",
+                "data quality report",
+            ],
+            verification=[
+                "source preservation",
+                "validation",
+                "quality scoring",
+                "anomaly detection",
+            ],
+            risk_level="medium",
+            autonomy="approval_required",
+            matching_skills=[
+                "web_data_extraction",
+                "web_scraping",
+                "data_extraction",
+                "data_cleaning",
+                "data_validation",
+            ],
         )
 
         self.work_service_registry.register(

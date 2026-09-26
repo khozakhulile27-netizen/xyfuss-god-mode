@@ -190,6 +190,91 @@ class TestWorkDeliveryVerifier(unittest.TestCase):
             "verified",
         )
 
+    def test_web_data_extraction_delivery_is_verified_and_marked_delivered(self):
+        class FakeWebDataExtractionServiceRegistry:
+            def get(self, name):
+                if name != "web_data_extraction":
+                    return None
+                return {
+                    "name": "web_data_extraction",
+                    "status": "available",
+                    "deliverables": [
+                        "cleaned dataset",
+                        "data quality report",
+                    ],
+                    "verification": [
+                        "source preservation",
+                        "validation",
+                        "quality scoring",
+                        "anomaly detection",
+                    ],
+                }
+
+        verifier = WorkDeliveryVerifier(
+            work_service_registry=FakeWebDataExtractionServiceRegistry(),
+            evidence_engine=self.evidence_engine,
+            opportunity_intelligence=self.opportunity_intelligence,
+        )
+
+        opportunity = {
+            "opportunity_id": "opp_web_extract_001",
+            "status": "accepted",
+            "metadata": {
+                "service_match": {
+                    "match": True,
+                    "service": "web_data_extraction",
+                    "executor": "web_data_extraction_executor",
+                }
+            },
+        }
+
+        execution = {
+            "status": "completed",
+            "opportunity_id": "opp_web_extract_001",
+            "service": "web_data_extraction",
+            "executor": "web_data_extraction_executor",
+            "result": {
+                "status": "COMPLETED",
+                "output_path": "web_data_cleaned.json",
+                "report_path": "web_data_job.json",
+                "summary": {
+                    "quality_score": 1.0,
+                    "validation_passed": True,
+                    "anomalies_detected": 0,
+                    "source_preserved": True,
+                },
+            },
+        }
+
+        result = verifier.verify(
+            opportunity=opportunity,
+            execution=execution,
+        )
+
+        self.assertTrue(result["verified"])
+        self.assertEqual(
+            result["opportunity_id"],
+            "opp_web_extract_001",
+        )
+        self.assertEqual(
+            result["service"],
+            "web_data_extraction",
+        )
+        self.assertEqual(
+            self.opportunity_intelligence.updates,
+            [
+                {
+                    "opportunity_id": "opp_web_extract_001",
+                    "status": "delivered",
+                }
+            ],
+        )
+        self.assertEqual(len(self.evidence_engine.records), 1)
+        self.assertEqual(
+            self.evidence_engine.records[0]["verification"],
+            "verified",
+        )
+
     def test_coding_verified_result_is_delivered(self):
         verifier = WorkDeliveryVerifier(
             work_service_registry=FakeCodingWorkServiceRegistry(),
