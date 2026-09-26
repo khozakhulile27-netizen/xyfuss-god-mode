@@ -1593,6 +1593,10 @@ h1 {{
         filename = payload.get("filename")
         content = payload.get("content")
 
+        if self.path.startswith("/data/"):
+            if not self._authenticate_http_session():
+                return
+
         # Validation works on an existing CSV already stored in
         # online_workspace, so it does not require uploaded content.
         if self.path == "/data/job":
@@ -1677,8 +1681,6 @@ h1 {{
             try:
                 kernel = WEB_KERNEL
 
-                if not self._authenticate_http_session():
-                    return
 
                 bridge = kernel.get_service(
                     "copilot_bridge"
