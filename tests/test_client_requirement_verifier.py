@@ -115,6 +115,44 @@ class TestClientRequirementVerifier(unittest.TestCase):
         self.assertEqual(result["status"], "needs_clarification")
 
 
+    def test_maps_native_data_job_execution_evidence_to_client_requirements(self):
+        execution = {
+            **self.execution,
+            "result": {
+                "status": "COMPLETED",
+                "output_path": "/tmp/customer_cleaned.csv",
+                "report_path": "/tmp/customer_job.json",
+                "summary": {
+                    "validation_passed": True,
+                },
+            },
+        }
+
+        result = ClientRequirementVerifier.verify(
+            opportunity=self.opportunity,
+            execution=execution,
+            requirement_specification=self.specification,
+        )
+
+        self.assertTrue(result["verified"])
+        self.assertEqual(result["status"], "satisfied")
+        self.assertEqual(
+            result["checks"]["deliverables"][0]["status"],
+            "satisfied",
+        )
+        self.assertEqual(
+            result["checks"]["deliverables"][1]["status"],
+            "satisfied",
+        )
+        self.assertEqual(
+            result["checks"]["output_format"]["status"],
+            "satisfied",
+        )
+        self.assertEqual(
+            result["checks"]["acceptance_criteria"][0]["status"],
+            "satisfied",
+        )
+
     def test_matches_natural_language_deliverables_to_execution_evidence(self):
         specification = {
             "required_deliverables": [
@@ -137,6 +175,55 @@ class TestClientRequirementVerifier(unittest.TestCase):
             "satisfied",
         )
 
+    def test_native_validation_failure_fails_client_acceptance(self):
+            execution = {
+                **self.execution,
+                "result": {
+                    "status": "COMPLETED",
+                    "output_path": "/tmp/customer_cleaned.csv",
+                    "report_path": "/tmp/customer_job.json",
+                    "summary": {
+                        "validation_passed": False,
+                    },
+                },
+            }
+
+            result = ClientRequirementVerifier.verify(
+                opportunity=self.opportunity,
+                execution=execution,
+                requirement_specification=self.specification,
+            )
+
+            self.assertFalse(result["verified"])
+            self.assertEqual(result["status"], "failed")
+            self.assertEqual(
+                result["checks"]["acceptance_criteria"][0]["status"],
+                "failed",
+            )
+
+    def test_native_validation_evidence_missing_needs_clarification(self):
+            execution = {
+                **self.execution,
+                "result": {
+                    "status": "COMPLETED",
+                    "output_path": "/tmp/customer_cleaned.csv",
+                    "report_path": "/tmp/customer_job.json",
+                    "summary": {},
+                },
+            }
+
+            result = ClientRequirementVerifier.verify(
+                opportunity=self.opportunity,
+                execution=execution,
+                requirement_specification=self.specification,
+            )
+
+            self.assertFalse(result["verified"])
+            self.assertEqual(result["status"], "needs_clarification")
+            self.assertEqual(
+                result["checks"]["acceptance_criteria"][0]["status"],
+                "unknown",
+            )
 
 if __name__ == "__main__":
     unittest.main()
