@@ -1265,6 +1265,12 @@ class XyfussKernel:
             "End the current Xyfuss authentication session"
         )
 
+        self.command_center.register(
+            "authentication recover",
+            self.recover_authentication,
+            "Recover the local Xyfuss authentication credential",
+        )
+
 
         self.command_center.register(
             "copilot business status",
@@ -3221,6 +3227,37 @@ class XyfussKernel:
             )
         else:
             print("\n✗ Authentication failed.")
+
+    def recover_authentication(self):
+        """Recover the local Xyfuss authentication credential."""
+        if not self.authentication.is_configured():
+            print("\nAuthentication is not configured.")
+            return
+
+        confirmation = input(
+            "Type 'RESET PASSWORD' to confirm local credential recovery: "
+        ).strip()
+
+        if confirmation != "RESET PASSWORD":
+            print("\nAuthentication recovery cancelled.")
+            return
+
+        password = getpass.getpass("New password: ")
+        password_confirmation = getpass.getpass(
+            "Confirm new password: "
+        )
+
+        if password != password_confirmation:
+            print("\nAuthentication recovery failed: passwords do not match.")
+            return
+
+        try:
+            self.authentication.reset_password(password)
+        except (ValueError, RuntimeError) as error:
+            print(f"\nAuthentication recovery failed: {error}")
+            return
+
+        print("\n✓ Authentication recovery completed successfully.")
 
     def logout_authentication(self):
         """End the current authentication session."""
