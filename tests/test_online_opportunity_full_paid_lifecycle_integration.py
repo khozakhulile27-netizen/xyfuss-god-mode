@@ -160,14 +160,12 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
                     <h1>Online Data Quality Opportunity</h1>
                     <p>
                       Clean, validate, and analyze a customer dataset.
+                    Deliver a cleaned dataset and a data quality report.
+                    Output format: CSV.
+                    Acceptance criteria: all records must be valid.
+                    Deadline: 30 September 2026.
+                    Payment: 500 ZAR.
                     </p>
-                    <p>
-                      Deliver a cleaned dataset and a data quality report.
-                    </p>
-                    <p>Output format: CSV.</p>
-                    <p>Acceptance criteria: all records must be valid.</p>
-                    <p>Deadline: 30 September 2026.</p>
-                    <p>Payment: 500 ZAR.</p>
                   </body>
                 </html>
                 """,
@@ -435,12 +433,14 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
                     opportunity_intelligence=opportunity_intelligence,
                 )
 
+                client_requirement_verifier = ClientRequirementVerifier()
+
                 lifecycle = WorkLifecycleCoordinator(
                     opportunity_intelligence=opportunity_intelligence,
                     approval_service=approval_service,
                     work_execution_coordinator=execution_coordinator,
                     work_delivery_verifier=delivery_verifier,
-                    client_requirement_verifier=ClientRequirementVerifier(),
+                    client_requirement_verifier=client_requirement_verifier,
                     work_service_registry=service_registry,
                     memory=memory,
                 )

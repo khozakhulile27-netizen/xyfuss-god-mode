@@ -88,7 +88,10 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
                     "source": "test",
                     "url": "https://example.com/data-quality",
                     "description": (
-                        "Clean and validate a CSV dataset."
+                        "Clean and validate a CSV dataset. "
+                        "Deliver a cleaned CSV file and a data quality report "
+                        "by 30 September 2026. "
+                        "The client requires validation before delivery."
                     ),
                     "skills": [
                         "data_cleaning",
