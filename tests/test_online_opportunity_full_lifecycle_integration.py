@@ -12,6 +12,7 @@ from core.data_cleaner import DataCleaner
 from core.data_job_orchestrator import DataJobOrchestrator
 from core.data_profiler import DataProfiler
 from core.data_validator import DataValidator
+from core.client_requirement_verifier import ClientRequirementVerifier
 from core.evidence_engine import EvidenceEngine
 from core.global_collector import GlobalCollector
 from core.memory import Memory
@@ -155,8 +156,12 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
                     <h1>Online Data Quality Opportunity</h1>
                     <p>
                       Clean, validate, and analyze a customer dataset.
+                      Deliver a cleaned dataset and a data quality report.
+                      Output format: CSV.
+                      Acceptance criteria: all records must be valid.
+                      Deadline: 30 September 2026.
+                      Payment: 500 ZAR.
                     </p>
-                    <p>Budget: 500 ZAR.</p>
                   </body>
                 </html>
                 """,
@@ -409,6 +414,7 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
                     work_execution_coordinator=execution_coordinator,
                     work_delivery_verifier=delivery_verifier,
                     work_service_registry=service_registry,
+                    client_requirement_verifier=ClientRequirementVerifier(),
                     memory=memory,
                 )
 

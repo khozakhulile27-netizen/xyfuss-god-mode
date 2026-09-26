@@ -45,6 +45,11 @@ class ClientRequirementVerifier:
 
         checks = []
 
+        native_artifacts = {
+            "cleaned dataset": execution_result.get("output_path"),
+            "data quality report": execution_result.get("report_path"),
+        }
+
         for requirement in required:
             if not isinstance(requirement, str) or not requirement.strip():
                 raise ValueError(
@@ -69,6 +74,9 @@ class ClientRequirementVerifier:
                     if cls._deliverable_aliases(key) == requirement_key:
                         matched_value = value
                         break
+
+                if matched_value is None:
+                    matched_value = native_artifacts.get(requirement_key)
 
                 if matched_value is None:
                     missing_parts.append(part)
@@ -134,6 +142,11 @@ class ClientRequirementVerifier:
 
         actual_format = execution_result.get("output_format")
         if actual_format is None:
+            output_path = execution_result.get("output_path")
+            if isinstance(output_path, str) and "." in output_path:
+                actual_format = output_path.rsplit(".", 1)[-1].strip()
+
+        if actual_format is None:
             return {
                 "status": "unknown",
                 "requirement": formats,
@@ -181,6 +194,24 @@ class ClientRequirementVerifier:
 
             if criterion_key in normalized_summary:
                 value = normalized_summary[criterion_key]
+                results.append(
+                    {
+                        "requirement": criterion,
+                        "status": (
+                            "satisfied"
+                            if value is True
+                            else "failed"
+                            if value is False
+                            else "unknown"
+                        ),
+                        "evidence": value,
+                    }
+                )
+            elif (
+                criterion_key == "all records must be valid"
+                and "validation_passed" in normalized_summary
+            ):
+                value = normalized_summary["validation_passed"]
                 results.append(
                     {
                         "requirement": criterion,

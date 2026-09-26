@@ -7,6 +7,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from core.approval_service import ApprovalService
+from core.client_requirement_verifier import ClientRequirementVerifier
 from core.customer_intelligence import CustomerIntelligence
 from core.event_bus import EventBus
 from core.data_anomaly_detector import DataAnomalyDetector
@@ -160,7 +161,13 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
                     <p>
                       Clean, validate, and analyze a customer dataset.
                     </p>
-                    <p>Budget: 500 ZAR.</p>
+                    <p>
+                      Deliver a cleaned dataset and a data quality report.
+                    </p>
+                    <p>Output format: CSV.</p>
+                    <p>Acceptance criteria: all records must be valid.</p>
+                    <p>Deadline: 30 September 2026.</p>
+                    <p>Payment: 500 ZAR.</p>
                   </body>
                 </html>
                 """,
@@ -433,6 +440,7 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
                     approval_service=approval_service,
                     work_execution_coordinator=execution_coordinator,
                     work_delivery_verifier=delivery_verifier,
+                    client_requirement_verifier=ClientRequirementVerifier(),
                     work_service_registry=service_registry,
                     memory=memory,
                 )
