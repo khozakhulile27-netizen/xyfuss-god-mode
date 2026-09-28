@@ -504,30 +504,41 @@ class WorkOpportunityDiscovery:
             source_type=source_type,
         )
 
-        if not observation.get("content_available"):
-            result = {
-                "status": "collection_failed",
-                "url": url,
-                "observation": observation,
-                "created_at": datetime.now().isoformat(),
-            }
-            self.discoveries.append(result)
-            self.last_discovery = result
-            return result
-
-        extracted = self.collector.extract_text(
-            observation,
-            observation.get("content", b""),
+        direct_content_available = bool(
+            observation.get("content_available")
         )
 
-        cleaned = self.collector.clean_extracted_text(extracted)
+        if direct_content_available:
+            extracted = self.collector.extract_text(
+                observation,
+                observation.get("content", b""),
+            )
 
-        text = cleaned.get("text", "")
+            cleaned = self.collector.clean_extracted_text(extracted)
 
-        structured_data = self.collector.extract_json_ld(
-            observation,
-            observation.get("content", b""),
-        )
+            text = cleaned.get("text", "")
+
+            structured_data = self.collector.extract_json_ld(
+                observation,
+                observation.get("content", b""),
+            )
+        else:
+            text = ""
+            structured_data = {}
+
+            provider_description = self._text(provider_description)
+
+            if not provider_description:
+                result = {
+                    "status": "collection_failed",
+                    "url": url,
+                    "observation": observation,
+                    "created_at": datetime.now().isoformat(),
+                }
+                self.discoveries.append(result)
+                self.last_discovery = result
+                return result
+
         structured_job_text = self._structured_job_text(structured_data)
         provider_description = self._text(provider_description)
 
@@ -603,6 +614,9 @@ class WorkOpportunityDiscovery:
                 "url": url,
                 "description": (
                     "Public page collected by GlobalCollector."
+                    if direct_content_available
+                    else "Provider-supplied opportunity evidence from "
+                    f"{source_name}.",
                 ),
             }
         ]
@@ -635,7 +649,7 @@ class WorkOpportunityDiscovery:
             "lane": lane,
             "title": title,
             "source": source_name,
-            "description": text[:3000],
+            "description": (text or provider_description)[:3000],
             "url": url,
             "estimated_amount": estimated_amount,
             "currency": currency,

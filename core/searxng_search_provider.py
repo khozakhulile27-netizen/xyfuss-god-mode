@@ -191,6 +191,7 @@ class SearXNGSearchProvider(WorkOpportunitySearchProvider):
                 {
                     "url": result_url,
                     "title": title,
+                    "description": str(item.get("content") or "").strip(),
                     "source": "searxng",
                     "source_type": "search_engine",
                     "metadata": {
