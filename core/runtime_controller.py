@@ -22,6 +22,7 @@ class RuntimeController:
         recovery_manager,
         work_opportunity_discovery_coordinator=None,
         work_hunter=None,
+        approval_service=None,
     ):
         if configuration is None:
             raise ValueError("configuration is required.")
@@ -39,6 +40,7 @@ class RuntimeController:
             work_opportunity_discovery_coordinator
         )
         self.work_hunter = work_hunter
+        self.approval_service = approval_service
 
         self.cycles = []
         self.last_cycle = None
@@ -90,6 +92,53 @@ class RuntimeController:
             "safe": True,
             "maintenance": maintenance,
             "recovery": recovery,
+        }
+
+    def _request_candidate_approvals(self):
+        """Create missing human approval requests for ready candidates."""
+        if self.approval_service is None:
+            return {
+                "status": "not_ready",
+                "reason": "Approval service is not connected.",
+                "requested": [],
+                "existing": [],
+            }
+
+        requested = []
+        existing = []
+
+        for candidate in getattr(self.work_hunter, "candidates", []):
+            if candidate.get("status") != "candidate":
+                continue
+
+            if candidate.get("next_action") != "approval_required":
+                continue
+
+            candidate_id = str(
+                candidate.get("candidate_id", "")
+            ).strip()
+
+            if not candidate_id:
+                continue
+
+            active = self.approval_service.find_active(
+                "promote_work_candidate",
+                candidate_id,
+            )
+
+            if active is not None:
+                existing.append(candidate_id)
+                continue
+
+            promotion = self.work_hunter.request_candidate_promotion(
+                candidate_id
+            )
+            requested.append(promotion)
+
+        return {
+            "status": "completed",
+            "requested": requested,
+            "existing": existing,
         }
 
     def run_cycle(self, query=None):
@@ -160,10 +209,13 @@ class RuntimeController:
                 )
             )
 
+            approval_requests = self._request_candidate_approvals()
+
             result = {
                 "status": "completed",
                 "query": query,
                 "discovery": discovery,
+                "approval_requests": approval_requests,
                 "safety": safety,
                 "started_at": started_at,
                 "completed_at": datetime.now().isoformat(),

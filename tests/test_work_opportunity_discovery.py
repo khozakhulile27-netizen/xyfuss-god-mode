@@ -278,6 +278,7 @@ def test_discover_url_uses_json_ld_job_posting_for_requirements():
                 <body>
                     <h1>Structured Opportunity</h1>
                     <p>Public opportunity page.</p>
+<p>UNRELATED_PAGE_CONTAMINATION</p>
                 </body>
                 </html>
                 """
@@ -419,10 +420,163 @@ def test_discover_url_uses_json_ld_job_posting_for_requirements():
 
             assert candidate["description"] != original_request
             assert "Public opportunity page." in candidate["description"]
+            assert "UNRELATED_PAGE_CONTAMINATION" not in original_request
 
             print(
                 "PASS: discover_url uses JSON-LD JobPosting "
                 "metadata for requirement analysis"
+            )
+        finally:
+            server.shutdown()
+            server.server_close()
+            os.chdir(original_directory)
+
+
+def test_discover_url_blocks_informational_page_without_work_evidence():
+    with tempfile.TemporaryDirectory() as temp_dir:
+        page_path = os.path.join(temp_dir, "informational.html")
+
+        with open(page_path, "w", encoding="utf-8") as file:
+            file.write(
+                """
+                <html>
+                <head><title>What Is Data Cleaning?</title></head>
+                <body>
+                <h1>What Is Data Cleaning?</h1>
+                <p>
+                Data cleaning is an important process for improving data
+                quality and preparing datasets for analysis.
+                </p>
+                <p>
+                Learn common data cleaning techniques and best practices.
+                </p>
+                </body>
+                </html>
+                """
+            )
+
+        server = ThreadingHTTPServer(
+            ("127.0.0.1", 0),
+            SilentHandler,
+        )
+
+        original_directory = os.getcwd()
+        os.chdir(temp_dir)
+
+        thread = threading.Thread(
+            target=server.serve_forever,
+            daemon=True,
+        )
+        thread.start()
+
+        try:
+            registry = WorkServiceRegistry(
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_services.json",
+                )
+            )
+
+            registry.register(
+                name="data_quality",
+                category="data",
+                description=(
+                    "Profile, clean, validate, reconcile, "
+                    "and analyze datasets."
+                ),
+                capability="data_intelligence",
+                executor="data_job_orchestrator",
+                inputs=["CSV or JSON dataset"],
+                deliverables=[
+                    "cleaned dataset",
+                    "data quality report",
+                ],
+                verification=[
+                    "validation",
+                    "quality scoring",
+                ],
+                risk_level="low",
+                autonomy="approval_required",
+                matching_skills=[
+                    "data_cleaning",
+                    "data_validation",
+                    "data_quality",
+                    "data_analysis",
+                ],
+            )
+
+            matcher = WorkServiceMatcher(registry)
+
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=matcher,
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                opportunity_intelligence=None,
+                collector=None,
+                evidence_engine=None,
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_candidates.json",
+                ),
+            )
+
+            collector = GlobalCollector(
+                timeout=5,
+                max_content_bytes=50000,
+            )
+
+            evidence_engine = EvidenceEngine(
+                registry=registry,
+                file_path=os.path.join(
+                    temp_dir,
+                    "evidence.json",
+                ),
+            )
+
+            discovery = WorkOpportunityDiscovery(
+                collector=collector,
+                work_hunter=hunter,
+                evidence_engine=evidence_engine,
+            )
+
+            url = (
+                "http://127.0.0.1:"
+                + str(server.server_port)
+                + "/informational.html"
+            )
+
+            result = discovery.discover_url(
+                url=url,
+                lane="xyfuss_capability",
+                title="What Is Data Cleaning?",
+                source_name="local_informational_test",
+                source_type="test_web",
+                category="data",
+                skills=[
+                    "data_cleaning",
+                    "data_quality",
+                ],
+            )
+
+            assert result["status"] == "not_work_opportunity"
+            assert result["qualification"]["qualified"] is False
+            assert (
+                result["qualification"]["reason"]
+                == (
+                    "Insufficient corroborating evidence for an actionable "
+                    "work opportunity."
+                )
+            )
+
+            specification = result["candidate"]["metadata"][
+                "requirement_specification"
+            ]
+
+            assert specification["requested_tasks"] == []
+            assert specification["required_deliverables"] == []
+
+            print(
+                "PASS: informational page blocked before WorkHunter"
             )
         finally:
             server.shutdown()

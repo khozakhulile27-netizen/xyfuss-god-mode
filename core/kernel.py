@@ -1094,6 +1094,7 @@ class XyfussKernel:
                 self.work_opportunity_discovery_coordinator
             ),
             work_hunter=self.work_hunter,
+            approval_service=self.approval_service,
         )
 
         self.registry.register(

@@ -377,6 +377,92 @@ class WorkOpportunityDiscovery:
             "expired_indicator": expired,
         }
 
+    def qualify_work_opportunity(self, requirement_specification):
+        """
+        Decide whether an investigated public page contains explicit evidence
+        of an actionable work opportunity.
+
+        Qualification is intentionally separate from legitimacy, approval,
+        acceptance, or execution. Missing details such as payment or deadline
+        do not by themselves disqualify a genuine opportunity.
+        """
+        specification = (
+            requirement_specification
+            if isinstance(requirement_specification, dict)
+            else {}
+        )
+
+        tasks = specification.get("requested_tasks") or []
+        deliverables = specification.get("required_deliverables") or []
+        output_formats = specification.get("output_format") or []
+        payment_terms = specification.get("payment_terms") or []
+        workload = specification.get("workload") or []
+        acceptance_criteria = specification.get("acceptance_criteria") or []
+
+        signals = []
+
+        if tasks:
+            signals.append("requested_tasks")
+        if deliverables:
+            signals.append("required_deliverables")
+        if output_formats:
+            signals.append("output_format")
+        if payment_terms:
+            signals.append("payment_terms")
+        if workload:
+            signals.append("workload")
+        if acceptance_criteria:
+            signals.append("acceptance_criteria")
+
+        original_request = str(
+            specification.get("original_request") or ""
+        ).lower()
+
+        role_language = any(
+            phrase in original_request
+            for phrase in (
+                "job",
+                "role",
+                "contractor",
+                "contract",
+                "freelance",
+                "freelancer",
+                "position",
+                "hiring",
+                "employment",
+            )
+        )
+
+        corroborating_signals = []
+        if payment_terms:
+            corroborating_signals.append("payment_terms")
+        if workload:
+            corroborating_signals.append("workload")
+        if acceptance_criteria:
+            corroborating_signals.append("acceptance_criteria")
+        if specification.get("client_instructions"):
+            corroborating_signals.append("client_instructions")
+        if role_language:
+            corroborating_signals.append("role_language")
+
+        has_primary_signal = bool(tasks or deliverables)
+        qualified = bool(has_primary_signal and corroborating_signals)
+
+        return {
+            "qualified": qualified,
+            "reason": (
+                "Explicit work evidence and corroborating opportunity "
+                "signals were identified."
+                if qualified
+                else (
+                    "Insufficient corroborating evidence for an actionable "
+                    "work opportunity."
+                )
+            ),
+            "signals": signals,
+            "corroborating_signals": corroborating_signals,
+        }
+
     def discover_url(
         self,
         url,
@@ -384,6 +470,7 @@ class WorkOpportunityDiscovery:
         title=None,
         source_name="public_web",
         source_type="web",
+        provider_description=None,
         category=None,
         skills=None,
         estimated_amount=0,
@@ -442,14 +529,27 @@ class WorkOpportunityDiscovery:
             observation.get("content", b""),
         )
         structured_job_text = self._structured_job_text(structured_data)
+        provider_description = self._text(provider_description)
 
-        if structured_job_text:
+        if provider_description:
+            analysis_text = (
+                f"{provider_description[:5000]}\n\n"
+                f"{text[:3000]}"
+            )[:9000]
+            requirement_input = (
+                f"{provider_description[:5000]}\n\n"
+                f"{structured_job_text[:6000]}\n\n"
+                f"{text[:3000]}"
+            )[:9000]
+        elif structured_job_text:
             analysis_text = (
                 f"{structured_job_text}\n\n"
                 f"{text[:3000]}"
             )[:9000]
+            requirement_input = structured_job_text
         else:
             analysis_text = text[:3000]
+            requirement_input = analysis_text
 
         classification_input = {
             "title": title,
@@ -516,7 +616,7 @@ class WorkOpportunityDiscovery:
         )
 
         requirement_specification = self.requirement_investigator.investigate(
-            request=analysis_text[:5000],
+            request=requirement_input[:5000],
             source=source_name,
             url=url,
             metadata={
@@ -525,6 +625,10 @@ class WorkOpportunityDiscovery:
                 "lane": lane,
                 "category": category or lane,
             },
+        )
+
+        qualification = self.qualify_work_opportunity(
+            requirement_specification
         )
 
         candidate = {
@@ -571,6 +675,24 @@ class WorkOpportunityDiscovery:
             result = {
                 "status": "lane_unclassified",
                 "candidate": candidate,
+                "observation": {
+                    "retrieval": observation.get("retrieval", {}),
+                    "source": observation.get("source", {}),
+                },
+                "application_mode": application_mode,
+                "availability": availability,
+                "created_at": datetime.now().isoformat(),
+            }
+
+            self.discoveries.append(result)
+            self.last_discovery = result
+            return result
+
+        if not qualification["qualified"]:
+            result = {
+                "status": "not_work_opportunity",
+                "candidate": candidate,
+                "qualification": qualification,
                 "observation": {
                     "retrieval": observation.get("retrieval", {}),
                     "source": observation.get("source", {}),

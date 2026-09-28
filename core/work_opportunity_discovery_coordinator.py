@@ -102,6 +102,10 @@ class WorkOpportunityDiscoveryCoordinator:
                     title=opportunity["title"],
                     source_name=opportunity["source"],
                     source_type=opportunity["source_type"],
+                    provider_description=opportunity.get(
+                        "description",
+                        "",
+                    ),
                     category=opportunity.get("category"),
                     skills=opportunity.get("skills", []),
                     estimated_amount=opportunity.get(

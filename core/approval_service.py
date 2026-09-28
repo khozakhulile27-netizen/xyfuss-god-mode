@@ -143,6 +143,28 @@ class ApprovalService:
 
         return None
 
+    def find_active(self, action, opportunity_id=""):
+        """Return an active approval matching the exact action and opportunity."""
+        action = str(action or "").strip()
+        opportunity_id = str(opportunity_id or "").strip()
+
+        for approval in self.approvals:
+            if approval.get("status") != "awaiting_approval":
+                continue
+
+            if str(approval.get("action", "")).strip() != action:
+                continue
+
+            if str(approval.get("opportunity_id", "")).strip() != opportunity_id:
+                continue
+
+            if self._is_expired(approval):
+                continue
+
+            return approval
+
+        return None
+
     def _find_by_token(self, token):
         token = str(token or "").strip()
 

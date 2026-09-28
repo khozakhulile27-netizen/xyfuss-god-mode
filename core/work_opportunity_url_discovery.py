@@ -125,6 +125,9 @@ class WorkOpportunityURLDiscovery:
             ),
             "url": url,
             "title": title,
+            "description": self._text(
+                result.get("description")
+            ),
             "source": self._text(
                 result.get("source"),
                 "public_web",

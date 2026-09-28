@@ -132,7 +132,7 @@ class XyfussConfiguration:
         # SEARCH PROVIDER
         # ---------------------------------------------
         "searxng_enabled": True,
-        "searxng_base_url": "https://145-241-184-186.nip.io",
+        "searxng_base_url": "http://145.241.184.186:8080",
         "searxng_timeout": 15,
         "searxng_max_results": 20,
 
