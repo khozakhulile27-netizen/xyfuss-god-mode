@@ -582,3 +582,153 @@ def test_discover_url_blocks_informational_page_without_work_evidence():
             server.shutdown()
             server.server_close()
             os.chdir(original_directory)
+
+def test_discover_url_normalizes_structured_job_posting_skills():
+    with tempfile.TemporaryDirectory() as temp_dir:
+        page_path = os.path.join(temp_dir, "structured-skills.html")
+
+        with open(page_path, "w", encoding="utf-8") as file:
+            file.write(
+                """
+                <html>
+                <head>
+                    <title>Structured Skills Opportunity</title>
+                    <script type="application/ld+json">
+                    {
+                        "@context": "https://schema.org",
+                        "@type": "JobPosting",
+                        "title": "Data Quality Specialist",
+                        "description": "Clean and validate client datasets. This is a freelance project. Payment: ZAR 500.",
+                        "skills": [
+                            "data cleaning",
+                            "data validation"
+                        ]
+                    }
+                    </script>
+                </head>
+                <body>
+                    <h1>Data Quality Specialist</h1>
+                    <p>A client needs data cleaning and validation services.</p>
+                    <p>This is a freelance project. Contact us for the project.</p>
+                    <p>Payment: ZAR 500.</p>
+                </body>
+                </html>
+                """
+            )
+
+        server = ThreadingHTTPServer(
+            ("127.0.0.1", 0),
+            SilentHandler,
+        )
+
+        original_directory = os.getcwd()
+        os.chdir(temp_dir)
+
+        thread = threading.Thread(
+            target=server.serve_forever,
+            daemon=True,
+        )
+        thread.start()
+
+        try:
+            registry = WorkServiceRegistry(
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_services.json",
+                )
+            )
+
+            registry.register(
+                name="data_quality",
+                category="data",
+                description=(
+                    "Profile, clean, validate, reconcile, "
+                    "and analyze datasets."
+                ),
+                capability="data_intelligence",
+                executor="data_job_orchestrator",
+                inputs=["CSV or JSON dataset"],
+                deliverables=[
+                    "cleaned dataset",
+                    "data quality report",
+                ],
+                verification=[
+                    "validation",
+                    "quality scoring",
+                ],
+                risk_level="low",
+                autonomy="approval_required",
+                matching_skills=[
+                    "data_cleaning",
+                    "data_validation",
+                ],
+            )
+
+            matcher = WorkServiceMatcher(registry)
+
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=matcher,
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                opportunity_intelligence=None,
+                collector=None,
+                evidence_engine=None,
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_candidates.json",
+                ),
+            )
+
+            collector = GlobalCollector(
+                timeout=5,
+                max_content_bytes=50000,
+            )
+
+            evidence_engine = EvidenceEngine(
+                registry=registry,
+                file_path=os.path.join(
+                    temp_dir,
+                    "evidence.json",
+                ),
+            )
+
+            discovery = WorkOpportunityDiscovery(
+                collector=collector,
+                work_hunter=hunter,
+                evidence_engine=evidence_engine,
+            )
+
+            url = (
+                "http://127.0.0.1:"
+                + str(server.server_port)
+                + "/structured-skills.html"
+            )
+
+            result = discovery.discover_url(
+                url=url,
+                lane="xyfuss_capability",
+                title="Data Quality Specialist",
+                source_name="local_structured_skills_test",
+                source_type="test_web",
+                category="data",
+                estimated_amount=500,
+                currency="ZAR",
+            )
+
+            assert result["status"] == "candidate_created"
+
+            candidate = result["candidate"]
+
+            assert candidate["skills"] == [
+                "data_cleaning",
+                "data_validation",
+            ]
+
+            assert candidate["service_match"]["match"] is True
+            assert candidate["service_match"]["service"] == "data_quality"
+            assert candidate["next_action"] == "approval_required"
+
+        finally:
+            server.shutdown()
+            server.server_close()
+            os.chdir(original_directory)

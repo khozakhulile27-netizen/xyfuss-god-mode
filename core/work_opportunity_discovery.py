@@ -120,6 +120,100 @@ class WorkOpportunityDiscovery:
         )
 
     @staticmethod
+    def _canonical_skills_from_structured_data(structured_data):
+        """Normalize explicitly published JobPosting skills conservatively."""
+        if not isinstance(structured_data, dict):
+            return []
+
+        records = structured_data.get("records", [])
+        if not isinstance(records, list):
+            return []
+
+        skill_map = {
+            "data cleaning": "data_cleaning",
+            "data cleansing": "data_cleaning",
+            "dataset cleaning": "data_cleaning",
+            "dataset cleansing": "data_cleaning",
+            "data validation": "data_validation",
+            "data verification": "data_validation",
+            "dataset validation": "data_validation",
+            "data reconciliation": "data_validation",
+            "data quality": "data_quality",
+            "data analysis": "data_analysis",
+        }
+
+        normalized = set()
+
+        for record in records:
+            if not isinstance(record, dict):
+                continue
+
+            record_type = record.get("@type")
+            if isinstance(record_type, list):
+                is_job_posting = "JobPosting" in record_type
+            else:
+                is_job_posting = record_type == "JobPosting"
+
+            if not is_job_posting:
+                continue
+
+            structured_skills = record.get("skills", [])
+
+            if isinstance(structured_skills, str):
+                structured_skills = [structured_skills]
+            elif not isinstance(structured_skills, list):
+                continue
+
+            for skill in structured_skills:
+                normalized_text = str(skill).strip().lower()
+
+                if normalized_text in skill_map:
+                    normalized.add(skill_map[normalized_text])
+
+        return sorted(normalized)
+
+    @staticmethod
+    def _structured_job_description(structured_data, max_chars=5000):
+        """Return the source-published JobPosting description for investigation."""
+        if not isinstance(structured_data, dict):
+            return ""
+
+        records = structured_data.get("records", [])
+        if not isinstance(records, list):
+            return ""
+
+        descriptions = []
+
+        for record in records:
+            if not isinstance(record, dict):
+                continue
+
+            record_type = record.get("@type")
+            if isinstance(record_type, list):
+                is_job_posting = "JobPosting" in record_type
+            else:
+                is_job_posting = record_type == "JobPosting"
+
+            if not is_job_posting:
+                continue
+
+            description = record.get("description")
+            if not description:
+                continue
+
+            description = re.sub(
+                r"<[^>]+>",
+                " ",
+                str(description),
+            )
+            description = " ".join(description.split())
+
+            if description:
+                descriptions.append(description)
+
+        return "\n\n".join(descriptions)[:max_chars]
+
+    @staticmethod
     def _structured_job_text(structured_data, max_chars=6000):
         """
         Build bounded analysis text from observed Schema.org JobPosting data.
@@ -540,6 +634,9 @@ class WorkOpportunityDiscovery:
                 return result
 
         structured_job_text = self._structured_job_text(structured_data)
+        structured_job_description = self._structured_job_description(
+            structured_data
+        )
         provider_description = self._text(provider_description)
 
         if provider_description:
@@ -557,7 +654,12 @@ class WorkOpportunityDiscovery:
                 f"{structured_job_text}\n\n"
                 f"{text[:3000]}"
             )[:9000]
-            requirement_input = structured_job_text
+            requirement_input = (
+                f"{structured_job_description}\n\n"
+                f"{structured_job_text}"
+                if structured_job_description
+                else structured_job_text
+            )
         else:
             analysis_text = text[:3000]
             requirement_input = analysis_text
@@ -621,11 +723,21 @@ class WorkOpportunityDiscovery:
             }
         ]
 
+        structured_skills = (
+            self._canonical_skills_from_structured_data(
+                structured_data
+            )
+        )
+
         normalized_skills = (
             skills
             if isinstance(skills, list) and skills
-            else self._canonical_skills_from_classification(
-                observed_classification
+            else (
+                structured_skills
+                if structured_skills
+                else self._canonical_skills_from_classification(
+                    observed_classification
+                )
             )
         )
 
