@@ -1,5 +1,6 @@
 import csv
 import json
+import os
 import tempfile
 import getpass
 import unittest
@@ -82,6 +83,12 @@ class FakeRuntimeAuthorization:
 
 class TestWorkEndToEndIntegration(unittest.TestCase):
     def test_approved_capability_work_reaches_verified_learning(self):
+        if os.environ.get("XYFUSS_RUN_REAL_EMAIL_TEST") != "1":
+            self.skipTest(
+                "Real email integration test requires "
+                "XYFUSS_RUN_REAL_EMAIL_TEST=1."
+            )
+
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             approval_path = root / "approvals.json"
