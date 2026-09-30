@@ -984,6 +984,105 @@ class WorkRequirementInvestigator:
             action_patterns,
         )
 
+        # Handle explicit task-list wording such as:
+        # "Tasks include building, cleaning and maintaining Excel spreadsheets,
+        # organizing columns, applying formulas, and checking accuracy."
+        task_list_pattern = (
+            r"\bTasks?\s+include\s+"
+            r"(?P<items>[^.;!?]+)"
+        )
+        task_gerund_normalization = {
+            "building": "build",
+            "cleaning": "clean",
+            "maintaining": "maintain",
+            "organizing": "organize",
+            "organising": "organize",
+            "applying": "apply",
+            "checking": "check",
+            "entering": "enter",
+            "validating": "validate",
+            "verifying": "verify",
+            "reviewing": "review",
+            "analyzing": "analyze",
+            "analysing": "analyze",
+            "formatting": "format",
+            "preparing": "prepare",
+            "processing": "process",
+            "extracting": "extract",
+            "converting": "convert",
+            "populating": "populate",
+            "capturing": "capture",
+        }
+
+        shared_object_pattern = (
+            r"(?P<first>[A-Za-z]+ing)\s*,\s*"
+            r"(?P<second>[A-Za-z]+ing)\s+and\s+"
+            r"(?P<third>[A-Za-z]+ing)\s+"
+            r"(?P<object>[A-Za-z0-9][^,.;!?]*?)"
+            r"(?=\s*,|$)"
+        )
+
+        for match in re.finditer(
+            task_list_pattern,
+            text,
+            flags=re.IGNORECASE,
+        ):
+            items = " ".join(match.group("items").split()).strip(" ,")
+
+            shared_match = re.search(
+                shared_object_pattern,
+                items,
+                flags=re.IGNORECASE,
+            )
+
+            consumed = ""
+            if shared_match:
+                shared_object = " ".join(
+                    shared_match.group("object").split()
+                ).strip(" ,")
+
+                for key in ("first", "second", "third"):
+                    action = task_gerund_normalization.get(
+                        shared_match.group(key).lower()
+                    )
+                    if action and shared_object:
+                        natural_tasks.append(
+                            f"{action} {shared_object}"
+                        )
+
+                consumed = shared_match.group(0)
+
+            remaining = items.replace(consumed, "", 1).strip(" ,")
+            parts = [
+                part.strip(" ,")
+                for part in re.split(
+                    r"\s*,\s*|\s+and\s+",
+                    remaining,
+                )
+                if part.strip(" ,")
+            ]
+
+            for part in parts:
+                action_match = re.match(
+                    r"(?:and\s+)?(?P<action>[A-Za-z]+ing)\s+(?P<object>.+)$",
+                    part,
+                    flags=re.IGNORECASE,
+                )
+                if not action_match:
+                    continue
+
+                action = task_gerund_normalization.get(
+                    action_match.group("action").lower()
+                )
+                obj = " ".join(
+                    action_match.group("object").split()
+                ).strip(" ,")
+
+                if action and obj:
+                    natural_tasks.append(
+                        f"{action} {obj}"
+                    )
+
         # Modern technical/job descriptions often embed explicit work
         # actions inside ordinary sentences instead of starting with the
         # action verb. Extract only concrete, source-stated actions.

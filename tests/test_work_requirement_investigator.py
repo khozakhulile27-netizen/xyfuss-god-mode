@@ -99,6 +99,31 @@ class TestWorkRequirementInvestigator(unittest.TestCase):
             spec["requested_tasks"],
         )
 
+    def test_extracts_tasks_from_explicit_tasks_include_sentence(self):
+        request = (
+            "Excel spreadsheet cleaning and data entry work. "
+            "Tasks include building, cleaning and maintaining Excel spreadsheets, "
+            "organizing columns, applying formulas, and checking accuracy."
+        )
+
+        spec = WorkRequirementInvestigator.investigate(
+            request=request,
+            source="freelancer_public_listing",
+        )
+
+        task_text = " ".join(spec["requested_tasks"]).lower()
+
+        for expected in (
+            "build excel spreadsheets",
+            "clean excel spreadsheets",
+            "maintain excel spreadsheets",
+            "organize columns",
+            "apply formulas",
+            "check accuracy",
+        ):
+            self.assertIn(expected, task_text)
+
+
     def test_requires_a_request(self):
         with self.assertRaises(ValueError):
             WorkRequirementInvestigator.investigate("")
