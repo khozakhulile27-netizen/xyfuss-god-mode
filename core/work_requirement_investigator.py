@@ -1460,6 +1460,12 @@ class WorkRequirementInvestigator:
         payment = cls._extract_payment(original_request)
         client_instructions = cls._extract_client_instructions(original_request)
 
+        fragments = cls._observe_fragments(original_request)
+        requirement_evidence = [
+            requirement.to_dict()
+            for requirement in RequirementClassifier.classify(fragments)
+        ]
+
         evidence = [
             {
                 "type": "customer_request",
@@ -1524,6 +1530,7 @@ class WorkRequirementInvestigator:
             "unknowns": unknowns,
             "client_questions": list(unknowns),
             "evidence": evidence,
+            "requirement_evidence": requirement_evidence,
             "metadata": (
                 metadata
                 if isinstance(metadata, dict)
