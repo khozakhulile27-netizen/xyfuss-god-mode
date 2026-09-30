@@ -2,6 +2,8 @@ import csv
 import json
 import os
 from collections import Counter
+
+from openpyxl import load_workbook
 from datetime import datetime
 
 
@@ -30,6 +32,31 @@ class DataProfiler:
             os.path.splitext(path)[1]
             .lower()
         )
+
+        if extension == ".xlsx":
+            workbook = load_workbook(path, read_only=True, data_only=True)
+            try:
+                worksheet = workbook.active
+                rows = worksheet.iter_rows(values_only=True)
+                headers = next(rows, None)
+
+                if headers is None:
+                    return []
+
+                headers = [
+                    str(header).strip()
+                    if header is not None
+                    else ""
+                    for header in headers
+                ]
+
+                return [
+                    dict(zip(headers, row))
+                    for row in rows
+                    if any(value not in (None, "") for value in row)
+                ]
+            finally:
+                workbook.close()
 
         if extension == ".csv":
 
@@ -68,7 +95,7 @@ class DataProfiler:
 
         raise ValueError(
             "Unsupported file type. "
-            "Supported formats: CSV and JSON."
+            "Supported formats: CSV, JSON, and XLSX."
         )
 
     # -------------------------------------------------
@@ -138,6 +165,17 @@ class DataProfiler:
         return "text"
 
     # -------------------------------------------------
+    # DUPLICATE KEY
+
+    @staticmethod
+    def row_key(row):
+        return json.dumps(
+            row,
+            sort_keys=True,
+            ensure_ascii=False,
+            default=str,
+        )
+
     # PROFILE
     # -------------------------------------------------
 
