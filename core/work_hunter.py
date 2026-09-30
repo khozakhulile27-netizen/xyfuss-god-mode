@@ -322,6 +322,12 @@ class WorkHunter:
         else:
             next_action = "hold"
 
+        requirement_specification = (
+            candidate.get("metadata", {}).get("requirement_specification", {})
+            if isinstance(candidate.get("metadata"), dict)
+            else {}
+        )
+
         record = {
             "candidate_id": candidate_id,
             "lane": lane,
@@ -372,6 +378,18 @@ class WorkHunter:
                 else []
             ),
             "evidence_assessment": evidence_assessment,
+            "requirement_evidence": requirement_specification.get(
+                "requirement_evidence", []
+            ),
+            "unknown_requirements": requirement_specification.get(
+                "unknowns", []
+            ),
+            "investigation_status": requirement_specification.get(
+                "investigation_status"
+            ),
+            "investigation_confidence": requirement_specification.get(
+                "confidence"
+            ),
             "service_match": service_match,
             "legitimacy_assessment": legitimacy_assessment,
             "next_action": next_action,

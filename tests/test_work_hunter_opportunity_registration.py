@@ -179,6 +179,118 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
             )
 
 
+    def test_candidate_persists_requirement_investigation_fields(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            services_path = os.path.join(
+                temp_dir,
+                "work_services.json",
+            )
+            candidates_path = os.path.join(
+                temp_dir,
+                "work_candidates.json",
+            )
+
+            registry = WorkServiceRegistry(
+                file_path=services_path
+            )
+
+            registry.register(
+                name="data_quality",
+                category="data",
+                description="Data quality work",
+                capability="data_intelligence",
+                executor="data_job_orchestrator",
+                inputs=["CSV or JSON dataset"],
+                deliverables=[
+                    "cleaned dataset",
+                    "data quality report",
+                ],
+                verification=[
+                    "validation",
+                    "quality scoring",
+                    "anomaly detection",
+                ],
+                risk_level="low",
+                autonomy="approval_required",
+                matching_skills=[
+                    "data_cleaning",
+                    "data_validation",
+                    "data_quality",
+                    "data_analysis",
+                ],
+            )
+
+            matcher = WorkServiceMatcher(registry)
+
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=matcher,
+                file_path=candidates_path,
+            )
+
+            requirement_specification = {
+                "investigation_status": "needs_clarification",
+                "confidence": "partial",
+                "requirement_evidence": [
+                    {
+                        "requirement_id": "req_001",
+                        "type": "TASK",
+                        "status": "OBSERVED",
+                        "statement": "Clean the spreadsheet",
+                    }
+                ],
+                "unknowns": [
+                    "Required deliverables are not explicitly specified.",
+                    "Deadline is not explicitly specified.",
+                ],
+            }
+
+            candidate = hunter.hunt_candidate(
+                {
+                    "lane": "xyfuss_capability",
+                    "title": "Spreadsheet Cleaning",
+                    "source": "test",
+                    "url": "https://example.com/spreadsheet-cleaning",
+                    "description": "Clean a spreadsheet.",
+                    "skills": [
+                        "data_cleaning",
+                        "data_validation",
+                    ],
+                    "evidence": [
+                        {
+                            "source": "test",
+                            "claim": "Spreadsheet cleaning work exists.",
+                            "verification": "verified",
+                            "confidence": "HIGH",
+                        }
+                    ],
+                    "metadata": {
+                        "requirement_specification": requirement_specification,
+                    },
+                }
+            )
+
+            self.assertEqual(
+                candidate["investigation_status"],
+                "needs_clarification",
+            )
+            self.assertEqual(
+                candidate["investigation_confidence"],
+                "partial",
+            )
+            self.assertEqual(
+                candidate["requirement_evidence"],
+                requirement_specification["requirement_evidence"],
+            )
+            self.assertEqual(
+                candidate["unknown_requirements"],
+                requirement_specification["unknowns"],
+            )
+            self.assertEqual(
+                candidate["metadata"]["requirement_specification"],
+                requirement_specification,
+            )
+
     def test_boolean_approval_alone_cannot_promote_candidate(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             services_path = os.path.join(
