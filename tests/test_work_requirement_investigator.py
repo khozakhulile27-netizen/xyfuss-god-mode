@@ -5,6 +5,7 @@ from core.work_requirement_investigator import (
     FragmentVoice,
     ObservedFragment,
     RequirementClassifier,
+    RequirementType,
     WorkRequirementInvestigator,
 )
 
@@ -209,6 +210,68 @@ class TestWorkRequirementInvestigator(unittest.TestCase):
         self.assertIn("clean", combined)
         self.assertIn("experience", combined)
 
+
+
+    def test_extracts_explicit_payment_term(self):
+        fragment = ObservedFragment(
+            fragment_id="real_job_payment_term",
+            raw_text="Payment: $100 fixed price.",
+            normalized_text="Payment: $100 fixed price.",
+            source_type=FragmentSourceType.BULLET,
+            voice=FragmentVoice.DECLARATIVE,
+            position=16,
+            parent_heading="Python Automation Script - Excel/CSV Data Processing",
+        )
+
+        requirements = RequirementClassifier.extract_requirements([fragment])
+
+        self.assertEqual(len(requirements), 1)
+        self.assertEqual(requirements[0].type, RequirementType.PAYMENT_TERM)
+        self.assertEqual(
+            requirements[0].statement,
+            "Payment: $100 fixed price.",
+        )
+
+    def test_extracts_plain_client_bullet_requirement(self):
+        fragment = ObservedFragment(
+            fragment_id="real_job_plain_requirement",
+            raw_text="Remove duplicate records.",
+            normalized_text="Remove duplicate records.",
+            source_type=FragmentSourceType.BULLET,
+            voice=FragmentVoice.IMPERATIVE,
+            position=3,
+            parent_heading="Python Automation Script - Excel/CSV Data Processing",
+        )
+
+        requirements = RequirementClassifier.extract_requirements([fragment])
+
+        self.assertEqual(len(requirements), 1)
+        self.assertEqual(requirements[0].type, RequirementType.DO)
+        self.assertEqual(
+            requirements[0].statement,
+            "Remove duplicate records.",
+        )
+
+
+    def test_classifies_excel_csv_as_input_when_read_as_input(self):
+        fragment = ObservedFragment(
+            fragment_id="real_job_input_test",
+            raw_text="Read Excel or CSV input.",
+            normalized_text="Read Excel or CSV input.",
+            source_type=FragmentSourceType.BULLET,
+            voice=FragmentVoice.IMPERATIVE,
+            position=1,
+            parent_heading="Python Automation Script - Excel/CSV Data Processing",
+        )
+
+        requirements = RequirementClassifier.extract_requirements([fragment])
+
+        self.assertEqual(len(requirements), 1)
+        self.assertEqual(requirements[0].type, RequirementType.INPUT)
+        self.assertEqual(
+            requirements[0].statement,
+            "Read Excel or CSV input.",
+        )
 
 if __name__ == "__main__":
     unittest.main()

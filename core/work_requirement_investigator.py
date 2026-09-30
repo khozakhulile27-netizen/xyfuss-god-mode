@@ -253,6 +253,14 @@ class RequirementClassifier:
 
     VERSION = "1.0"
 
+    _PAYMENT_PATTERNS = (
+        r"\bpayment\s*[:\-]",
+        r"\b(?:rate|budget|price)\s*(?:is|:)",
+        r"[$€£]\s*\d",
+        r"\b(?:USD|ZAR|EUR|GBP|INR)\s*\d",
+        r"\b\d+(?:[.,]\d{1,2})?\s*(?:USD|ZAR|EUR|GBP|INR)\b",
+    )
+
     _DELIVERABLE_PATTERNS = (
         r"\bdeliverables?\b",
         r"\bprovide\b",
@@ -263,6 +271,13 @@ class RequirementClassifier:
         r"\bworkbook\b",
         r"\bdataset\b",
         r"\bnote\b",
+    )
+
+    _INPUT_PATTERNS = (
+        r"\bread\b.*\binput\b",
+        r"\binput\b.*\bread\b",
+        r"\bload\b.*\binput\b",
+        r"\bimport\b.*\binput\b",
     )
 
     _OUTPUT_FORMAT_PATTERNS = (
@@ -340,6 +355,12 @@ class RequirementClassifier:
         if source_type == FragmentSourceType.HEADING:
             return RequirementType.BACKGROUND_EXPLANATORY
 
+        if cls._matches_any(text, cls._PAYMENT_PATTERNS):
+            return RequirementType.PAYMENT_TERM
+
+        if cls._matches_any(text, cls._INPUT_PATTERNS):
+            return RequirementType.INPUT
+
         if cls._matches_any(text, cls._OUTPUT_FORMAT_PATTERNS):
             if cls._matches_any(text, cls._DELIVERABLE_PATTERNS):
                 return RequirementType.DELIVERABLE
@@ -367,6 +388,9 @@ class RequirementClassifier:
 
         if cls._matches_any(text, cls._CONSTRAINT_PATTERNS):
             return RequirementType.CONSTRAINT
+
+        if getattr(fragment, "voice", "") == FragmentVoice.IMPERATIVE:
+            return RequirementType.DO
 
         if getattr(fragment, "deontic_marker", None):
             return RequirementType.DO
