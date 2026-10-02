@@ -23,6 +23,7 @@ class RuntimeController:
         work_opportunity_discovery_coordinator=None,
         work_hunter=None,
         approval_service=None,
+        autonomous_work_orchestrator=None,
     ):
         if configuration is None:
             raise ValueError("configuration is required.")
@@ -41,6 +42,7 @@ class RuntimeController:
         )
         self.work_hunter = work_hunter
         self.approval_service = approval_service
+        self.autonomous_work_orchestrator = autonomous_work_orchestrator
 
         self.cycles = []
         self.last_cycle = None

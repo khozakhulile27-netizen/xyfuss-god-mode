@@ -70,6 +70,7 @@ from core.recovery_manager import RecoveryManager
 from core.maintenance_monitor import MaintenanceMonitor
 from core.maintenance_engine import MaintenanceEngine
 from core.runtime_controller import RuntimeController
+from core.autonomous_work_orchestrator import AutonomousWorkOrchestrator
 from core.data_profiler import DataProfiler
 from core.data_cleaner import DataCleaner
 from core.data_validator import DataValidator
@@ -1084,6 +1085,11 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
+        # AUTONOMOUS WORK ORCHESTRATOR
+        # -------------------------------------------------
+        self.autonomous_work_orchestrator = AutonomousWorkOrchestrator()
+
+        # -------------------------------------------------
         # CONTINUOUS RUNTIME CONTROLLER
         # -------------------------------------------------
         self.runtime_controller = RuntimeController(
@@ -1095,6 +1101,12 @@ class XyfussKernel:
             ),
             work_hunter=self.work_hunter,
             approval_service=self.approval_service,
+            autonomous_work_orchestrator=self.autonomous_work_orchestrator,
+        )
+
+        self.registry.register(
+            "autonomous_work_orchestrator",
+            self.autonomous_work_orchestrator
         )
 
         self.registry.register(
