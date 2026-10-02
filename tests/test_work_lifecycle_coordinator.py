@@ -526,6 +526,16 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
             {"input_path": "approved.csv"},
         )
         self.assertEqual(
+            self.approval_service.consumed,
+            [
+                {
+                    "approval_id": "approval_test_001",
+                    "action": "execute_work",
+                    "opportunity_id": "opp_test_001",
+                }
+            ],
+        )
+        self.assertEqual(
             result["verification"]["status"],
             "verified",
         )
