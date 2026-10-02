@@ -24,6 +24,7 @@ class RuntimeController:
         work_hunter=None,
         approval_service=None,
         autonomous_work_orchestrator=None,
+        autonomous_work_mission_runner=None,
     ):
         if configuration is None:
             raise ValueError("configuration is required.")
@@ -43,6 +44,7 @@ class RuntimeController:
         self.work_hunter = work_hunter
         self.approval_service = approval_service
         self.autonomous_work_orchestrator = autonomous_work_orchestrator
+        self.autonomous_work_mission_runner = autonomous_work_mission_runner
 
         self.cycles = []
         self.last_cycle = None
@@ -250,6 +252,46 @@ class RuntimeController:
             "missions": missions,
         }
 
+    def _advance_autonomous_work_missions(self, missions):
+        """Advance newly created missions through investigation only."""
+        if self.autonomous_work_mission_runner is None:
+            return {
+                "status": "not_ready",
+                "reason": "Autonomous work mission runner is not connected.",
+                "processed": [],
+            }
+
+        if not isinstance(missions, list):
+            return {
+                "status": "not_ready",
+                "reason": "Mission collection is invalid.",
+                "processed": [],
+            }
+
+        processed = []
+
+        for mission in missions:
+            if not isinstance(mission, dict):
+                continue
+
+            mission_id = str(
+                mission.get("mission_id", "")
+            ).strip()
+
+            if not mission_id:
+                continue
+
+            processed.append(
+                self.autonomous_work_mission_runner.investigate(
+                    mission_id
+                )
+            )
+
+        return {
+            "status": "completed",
+            "processed": processed,
+        }
+
     def run_cycle(self, query=None):
         """
         Run one controlled runtime cycle.
@@ -320,6 +362,9 @@ class RuntimeController:
 
             approval_requests = self._request_candidate_approvals()
             approved_work = self._process_approved_work()
+            mission_progress = self._advance_autonomous_work_missions(
+                approved_work.get("missions", [])
+            )
 
             result = {
                 "status": "completed",
@@ -327,6 +372,7 @@ class RuntimeController:
                 "discovery": discovery,
                 "approval_requests": approval_requests,
                 "approved_work": approved_work,
+                "mission_progress": mission_progress,
                 "safety": safety,
                 "started_at": started_at,
                 "completed_at": datetime.now().isoformat(),

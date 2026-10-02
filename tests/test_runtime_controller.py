@@ -107,6 +107,18 @@ class FakeWorkHunter:
         }
 
 
+class FakeAutonomousWorkMissionRunner:
+    def __init__(self):
+        self.investigation_requests = []
+
+    def investigate(self, mission_id):
+        self.investigation_requests.append(mission_id)
+        return {
+            "status": "qualified",
+            "mission_id": mission_id,
+        }
+
+
 class FakeAutonomousWorkOrchestrator:
     def __init__(self):
         self.mission_lookups = []
@@ -145,6 +157,7 @@ def build_controller(
     approved_ids=None,
     discovery_result=None,
     autonomous_work_orchestrator=None,
+    autonomous_work_mission_runner=None,
 ):
     discovery = FakeDiscoveryCoordinator(
         result=discovery_result or {"accepted": []}
@@ -163,6 +176,7 @@ def build_controller(
         work_hunter=hunter,
         approval_service=approval,
         autonomous_work_orchestrator=autonomous_work_orchestrator,
+        autonomous_work_mission_runner=autonomous_work_mission_runner,
     )
 
     return controller, discovery, hunter, approval
@@ -337,6 +351,48 @@ class TestRuntimeController(unittest.TestCase):
         self.assertEqual(
             result["approved_work"]["registered"],
             ["opp_authoritative_001"],
+        )
+
+
+    def test_cycle_advances_approved_mission_to_investigation(self):
+        candidates = [
+            {
+                "candidate_id": "candidate-approved",
+                "status": "candidate",
+                "next_action": "approval_required",
+                "lane": "coding",
+            }
+        ]
+
+        orchestrator = FakeAutonomousWorkOrchestrator()
+        mission_runner = FakeAutonomousWorkMissionRunner()
+
+        controller, discovery, hunter, approval = build_controller(
+            candidates,
+            approved_ids={"candidate-approved"},
+            autonomous_work_orchestrator=orchestrator,
+            autonomous_work_mission_runner=mission_runner,
+        )
+
+        result = controller.run_cycle("coding freelance work")
+
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(
+            mission_runner.investigation_requests,
+            ["mission_test_001"],
+        )
+        self.assertEqual(
+            result["mission_progress"]["status"],
+            "completed",
+        )
+        self.assertEqual(
+            result["mission_progress"]["processed"],
+            [
+                {
+                    "status": "qualified",
+                    "mission_id": "mission_test_001",
+                }
+            ],
         )
 
 

@@ -71,6 +71,7 @@ from core.maintenance_monitor import MaintenanceMonitor
 from core.maintenance_engine import MaintenanceEngine
 from core.runtime_controller import RuntimeController
 from core.autonomous_work_orchestrator import AutonomousWorkOrchestrator
+from core.autonomous_work_mission_runner import AutonomousWorkMissionRunner
 from core.data_profiler import DataProfiler
 from core.data_cleaner import DataCleaner
 from core.data_validator import DataValidator
@@ -1089,6 +1090,13 @@ class XyfussKernel:
         # -------------------------------------------------
         self.autonomous_work_orchestrator = AutonomousWorkOrchestrator()
 
+        self.autonomous_work_mission_runner = (
+            AutonomousWorkMissionRunner(
+                orchestrator=self.autonomous_work_orchestrator,
+                opportunity_intelligence=self.opportunity_intelligence,
+            )
+        )
+
         # -------------------------------------------------
         # CONTINUOUS RUNTIME CONTROLLER
         # -------------------------------------------------
@@ -1102,6 +1110,7 @@ class XyfussKernel:
             work_hunter=self.work_hunter,
             approval_service=self.approval_service,
             autonomous_work_orchestrator=self.autonomous_work_orchestrator,
+        autonomous_work_mission_runner=self.autonomous_work_mission_runner,
         )
 
         self.registry.register(
