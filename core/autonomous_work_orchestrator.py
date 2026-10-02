@@ -1,0 +1,399 @@
+"""Persistent mission-state foundation for autonomous Xyfuss work."""
+
+import json
+import os
+import secrets
+from datetime import datetime, timezone
+
+
+class AutonomousWorkOrchestrator:
+    """Own persistent mission coordination state without executing work."""
+
+    CONTRACT_VERSION = "1.0"
+
+    LANES = {
+        "coding",
+        "commerce",
+        "xyfuss_capability",
+    }
+
+    STATES = {
+        "DISCOVERED",
+        "INVESTIGATING",
+        "QUALIFIED",
+        "MISSION_PREPARED",
+        "APPROVAL_PENDING",
+        "AUTHORIZED",
+        "EXECUTING",
+        "VERIFYING",
+        "DELIVERED",
+        "ACCEPTANCE_PENDING",
+        "PAYMENT_DUE",
+        "PAYMENT_PENDING",
+        "PAYMENT_RECEIVED",
+        "RECONCILING",
+        "COMPLETED",
+        "LEARNED",
+        "PAUSED",
+        "BLOCKED",
+        "RECOVERING",
+        "FAILED",
+        "CANCELLED",
+    }
+
+    TRANSITIONS = {
+        "DISCOVERED": {
+            "INVESTIGATING",
+            "CANCELLED",
+        },
+        "INVESTIGATING": {
+            "QUALIFIED",
+            "BLOCKED",
+            "FAILED",
+            "PAUSED",
+            "CANCELLED",
+        },
+        "QUALIFIED": {
+            "MISSION_PREPARED",
+            "BLOCKED",
+            "CANCELLED",
+        },
+        "MISSION_PREPARED": {
+            "APPROVAL_PENDING",
+            "BLOCKED",
+            "PAUSED",
+            "CANCELLED",
+        },
+        "APPROVAL_PENDING": {
+            "AUTHORIZED",
+            "BLOCKED",
+            "PAUSED",
+            "CANCELLED",
+        },
+        "AUTHORIZED": {
+            "EXECUTING",
+            "BLOCKED",
+            "PAUSED",
+            "CANCELLED",
+        },
+        "EXECUTING": {
+            "VERIFYING",
+            "RECOVERING",
+            "BLOCKED",
+            "PAUSED",
+            "FAILED",
+        },
+        "VERIFYING": {
+            "DELIVERED",
+            "RECOVERING",
+            "BLOCKED",
+            "PAUSED",
+            "FAILED",
+        },
+        "DELIVERED": {
+            "ACCEPTANCE_PENDING",
+            "PAYMENT_DUE",
+            "COMPLETED",
+        },
+        "ACCEPTANCE_PENDING": {
+            "PAYMENT_DUE",
+            "BLOCKED",
+            "FAILED",
+        },
+        "PAYMENT_DUE": {
+            "PAYMENT_PENDING",
+        },
+        "PAYMENT_PENDING": {
+            "PAYMENT_RECEIVED",
+            "BLOCKED",
+            "PAUSED",
+            "FAILED",
+        },
+        "PAYMENT_RECEIVED": {
+            "RECONCILING",
+        },
+        "RECONCILING": {
+            "COMPLETED",
+            "RECOVERING",
+            "FAILED",
+        },
+        "COMPLETED": {
+            "LEARNED",
+        },
+        "LEARNED": set(),
+        "PAUSED": {
+            "INVESTIGATING",
+            "EXECUTING",
+            "VERIFYING",
+            "PAYMENT_PENDING",
+            "CANCELLED",
+        },
+        "BLOCKED": {
+            "INVESTIGATING",
+            "MISSION_PREPARED",
+            "APPROVAL_PENDING",
+            "AUTHORIZED",
+            "EXECUTING",
+            "PAYMENT_PENDING",
+            "CANCELLED",
+        },
+        "RECOVERING": {
+            "EXECUTING",
+            "VERIFYING",
+            "BLOCKED",
+            "FAILED",
+        },
+        "FAILED": {
+            "RECOVERING",
+            "INVESTIGATING",
+            "CANCELLED",
+        },
+        "CANCELLED": set(),
+    }
+
+    TERMINAL_STATES = {
+        "LEARNED",
+        "CANCELLED",
+    }
+
+    def __init__(
+        self,
+        file_path="data/autonomous_work_missions.json",
+    ):
+        self.file_path = file_path
+        self.missions = []
+        self.load()
+
+    # -------------------------------------------------
+    # TIME / IDENTIFIERS
+    # -------------------------------------------------
+
+    @staticmethod
+    def _now():
+        return datetime.now(timezone.utc).isoformat()
+
+    @staticmethod
+    def _mission_id():
+        return "mission_" + secrets.token_hex(12)
+
+    # -------------------------------------------------
+    # PERSISTENCE
+    # -------------------------------------------------
+
+    def load(self):
+        if not os.path.exists(self.file_path):
+            self.missions = []
+            return
+
+        try:
+            with open(
+                self.file_path,
+                "r",
+                encoding="utf-8",
+            ) as file:
+                data = json.load(file)
+
+            self.missions = data if isinstance(data, list) else []
+
+        except (OSError, json.JSONDecodeError):
+            self.missions = []
+
+    def save(self):
+        folder = os.path.dirname(self.file_path)
+
+        if folder:
+            os.makedirs(folder, exist_ok=True)
+
+        with open(
+            self.file_path,
+            "w",
+            encoding="utf-8",
+        ) as file:
+            json.dump(
+                self.missions,
+                file,
+                indent=4,
+                ensure_ascii=False,
+            )
+
+    # -------------------------------------------------
+    # VALIDATION
+    # -------------------------------------------------
+
+    def validate_mission(self, mission):
+        if not isinstance(mission, dict):
+            raise ValueError("Mission must be a dictionary.")
+
+        required_fields = {
+            "contract_version",
+            "mission_id",
+            "opportunity_id",
+            "lane",
+            "state",
+            "current_step",
+            "next_action",
+            "approval_id",
+            "attempt_count",
+            "last_error",
+            "blocker",
+            "created_at",
+            "updated_at",
+            "completed_at",
+        }
+
+        missing = required_fields - set(mission)
+
+        if missing:
+            raise ValueError(
+                "Mission is missing fields: "
+                + ", ".join(sorted(missing))
+            )
+
+        if mission["contract_version"] != self.CONTRACT_VERSION:
+            raise ValueError(
+                "Unsupported mission contract version."
+            )
+
+        if not str(mission["mission_id"]).strip():
+            raise ValueError("mission_id is required.")
+
+        if not str(mission["opportunity_id"]).strip():
+            raise ValueError("opportunity_id is required.")
+
+        if mission["lane"] not in self.LANES:
+            raise ValueError("Invalid mission lane.")
+
+        if mission["state"] not in self.STATES:
+            raise ValueError("Invalid mission state.")
+
+        if not isinstance(mission["attempt_count"], int):
+            raise ValueError(
+                "attempt_count must be an integer."
+            )
+
+        if mission["attempt_count"] < 0:
+            raise ValueError(
+                "attempt_count cannot be negative."
+            )
+
+        return True
+
+    # -------------------------------------------------
+    # MISSION MANAGEMENT
+    # -------------------------------------------------
+
+    def create_mission(
+        self,
+        opportunity_id,
+        lane,
+        current_step="",
+        next_action="investigate",
+    ):
+        opportunity_id = str(opportunity_id or "").strip()
+        lane = str(lane or "").strip()
+
+        if not opportunity_id:
+            raise ValueError(
+                "opportunity_id is required."
+            )
+
+        if lane not in self.LANES:
+            raise ValueError(
+                "Invalid mission lane."
+            )
+
+        now = self._now()
+
+        mission = {
+            "contract_version": self.CONTRACT_VERSION,
+            "mission_id": self._mission_id(),
+            "opportunity_id": opportunity_id,
+            "lane": lane,
+            "state": "DISCOVERED",
+            "current_step": str(current_step or "").strip(),
+            "next_action": str(next_action or "").strip(),
+            "approval_id": "",
+            "attempt_count": 0,
+            "last_error": None,
+            "blocker": None,
+            "created_at": now,
+            "updated_at": now,
+            "completed_at": None,
+        }
+
+        self.validate_mission(mission)
+
+        self.missions.append(mission)
+        self.save()
+
+        return mission
+
+    def get_mission(self, mission_id):
+        mission_id = str(mission_id or "").strip()
+
+        for mission in self.missions:
+            if mission.get("mission_id") == mission_id:
+                return mission
+
+        return None
+
+    def transition(
+        self,
+        mission_id,
+        new_state,
+        current_step=None,
+        next_action=None,
+    ):
+        mission = self.get_mission(mission_id)
+
+        if mission is None:
+            raise ValueError("Mission not found.")
+
+        new_state = str(new_state or "").strip()
+
+        if new_state not in self.STATES:
+            raise ValueError("Invalid mission state.")
+
+        current_state = mission["state"]
+
+        if new_state not in self.TRANSITIONS[current_state]:
+            raise ValueError(
+                f"Illegal mission transition: "
+                f"{current_state} -> {new_state}"
+            )
+
+        mission["state"] = new_state
+
+        if current_step is not None:
+            mission["current_step"] = str(
+                current_step
+            ).strip()
+
+        if next_action is not None:
+            mission["next_action"] = str(
+                next_action
+            ).strip()
+
+        mission["updated_at"] = self._now()
+
+        if new_state in self.TERMINAL_STATES:
+            mission["completed_at"] = mission["updated_at"]
+
+        self.validate_mission(mission)
+        self.save()
+
+        return mission
+
+    def increment_attempt(self, mission_id):
+        mission = self.get_mission(mission_id)
+
+        if mission is None:
+            raise ValueError("Mission not found.")
+
+        mission["attempt_count"] += 1
+        mission["updated_at"] = self._now()
+
+        self.validate_mission(mission)
+        self.save()
+
+        return mission
