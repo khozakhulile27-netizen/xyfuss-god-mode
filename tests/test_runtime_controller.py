@@ -1,0 +1,374 @@
+import unittest
+
+from core.runtime_controller import RuntimeController
+
+
+class FakeConfiguration:
+    def __init__(self, enabled=True):
+        self.settings = {
+            "continuous_runtime_enabled": enabled,
+            "runtime_cycle_interval_seconds": 300,
+        }
+
+    def get(self, key):
+        return self.settings.get(key)
+
+
+class FakeMaintenanceMonitor:
+    def inspect(self):
+        return {
+            "services": {"healthy": True},
+            "stability": {"healthy": True},
+            "data": {"healthy": True},
+        }
+
+
+class FakeRecoveryManager:
+    def recovery_readiness(self):
+        return {"ready": True}
+
+
+class FakeDiscoveryCoordinator:
+    def __init__(self, result=None):
+        self.result = result or {"accepted": []}
+        self.queries = []
+
+    def discover(self, query):
+        self.queries.append(query)
+        return self.result
+
+
+class FakeApprovalService:
+    def __init__(self, active_ids=None, approved_ids=None):
+        self.active_ids = set(active_ids or [])
+        self.approved_ids = set(approved_ids or [])
+        self.lookups = []
+        self.approved_lookups = []
+
+    def find_active(self, action, opportunity_id=""):
+        self.lookups.append((action, opportunity_id))
+
+        if (
+            action == "promote_work_candidate"
+            and opportunity_id in self.active_ids
+        ):
+            return {
+                "approval_id": "approval_existing",
+                "action": action,
+                "opportunity_id": opportunity_id,
+                "status": "awaiting_approval",
+            }
+
+        return None
+
+    def find_approved(self, action, opportunity_id=""):
+        self.approved_lookups.append((action, opportunity_id))
+
+        if (
+            action == "promote_work_candidate"
+            and opportunity_id in self.approved_ids
+        ):
+            return {
+                "approval_id": "approval_approved",
+                "action": action,
+                "opportunity_id": opportunity_id,
+                "status": "approved",
+                "approved": True,
+            }
+
+        return None
+
+
+class FakeWorkHunter:
+    def __init__(self, candidates):
+        self.candidates = candidates
+        self.promotion_requests = []
+        self.registration_requests = []
+
+    def request_candidate_promotion(self, candidate_id):
+        self.promotion_requests.append(candidate_id)
+        return {
+            "status": "approval_required",
+            "candidate_id": candidate_id,
+            "approval_id": "approval_new",
+            "notified": True,
+        }
+
+    def register_opportunity(self, candidate_id, approval_id=None):
+        self.registration_requests.append(
+            (candidate_id, approval_id)
+        )
+        return {
+            "status": "discovered",
+            "opportunity_id": "opp_authoritative_001",
+            "metadata": {
+                "work_hunter_lane": "coding",
+            },
+        }
+
+
+class FakeAutonomousWorkOrchestrator:
+    def __init__(self):
+        self.mission_lookups = []
+        self.mission_requests = []
+
+    def get_mission_by_opportunity(self, opportunity_id):
+        self.mission_lookups.append(opportunity_id)
+        return None
+
+    def create_mission(
+        self,
+        opportunity_id,
+        lane,
+        current_step="",
+        next_action="investigate",
+    ):
+        self.mission_requests.append(
+            {
+                "opportunity_id": opportunity_id,
+                "lane": lane,
+                "current_step": current_step,
+                "next_action": next_action,
+            }
+        )
+        return {
+            "mission_id": "mission_test_001",
+            "opportunity_id": opportunity_id,
+            "lane": lane,
+            "state": "DISCOVERED",
+        }
+
+
+def build_controller(
+    candidates,
+    active_ids=None,
+    approved_ids=None,
+    discovery_result=None,
+    autonomous_work_orchestrator=None,
+):
+    discovery = FakeDiscoveryCoordinator(
+        result=discovery_result or {"accepted": []}
+    )
+    hunter = FakeWorkHunter(candidates)
+    approval = FakeApprovalService(
+        active_ids=active_ids,
+        approved_ids=approved_ids,
+    )
+
+    controller = RuntimeController(
+        configuration=FakeConfiguration(),
+        maintenance_monitor=FakeMaintenanceMonitor(),
+        recovery_manager=FakeRecoveryManager(),
+        work_opportunity_discovery_coordinator=discovery,
+        work_hunter=hunter,
+        approval_service=approval,
+        autonomous_work_orchestrator=autonomous_work_orchestrator,
+    )
+
+    return controller, discovery, hunter, approval
+
+
+class TestRuntimeController(unittest.TestCase):
+    def test_cycle_requests_approval_for_approval_required_candidate(self):
+        candidates = [
+            {
+                "candidate_id": "candidate-001",
+                "status": "candidate",
+                "next_action": "approval_required",
+            }
+        ]
+
+        controller, discovery, hunter, approval = build_controller(
+            candidates
+        )
+
+        result = controller.run_cycle("data quality freelance work")
+
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(
+            discovery.queries,
+            ["data quality freelance work"],
+        )
+        self.assertEqual(
+            hunter.promotion_requests,
+            ["candidate-001"],
+        )
+        self.assertEqual(
+            approval.lookups,
+            [
+                (
+                    "promote_work_candidate",
+                    "candidate-001",
+                )
+            ],
+        )
+
+    def test_cycle_does_not_duplicate_active_approval(self):
+        candidates = [
+            {
+                "candidate_id": "candidate-002",
+                "status": "candidate",
+                "next_action": "approval_required",
+            }
+        ]
+
+        controller, discovery, hunter, approval = build_controller(
+            candidates,
+            active_ids={"candidate-002"},
+        )
+
+        result = controller.run_cycle("coding freelance work")
+
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(
+            discovery.queries,
+            ["coding freelance work"],
+        )
+        self.assertEqual(hunter.promotion_requests, [])
+        self.assertEqual(
+            approval.lookups,
+            [
+                (
+                    "promote_work_candidate",
+                    "candidate-002",
+                )
+            ],
+        )
+
+    def test_cycle_ignores_candidates_not_ready_for_approval(self):
+        candidates = [
+            {
+                "candidate_id": "candidate-hold",
+                "status": "candidate",
+                "next_action": "hold",
+            },
+            {
+                "candidate_id": "candidate-approved",
+                "status": "candidate",
+                "next_action": "approval_required",
+            },
+            {
+                "candidate_id": "candidate-other",
+                "status": "rejected",
+                "next_action": "approval_required",
+            },
+        ]
+
+        controller, discovery, hunter, approval = build_controller(
+            candidates
+        )
+
+        result = controller.run_cycle("online work")
+
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(
+            hunter.promotion_requests,
+            ["candidate-approved"],
+        )
+
+        self.assertEqual(
+            approval.lookups,
+            [
+                (
+                    "promote_work_candidate",
+                    "candidate-approved",
+                )
+            ],
+        )
+
+    def test_cycle_registers_approved_work_and_creates_mission(self):
+        candidates = [
+            {
+                "candidate_id": "candidate-approved",
+                "status": "candidate",
+                "next_action": "approval_required",
+                "lane": "coding",
+            }
+        ]
+
+        orchestrator = FakeAutonomousWorkOrchestrator()
+
+        controller, discovery, hunter, approval = build_controller(
+            candidates,
+            approved_ids={"candidate-approved"},
+            autonomous_work_orchestrator=orchestrator,
+        )
+
+        result = controller.run_cycle("coding freelance work")
+
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(
+            approval.approved_lookups,
+            [
+                (
+                    "promote_work_candidate",
+                    "candidate-approved",
+                )
+            ],
+        )
+        self.assertEqual(
+            hunter.registration_requests,
+            [
+                (
+                    "candidate-approved",
+                    "approval_approved",
+                )
+            ],
+        )
+        self.assertEqual(
+            orchestrator.mission_lookups,
+            ["opp_authoritative_001"],
+        )
+        self.assertEqual(
+            orchestrator.mission_requests,
+            [
+                {
+                    "opportunity_id": "opp_authoritative_001",
+                    "lane": "coding",
+                    "current_step": "approved opportunity registered",
+                    "next_action": "investigate opportunity",
+                }
+            ],
+        )
+        self.assertEqual(
+            result["approved_work"]["status"],
+            "completed",
+        )
+        self.assertEqual(
+            result["approved_work"]["registered"],
+            ["opp_authoritative_001"],
+        )
+
+
+    def test_disabled_runtime_does_not_request_approval(self):
+        candidates = [
+            {
+                "candidate_id": "candidate-003",
+                "status": "candidate",
+                "next_action": "approval_required",
+            }
+        ]
+
+        discovery = FakeDiscoveryCoordinator()
+        hunter = FakeWorkHunter(candidates)
+        approval = FakeApprovalService()
+
+        controller = RuntimeController(
+            configuration=FakeConfiguration(enabled=False),
+            maintenance_monitor=FakeMaintenanceMonitor(),
+            recovery_manager=FakeRecoveryManager(),
+            work_opportunity_discovery_coordinator=discovery,
+            work_hunter=hunter,
+            approval_service=approval,
+        )
+
+        result = controller.run_cycle("online work")
+
+        self.assertEqual(result["status"], "disabled")
+        self.assertEqual(discovery.queries, [])
+        self.assertEqual(hunter.promotion_requests, [])
+        self.assertEqual(approval.lookups, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

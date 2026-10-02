@@ -32,6 +32,32 @@ class TestAutonomousWorkOrchestrator(unittest.TestCase):
         self.assertEqual(mission["state"], "DISCOVERED")
         self.assertEqual(mission["attempt_count"], 0)
 
+    def test_get_mission_by_opportunity(self):
+        mission = self.orchestrator.create_mission(
+            "opp-lookup-001",
+            "coding",
+        )
+
+        found = self.orchestrator.get_mission_by_opportunity(
+            "opp-lookup-001"
+        )
+
+        self.assertIsNotNone(found)
+        self.assertEqual(
+            found["mission_id"],
+            mission["mission_id"],
+        )
+
+        self.assertIsNone(
+            self.orchestrator.get_mission_by_opportunity(
+                "opp-lookup-missing"
+            )
+        )
+
+        self.assertIsNone(
+            self.orchestrator.get_mission_by_opportunity("")
+        )
+
     def test_persistence_and_reload(self):
         mission = self.orchestrator.create_mission(
             "opp-002",

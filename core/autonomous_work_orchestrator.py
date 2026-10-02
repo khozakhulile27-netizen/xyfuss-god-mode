@@ -328,6 +328,19 @@ class AutonomousWorkOrchestrator:
 
         return mission
 
+    def get_mission_by_opportunity(self, opportunity_id):
+        """Return the mission matching an opportunity, if one exists."""
+        opportunity_id = str(opportunity_id or "").strip()
+
+        if not opportunity_id:
+            return None
+
+        for mission in self.missions:
+            if str(mission.get("opportunity_id", "")).strip() == opportunity_id:
+                return mission
+
+        return None
+
     def get_mission(self, mission_id):
         mission_id = str(mission_id or "").strip()
 

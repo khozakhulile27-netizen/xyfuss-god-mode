@@ -143,6 +143,113 @@ class RuntimeController:
             "existing": existing,
         }
 
+    def _process_approved_work(self):
+        """Register approved work and create its autonomous mission."""
+        if self.approval_service is None:
+            return {
+                "status": "not_ready",
+                "reason": "Approval service is not connected.",
+                "registered": [],
+                "missions": [],
+            }
+
+        if self.autonomous_work_orchestrator is None:
+            return {
+                "status": "not_ready",
+                "reason": "Autonomous work orchestrator is not connected.",
+                "registered": [],
+                "missions": [],
+            }
+
+        registered = []
+        missions = []
+
+        for candidate in getattr(self.work_hunter, "candidates", []):
+            if candidate.get("status") != "candidate":
+                continue
+
+            if candidate.get("next_action") != "approval_required":
+                continue
+
+            candidate_id = str(
+                candidate.get("candidate_id", "")
+            ).strip()
+
+            if not candidate_id:
+                continue
+
+            approval = self.approval_service.find_approved(
+                "promote_work_candidate",
+                candidate_id,
+            )
+
+            if approval is None:
+                continue
+
+            approval_id = str(
+                approval.get("approval_id", "")
+            ).strip()
+
+            if not approval_id:
+                continue
+
+            registration = self.work_hunter.register_opportunity(
+                candidate_id,
+                approval_id=approval_id,
+            )
+
+            if not isinstance(registration, dict):
+                continue
+
+            if registration.get("status") != "discovered":
+                continue
+
+            opportunity_id = str(
+                registration.get("opportunity_id", "")
+            ).strip()
+
+            if not opportunity_id:
+                continue
+
+            registered.append(opportunity_id)
+
+            existing_mission = (
+                self.autonomous_work_orchestrator
+                .get_mission_by_opportunity(opportunity_id)
+            )
+
+            if existing_mission is not None:
+                missions.append(existing_mission)
+                continue
+
+            metadata = registration.get("metadata")
+            metadata = metadata if isinstance(metadata, dict) else {}
+
+            lane = str(
+                metadata.get(
+                    "work_hunter_lane",
+                    candidate.get("lane", ""),
+                )
+                or ""
+            ).strip()
+
+            if not lane:
+                continue
+
+            mission = self.autonomous_work_orchestrator.create_mission(
+                opportunity_id=opportunity_id,
+                lane=lane,
+                current_step="approved opportunity registered",
+                next_action="investigate opportunity",
+            )
+            missions.append(mission)
+
+        return {
+            "status": "completed",
+            "registered": registered,
+            "missions": missions,
+        }
+
     def run_cycle(self, query=None):
         """
         Run one controlled runtime cycle.
@@ -212,12 +319,14 @@ class RuntimeController:
             )
 
             approval_requests = self._request_candidate_approvals()
+            approved_work = self._process_approved_work()
 
             result = {
                 "status": "completed",
                 "query": query,
                 "discovery": discovery,
                 "approval_requests": approval_requests,
+                "approved_work": approved_work,
                 "safety": safety,
                 "started_at": started_at,
                 "completed_at": datetime.now().isoformat(),

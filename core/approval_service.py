@@ -165,6 +165,35 @@ class ApprovalService:
 
         return None
 
+    def find_approved(self, action, opportunity_id=""):
+        """Return an approved, unexpired approval matching the exact scope."""
+        action = str(action or "").strip()
+        opportunity_id = str(opportunity_id or "").strip()
+
+        for approval in self.approvals:
+            if approval.get("status") != "approved":
+                continue
+
+            if approval.get("approved") is not True:
+                continue
+
+            if str(approval.get("action", "")).strip() != action:
+                continue
+
+            if (
+                opportunity_id
+                and str(approval.get("opportunity_id", "")).strip()
+                != opportunity_id
+            ):
+                continue
+
+            if self._is_expired(approval):
+                continue
+
+            return approval
+
+        return None
+
     def _find_by_token(self, token):
         token = str(token or "").strip()
 
