@@ -139,5 +139,164 @@ class TestAutonomousWorkMissionRunner(unittest.TestCase):
         )
 
 
+    def test_prepare_mission_from_qualified_mission(self):
+        requirement_specification = {
+            "contract_version": "1.0",
+            "investigation_status": "needs_clarification",
+            "confidence": "partial",
+            "original_request": "Clean the supplied customer data.",
+            "requested_tasks": ["Clean the supplied customer data."],
+            "required_inputs": [],
+            "required_deliverables": ["Cleaned dataset"],
+            "output_format": ["xlsx"],
+            "workload": None,
+            "constraints": [],
+            "client_instructions": [],
+            "acceptance_criteria": [],
+            "deadline": None,
+            "payment_terms": [],
+            "unknowns": ["Payment terms are not explicitly specified."],
+            "client_questions": [
+                "Payment terms are not explicitly specified."
+            ],
+            "evidence": [],
+            "requirement_evidence": [],
+            "metadata": {},
+            "investigated_at": "2026-01-01T00:00:00",
+        }
+
+        opportunity = {
+            "opportunity_id": "opp_test_001",
+            "title": "Customer data cleanup",
+            "source": "test",
+            "url": "https://example.com/work",
+            "status": "qualified",
+            "metadata": {
+                "requirement_specification": requirement_specification,
+            },
+        }
+
+        self.opportunity_intelligence.register(
+            opportunity["opportunity_id"],
+            opportunity["title"],
+            opportunity["source"],
+            description="Test opportunity",
+            url=opportunity["url"],
+            metadata=opportunity["metadata"],
+            evidence=[
+                {
+                    "type": "customer_request",
+                    "source": "test",
+                }
+            ],
+        )
+
+        mission = self.orchestrator.create_mission(
+            "opp_test_001",
+            "coding",
+            current_step="opportunity qualified",
+            next_action="prepare mission",
+        )
+
+        self.orchestrator.transition(
+            mission["mission_id"],
+            "INVESTIGATING",
+            current_step="investigate opportunity",
+            next_action="assess evidence",
+        )
+
+        self.orchestrator.transition(
+            mission["mission_id"],
+            "QUALIFIED",
+            current_step="opportunity qualified",
+            next_action="prepare mission",
+        )
+
+        result = self.runner.prepare_mission(
+            mission["mission_id"]
+        )
+
+        self.assertEqual(result["status"], "prepared")
+        self.assertEqual(
+            result["mission"]["state"],
+            "MISSION_PREPARED",
+        )
+        self.assertEqual(
+            result["mission"]["next_action"],
+            "request approval",
+        )
+        self.assertEqual(
+            result["mission"]["mission_plan"][
+                "opportunity_id"
+            ],
+            "opp_test_001",
+        )
+        self.assertEqual(
+            result["mission"]["mission_plan"][
+                "requirement_specification"
+            ],
+            requirement_specification,
+        )
+
+        persisted = self.orchestrator.get_mission(
+            mission["mission_id"]
+        )
+
+        self.assertEqual(
+            persisted["state"],
+            "MISSION_PREPARED",
+        )
+        self.assertEqual(
+            persisted["mission_plan"][
+                "requirement_specification"
+            ],
+            requirement_specification,
+        )
+
+    def test_prepare_mission_requires_qualified_state(self):
+        requirement_specification = {
+            "contract_version": "1.0",
+            "original_request": "Test request",
+        }
+
+        self.opportunity_intelligence.register(
+            "opp_test_002",
+            "Test opportunity",
+            "test",
+            description="Test opportunity",
+            url="https://example.com/work",
+            metadata={
+                "requirement_specification": requirement_specification,
+            },
+            evidence=[
+                {
+                    "type": "customer_request",
+                    "source": "test",
+                }
+            ],
+        )
+
+        mission = self.orchestrator.create_mission(
+            "opp_test_002",
+            "coding",
+            current_step="opportunity discovered",
+            next_action="investigate",
+        )
+
+        result = self.runner.prepare_mission(
+            mission["mission_id"]
+        )
+
+        self.assertEqual(result["status"], "not_ready")
+        self.assertEqual(
+            result["reason"],
+            "mission_not_qualified",
+        )
+        self.assertEqual(
+            result["mission"]["state"],
+            "DISCOVERED",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
