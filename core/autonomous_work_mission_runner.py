@@ -5,6 +5,7 @@ class AutonomousWorkMissionRunner:
         self,
         orchestrator,
         opportunity_intelligence,
+        approval_service,
     ):
         if orchestrator is None:
             raise ValueError("AutonomousWorkOrchestrator is required.")
@@ -14,10 +15,14 @@ class AutonomousWorkMissionRunner:
                 "OpportunityIntelligence is required."
             )
 
+        if approval_service is None:
+            raise ValueError("ApprovalService is required.")
+
         self.orchestrator = orchestrator
         self.opportunity_intelligence = (
             opportunity_intelligence
         )
+        self.approval_service = approval_service
 
     @staticmethod
     def _supported_evidence(opportunity):
@@ -137,6 +142,96 @@ class AutonomousWorkMissionRunner:
             "status": "prepared",
             "mission": mission,
             "opportunity": opportunity,
+        }
+
+    def request_approval(self, mission_id):
+        """Request human approval for a prepared work mission."""
+
+        mission = self.orchestrator.get_mission(
+            mission_id
+        )
+
+        if mission is None:
+            return {
+                "status": "not_found",
+                "mission_id": mission_id,
+            }
+
+        opportunity_id = mission.get(
+            "opportunity_id"
+        )
+
+        opportunity = next(
+            (
+                item
+                for item
+                in self.opportunity_intelligence.list_opportunities()
+                if item.get("opportunity_id")
+                == opportunity_id
+            ),
+            None,
+        )
+
+        if opportunity is None:
+            return {
+                "status": "not_found",
+                "mission": mission,
+                "opportunity": None,
+            }
+
+        if mission.get("state") != "MISSION_PREPARED":
+            return {
+                "status": "not_ready",
+                "reason": "mission_not_prepared",
+                "mission": mission,
+                "opportunity": opportunity,
+            }
+
+        approval = self.approval_service.create_request(
+            action="authorize_work_mission",
+            scope=f"work_mission:{mission_id}",
+            reason=(
+                "Authorize the prepared autonomous work mission "
+                "for human review."
+            ),
+            risk=str(
+                opportunity.get("metadata", {})
+                .get("legitimacy_assessment", {})
+                .get("risk_level", "")
+            ),
+            opportunity_id=opportunity_id,
+            metadata={
+                "mission_id": mission_id,
+                "lane": mission.get("lane"),
+                "mission_plan": mission.get(
+                    "mission_plan", {}
+                ),
+            },
+        )
+
+        mission["approval_id"] = approval[
+            "approval_id"
+        ]
+
+        mission = self.orchestrator.transition(
+            mission["mission_id"],
+            "APPROVAL_PENDING",
+            current_step="approval requested",
+            next_action="await human approval",
+        )
+
+        notified = self.approval_service.notify_request(
+            approval
+        )
+
+        self.orchestrator.save()
+
+        return {
+            "status": "approval_required",
+            "mission": mission,
+            "opportunity": opportunity,
+            "approval_id": approval["approval_id"],
+            "notified": notified,
         }
 
     def investigate(self, mission_id):

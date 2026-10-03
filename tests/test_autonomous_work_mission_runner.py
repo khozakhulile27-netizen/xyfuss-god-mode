@@ -2,6 +2,7 @@ import os
 import tempfile
 import unittest
 
+from core.approval_service import ApprovalService
 from core.autonomous_work_mission_runner import (
     AutonomousWorkMissionRunner,
 )
@@ -24,6 +25,10 @@ class TestAutonomousWorkMissionRunner(unittest.TestCase):
             self.temp_dir.name,
             "autonomous_work_missions.json",
         )
+        self.approvals_path = os.path.join(
+            self.temp_dir.name,
+            "approvals.json",
+        )
 
         self.opportunity_intelligence = OpportunityIntelligence(
             file_path=self.opportunities_path,
@@ -32,10 +37,14 @@ class TestAutonomousWorkMissionRunner(unittest.TestCase):
         self.orchestrator = AutonomousWorkOrchestrator(
             file_path=self.missions_path,
         )
+        self.approval_service = ApprovalService(
+            file_path=self.approvals_path,
+        )
 
         self.runner = AutonomousWorkMissionRunner(
             orchestrator=self.orchestrator,
             opportunity_intelligence=self.opportunity_intelligence,
+            approval_service=self.approval_service,
         )
 
     def tearDown(self):
@@ -297,6 +306,175 @@ class TestAutonomousWorkMissionRunner(unittest.TestCase):
             "DISCOVERED",
         )
 
+
+    def test_request_approval_from_prepared_mission(self):
+        requirement_specification = {
+            "contract_version": "1.0",
+            "investigation_status": "complete",
+            "confidence": "HIGH",
+            "original_request": "Clean the supplied dataset.",
+        }
+
+        opportunity = self.opportunity_intelligence.register(
+            opportunity_id="opp-approval-001",
+            title="Dataset cleanup",
+            source="test",
+            description="Prepared dataset cleanup opportunity.",
+            url="https://example.com/work",
+            estimated_amount=500,
+            currency="ZAR",
+            category="data",
+            evidence=[
+                {
+                    "source": "test",
+                    "claim": "Opportunity exists.",
+                    "verification": "verified",
+                    "confidence": "HIGH",
+                }
+            ],
+            metadata={
+                "requirement_specification": (
+                    requirement_specification
+                ),
+            },
+        )
+
+        mission = self.orchestrator.create_mission(
+            opportunity_id=opportunity["opportunity_id"],
+            lane="xyfuss_capability",
+            current_step="opportunity qualified",
+            next_action="prepare mission",
+        )
+
+        self.orchestrator.transition(
+            mission["mission_id"],
+            "INVESTIGATING",
+            current_step="investigate opportunity",
+            next_action="assess evidence",
+        )
+
+        self.orchestrator.transition(
+            mission["mission_id"],
+            "QUALIFIED",
+            current_step="opportunity qualified",
+            next_action="prepare mission",
+        )
+
+        prepared = self.runner.prepare_mission(
+            mission["mission_id"]
+        )
+
+        self.assertEqual(
+            prepared["mission"]["state"],
+            "MISSION_PREPARED",
+        )
+
+        result = self.runner.request_approval(
+            mission["mission_id"]
+        )
+
+        self.assertEqual(
+            result["status"],
+            "approval_required",
+        )
+        self.assertEqual(
+            result["mission"]["state"],
+            "APPROVAL_PENDING",
+        )
+        self.assertEqual(
+            result["mission"]["next_action"],
+            "await human approval",
+        )
+        self.assertTrue(
+            result["approval_id"]
+        )
+        self.assertEqual(
+            result["mission"]["approval_id"],
+            result["approval_id"],
+        )
+        self.assertFalse(
+            result["notified"]
+        )
+
+        approval = self.approval_service.get(
+            result["approval_id"]
+        )
+
+        self.assertIsNotNone(approval)
+        self.assertEqual(
+            approval["action"],
+            "authorize_work_mission",
+        )
+        self.assertEqual(
+            approval["scope"],
+            f"work_mission:{mission['mission_id']}",
+        )
+        self.assertEqual(
+            approval["opportunity_id"],
+            "opp-approval-001",
+        )
+        self.assertEqual(
+            approval["status"],
+            "awaiting_approval",
+        )
+
+        persisted = self.orchestrator.get_mission(
+            mission["mission_id"]
+        )
+
+        self.assertEqual(
+            persisted["state"],
+            "APPROVAL_PENDING",
+        )
+        self.assertEqual(
+            persisted["approval_id"],
+            result["approval_id"],
+        )
+
+    def test_request_approval_requires_prepared_state(self):
+        opportunity = self.opportunity_intelligence.register(
+            opportunity_id="opp-approval-002",
+            title="Unprepared opportunity",
+            source="test",
+            description="Not yet prepared.",
+            url="https://example.com/work",
+            evidence=[
+                {
+                    "source": "test",
+                    "claim": "Opportunity exists.",
+                }
+            ],
+        )
+
+        mission = self.orchestrator.create_mission(
+            opportunity_id=opportunity["opportunity_id"],
+            lane="coding",
+        )
+
+        result = self.runner.request_approval(
+            mission["mission_id"]
+        )
+
+        self.assertEqual(
+            result["status"],
+            "not_ready",
+        )
+        self.assertEqual(
+            result["reason"],
+            "mission_not_prepared",
+        )
+        self.assertEqual(
+            result["mission"]["state"],
+            "DISCOVERED",
+        )
+        self.assertEqual(
+            result["mission"]["approval_id"],
+            "",
+        )
+        self.assertEqual(
+            self.approval_service.approvals,
+            [],
+        )
 
 if __name__ == "__main__":
     unittest.main()

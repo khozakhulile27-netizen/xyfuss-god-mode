@@ -1094,6 +1094,7 @@ class XyfussKernel:
             AutonomousWorkMissionRunner(
                 orchestrator=self.autonomous_work_orchestrator,
                 opportunity_intelligence=self.opportunity_intelligence,
+                approval_service=self.approval_service,
             )
         )
 
