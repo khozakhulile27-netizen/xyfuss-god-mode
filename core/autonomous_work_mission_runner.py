@@ -234,6 +234,99 @@ class AutonomousWorkMissionRunner:
             "notified": notified,
         }
 
+    def authorize_mission(self, mission_id):
+        """Consume human approval and authorize a prepared work mission."""
+
+        mission = self.orchestrator.get_mission(
+            mission_id
+        )
+
+        if mission is None:
+            return {
+                "status": "not_found",
+                "mission_id": mission_id,
+            }
+
+        if mission.get("state") != "APPROVAL_PENDING":
+            return {
+                "status": "not_ready",
+                "reason": "mission_not_awaiting_approval",
+                "mission": mission,
+            }
+
+        approval_id = str(
+            mission.get("approval_id") or ""
+        ).strip()
+
+        if not approval_id:
+            return {
+                "status": "blocked",
+                "reason": "missing_approval_id",
+                "mission": mission,
+            }
+
+        approval = self.approval_service.get(
+            approval_id
+        )
+
+        expected_scope = (
+            f"work_mission:{mission['mission_id']}"
+        )
+
+        if approval is None:
+            return {
+                "status": "blocked",
+                "reason": "approval_not_found",
+                "mission": mission,
+                "approval_id": approval_id,
+            }
+
+        if str(
+            approval.get("scope") or ""
+        ).strip() != expected_scope:
+            return {
+                "status": "blocked",
+                "reason": "approval_scope_mismatch",
+                "mission": mission,
+                "approval_id": approval_id,
+            }
+
+        opportunity_id = str(
+            mission.get("opportunity_id") or ""
+        ).strip()
+
+        approval_result = self.approval_service.consume(
+            approval_id,
+            action="authorize_work_mission",
+            opportunity_id=opportunity_id,
+        )
+
+        if not approval_result.get("consumed"):
+            return {
+                "status": "blocked",
+                "reason": approval_result.get(
+                    "reason",
+                    "approval_not_consumed",
+                ),
+                "mission": mission,
+                "approval_id": approval_id,
+            }
+
+        mission = self.orchestrator.transition(
+            mission["mission_id"],
+            "AUTHORIZED",
+            current_step="mission authorized",
+            next_action="execute mission",
+        )
+
+        self.orchestrator.save()
+
+        return {
+            "status": "authorized",
+            "mission": mission,
+            "approval_id": approval_id,
+        }
+
     def investigate(self, mission_id):
         mission = self.orchestrator.get_mission(
             mission_id

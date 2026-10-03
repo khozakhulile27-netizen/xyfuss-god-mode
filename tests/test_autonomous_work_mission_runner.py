@@ -431,6 +431,281 @@ class TestAutonomousWorkMissionRunner(unittest.TestCase):
             result["approval_id"],
         )
 
+    def test_authorize_mission_consumes_approved_request(self):
+        requirement_specification = {
+            "contract_version": "1.0",
+            "investigation_status": "complete",
+            "confidence": "HIGH",
+            "original_request": "Clean the supplied dataset.",
+        }
+
+        opportunity = self.opportunity_intelligence.register(
+            opportunity_id="opp-authorize-001",
+            title="Dataset cleanup",
+            source="test",
+            description="Prepared dataset cleanup opportunity.",
+            url="https://example.com/work",
+            metadata={
+                "requirement_specification": (
+                    requirement_specification
+                ),
+            },
+            evidence=[
+                {
+                    "source": "test",
+                    "claim": "Opportunity exists.",
+                    "verification": "verified",
+                    "confidence": "HIGH",
+                }
+            ],
+        )
+
+        mission = self.orchestrator.create_mission(
+            opportunity_id=opportunity["opportunity_id"],
+            lane="xyfuss_capability",
+        )
+
+        self.orchestrator.transition(
+            mission["mission_id"],
+            "INVESTIGATING",
+        )
+        self.orchestrator.transition(
+            mission["mission_id"],
+            "QUALIFIED",
+        )
+
+        self.runner.prepare_mission(
+            mission["mission_id"]
+        )
+
+        approval_result = self.runner.request_approval(
+            mission["mission_id"]
+        )
+
+        approval_id = approval_result["approval_id"]
+
+        approved_request = self.approval_service.create_request(
+            action="authorize_work_mission",
+            scope=f"work_mission:{mission['mission_id']}",
+            reason="Test approved mission authorization.",
+            opportunity_id=opportunity["opportunity_id"],
+        )
+
+        self.approval_service.respond(
+            approved_request["token"],
+            "accept",
+        )
+
+        mission["approval_id"] = approved_request["approval_id"]
+        self.orchestrator.save()
+
+        approval_id = approved_request["approval_id"]
+
+        result = self.runner.authorize_mission(
+            mission["mission_id"]
+        )
+
+        self.assertEqual(
+            result["status"],
+            "authorized",
+        )
+        self.assertEqual(
+            result["mission"]["state"],
+            "AUTHORIZED",
+        )
+        self.assertEqual(
+            result["mission"]["next_action"],
+            "execute mission",
+        )
+        self.assertEqual(
+            result["approval_id"],
+            approval_id,
+        )
+
+        approval = self.approval_service.get(
+            approval_id
+        )
+
+        self.assertEqual(
+            approval["status"],
+            "consumed",
+        )
+
+    def test_authorize_mission_requires_approved_request(self):
+        requirement_specification = {
+            "contract_version": "1.0",
+            "investigation_status": "complete",
+            "confidence": "HIGH",
+            "original_request": "Test work.",
+        }
+
+        opportunity = self.opportunity_intelligence.register(
+            opportunity_id="opp-authorize-002",
+            title="Pending approval",
+            source="test",
+            description="Approval has not been granted.",
+            url="https://example.com/work",
+            metadata={
+                "requirement_specification": (
+                    requirement_specification
+                ),
+            },
+            evidence=[
+                {
+                    "source": "test",
+                    "claim": "Opportunity exists.",
+                }
+            ],
+        )
+
+        mission = self.orchestrator.create_mission(
+            opportunity_id=opportunity["opportunity_id"],
+            lane="coding",
+        )
+
+        self.orchestrator.transition(
+            mission["mission_id"],
+            "INVESTIGATING",
+        )
+        self.orchestrator.transition(
+            mission["mission_id"],
+            "QUALIFIED",
+        )
+
+        self.runner.prepare_mission(
+            mission["mission_id"]
+        )
+        approval_result = self.runner.request_approval(
+            mission["mission_id"]
+        )
+
+        result = self.runner.authorize_mission(
+            mission["mission_id"]
+        )
+
+        self.assertEqual(
+            result["status"],
+            "blocked",
+        )
+        self.assertEqual(
+            result["reason"],
+            "Approval has not been granted.",
+        )
+        self.assertEqual(
+            result["mission"]["state"],
+            "APPROVAL_PENDING",
+        )
+
+        approval = self.approval_service.get(
+            approval_result["approval_id"]
+        )
+
+        self.assertEqual(
+            approval["status"],
+            "awaiting_approval",
+        )
+
+    def test_authorize_mission_rejects_mismatched_approval(self):
+        requirement_specification = {
+            "contract_version": "1.0",
+            "investigation_status": "complete",
+            "confidence": "HIGH",
+            "original_request": "Test work.",
+        }
+
+        opportunity = self.opportunity_intelligence.register(
+            opportunity_id="opp-authorize-003",
+            title="Approval mismatch",
+            source="test",
+            description="Approval belongs to another opportunity.",
+            url="https://example.com/work",
+            metadata={
+                "requirement_specification": (
+                    requirement_specification
+                ),
+            },
+            evidence=[
+                {
+                    "source": "test",
+                    "claim": "Opportunity exists.",
+                }
+            ],
+        )
+
+        mission = self.orchestrator.create_mission(
+            opportunity_id=opportunity["opportunity_id"],
+            lane="coding",
+        )
+
+        self.orchestrator.transition(
+            mission["mission_id"],
+            "INVESTIGATING",
+        )
+        self.orchestrator.transition(
+            mission["mission_id"],
+            "QUALIFIED",
+        )
+
+        self.runner.prepare_mission(
+            mission["mission_id"]
+        )
+        approval_result = self.runner.request_approval(
+            mission["mission_id"]
+        )
+
+        wrong_approval = self.approval_service.create_request(
+            action="authorize_work_mission",
+            scope="work_mission:wrong-mission",
+            reason="Wrong mission scope.",
+            opportunity_id=opportunity["opportunity_id"],
+        )
+
+        self.approval_service.respond(
+            wrong_approval["token"],
+            "accept",
+        )
+
+        mission_record = self.orchestrator.get_mission(
+            mission["mission_id"]
+        )
+        mission_record["approval_id"] = (
+            wrong_approval["approval_id"]
+        )
+        self.orchestrator.save()
+
+        result = self.runner.authorize_mission(
+            mission["mission_id"]
+        )
+
+        self.assertEqual(
+            result["status"],
+            "blocked",
+        )
+        self.assertEqual(
+            result["mission"]["state"],
+            "APPROVAL_PENDING",
+        )
+        self.assertEqual(
+            result["approval_id"],
+            wrong_approval["approval_id"],
+        )
+
+        original_approval = self.approval_service.get(
+            approval_result["approval_id"]
+        )
+        self.assertEqual(
+            original_approval["status"],
+            "awaiting_approval",
+        )
+
+        wrong_approval_record = self.approval_service.get(
+            wrong_approval["approval_id"]
+        )
+        self.assertEqual(
+            wrong_approval_record["status"],
+            "approved",
+        )
+
     def test_request_approval_requires_prepared_state(self):
         opportunity = self.opportunity_intelligence.register(
             opportunity_id="opp-approval-002",
