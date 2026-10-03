@@ -80,8 +80,9 @@ class FakeWorkServiceRegistry:
 
 
 class FakeWorkExecutionCoordinator:
-    def __init__(self):
+    def __init__(self, approval_service=None):
         self.calls = []
+        self.approval_service = approval_service
 
     def execute(self, opportunity, approved=False, approval_id=None, **inputs):
         self.calls.append(
@@ -92,6 +93,12 @@ class FakeWorkExecutionCoordinator:
                 "inputs": inputs,
             }
         )
+        if self.approval_service is not None and approval_id is not None:
+            self.approval_service.consume(
+                approval_id,
+                action="execute_work",
+                opportunity_id=opportunity["opportunity_id"],
+            )
         return {
             "status": "completed",
             "opportunity_id": opportunity["opportunity_id"],
@@ -210,7 +217,9 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
         )
         self.approval_service = FakeApprovalService()
         self.work_service_registry = FakeWorkServiceRegistry()
-        self.execution_coordinator = FakeWorkExecutionCoordinator()
+        self.execution_coordinator = FakeWorkExecutionCoordinator(
+            approval_service=self.approval_service
+        )
         self.delivery_verifier = FakeWorkDeliveryVerifier(
             self.opportunity_intelligence
         )

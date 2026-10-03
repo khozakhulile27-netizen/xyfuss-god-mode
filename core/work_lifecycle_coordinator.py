@@ -279,21 +279,6 @@ class WorkLifecycleCoordinator:
                 "approval_id": approval_id,
             }
 
-        consumed = self.approval_service.consume(
-            approval_id,
-            action="execute_work",
-            opportunity_id=opportunity_id,
-        )
-        if consumed.get("consumed") is not True:
-            return {
-                "status": "approval_required",
-                "reason": consumed.get(
-                    "reason",
-                    "Approval could not be consumed.",
-                ),
-                "opportunity_id": opportunity_id,
-                "approval_id": approval_id,
-            }
 
         updated = self.opportunity_intelligence.update_status(
             opportunity_id,
