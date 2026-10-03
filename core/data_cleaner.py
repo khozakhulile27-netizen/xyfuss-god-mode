@@ -3,6 +3,8 @@ import json
 import os
 import shutil
 from collections import OrderedDict
+
+from openpyxl import load_workbook, Workbook
 from datetime import datetime
 
 
@@ -11,6 +13,7 @@ class DataCleaner:
     SUPPORTED_FORMATS = {
         ".csv",
         ".json",
+        ".xlsx",
     }
 
     def __init__(self):
@@ -41,8 +44,33 @@ class DataCleaner:
 
             raise ValueError(
                 "Unsupported file type. "
-                "Supported formats: CSV and JSON."
+                "Supported formats: CSV, JSON, and XLSX."
             )
+
+        if extension == ".xlsx":
+            workbook = load_workbook(path, read_only=True, data_only=True)
+            try:
+                worksheet = workbook.active
+                rows = worksheet.iter_rows(values_only=True)
+                headers = next(rows, None)
+
+                if headers is None:
+                    return []
+
+                headers = [
+                    str(header).strip()
+                    if header is not None
+                    else ""
+                    for header in headers
+                ]
+
+                return [
+                    dict(zip(headers, row))
+                    for row in rows
+                    if any(value not in (None, "") for value in row)
+                ]
+            finally:
+                workbook.close()
 
         if extension == ".csv":
 
@@ -294,6 +322,30 @@ class DataCleaner:
             )[1]
             .lower()
         )
+
+        if extension == ".xlsx":
+            workbook = Workbook()
+            try:
+                worksheet = workbook.active
+
+                columns = []
+                for row in rows:
+                    for key in row.keys():
+                        if key not in columns:
+                            columns.append(key)
+
+                worksheet.append(columns)
+
+                for row in rows:
+                    worksheet.append(
+                        [row.get(column) for column in columns]
+                    )
+
+                workbook.save(output_path)
+            finally:
+                workbook.close()
+
+            return
 
         if extension == ".csv":
 

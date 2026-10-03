@@ -3,12 +3,15 @@ import json
 import os
 from datetime import datetime
 
+from openpyxl import load_workbook
+
 
 class DataValidator:
 
     SUPPORTED_FORMATS = {
         ".csv",
         ".json",
+        ".xlsx",
     }
 
     def __init__(self):
@@ -33,8 +36,33 @@ class DataValidator:
         if extension not in self.SUPPORTED_FORMATS:
             raise ValueError(
                 "Unsupported file type. "
-                "Supported formats: CSV and JSON."
+                "Supported formats: CSV, JSON, and XLSX."
             )
+
+        if extension == ".xlsx":
+            workbook = load_workbook(path, read_only=True, data_only=True)
+            try:
+                worksheet = workbook.active
+                rows = worksheet.iter_rows(values_only=True)
+                headers = next(rows, None)
+
+                if headers is None:
+                    return []
+
+                headers = [
+                    str(header).strip()
+                    if header is not None
+                    else ""
+                    for header in headers
+                ]
+
+                return [
+                    dict(zip(headers, row))
+                    for row in rows
+                    if any(value not in (None, "") for value in row)
+                ]
+            finally:
+                workbook.close()
 
         if extension == ".csv":
 
