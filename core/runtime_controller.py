@@ -253,7 +253,7 @@ class RuntimeController:
         }
 
     def _advance_autonomous_work_missions(self, missions):
-        """Advance newly created missions through investigation only."""
+        """Advance autonomous missions through controlled pre-execution states."""
         if self.autonomous_work_mission_runner is None:
             return {
                 "status": "not_ready",
@@ -281,11 +281,52 @@ class RuntimeController:
             if not mission_id:
                 continue
 
-            processed.append(
+            investigation = (
                 self.autonomous_work_mission_runner.investigate(
                     mission_id
                 )
             )
+            processed.append(investigation)
+
+            if not isinstance(investigation, dict):
+                continue
+
+            investigated_mission = investigation.get("mission")
+
+            if not isinstance(investigated_mission, dict):
+                continue
+
+            state = str(
+                investigated_mission.get("state", "")
+            ).strip()
+
+            if state == "QUALIFIED":
+                prepared = (
+                    self.autonomous_work_mission_runner.prepare_mission(
+                        mission_id
+                    )
+                )
+                processed.append(prepared)
+
+                if not isinstance(prepared, dict):
+                    continue
+
+                prepared_mission = prepared.get("mission")
+
+                if not isinstance(prepared_mission, dict):
+                    continue
+
+                prepared_state = str(
+                    prepared_mission.get("state", "")
+                ).strip()
+
+                if prepared_state == "MISSION_PREPARED":
+                    approval = (
+                        self.autonomous_work_mission_runner.request_approval(
+                            mission_id
+                        )
+                    )
+                    processed.append(approval)
 
         return {
             "status": "completed",

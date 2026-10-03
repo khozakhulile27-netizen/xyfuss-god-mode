@@ -110,12 +110,43 @@ class FakeWorkHunter:
 class FakeAutonomousWorkMissionRunner:
     def __init__(self):
         self.investigation_requests = []
+        self.prepare_requests = []
+        self.approval_requests = []
 
     def investigate(self, mission_id):
         self.investigation_requests.append(mission_id)
+        mission = {
+            "mission_id": mission_id,
+            "state": "QUALIFIED",
+        }
         return {
             "status": "qualified",
             "mission_id": mission_id,
+            "mission": mission,
+        }
+
+    def prepare_mission(self, mission_id):
+        self.prepare_requests.append(mission_id)
+        return {
+            "status": "prepared",
+            "mission_id": mission_id,
+            "mission": {
+                "mission_id": mission_id,
+                "state": "MISSION_PREPARED",
+            },
+        }
+
+    def request_approval(self, mission_id):
+        self.approval_requests.append(mission_id)
+        return {
+            "status": "approval_required",
+            "mission_id": mission_id,
+            "approval_id": "approval_mission_test_001",
+            "mission": {
+                "mission_id": mission_id,
+                "state": "APPROVAL_PENDING",
+            },
+            "notified": True,
         }
 
 
@@ -123,10 +154,17 @@ class FakeAutonomousWorkOrchestrator:
     def __init__(self):
         self.mission_lookups = []
         self.mission_requests = []
+        self.missions = {}
 
     def get_mission_by_opportunity(self, opportunity_id):
         self.mission_lookups.append(opportunity_id)
+        for mission in self.missions.values():
+            if mission.get("opportunity_id") == opportunity_id:
+                return mission
         return None
+
+    def get_mission(self, mission_id):
+        return self.missions.get(mission_id)
 
     def create_mission(
         self,
@@ -143,12 +181,14 @@ class FakeAutonomousWorkOrchestrator:
                 "next_action": next_action,
             }
         )
-        return {
+        mission = {
             "mission_id": "mission_test_001",
             "opportunity_id": opportunity_id,
             "lane": lane,
             "state": "DISCOVERED",
         }
+        self.missions[mission["mission_id"]] = mission
+        return mission
 
 
 def build_controller(
@@ -391,10 +431,68 @@ class TestRuntimeController(unittest.TestCase):
                 {
                     "status": "qualified",
                     "mission_id": "mission_test_001",
-                }
+                    "mission": {
+                        "mission_id": "mission_test_001",
+                        "state": "QUALIFIED",
+                    },
+                },
+                {
+                    "status": "prepared",
+                    "mission_id": "mission_test_001",
+                    "mission": {
+                        "mission_id": "mission_test_001",
+                        "state": "MISSION_PREPARED",
+                    },
+                },
+                {
+                    "status": "approval_required",
+                    "mission_id": "mission_test_001",
+                    "approval_id": "approval_mission_test_001",
+                    "mission": {
+                        "mission_id": "mission_test_001",
+                        "state": "APPROVAL_PENDING",
+                    },
+                    "notified": True,
+                },
             ],
         )
 
+
+    def test_cycle_prepares_qualified_mission_and_requests_approval(self):
+        candidates = [
+            {
+                "candidate_id": "candidate-approved",
+                "status": "candidate",
+                "next_action": "approval_required",
+                "lane": "coding",
+            }
+        ]
+
+        orchestrator = FakeAutonomousWorkOrchestrator()
+        mission_runner = FakeAutonomousWorkMissionRunner()
+
+        controller, discovery, hunter, approval = build_controller(
+            candidates,
+            approved_ids={"candidate-approved"},
+            autonomous_work_orchestrator=orchestrator,
+            autonomous_work_mission_runner=mission_runner,
+        )
+
+        result = controller.run_cycle("coding freelance work")
+
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(
+            mission_runner.investigation_requests,
+            ["mission_test_001"],
+        )
+        self.assertEqual(
+            mission_runner.prepare_requests,
+            ["mission_test_001"],
+        )
+        self.assertEqual(
+            mission_runner.approval_requests,
+            ["mission_test_001"],
+        )
 
     def test_disabled_runtime_does_not_request_approval(self):
         candidates = [
