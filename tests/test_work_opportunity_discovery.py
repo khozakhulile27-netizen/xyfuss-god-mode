@@ -733,3 +733,185 @@ def test_discover_url_normalizes_structured_job_posting_skills():
             server.shutdown()
             server.server_close()
             os.chdir(original_directory)
+
+
+def test_discover_url_deduplicates_unchanged_evidence_but_records_changed_content():
+    with tempfile.TemporaryDirectory() as temp_dir:
+        page_path = os.path.join(temp_dir, "changing-opportunity.html")
+
+        with open(page_path, "w", encoding="utf-8") as file:
+            file.write(
+                """
+                <html>
+                <head><title>Changing Data Contract</title></head>
+                <body>
+                <h1>Data Quality Contract</h1>
+                <p>A client needs data cleaning and validation services.</p>
+                <p>This is a freelance project.</p>
+                <p>Payment: ZAR 500.</p>
+                </body>
+                </html>
+                """
+            )
+
+        server = ThreadingHTTPServer(
+            ("127.0.0.1", 0),
+            SilentHandler,
+        )
+
+        original_directory = os.getcwd()
+        os.chdir(temp_dir)
+
+        thread = threading.Thread(
+            target=server.serve_forever,
+            daemon=True,
+        )
+        thread.start()
+
+        try:
+            registry = WorkServiceRegistry(
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_services.json",
+                )
+            )
+
+            registry.register(
+                name="data_quality",
+                category="data",
+                description=(
+                    "Profile, clean, validate, reconcile, "
+                    "and analyze datasets."
+                ),
+                capability="data_intelligence",
+                executor="data_job_orchestrator",
+                inputs=["CSV or JSON dataset"],
+                deliverables=[
+                    "cleaned dataset",
+                    "data quality report",
+                ],
+                verification=[
+                    "validation",
+                    "quality scoring",
+                ],
+                risk_level="low",
+                autonomy="approval_required",
+                matching_skills=[
+                    "data_cleaning",
+                    "data_validation",
+                    "data_quality",
+                    "data_analysis",
+                ],
+            )
+
+            matcher = WorkServiceMatcher(registry)
+
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=matcher,
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                opportunity_intelligence=None,
+                collector=None,
+                evidence_engine=None,
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_candidates.json",
+                ),
+            )
+
+            collector = GlobalCollector(
+                timeout=5,
+                max_content_bytes=50000,
+            )
+
+            evidence_engine = EvidenceEngine(
+                registry=registry,
+                file_path=os.path.join(
+                    temp_dir,
+                    "evidence.json",
+                ),
+            )
+
+            discovery = WorkOpportunityDiscovery(
+                collector=collector,
+                work_hunter=hunter,
+                evidence_engine=evidence_engine,
+            )
+
+            url = (
+                "http://127.0.0.1:"
+                + str(server.server_port)
+                + "/changing-opportunity.html"
+            )
+
+            first = discovery.discover_url(
+                url=url,
+                lane="xyfuss_capability",
+                title="Changing Data Contract",
+                source_name="local_test_source",
+                source_type="test_web",
+                category="data",
+                skills=[
+                    "data_cleaning",
+                    "data_validation",
+                ],
+            )
+
+            assert first["status"] == "candidate_created"
+            assert len(evidence_engine.records) == 1
+
+            second = discovery.discover_url(
+                url=url,
+                lane="xyfuss_capability",
+                title="Changing Data Contract",
+                source_name="local_test_source",
+                source_type="test_web",
+                category="data",
+                skills=[
+                    "data_cleaning",
+                    "data_validation",
+                ],
+            )
+
+            assert second["status"] == "candidate_created"
+            assert len(evidence_engine.records) == 1
+
+            with open(page_path, "w", encoding="utf-8") as file:
+                file.write(
+                    """
+                    <html>
+                    <head><title>Changing Data Contract</title></head>
+                    <body>
+                    <h1>Data Quality Contract</h1>
+                    <p>Version two: clean, validate, and reconcile a dataset.</p>
+                    <p>This is a freelance project.</p>
+                    </body>
+                    </html>
+                    """
+                )
+
+            third = discovery.discover_url(
+                url=url,
+                lane="xyfuss_capability",
+                title="Changing Data Contract",
+                source_name="local_test_source",
+                source_type="test_web",
+                category="data",
+                skills=[
+                    "data_cleaning",
+                    "data_validation",
+                ],
+            )
+
+            assert third["status"] == "candidate_created"
+            assert len(evidence_engine.records) == 2
+
+            print(
+                "PASS: unchanged opportunity evidence is deduplicated; "
+                "changed content creates new evidence"
+            )
+
+        finally:
+            server.shutdown()
+            server.server_close()
+            os.chdir(original_directory)

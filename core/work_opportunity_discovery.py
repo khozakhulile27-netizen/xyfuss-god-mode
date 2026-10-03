@@ -1,3 +1,4 @@
+import hashlib
 import re
 from datetime import datetime
 
@@ -76,6 +77,35 @@ class WorkOpportunityDiscovery:
         if value is None:
             return default
         return str(value).strip()
+
+    @staticmethod
+    def _observation_fingerprint(url, text):
+        """Return a stable identity for the analyzed state of an opportunity page."""
+        raw = "|".join(
+            [
+                str(url or "").strip().lower(),
+                str(text or ""),
+            ]
+        )
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+    def _has_existing_observation(self, fingerprint):
+        """Return True when this exact analyzed page state was already recorded."""
+        if self.evidence_engine is None:
+            return False
+
+        for record in self.evidence_engine.get_records():
+            supporting_evidence = record.get("supporting_evidence", {})
+            if not isinstance(supporting_evidence, dict):
+                continue
+
+            if (
+                supporting_evidence.get("observation_fingerprint")
+                == fingerprint
+            ):
+                return True
+
+        return False
 
     @staticmethod
     def _match_patterns(text, patterns):
@@ -690,7 +720,17 @@ class WorkOpportunityDiscovery:
         application_mode = self.classify_application_mode(analysis_text)
         availability = self.classify_availability(text)
 
-        if self.evidence_engine is not None:
+        observation_fingerprint = self._observation_fingerprint(
+            url,
+            text[:3000],
+        )
+
+        if (
+            self.evidence_engine is not None
+            and not self._has_existing_observation(
+                observation_fingerprint
+            )
+        ):
             self.evidence_engine.create_record(
                 source=source_name,
                 observation=(
@@ -706,6 +746,7 @@ class WorkOpportunityDiscovery:
                         {},
                     ),
                     "extracted_text": text[:3000],
+                    "observation_fingerprint": observation_fingerprint,
                 },
                 verification="unverified",
             )
