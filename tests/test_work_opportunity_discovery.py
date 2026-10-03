@@ -858,6 +858,11 @@ def test_discover_url_deduplicates_unchanged_evidence_but_records_changed_conten
             )
 
             assert first["status"] == "candidate_created"
+            assert first["candidate"]["metadata"]["qualification"]["qualified"] is True
+            assert (
+                first["candidate"]["metadata"]["qualification"]
+                == hunter.candidates[0]["metadata"]["qualification"]
+            )
             assert len(evidence_engine.records) == 1
 
             second = discovery.discover_url(

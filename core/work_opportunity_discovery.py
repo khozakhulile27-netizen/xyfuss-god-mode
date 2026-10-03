@@ -813,6 +813,7 @@ class WorkOpportunityDiscovery:
             "metadata": {
                 "lane_classification": lane_classification,
             "requirement_specification": requirement_specification,
+            "qualification": qualification,
                 "application_mode": application_mode["mode"],
                 "application_indicator": application_mode[
                     "application_indicator"
