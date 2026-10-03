@@ -3,6 +3,8 @@ import os
 import tempfile
 import unittest
 
+from openpyxl import Workbook, load_workbook
+
 from core.data_anomaly_detector import DataAnomalyDetector
 from core.data_cleaner import DataCleaner
 from core.data_job_orchestrator import DataJobOrchestrator
@@ -208,6 +210,149 @@ class TestCapabilityLanePilot(unittest.TestCase):
                 [
                     {
                         "opportunity_id": "opp_capability_pilot_001",
+                        "status": "delivered",
+                    }
+                ],
+            )
+            self.assertTrue(
+                any(
+                    record.get("verification") == "verified"
+                    for record in evidence_engine.records
+                )
+            )
+
+
+    def test_real_xlsx_data_quality_service_executes_and_delivers(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            input_path = os.path.join(temp_dir, "source.xlsx")
+            output_path = os.path.join(temp_dir, "cleaned.xlsx")
+            report_path = os.path.join(temp_dir, "report.json")
+
+            workbook = Workbook()
+            worksheet = workbook.active
+            worksheet.append(["name", "value"])
+            worksheet.append([" Alpha ", 10])
+            worksheet.append([" Alpha ", 10])
+            worksheet.append(["Beta", 20])
+            workbook.save(input_path)
+            workbook.close()
+
+            audit_log = type(
+                "FakeAuditLog",
+                (),
+                {
+                    "record": lambda self, *args, **kwargs: None,
+                },
+            )()
+
+            executor = DataJobOrchestrator(
+                profiler=DataProfiler(),
+                cleaner=DataCleaner(),
+                validator=DataValidator(),
+                anomaly_detector=DataAnomalyDetector(),
+                audit_log=audit_log,
+            )
+
+            work_service_registry = FakeWorkServiceRegistry()
+            service_registry = FakeServiceRegistry(executor)
+            evidence_engine = FakeEvidenceEngine()
+            opportunity_intelligence = FakeOpportunityIntelligence()
+
+            execution_coordinator = WorkExecutionCoordinator(
+                work_service_registry=work_service_registry,
+                service_registry=service_registry,
+                evidence_engine=evidence_engine,
+                runtime_authorization=FakeRuntimeAuthorization(),
+            )
+
+            opportunity = {
+                "opportunity_id": "opp_capability_pilot_xlsx_001",
+                "status": "accepted",
+                "metadata": {
+                    "lane": "xyfuss_capability",
+                    "service_match": {
+                        "match": True,
+                        "service": "data_quality",
+                        "executor": "data_job_orchestrator",
+                    },
+                },
+            }
+
+            inputs = {
+                "input_path": input_path,
+                "output_path": output_path,
+                "report_path": report_path,
+            }
+
+            execution = execution_coordinator.execute_runtime(
+                token="runtime-token-xlsx-001",
+                opportunity=opportunity,
+                service="data_quality",
+                executor="data_job_orchestrator",
+                inputs=inputs,
+            )
+
+            self.assertEqual(execution["status"], "completed")
+            self.assertEqual(
+                execution["result"]["status"],
+                "COMPLETED",
+            )
+            self.assertTrue(os.path.exists(output_path))
+            self.assertTrue(os.path.exists(report_path))
+
+            cleaned_workbook = load_workbook(
+                output_path,
+                read_only=True,
+                data_only=True,
+            )
+            try:
+                cleaned_rows = list(
+                    cleaned_workbook.active.iter_rows(
+                        values_only=True
+                    )
+                )
+            finally:
+                cleaned_workbook.close()
+
+            self.assertEqual(
+                cleaned_rows,
+                [
+                    ("name", "value"),
+                    ("Alpha", 10),
+                    ("Beta", 20),
+                ],
+            )
+
+            self.assertEqual(
+                execution["result"]["summary"]["quality_score"]["score"],
+                100,
+            )
+            self.assertEqual(
+                execution["result"]["summary"]["anomalies_detected"],
+                0,
+            )
+
+            verifier = WorkDeliveryVerifier(
+                work_service_registry=work_service_registry,
+                evidence_engine=evidence_engine,
+                opportunity_intelligence=opportunity_intelligence,
+            )
+
+            verification = verifier.verify(
+                opportunity=opportunity,
+                execution=execution,
+            )
+
+            self.assertTrue(verification["verified"])
+            self.assertEqual(
+                verification["service"],
+                "data_quality",
+            )
+            self.assertEqual(
+                opportunity_intelligence.updates,
+                [
+                    {
+                        "opportunity_id": "opp_capability_pilot_xlsx_001",
                         "status": "delivered",
                     }
                 ],
