@@ -100,6 +100,7 @@ class WorkOpportunityDiscovery:
 
         skill_map = {
             "data cleaning": "data_cleaning",
+            "data cleanup": "data_cleaning",
             "data cleansing": "data_cleaning",
             "dataset cleaning": "data_cleaning",
             "dataset cleansing": "data_cleaning",

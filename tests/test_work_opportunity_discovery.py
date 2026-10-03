@@ -601,6 +601,7 @@ def test_discover_url_normalizes_structured_job_posting_skills():
                         "description": "Clean and validate client datasets. This is a freelance project. Payment: ZAR 500.",
                         "skills": [
                             "data cleaning",
+                            "data cleanup",
                             "data validation"
                         ]
                     }
