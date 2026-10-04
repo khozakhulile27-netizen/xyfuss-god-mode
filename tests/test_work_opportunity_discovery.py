@@ -920,3 +920,169 @@ def test_discover_url_deduplicates_unchanged_evidence_but_records_changed_conten
             server.shutdown()
             server.server_close()
             os.chdir(original_directory)
+
+
+def test_discover_url_derives_skills_from_natural_language_requirements():
+    with tempfile.TemporaryDirectory() as temp_dir:
+        page_path = os.path.join(
+            temp_dir,
+            "natural-language-skills.html",
+        )
+
+        with open(page_path, "w", encoding="utf-8") as file:
+            file.write(
+                """
+                <html>
+                    <head>
+                        <title>API Data Cleaning Specialist</title>
+                    </head>
+                    <body>
+                        <h1>API Data Cleaning Specialist</h1>
+                        <p>
+                            We need a freelancer to extract data from an API
+                            and organize it into a clean, structured format.
+                        </p>
+                        <p>This is a freelance project.</p>
+                        <p>Payment: ZAR 500.</p>
+                    </body>
+                </html>
+                """
+            )
+
+        server = ThreadingHTTPServer(
+            ("127.0.0.1", 0),
+            SilentHandler,
+        )
+
+        original_directory = os.getcwd()
+        os.chdir(temp_dir)
+
+        thread = threading.Thread(
+            target=server.serve_forever,
+            daemon=True,
+        )
+        thread.start()
+
+        try:
+            registry = WorkServiceRegistry(
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_services.json",
+                )
+            )
+
+            registry.register(
+                name="web_data_extraction",
+                category="data",
+                description=(
+                    "Extract data from APIs and web sources, "
+                    "then clean and validate structured datasets."
+                ),
+                capability="web_data_extraction",
+                executor="web_data_extraction_executor",
+                inputs=[
+                    "HTTP or HTTPS data source",
+                    "output path",
+                    "report path",
+                ],
+                deliverables=[
+                    "cleaned dataset",
+                    "data quality report",
+                ],
+                verification=[
+                    "source preservation",
+                    "validation",
+                    "quality scoring",
+                ],
+                risk_level="medium",
+                autonomy="approval_required",
+                matching_skills=[
+                    "web_data_extraction",
+                    "web_scraping",
+                    "data_extraction",
+                    "data_cleaning",
+                    "data_validation",
+                ],
+            )
+
+            matcher = WorkServiceMatcher(registry)
+
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=matcher,
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                opportunity_intelligence=None,
+                collector=None,
+                evidence_engine=None,
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_candidates.json",
+                ),
+            )
+
+            collector = GlobalCollector(
+                timeout=5,
+                max_content_bytes=50000,
+            )
+
+            evidence_engine = EvidenceEngine(
+                registry=registry,
+                file_path=os.path.join(
+                    temp_dir,
+                    "evidence.json",
+                ),
+            )
+
+            discovery = WorkOpportunityDiscovery(
+                collector=collector,
+                work_hunter=hunter,
+                evidence_engine=evidence_engine,
+            )
+
+            url = (
+                "http://127.0.0.1:"
+                + str(server.server_port)
+                + "/natural-language-skills.html"
+            )
+
+            result = discovery.discover_url(
+                url=url,
+                lane="xyfuss_capability",
+                title="API Data Cleaning Specialist",
+                source_name="local_natural_language_test",
+                source_type="test_web",
+                category="data",
+                estimated_amount=500,
+                currency="ZAR",
+            )
+
+            assert result["status"] == "candidate_created"
+
+            candidate = result["candidate"]
+            specification = candidate["metadata"][
+                "requirement_specification"
+            ]
+
+            assert any(
+                "extract data from an api" in task.lower()
+                for task in specification["requested_tasks"]
+            )
+
+            assert candidate["skills"] == [
+                "data_cleaning",
+                "data_extraction",
+            ]
+
+            assert candidate["service_match"]["match"] is True
+
+            assert (
+                candidate["service_match"]["service"]
+                == "web_data_extraction"
+            )
+
+            assert candidate["next_action"] == "approval_required"
+
+        finally:
+            server.shutdown()
+            server.server_close()
+            os.chdir(original_directory)

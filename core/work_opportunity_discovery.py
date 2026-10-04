@@ -204,6 +204,47 @@ class WorkOpportunityDiscovery:
         return sorted(normalized)
 
     @staticmethod
+    def _canonical_skills_from_requirements(requirement_specification):
+        """Normalize explicitly observed task requirements into canonical skills."""
+        if not isinstance(requirement_specification, dict):
+            return []
+
+        tasks = requirement_specification.get("requested_tasks", [])
+        if not isinstance(tasks, list):
+            return []
+
+        skill_patterns = {
+            "data_extraction": (
+                "\\bextract(?:ing)?\\s+(?:data|information)",
+                "\\bdata\\s+extraction\\b",
+            ),
+            "data_cleaning": (
+                "\\bclean(?:ing)?\\s+(?:data|datasets?)",
+                "\\bdata\\s+clean(?:ing|up|sing)?\\b",
+            ),
+            "data_validation": (
+                "\\bvalidat(?:e|ing|ion)\\s+(?:data|datasets?)",
+                "\\bdata\\s+validation\\b",
+            ),
+            "data_analysis": (
+                "\\banaly(?:ze|se|zing|sis)\\s+(?:data|datasets?)",
+                "\\bdata\\s+analysis\\b",
+            ),
+        }
+
+        normalized = set()
+        for task in tasks:
+            task_text = str(task).strip().lower()
+            if not task_text:
+                continue
+
+            for skill, patterns in skill_patterns.items():
+                if any(re.search(pattern, task_text) for pattern in patterns):
+                    normalized.add(skill)
+
+        return sorted(normalized)
+
+    @staticmethod
     def _structured_job_description(structured_data, max_chars=5000):
         """Return the source-published JobPosting description for investigation."""
         if not isinstance(structured_data, dict):
@@ -771,17 +812,12 @@ class WorkOpportunityDiscovery:
             )
         )
 
-        normalized_skills = (
-            skills
-            if isinstance(skills, list) and skills
-            else (
-                structured_skills
-                if structured_skills
-                else self._canonical_skills_from_classification(
-                    observed_classification
-                )
+        classification_skills = (
+            self._canonical_skills_from_classification(
+                observed_classification
             )
         )
+
 
         requirement_specification = self.requirement_investigator.investigate(
             request=requirement_input[:5000],
@@ -793,6 +829,36 @@ class WorkOpportunityDiscovery:
                 "lane": lane,
                 "category": category or lane,
             },
+        )
+
+        requirement_skills = (
+            self._canonical_skills_from_requirements(
+                requirement_specification
+            )
+        )
+
+        explicit_skills = (
+            skills
+            if isinstance(skills, list) and skills
+            else []
+        )
+
+        if explicit_skills:
+            base_skills = explicit_skills
+        elif structured_skills:
+            base_skills = structured_skills
+        else:
+            base_skills = classification_skills
+
+        normalized_skills = sorted(
+            {
+                str(skill).strip().lower()
+                for skill in (
+                    base_skills
+                    + requirement_skills
+                )
+                if str(skill).strip()
+            }
         )
 
         qualification = self.qualify_work_opportunity(
