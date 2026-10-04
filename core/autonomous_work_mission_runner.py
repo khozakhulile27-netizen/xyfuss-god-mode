@@ -407,6 +407,35 @@ class AutonomousWorkMissionRunner:
                 "evidence_assessment": evidence_assessment,
             }
 
+        qualification = (
+            opportunity.get("metadata", {}).get("qualification", {})
+            if isinstance(opportunity.get("metadata"), dict)
+            else {}
+        )
+
+        if qualification.get("qualified") is not True:
+            mission = self.orchestrator.transition(
+                mission["mission_id"],
+                "BLOCKED",
+                current_step="investigation blocked",
+                next_action="resolve opportunity qualification",
+            )
+            mission["blocker"] = "opportunity_not_qualified"
+            mission["last_error"] = qualification.get(
+                "reason",
+                "Opportunity qualification evidence is missing.",
+            )
+
+            self.orchestrator.save()
+
+            return {
+                "status": "blocked",
+                "mission": mission,
+                "opportunity": opportunity,
+                "evidence_assessment": evidence_assessment,
+                "qualification": qualification,
+            }
+
         opportunity = (
             self.opportunity_intelligence.update_status(
                 opportunity_id,

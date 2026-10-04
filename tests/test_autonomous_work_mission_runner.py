@@ -72,7 +72,16 @@ class TestAutonomousWorkMissionRunner(unittest.TestCase):
                 "requirement_specification": {
                     "investigation_status": "complete",
                     "confidence": "HIGH",
-                }
+                },
+                "qualification": {
+                    "qualified": True,
+                    "reason": (
+                        "Explicit work evidence and corroborating opportunity "
+                        "signals were identified."
+                    ),
+                    "signals": ["requested_tasks"],
+                    "corroborating_signals": ["payment_terms"],
+                },
             },
             skills=[
                 "data_cleaning",
@@ -108,6 +117,65 @@ class TestAutonomousWorkMissionRunner(unittest.TestCase):
         self.assertEqual(
             stored_mission["attempt_count"],
             1,
+        )
+
+    def test_investigate_blocks_unqualified_opportunity(self):
+        opportunity = self.opportunity_intelligence.register(
+            opportunity_id="opp-runner-001b",
+            title="Unqualified Page",
+            source="test",
+            description="Page has evidence but is not an actionable work opportunity.",
+            url="https://example.com/not-work",
+            estimated_amount=0,
+            currency="ZAR",
+            category="general",
+            evidence=[
+                {
+                    "source": "test",
+                    "claim": "Page exists.",
+                    "verification": "verified",
+                    "confidence": "HIGH",
+                }
+            ],
+            metadata={
+                "qualification": {
+                    "qualified": False,
+                    "reason": (
+                        "Insufficient corroborating evidence for an actionable "
+                        "work opportunity."
+                    ),
+                    "signals": [],
+                    "corroborating_signals": [],
+                }
+            },
+        )
+
+        mission = self.orchestrator.create_mission(
+            opportunity_id=opportunity["opportunity_id"],
+            lane="coding",
+        )
+
+        result = self.runner.investigate(
+            mission["mission_id"],
+        )
+
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(result["mission"]["state"], "BLOCKED")
+        self.assertEqual(
+            result["opportunity"]["status"],
+            "discovered",
+        )
+        self.assertEqual(
+            result["mission"]["blocker"],
+            "opportunity_not_qualified",
+        )
+        self.assertEqual(
+            result["mission"]["last_error"],
+            "Insufficient corroborating evidence for an actionable work opportunity.",
+        )
+        self.assertEqual(
+            result["qualification"]["qualified"],
+            False,
         )
 
     def test_investigate_blocks_insufficient_evidence(self):
