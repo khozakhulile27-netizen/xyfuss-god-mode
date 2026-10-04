@@ -112,6 +112,18 @@ class FakeAutonomousWorkMissionRunner:
         self.investigation_requests = []
         self.prepare_requests = []
         self.approval_requests = []
+        self.authorization_requests = []
+
+    def authorize_mission(self, mission_id):
+        self.authorization_requests.append(mission_id)
+        return {
+            "status": "authorized",
+            "mission_id": mission_id,
+            "mission": {
+                "mission_id": mission_id,
+                "state": "AUTHORIZED",
+            },
+        }
 
     def investigate(self, mission_id):
         self.investigation_requests.append(mission_id)
@@ -457,6 +469,51 @@ class TestRuntimeController(unittest.TestCase):
             ],
         )
 
+
+    def test_cycle_resumes_pending_mission_and_authorizes_it(self):
+        candidates = [
+            {
+                "candidate_id": "candidate-approved",
+                "status": "candidate",
+                "next_action": "approval_required",
+                "lane": "coding",
+            }
+        ]
+
+        orchestrator = FakeAutonomousWorkOrchestrator()
+        orchestrator.missions["mission_test_001"] = {
+            "mission_id": "mission_test_001",
+            "opportunity_id": "opp_authoritative_001",
+            "lane": "coding",
+            "state": "APPROVAL_PENDING",
+            "approval_id": "approval_mission_test_001",
+        }
+
+        mission_runner = FakeAutonomousWorkMissionRunner()
+
+        controller, discovery, hunter, approval = build_controller(
+            candidates,
+            autonomous_work_orchestrator=orchestrator,
+            autonomous_work_mission_runner=mission_runner,
+        )
+
+        result = controller._advance_autonomous_work_missions(
+            [orchestrator.missions["mission_test_001"]]
+        )
+
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(
+            mission_runner.authorization_requests,
+            ["mission_test_001"],
+        )
+        self.assertEqual(
+            mission_runner.investigation_requests,
+            [],
+        )
+        self.assertEqual(
+            result["processed"][0]["status"],
+            "authorized",
+        )
 
     def test_cycle_prepares_qualified_mission_and_requests_approval(self):
         candidates = [

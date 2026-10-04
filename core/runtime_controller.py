@@ -281,6 +281,25 @@ class RuntimeController:
             if not mission_id:
                 continue
 
+            state = str(mission.get("state", "")).strip()
+
+            if state == "APPROVAL_PENDING":
+                authorization = (
+                    self.autonomous_work_mission_runner.authorize_mission(
+                        mission_id
+                    )
+                )
+                processed.append(authorization)
+                continue
+
+            if state == "AUTHORIZED":
+                processed.append({
+                    "status": "already_authorized",
+                    "mission_id": mission_id,
+                    "mission": mission,
+                })
+                continue
+
             investigation = (
                 self.autonomous_work_mission_runner.investigate(
                     mission_id
@@ -296,11 +315,11 @@ class RuntimeController:
             if not isinstance(investigated_mission, dict):
                 continue
 
-            state = str(
+            investigated_state = str(
                 investigated_mission.get("state", "")
             ).strip()
 
-            if state == "QUALIFIED":
+            if investigated_state == "QUALIFIED":
                 prepared = (
                     self.autonomous_work_mission_runner.prepare_mission(
                         mission_id
