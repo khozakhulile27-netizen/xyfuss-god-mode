@@ -419,6 +419,18 @@ class WorkHunter:
         if existing is None:
             self.candidates.append(record)
         else:
+            existing_metadata = existing.get("metadata")
+            record_metadata = record.get("metadata")
+
+            if isinstance(existing_metadata, dict):
+                if not isinstance(record_metadata, dict):
+                    record_metadata = {}
+                    record["metadata"] = record_metadata
+
+                promotion_approval = existing_metadata.get("promotion_approval")
+                if isinstance(promotion_approval, dict):
+                    record_metadata["promotion_approval"] = promotion_approval
+
             existing.update(record)
             record = existing
 
@@ -475,6 +487,17 @@ class WorkHunter:
         )
 
         notified = self.approval_service.notify_request(approval)
+
+        metadata = candidate.get("metadata")
+        if not isinstance(metadata, dict):
+            metadata = {}
+            candidate["metadata"] = metadata
+
+        metadata["promotion_approval"] = {
+            "approval_id": approval["approval_id"],
+            "status": "awaiting_approval",
+        }
+        self.save()
 
         return {
             "status": "approval_required",

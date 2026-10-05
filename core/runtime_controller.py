@@ -141,6 +141,18 @@ class RuntimeController:
                 existing.append(candidate_id)
                 continue
 
+            metadata = candidate.get("metadata")
+            promotion_approval = (
+                metadata.get("promotion_approval")
+                if isinstance(metadata, dict)
+                else None
+            )
+            if isinstance(promotion_approval, dict) and promotion_approval.get(
+                "approval_id"
+            ):
+                existing.append(candidate_id)
+                continue
+
             promotion = self.work_hunter.request_candidate_promotion(
                 candidate_id
             )
