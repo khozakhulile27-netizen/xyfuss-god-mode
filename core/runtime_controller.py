@@ -1,4 +1,5 @@
 from datetime import datetime
+from threading import Event, Lock, Thread
 
 
 class RuntimeController:
@@ -25,6 +26,7 @@ class RuntimeController:
         approval_service=None,
         autonomous_work_orchestrator=None,
         autonomous_work_mission_runner=None,
+        work_discovery_policy=None,
     ):
         if configuration is None:
             raise ValueError("configuration is required.")
@@ -45,9 +47,14 @@ class RuntimeController:
         self.approval_service = approval_service
         self.autonomous_work_orchestrator = autonomous_work_orchestrator
         self.autonomous_work_mission_runner = autonomous_work_mission_runner
+        self.work_discovery_policy = work_discovery_policy
 
         self.cycles = []
         self.last_cycle = None
+        self.work_discovery_query_index = 0
+        self._continuous_runtime_stop = Event()
+        self._continuous_runtime_lock = Lock()
+        self._continuous_runtime_thread = None
 
     def is_enabled(self):
         """Return whether continuous runtime is enabled."""
@@ -401,17 +408,81 @@ class RuntimeController:
             self.last_cycle = result
             return result
 
+        selected_query = False
+
         if not query:
-            result = {
-                "status": "awaiting_query",
-                "reason": "No discovery query was supplied.",
-                "safety": safety,
-                "started_at": started_at,
-                "completed_at": datetime.now().isoformat(),
-            }
-            self.cycles.append(result)
-            self.last_cycle = result
-            return result
+            if self.work_discovery_policy is None:
+                result = {
+                    "status": "awaiting_query",
+                    "reason": "No discovery query was supplied.",
+                    "safety": safety,
+                    "started_at": started_at,
+                    "completed_at": datetime.now().isoformat(),
+                }
+                self.cycles.append(result)
+                self.last_cycle = result
+                return result
+
+            selection = self.work_discovery_policy.select_query(
+                index=self.work_discovery_query_index
+            )
+
+            if not isinstance(selection, dict):
+                result = {
+                    "status": "held",
+                    "reason": "Work discovery policy returned an invalid selection.",
+                    "safety": safety,
+                    "started_at": started_at,
+                    "completed_at": datetime.now().isoformat(),
+                }
+                self.cycles.append(result)
+                self.last_cycle = result
+                return result
+
+            if selection.get("status") != "selected":
+                result = {
+                    "status": "held",
+                    "reason": selection.get(
+                        "reason",
+                        "Work discovery policy did not select a query.",
+                    ),
+                    "safety": safety,
+                    "started_at": started_at,
+                    "completed_at": datetime.now().isoformat(),
+                }
+                self.cycles.append(result)
+                self.last_cycle = result
+                return result
+
+            query = str(selection.get("query", "")).strip()
+
+            if not query:
+                result = {
+                    "status": "held",
+                    "reason": "Work discovery policy selected an empty query.",
+                    "safety": safety,
+                    "started_at": started_at,
+                    "completed_at": datetime.now().isoformat(),
+                }
+                self.cycles.append(result)
+                self.last_cycle = result
+                return result
+
+            query_count = selection.get("query_count")
+
+            try:
+                query_count = int(query_count)
+            except (TypeError, ValueError):
+                query_count = 0
+
+            if query_count > 0:
+                self.work_discovery_query_index = (
+                    (self.work_discovery_query_index + 1)
+                    % query_count
+                )
+
+            selected_query = True
+
 
         try:
             discovery = (
@@ -451,12 +522,97 @@ class RuntimeController:
         self.last_cycle = result
         return result
 
+    def _continuous_runtime_loop(self):
+        """Run autonomous work cycles until continuous runtime is stopped."""
+        while not self._continuous_runtime_stop.is_set():
+            if not self.is_enabled():
+                break
+
+            self.run_cycle()
+
+            interval = self.interval_seconds()
+            try:
+                interval = float(interval)
+            except (TypeError, ValueError):
+                interval = 300.0
+
+            if interval < 1:
+                interval = 1.0
+
+            if self._continuous_runtime_stop.wait(interval):
+                break
+
+    def start_continuous_runtime(self):
+        """Start the background autonomous runtime worker."""
+        with self._continuous_runtime_lock:
+            if not self.is_enabled():
+                return {
+                    "status": "disabled",
+                    "reason": "Continuous runtime is disabled.",
+                }
+
+            if (
+                self._continuous_runtime_thread is not None
+                and self._continuous_runtime_thread.is_alive()
+            ):
+                return {
+                    "status": "already_running",
+                }
+
+            self._continuous_runtime_stop.clear()
+
+            thread = Thread(
+                target=self._continuous_runtime_loop,
+                name="xyfuss-continuous-runtime",
+                daemon=True,
+            )
+
+            self._continuous_runtime_thread = thread
+            thread.start()
+
+            return {
+                "status": "started",
+                "interval_seconds": self.interval_seconds(),
+            }
+
+    def stop_continuous_runtime(self):
+        """Stop the background autonomous runtime worker."""
+        with self._continuous_runtime_lock:
+            thread = self._continuous_runtime_thread
+            self._continuous_runtime_stop.set()
+
+        if thread is not None and thread.is_alive():
+            thread.join(timeout=5)
+
+        with self._continuous_runtime_lock:
+            still_running = (
+                self._continuous_runtime_thread is not None
+                and self._continuous_runtime_thread.is_alive()
+            )
+
+            if not still_running:
+                self._continuous_runtime_thread = None
+
+        if still_running:
+            return {
+                "status": "stop_timeout",
+                "reason": "Continuous runtime worker did not stop within 5 seconds.",
+            }
+
+        return {
+            "status": "stopped",
+        }
+
     def status(self):
         """Return runtime controller status."""
         return {
             "version": self.VERSION,
             "enabled": self.is_enabled(),
             "interval_seconds": self.interval_seconds(),
+            "continuous_runtime_running": (
+                self._continuous_runtime_thread is not None
+                and self._continuous_runtime_thread.is_alive()
+            ),
             "cycles": len(self.cycles),
             "has_last_cycle": self.last_cycle is not None,
         }

@@ -53,6 +53,7 @@ from core.opportunity_legitimacy_assessor import OpportunityLegitimacyAssessor
 from core.approval_service import ApprovalService
 from core.work_execution_coordinator import WorkExecutionCoordinator
 from core.work_execution_policy import WorkExecutionPolicy
+from core.work_discovery_policy import WorkDiscoveryPolicy
 from core.runtime_authorization import RuntimeAuthorization
 from core.runtime_path_policy import RuntimePathPolicy
 from core.work_delivery_verifier import WorkDeliveryVerifier
@@ -501,6 +502,18 @@ class XyfussKernel:
         self.registry.register(
             "work_execution_policy",
             self.work_execution_policy
+        )
+
+        # -------------------------------------------------
+        # WORK DISCOVERY POLICY
+        # -------------------------------------------------
+
+        self.work_discovery_policy = WorkDiscoveryPolicy(
+            work_service_registry=self.work_service_registry
+        )
+        self.registry.register(
+            "work_discovery_policy",
+            self.work_discovery_policy
         )
 
         # -------------------------------------------------
@@ -1112,6 +1125,7 @@ class XyfussKernel:
             approval_service=self.approval_service,
             autonomous_work_orchestrator=self.autonomous_work_orchestrator,
         autonomous_work_mission_runner=self.autonomous_work_mission_runner,
+            work_discovery_policy=self.work_discovery_policy,
         )
 
         self.registry.register(

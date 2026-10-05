@@ -808,6 +808,7 @@ footer {
             projects = kernel.get_service("project_registry")
             revenue = kernel.get_service("revenue_tracker")
             owner_report = kernel.get_service("owner_report")
+            runtime_controller = kernel.get_service("runtime_controller")
 
             dashboard = {
                 "status": "ok",
@@ -843,6 +844,11 @@ footer {
                 "owner_report": (
                     owner_report.generate()
                     if owner_report is not None
+                    else {"available": False}
+                ),
+                "runtime": (
+                    runtime_controller.status()
+                    if runtime_controller is not None
                     else {"available": False}
                 ),
             }
@@ -1914,11 +1920,18 @@ def main():
     )
     server.timeout = REQUEST_TIMEOUT_SECONDS
 
+    runtime_controller = WEB_KERNEL.get_service("runtime_controller")
+    if runtime_controller is not None:
+        runtime_controller.start_continuous_runtime()
+
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nStopping Xyfuss online server...")
     finally:
+        if runtime_controller is not None:
+            runtime_controller.stop_continuous_runtime()
+
         server.server_close()
 
 

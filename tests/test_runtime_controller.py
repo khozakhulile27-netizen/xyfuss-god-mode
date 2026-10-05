@@ -38,6 +38,24 @@ class FakeDiscoveryCoordinator:
         return self.result
 
 
+class FakeWorkDiscoveryPolicy:
+    def __init__(self, result=None):
+        self.result = result or {
+            "status": "selected",
+            "query": "legitimate remote Python software development freelance work",
+            "query_index": 0,
+            "query_count": 3,
+        }
+        self.selection_requests = []
+
+    def select_query(self, index=0):
+        self.selection_requests.append(index)
+
+        result = dict(self.result)
+        result["query_index"] = index
+        return result
+
+
 class FakeApprovalService:
     def __init__(self, active_ids=None, approved_ids=None):
         self.active_ids = set(active_ids or [])
@@ -210,6 +228,7 @@ def build_controller(
     discovery_result=None,
     autonomous_work_orchestrator=None,
     autonomous_work_mission_runner=None,
+    work_discovery_policy=None,
 ):
     discovery = FakeDiscoveryCoordinator(
         result=discovery_result or {"accepted": []}
@@ -229,12 +248,92 @@ def build_controller(
         approval_service=approval,
         autonomous_work_orchestrator=autonomous_work_orchestrator,
         autonomous_work_mission_runner=autonomous_work_mission_runner,
+        work_discovery_policy=work_discovery_policy,
     )
 
     return controller, discovery, hunter, approval
 
 
 class TestRuntimeController(unittest.TestCase):
+    def test_cycle_selects_query_from_discovery_policy(self):
+        candidates = []
+        policy = FakeWorkDiscoveryPolicy()
+
+        controller, discovery, hunter, approval = build_controller(
+            candidates,
+            work_discovery_policy=policy,
+        )
+
+        result = controller.run_cycle()
+
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(
+            discovery.queries,
+            [
+                "legitimate remote Python software development freelance work",
+            ],
+        )
+        self.assertEqual(policy.selection_requests, [0])
+        self.assertTrue(result["query"])
+
+
+    def test_cycle_rotates_discovery_query_index(self):
+        candidates = []
+
+        queries = [
+            "query-zero",
+            "query-one",
+            "query-two",
+        ]
+
+        policy = FakeWorkDiscoveryPolicy(
+            {
+                "status": "selected",
+                "query": "query-zero",
+                "query_index": 0,
+                "query_count": 3,
+            }
+        )
+
+        controller, discovery, hunter, approval = build_controller(
+            candidates,
+            work_discovery_policy=policy,
+        )
+
+        def select_query(index=0):
+            policy.selection_requests.append(index)
+
+            return {
+                "status": "selected",
+                "query": queries[index],
+                "query_index": index,
+                "query_count": len(queries),
+            }
+
+        policy.select_query = select_query
+
+        results = [
+            controller.run_cycle(),
+            controller.run_cycle(),
+            controller.run_cycle(),
+            controller.run_cycle(),
+        ]
+
+        self.assertEqual(
+            policy.selection_requests,
+            [0, 1, 2, 0],
+        )
+        self.assertEqual(
+            [result["query"] for result in results],
+            [
+                "query-zero",
+                "query-one",
+                "query-two",
+                "query-zero",
+            ],
+        )
+
+
     def test_cycle_requests_approval_for_approval_required_candidate(self):
         candidates = [
             {
