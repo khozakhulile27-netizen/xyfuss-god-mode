@@ -119,6 +119,17 @@ class WorkOpportunityURLDiscovery:
 
         metadata["lane_classification"] = lane_classification
 
+        source_type = self._text(
+            result.get("source_type")
+        ).lower()
+
+        if source_type == "search_engine":
+            metadata["description_provenance"] = "search_result"
+        elif source_type:
+            metadata["description_provenance"] = "provider_opportunity"
+        else:
+            metadata["description_provenance"] = "unknown"
+
         normalized = {
             "candidate_id": self._text(
                 result.get("candidate_id")
