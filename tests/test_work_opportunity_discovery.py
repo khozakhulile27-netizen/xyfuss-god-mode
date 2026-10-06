@@ -152,6 +152,7 @@ def run_test():
             candidate = result["candidate"]
 
             assert candidate["lane"] == "xyfuss_capability"
+            assert candidate["metadata"]["source_classification"]["page_type"] == "individual_opportunity"
             assert candidate["title"] == "Python Data Quality Contract"
             assert candidate["url"] == url
 

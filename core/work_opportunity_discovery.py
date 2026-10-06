@@ -3,6 +3,7 @@ import re
 from datetime import datetime
 
 from core.work_opportunity_lane_classifier import WorkOpportunityLaneClassifier
+from core.work_opportunity_source_classifier import WorkOpportunitySourceClassifier
 from core.work_requirement_investigator import WorkRequirementInvestigator
 
 
@@ -49,6 +50,7 @@ class WorkOpportunityDiscovery:
         work_hunter,
         evidence_engine=None,
         lane_classifier=None,
+        source_classifier=None,
         requirement_investigator=None,
     ):
         if collector is None:
@@ -63,6 +65,11 @@ class WorkOpportunityDiscovery:
             lane_classifier
             if lane_classifier is not None
             else WorkOpportunityLaneClassifier()
+        )
+        self.source_classifier = (
+            source_classifier
+            if source_classifier is not None
+            else WorkOpportunitySourceClassifier()
         )
         self.requirement_investigator = (
             requirement_investigator
@@ -709,6 +716,15 @@ class WorkOpportunityDiscovery:
         structured_job_description = self._structured_job_description(
             structured_data
         )
+
+        source_classification = self.source_classifier.classify(
+            url=url,
+            title=title,
+            text=text,
+            structured_data=structured_data,
+            observation=observation,
+        )
+
         provider_description = self._text(provider_description)
 
         if provider_description:
@@ -878,6 +894,7 @@ class WorkOpportunityDiscovery:
             "evidence": evidence,
             "metadata": {
                 "lane_classification": lane_classification,
+            "source_classification": source_classification,
             "requirement_specification": requirement_specification,
             "qualification": qualification,
                 "application_mode": application_mode["mode"],

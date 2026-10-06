@@ -1,0 +1,146 @@
+from core.work_opportunity_source_classifier import (
+    WorkOpportunitySourceClassifier,
+)
+
+
+def test_classifies_structured_job_posting_as_individual_opportunity():
+    classifier = WorkOpportunitySourceClassifier()
+
+    result = classifier.classify(
+        url="https://example.com/jobs/python-developer",
+        title="Python Developer",
+        text="Build and maintain Python applications. Apply now.",
+        structured_data={
+            "records": [
+                {
+                    "@type": "JobPosting",
+                    "title": "Python Developer",
+                }
+            ]
+        },
+        observation={
+            "retrieval": {
+                "status": "SUCCESS",
+                "content_type": "text/html",
+            }
+        },
+    )
+
+    assert result["page_type"] == "individual_opportunity"
+    assert result["confidence"] == "high"
+
+
+def test_classifies_job_board_as_opportunity_index():
+    classifier = WorkOpportunitySourceClassifier()
+
+    result = classifier.classify(
+        url="https://example.com/jobs",
+        title="Remote Jobs",
+        text="Find remote jobs. Browse 271 open jobs.",
+        observation={
+            "retrieval": {
+                "status": "SUCCESS",
+                "content_type": "text/html",
+            }
+        },
+    )
+
+    assert result["page_type"] == "opportunity_index"
+
+
+def test_index_evidence_overrides_structured_job_posting():
+    classifier = WorkOpportunitySourceClassifier()
+
+    result = classifier.classify(
+        url="https://example.com/jobs",
+        title="Remote Python Jobs",
+        text="Browse 271 open jobs and search available positions.",
+        structured_data={
+            "records": [
+                {
+                    "@type": "JobPosting",
+                    "title": "Example Python Developer",
+                }
+            ]
+        },
+        observation={
+            "retrieval": {
+                "status": "SUCCESS",
+                "content_type": "text/html",
+            }
+        },
+    )
+
+    assert result["page_type"] == "opportunity_index"
+
+
+def test_classifies_company_careers_page():
+    classifier = WorkOpportunitySourceClassifier()
+
+    result = classifier.classify(
+        url="https://example.com/careers",
+        title="Careers",
+        text="Join our team and explore current career opportunities.",
+        observation={
+            "retrieval": {
+                "status": "SUCCESS",
+                "content_type": "text/html",
+            }
+        },
+    )
+
+    assert result["page_type"] == "company_careers"
+
+
+def test_classifies_discussion_as_information():
+    classifier = WorkOpportunitySourceClassifier()
+
+    result = classifier.classify(
+        url="https://www.reddit.com/r/example/comments/123",
+        title="Remote Python Developers",
+        text="Does anyone make a living working remotely? Discussion and comments.",
+        observation={
+            "retrieval": {
+                "status": "SUCCESS",
+                "content_type": "text/html",
+            }
+        },
+    )
+
+    assert result["page_type"] == "discussion_information"
+
+
+def test_classifies_binary_content_as_invalid():
+    classifier = WorkOpportunitySourceClassifier()
+
+    result = classifier.classify(
+        url="https://example.com/file",
+        title="Unknown",
+        text="\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd binary data",
+        observation={
+            "retrieval": {
+                "status": "SUCCESS",
+                "content_type": "application/octet-stream",
+            }
+        },
+    )
+
+    assert result["page_type"] == "invalid_content"
+
+
+def test_classifies_insufficient_evidence_as_unknown():
+    classifier = WorkOpportunitySourceClassifier()
+
+    result = classifier.classify(
+        url="https://example.com/about",
+        title="Welcome",
+        text="Welcome to our website.",
+        observation={
+            "retrieval": {
+                "status": "SUCCESS",
+                "content_type": "text/html",
+            }
+        },
+    )
+
+    assert result["page_type"] == "unknown"
