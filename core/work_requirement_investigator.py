@@ -14,11 +14,28 @@ class RequirementType:
     ACCEPTANCE_CRITERIA = "ACCEPTANCE_CRITERIA"
     DEADLINE = "DEADLINE"
     PAYMENT_TERM = "PAYMENT_TERM"
+    EMPLOYMENT_CONDITION = "EMPLOYMENT_CONDITION"
+    EMPLOYMENT_INFORMATION = "EMPLOYMENT_INFORMATION"
     UNKNOWN_QUESTION = "UNKNOWN_QUESTION"
     BACKGROUND_EXPLANATORY = "BACKGROUND_EXPLANATORY"
     EXAMPLE_NON_TASK = "EXAMPLE_NON_TASK"
     OPTIONAL_REQUEST = "OPTIONAL_REQUEST"
     INFERRED_INTERPRETATION = "INFERRED_INTERPRETATION"
+
+
+class RequirementDimension:
+    """Semantic dimension of a work opportunity requirement."""
+
+    CANDIDATE_REQUIREMENTS = "candidate_requirements"
+    SKILLS = "skills"
+    INPUTS = "inputs"
+    DELIVERABLES = "deliverables"
+    OUTPUT_FORMAT = "output_format"
+    DEADLINE = "deadline"
+    ACCEPTANCE_CRITERIA = "acceptance_criteria"
+    COMPENSATION = "compensation"
+    EMPLOYMENT_CONDITION = "employment_condition"
+    EMPLOYMENT_INFORMATION = "employment_information"
 
 
 class RequirementModality:
@@ -142,6 +159,7 @@ class CandidateRequirement:
         requirement_type,
         statement,
         evidence,
+        dimension=RequirementDimension.CANDIDATE_REQUIREMENTS,
         modality=RequirementModality.MANDATORY,
         status=RequirementStatus.OBSERVED,
         verification_rule="",
@@ -149,6 +167,9 @@ class CandidateRequirement:
     ):
         self.requirement_id = str(requirement_id)
         self.type = str(requirement_type)
+        self.dimension = str(
+            dimension or RequirementDimension.CANDIDATE_REQUIREMENTS
+        )
         self.statement = str(statement)
         self.evidence = (
             evidence
@@ -168,6 +189,7 @@ class CandidateRequirement:
         return {
             "id": self.requirement_id,
             "type": self.type,
+            "dimension": self.dimension,
             "statement": self.statement,
             "evidence": self.evidence.to_dict(),
             "modality": self.modality,
@@ -261,6 +283,33 @@ class RequirementClassifier:
         r"\b\d+(?:[.,]\d{1,2})?\s*(?:USD|ZAR|EUR|GBP|INR)\b",
     )
 
+    _EMPLOYMENT_INFORMATION_PATTERNS = (
+        r"\bjob\s+title\b",
+        r"\bjob\s+role\b",
+        r"\brole\s+(?:is|:)",
+        r"\bposition\s+(?:is|:)",
+        r"\bemployer\b",
+        r"\bcompany\b",
+        r"\bworkplace\b",
+        r"\bwork\s+location\b",
+        r"\blocation\s+(?:is|:)",
+        r"\bstart\s+date\b",
+        r"\bstarting\s+(?:date|on)\b",
+    )
+
+    _EMPLOYMENT_CONDITION_PATTERNS = (
+        r"\bfull[- ]?time\b",
+        r"\bpart[- ]?time\b",
+        r"\btemporary\b",
+        r"\bpermanent\b",
+        r"\bcontract(?:or|ual)?\b",
+        r"\bfreelance(?:r)?\b",
+        r"\bintern(?:ship)?\b",
+        r"\bremote\b",
+        r"\bhybrid\b",
+        r"\bon[- ]?site\b",
+    )
+
     _DELIVERABLE_PATTERNS = (
         r"\bdeliverables?\b",
         r"\bprovide\b",
@@ -278,6 +327,8 @@ class RequirementClassifier:
         r"\binput\b.*\bread\b",
         r"\bload\b.*\binput\b",
         r"\bimport\b.*\binput\b",
+        r"\bsupplied\b.*\binput\b",
+        r"\binput\b.*\bsupplied\b",
     )
 
     _OUTPUT_FORMAT_PATTERNS = (
@@ -358,6 +409,12 @@ class RequirementClassifier:
         if cls._matches_any(text, cls._PAYMENT_PATTERNS):
             return RequirementType.PAYMENT_TERM
 
+        if cls._matches_any(text, cls._EMPLOYMENT_INFORMATION_PATTERNS):
+            return RequirementType.EMPLOYMENT_INFORMATION
+
+        if cls._matches_any(text, cls._EMPLOYMENT_CONDITION_PATTERNS):
+            return RequirementType.EMPLOYMENT_CONDITION
+
         if cls._matches_any(text, cls._INPUT_PATTERNS):
             return RequirementType.INPUT
 
@@ -396,6 +453,34 @@ class RequirementClassifier:
             return RequirementType.DO
 
         return RequirementType.BACKGROUND_EXPLANATORY
+
+    @classmethod
+    def _dimension_for_type(cls, requirement_type):
+        """Map an observed requirement type to its semantic work dimension."""
+
+        mapping = {
+            RequirementType.DO: RequirementDimension.CANDIDATE_REQUIREMENTS,
+            RequirementType.DELIVERABLE: RequirementDimension.DELIVERABLES,
+            RequirementType.INPUT: RequirementDimension.INPUTS,
+            RequirementType.OUTPUT_FORMAT: RequirementDimension.OUTPUT_FORMAT,
+            RequirementType.DEADLINE: RequirementDimension.DEADLINE,
+            RequirementType.ACCEPTANCE_CRITERIA: RequirementDimension.ACCEPTANCE_CRITERIA,
+            RequirementType.PAYMENT_TERM: RequirementDimension.COMPENSATION,
+            RequirementType.EMPLOYMENT_CONDITION: RequirementDimension.EMPLOYMENT_CONDITION,
+            RequirementType.EMPLOYMENT_INFORMATION: RequirementDimension.EMPLOYMENT_INFORMATION,
+            RequirementType.INSTRUCTION: RequirementDimension.CANDIDATE_REQUIREMENTS,
+            RequirementType.CONSTRAINT: RequirementDimension.CANDIDATE_REQUIREMENTS,
+            RequirementType.UNKNOWN_QUESTION: RequirementDimension.CANDIDATE_REQUIREMENTS,
+            RequirementType.OPTIONAL_REQUEST: RequirementDimension.CANDIDATE_REQUIREMENTS,
+            RequirementType.BACKGROUND_EXPLANATORY: RequirementDimension.CANDIDATE_REQUIREMENTS,
+            RequirementType.EXAMPLE_NON_TASK: RequirementDimension.CANDIDATE_REQUIREMENTS,
+            RequirementType.INFERRED_INTERPRETATION: RequirementDimension.CANDIDATE_REQUIREMENTS,
+        }
+
+        return mapping.get(
+            str(requirement_type),
+            RequirementDimension.CANDIDATE_REQUIREMENTS,
+        )
 
     @classmethod
     def _classify_modality(cls, fragment):
@@ -468,6 +553,7 @@ class RequirementClassifier:
             requirement_type=requirement_type,
             statement=text,
             evidence=evidence,
+            dimension=cls._dimension_for_type(requirement_type),
             modality=modality,
             status=RequirementStatus.OBSERVED,
             verification_rule="",
@@ -556,6 +642,7 @@ class RequirementClassifier:
                     requirement_type=candidate_type,
                     statement=value,
                     evidence=evidence,
+                    dimension=cls._dimension_for_type(candidate_type),
                     modality=modality,
                     status=status,
                     verification_rule="",
@@ -564,6 +651,21 @@ class RequirementClassifier:
             )
 
         lowered = text.lower()
+
+        # Explicit supplied-input statements should remain narrowly scoped
+        # even when the surrounding paragraph contains other requirements.
+        match = re.search(
+            r"\b(?:use|using|with)\s+(?P<value>the\s+supplied\s+"
+            r"(?:CSV|JSON|Excel|XLSX|PDF|DOCX|TXT|XLS)\s+input)\b",
+            text,
+            flags=re.IGNORECASE,
+        )
+        if match:
+            add(
+                match.group("value"),
+                RequirementType.INPUT,
+                evidence_quote=match.group(0),
+            )
 
         # Core work requested in the real client paragraph.
         match = re.search(
@@ -662,6 +764,53 @@ class RequirementClassifier:
                 evidence_quote=match.group(0),
             )
 
+        # Employment information can coexist with other requirements in
+        # one paragraph, so preserve its evidence independently as well.
+        employment_information = []
+        employment_information_spans = []
+
+        for pattern in cls._EMPLOYMENT_INFORMATION_PATTERNS:
+            for match in re.finditer(pattern, text, flags=re.IGNORECASE):
+                if any(
+                    match.start() < end and match.end() > start
+                    for start, end in employment_information_spans
+                ):
+                    continue
+
+                value = match.group(0).strip()
+                if value and value.lower() not in {
+                    item.lower() for item in employment_information
+                }:
+                    employment_information.append(value)
+                    employment_information_spans.append(
+                        (match.start(), match.end())
+                    )
+
+        for information in employment_information:
+            add(
+                information,
+                RequirementType.EMPLOYMENT_INFORMATION,
+                evidence_quote=information,
+            )
+
+        # Employment conditions can coexist with other requirements in
+        # one paragraph, so preserve them as independent observed candidates.
+        employment_conditions = []
+        for pattern in cls._EMPLOYMENT_CONDITION_PATTERNS:
+            for match in re.finditer(pattern, text, flags=re.IGNORECASE):
+                value = match.group(0).strip()
+                if value and value.lower() not in {
+                    item.lower() for item in employment_conditions
+                }:
+                    employment_conditions.append(value)
+
+        for condition in employment_conditions:
+            add(
+                condition,
+                RequirementType.EMPLOYMENT_CONDITION,
+                evidence_quote=condition,
+            )
+
         # If this is a normal instruction paragraph not covered above,
         # retain the existing conservative single-fragment classification.
         if not candidates:
@@ -743,6 +892,9 @@ class WorkRequirementInvestigator:
     )
 
     _FORMAT_PATTERNS = (
+        r"\b(?:return|submit|provide|send)\s+(?:a\s+|an\s+|the\s+)?"
+        r"(?:cleaned\s+|completed\s+|final\s+)?"
+        r"(?P<value>CSV|JSON|Excel|XLSX|PDF|DOCX|TXT|XLS|Google Sheets)\b",
         r"\bas\s+(?P<value>(?:CSV|JSON|Google Sheets)"
         r"(?:\s*,\s*(?:CSV|JSON|Google Sheets))*"
         r"(?:\s*,?\s*or\s+(?:CSV|JSON|Google Sheets))?)"
@@ -758,7 +910,8 @@ class WorkRequirementInvestigator:
         r"\bdue\s+(?P<value>[^.;]+)",
         r"\bends?\s+in\s+(?P<value>\d+\s+(?:day|days|hour|hours|week|weeks))\b",
         r"\bwithin\s+(?P<value>\d+\s+(?:day|days|hour|hours|week|weeks))\b",
-        r"\bby\s+(?P<value>\d{4}[-/]\d{1,2}[-/]\d{1,2})\b",
+        r"\bby\s+(?P<value>(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday))\b",
+    r"\bby\s+(?P<value>\d{4}[-/]\d{1,2}[-/]\d{1,2})\b",
         r"\bby\s+(?P<value>\d{1,2}\s+"
         r"(?:January|February|March|April|May|June|July|August|"
         r"September|October|November|December)\s+\d{4})\b",
@@ -782,7 +935,7 @@ class WorkRequirementInvestigator:
         r"\s*(?:in\s+)?(?P<currency>USD)\b",
         r"(?P<amount>\d+(?:[.,]\d{1,2})?)\s*"
         r"(?P<currency>INR|ZAR|USD|EUR|GBP)",
-        r"\bpayment\s*[:\-]\s*(?P<value>[^.;]+)",
+        r"\bpayment\s*(?:(?:is\s+)?[:\-]\s*|is\s+)(?P<value>[^.;]+)",
         r"\b(?:rate|budget|price)\s*(?:is|:)\s*(?P<value>[^.;]+)",
     )
 
@@ -971,7 +1124,7 @@ class WorkRequirementInvestigator:
         # General action-oriented patterns. These describe common ways
         # customers express work without depending on a specific job post.
         action_patterns = (
-            r"(?P<task>^\s*(?:transcribe|enter|convert|populate|fill|"
+            r"(?P<task>^\s*(?:build|transcribe|enter|convert|populate|fill|"
             r"capture|extract|process|clean|validate|verify|review|"
             r"analyze|analyse|organize|format|prepare|compile|"
             r"reconcile|classify)"
@@ -1526,6 +1679,197 @@ class WorkRequirementInvestigator:
 
         return {}
 
+    @staticmethod
+    def _canonical_skills_from_tasks(tasks):
+        """Map explicit task language to Xyfuss canonical skills."""
+
+        skill_patterns = {
+            "data_extraction": (
+                r"\bextract(?:ing)?\s+(?:data|information)",
+                r"\bdata\s+extraction\b",
+            ),
+            "data_cleaning": (
+                r"\bclean(?:ing)?\s+(?:data|datasets?)",
+                r"\bdata\s+clean(?:ing|up|sing)?\b",
+                r"\bdata\s+cleaning\s+(?:script|task|work)\b",
+            ),
+            "data_validation": (
+                r"\bvalidat(?:e|ing|ion)\s+(?:data|datasets?)",
+                r"\bdata\s+validation\b",
+            ),
+            "data_analysis": (
+                r"\banaly(?:ze|se|zing|sis)\s+(?:data|datasets?)",
+                r"\bdata\s+analysis\b",
+            ),
+        }
+
+        normalized = set()
+
+        for task in tasks or []:
+            task_text = str(task).strip().lower()
+            if not task_text:
+                continue
+
+            for skill, patterns in skill_patterns.items():
+                if any(re.search(pattern, task_text) for pattern in patterns):
+                    normalized.add(skill)
+
+        return sorted(normalized)
+
+    @classmethod
+    def _structured_dimension_requirements(
+        cls,
+        fragments,
+        tasks,
+        deliverables,
+        output_formats,
+        deadlines,
+        acceptance_criteria,
+        payment,
+    ):
+        """Bridge structured extraction into evidence-linked dimensions.
+
+        Existing structured extractors remain the source of the values.
+        This helper only connects those values to observed source fragments
+        and the semantic dimension contract.
+        """
+        requirements = []
+
+        fragment_values = []
+        for fragment in fragments:
+            fragment_values.append(
+                (
+                    getattr(fragment, "fragment_id", ""),
+                    getattr(fragment, "raw_text", ""),
+                )
+            )
+
+        def add_values(values, requirement_type, dimension):
+            for index, value in enumerate(values or [], 1):
+                statement = str(value).strip()
+                if not statement:
+                    continue
+
+                evidence_fragment_id = ""
+                evidence_quote = statement
+
+                for fragment_id, raw_text in fragment_values:
+                    if statement.lower() in str(raw_text).lower():
+                        evidence_fragment_id = fragment_id
+                        evidence_quote = str(raw_text).strip()
+                        break
+
+                if not evidence_fragment_id:
+                    continue
+
+                evidence = RequirementEvidence(
+                    fragment_ids=[evidence_fragment_id],
+                    quotes=[evidence_quote],
+                    explicitness="EXPLICIT",
+                    confidence=1.0,
+                )
+
+                requirements.append(
+                    CandidateRequirement(
+                        requirement_id=RequirementClassifier._requirement_id(
+                            f"{evidence_fragment_id}_structured_{index}",
+                            requirement_type,
+                        ),
+                        requirement_type=requirement_type,
+                        statement=statement,
+                        evidence=evidence,
+                        dimension=dimension,
+                        modality=RequirementModality.MANDATORY,
+                        status=RequirementStatus.OBSERVED,
+                        verification_rule="",
+                        confirmation_source=None,
+                    ).to_dict()
+                )
+
+        add_values(
+            tasks,
+            RequirementType.DO,
+            RequirementDimension.CANDIDATE_REQUIREMENTS,
+        )
+        add_values(
+            deliverables,
+            RequirementType.DELIVERABLE,
+            RequirementDimension.DELIVERABLES,
+        )
+        add_values(
+            output_formats,
+            RequirementType.OUTPUT_FORMAT,
+            RequirementDimension.OUTPUT_FORMAT,
+        )
+        add_values(
+            deadlines,
+            RequirementType.DEADLINE,
+            RequirementDimension.DEADLINE,
+        )
+        add_values(
+            acceptance_criteria,
+            RequirementType.ACCEPTANCE_CRITERIA,
+            RequirementDimension.ACCEPTANCE_CRITERIA,
+        )
+
+        if isinstance(payment, dict):
+            payment_statement = payment.get("statement")
+            if payment_statement:
+                add_values(
+                    [payment_statement],
+                    RequirementType.PAYMENT_TERM,
+                    RequirementDimension.COMPENSATION,
+                )
+            elif payment.get("amount") is not None:
+                currency = payment.get("currency", "")
+                amount = payment.get("amount")
+                statement = (
+                    f"{currency} {amount}".strip()
+                )
+                add_values(
+                    [statement],
+                    RequirementType.PAYMENT_TERM,
+                    RequirementDimension.COMPENSATION,
+                )
+
+        return requirements
+
+    @classmethod
+    def _group_requirements_by_dimension(cls, requirement_evidence):
+        """Group evidence-linked requirements by semantic dimension."""
+
+        grouped = {
+            dimension: []
+            for dimension in (
+                RequirementDimension.CANDIDATE_REQUIREMENTS,
+                RequirementDimension.SKILLS,
+                RequirementDimension.INPUTS,
+                RequirementDimension.DELIVERABLES,
+                RequirementDimension.OUTPUT_FORMAT,
+                RequirementDimension.DEADLINE,
+                RequirementDimension.ACCEPTANCE_CRITERIA,
+                RequirementDimension.COMPENSATION,
+                RequirementDimension.EMPLOYMENT_CONDITION,
+                RequirementDimension.EMPLOYMENT_INFORMATION,
+            )
+        }
+
+        for requirement in requirement_evidence:
+            if not isinstance(requirement, dict):
+                continue
+
+            dimension = requirement.get(
+                "dimension",
+                RequirementDimension.CANDIDATE_REQUIREMENTS,
+            )
+
+            if dimension not in grouped:
+                dimension = RequirementDimension.CANDIDATE_REQUIREMENTS
+
+            grouped[dimension].append(requirement)
+
+        return grouped
+
     @classmethod
     def investigate(
         cls,
@@ -1562,8 +1906,49 @@ class WorkRequirementInvestigator:
         fragments = cls._observe_fragments(original_request)
         requirement_evidence = [
             requirement.to_dict()
-            for requirement in RequirementClassifier.classify(fragments)
+            for requirement in RequirementClassifier.extract_requirements(fragments)
         ]
+
+        requirement_evidence.extend(
+            cls._structured_dimension_requirements(
+                fragments,
+                tasks,
+                deliverables,
+                output_formats,
+                deadlines,
+                acceptance_criteria,
+                payment,
+            )
+        )
+
+        skill_values = cls._canonical_skills_from_tasks(tasks)
+
+        for skill in skill_values:
+            requirement_evidence.append(
+                CandidateRequirement(
+                    requirement_id=RequirementClassifier._requirement_id(
+                        f"skill_{skill}",
+                        "SKILL",
+                    ),
+                    requirement_type="SKILL",
+                    statement=skill,
+                    evidence=RequirementEvidence(
+                        fragment_ids=[],
+                        quotes=[],
+                        explicitness="EXPLICIT",
+                        confidence=1.0,
+                    ),
+                    dimension=RequirementDimension.SKILLS,
+                    modality=RequirementModality.MANDATORY,
+                    status=RequirementStatus.OBSERVED,
+                    verification_rule="",
+                    confirmation_source=None,
+                ).to_dict()
+            )
+
+        requirements_by_dimension = cls._group_requirements_by_dimension(
+            requirement_evidence
+        )
 
         evidence = [
             {
@@ -1617,7 +2002,12 @@ class WorkRequirementInvestigator:
             "confidence": confidence,
             "original_request": original_request,
             "requested_tasks": tasks,
-            "required_inputs": [],
+            "required_inputs": [
+                item["statement"]
+                for item in requirements_by_dimension[
+                    RequirementDimension.INPUTS
+                ]
+            ],
             "required_deliverables": deliverables,
             "output_format": output_formats,
             "workload": workload,
@@ -1630,6 +2020,7 @@ class WorkRequirementInvestigator:
             "client_questions": list(unknowns),
             "evidence": evidence,
             "requirement_evidence": requirement_evidence,
+            "requirements_by_dimension": requirements_by_dimension,
             "metadata": (
                 metadata
                 if isinstance(metadata, dict)

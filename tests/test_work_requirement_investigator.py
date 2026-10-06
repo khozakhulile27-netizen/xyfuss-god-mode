@@ -5,6 +5,7 @@ from core.work_requirement_investigator import (
     FragmentVoice,
     ObservedFragment,
     RequirementClassifier,
+    RequirementDimension,
     RequirementType,
     WorkRequirementInvestigator,
 )
@@ -237,6 +238,57 @@ class TestWorkRequirementInvestigator(unittest.TestCase):
 
 
 
+    def test_keeps_employment_condition_and_information_separate(self):
+        request = (
+            "We need a full-time Data Analyst. "
+            "The job title is Data Analyst and the work location is Pretoria."
+        )
+
+        spec = WorkRequirementInvestigator.investigate(
+            request=request,
+            source="test_web",
+        )
+
+        grouped = spec["requirements_by_dimension"]
+
+        condition_values = [
+            item["statement"]
+            for item in grouped[
+                RequirementDimension.EMPLOYMENT_CONDITION
+            ]
+        ]
+        information_values = [
+            item["statement"]
+            for item in grouped[
+                RequirementDimension.EMPLOYMENT_INFORMATION
+            ]
+        ]
+
+        self.assertIn("full-time", condition_values)
+        self.assertIn("job title", information_values)
+        self.assertIn("work location", information_values)
+
+    def test_maps_employment_requirement_types_to_dimensions(self):
+        cases = (
+            (
+                RequirementType.EMPLOYMENT_CONDITION,
+                RequirementDimension.EMPLOYMENT_CONDITION,
+            ),
+            (
+                RequirementType.EMPLOYMENT_INFORMATION,
+                RequirementDimension.EMPLOYMENT_INFORMATION,
+            ),
+        )
+
+        for requirement_type, expected_dimension in cases:
+            with self.subTest(requirement_type=requirement_type):
+                self.assertEqual(
+                    RequirementClassifier._dimension_for_type(
+                        requirement_type
+                    ),
+                    expected_dimension,
+                )
+
     def test_extracts_explicit_payment_term(self):
         fragment = ObservedFragment(
             fragment_id="real_job_payment_term",
@@ -256,6 +308,45 @@ class TestWorkRequirementInvestigator(unittest.TestCase):
             requirements[0].statement,
             "Payment: $100 fixed price.",
         )
+
+    def test_maps_requirement_types_to_semantic_dimensions(self):
+        cases = (
+            (
+                RequirementType.DO,
+                RequirementDimension.CANDIDATE_REQUIREMENTS,
+            ),
+            (
+                RequirementType.DELIVERABLE,
+                RequirementDimension.DELIVERABLES,
+            ),
+            (
+                RequirementType.INPUT,
+                RequirementDimension.INPUTS,
+            ),
+            (
+                RequirementType.OUTPUT_FORMAT,
+                RequirementDimension.OUTPUT_FORMAT,
+            ),
+            (
+                RequirementType.DEADLINE,
+                RequirementDimension.DEADLINE,
+            ),
+            (
+                RequirementType.ACCEPTANCE_CRITERIA,
+                RequirementDimension.ACCEPTANCE_CRITERIA,
+            ),
+            (
+                RequirementType.PAYMENT_TERM,
+                RequirementDimension.COMPENSATION,
+            ),
+        )
+
+        for requirement_type, expected_dimension in cases:
+            with self.subTest(requirement_type=requirement_type):
+                self.assertEqual(
+                    RequirementClassifier._dimension_for_type(requirement_type),
+                    expected_dimension,
+                )
 
     def test_extracts_plain_client_bullet_requirement(self):
         fragment = ObservedFragment(
