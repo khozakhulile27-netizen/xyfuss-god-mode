@@ -267,5 +267,86 @@ class GlobalCollectorTests(unittest.TestCase):
         self.assertNotIn("Hidden Structured Job", cleaned["text"])
 
 
+
+    def test_html_boilerplate_regions_are_excluded(self):
+        collector = GlobalCollector()
+
+        html = """
+        <html>
+        <body>
+            <header>
+                <nav>Home Jobs Contact Login</nav>
+            </header>
+
+            <main>
+                <h1>Python Data Quality Contract</h1>
+                <p>A client needs data cleaning and validation services.</p>
+                <h2>Deliverables</h2>
+                <ul>
+                    <li>Clean the supplied dataset.</li>
+                    <li>Validate the cleaned data.</li>
+                </ul>
+            </main>
+
+            <aside>
+                Related jobs and advertisements
+            </aside>
+
+            <footer>
+                Privacy Terms Cookie Settings
+            </footer>
+
+            <script>
+                JavaScript boilerplate must not become a requirement.
+            </script>
+
+            <style>
+                .site-noise { display: none; }
+            </style>
+        </body>
+        </html>
+        """
+
+        observation = {
+            "source": {
+                "name": "test_source",
+                "source_type": "test_web",
+                "url": "https://example.test/boilerplate",
+            }
+        }
+
+        extracted = collector.extract_text(
+            observation=observation,
+            content=html,
+        )
+        cleaned = collector.clean_extracted_text(extracted)
+        cleaned_text = cleaned["text"]
+
+        self.assertIn("Python Data Quality Contract", cleaned_text)
+        self.assertIn(
+            "A client needs data cleaning and validation services.",
+            cleaned_text,
+        )
+        self.assertIn("Clean the supplied dataset.", cleaned_text)
+        self.assertIn("Validate the cleaned data.", cleaned_text)
+
+        self.assertNotIn("Home Jobs Contact Login", cleaned_text)
+        self.assertNotIn(
+            "Related jobs and advertisements",
+            cleaned_text,
+        )
+        self.assertNotIn(
+            "Privacy Terms Cookie Settings",
+            cleaned_text,
+        )
+        self.assertNotIn(
+            "JavaScript boilerplate must not become a requirement.",
+            cleaned_text,
+        )
+        self.assertNotIn(
+            ".site-noise { display: none; }",
+            cleaned_text,
+        )
+
 if __name__ == "__main__":
     unittest.main()

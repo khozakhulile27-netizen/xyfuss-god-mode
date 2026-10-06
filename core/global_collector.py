@@ -301,6 +301,10 @@ class GlobalCollector:
 
         This prepares content for downstream processing. It does not
         store the content in Xyfuss memory.
+
+        Known non-content HTML regions are excluded structurally so
+        navigation, headers, footers, sidebars, and forms do not become
+        downstream requirement candidates.
         """
 
         if not isinstance(extracted, dict):
@@ -320,21 +324,55 @@ class GlobalCollector:
             )
 
         import re
+        from html.parser import HTMLParser
 
-        # Remove non-content HTML blocks first.
-        cleaned = re.sub(
-            r"<(script|style|noscript).*?>.*?</\1>",
-            " ",
-            raw_text,
-            flags=re.IGNORECASE | re.DOTALL,
-        )
+        class ContentParser(HTMLParser):
+            SKIP_TAGS = {
+                "script",
+                "style",
+                "noscript",
+                "nav",
+                "header",
+                "footer",
+                "aside",
+                "form",
+            }
 
-        # Remove remaining HTML tags.
-        cleaned = re.sub(
-            r"<[^>]+>",
-            " ",
-            cleaned,
-        )
+            def __init__(self):
+                super().__init__()
+                self.parts = []
+                self.skip_depth = 0
+
+            def handle_starttag(self, tag, attrs):
+                if self.skip_depth:
+                    self.skip_depth += 1
+                    return
+
+                if tag.lower() in self.SKIP_TAGS:
+                    self.skip_depth = 1
+
+            def handle_startendtag(self, tag, attrs):
+                if not self.skip_depth:
+                    self.parts.append(" ")
+
+            def handle_endtag(self, tag):
+                if self.skip_depth:
+                    self.skip_depth -= 1
+
+            def handle_data(self, data):
+                if not self.skip_depth:
+                    self.parts.append(data)
+
+        parser = ContentParser()
+
+        # Parse HTML structurally when HTML markup is present.
+        # Plain text keeps the existing normalization path.
+        if re.search(r"<[A-Za-z][^>]*>", raw_text):
+            parser.feed(raw_text)
+            parser.close()
+            cleaned = " ".join(parser.parts)
+        else:
+            cleaned = raw_text
 
         # Normalize whitespace.
         cleaned = re.sub(
@@ -343,30 +381,16 @@ class GlobalCollector:
             cleaned,
         ).strip()
 
+        truncated = len(cleaned) > max_characters
         cleaned = cleaned[:max_characters]
 
         return {
             "available": bool(cleaned),
             "characters": len(cleaned),
-            "truncated": len(cleaned) < len(
-                re.sub(
-                    r"\s+",
-                    " ",
-                    re.sub(
-                        r"<(script|style|noscript).*?>.*?</\1>",
-                        " ",
-                        raw_text,
-                        flags=re.IGNORECASE | re.DOTALL,
-                    ),
-                )
-            ),
+            "truncated": truncated,
             "text": cleaned,
-            "source": extracted.get(
-                "source",
-                {},
-            ),
+            "source": extracted.get("source", {}),
         }
-
 
     def extract_json_ld(self, observation, content, max_records=50):
         """
