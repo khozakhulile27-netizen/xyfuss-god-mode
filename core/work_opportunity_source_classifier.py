@@ -257,7 +257,8 @@ class WorkOpportunitySourceClassifier:
             r"\bposition\b",
             r"\brole\b",
             r"\bcontract\b",
-            r"\bfreelance\b",
+            r"\bneed(?:s)?\s+(?:a\s+)?freelancer\b",
+            r"\bfreelanc(?:e|er)\b",
         )
 
         matches = sum(

@@ -144,3 +144,25 @@ def test_classifies_insufficient_evidence_as_unknown():
     )
 
     assert result["page_type"] == "unknown"
+
+
+def test_classifies_natural_language_freelance_opportunity():
+    classifier = WorkOpportunitySourceClassifier()
+
+    result = classifier.classify(
+        url="https://example.com/freelance/data-cleaning",
+        title="API Data Cleaning Specialist",
+        text=(
+            "We need a freelancer to extract data from an API "
+            "and organize it into a clean, structured format. "
+            "This is a freelance project. Payment: ZAR 500."
+        ),
+        observation={
+            "retrieval": {
+                "status": "SUCCESS",
+                "content_type": "text/html",
+            }
+        },
+    )
+
+    assert result["page_type"] == "individual_opportunity"

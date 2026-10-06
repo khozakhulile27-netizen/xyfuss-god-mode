@@ -1087,3 +1087,128 @@ def test_discover_url_derives_skills_from_natural_language_requirements():
             server.shutdown()
             server.server_close()
             os.chdir(original_directory)
+
+def test_discover_url_blocks_non_individual_source():
+    with tempfile.TemporaryDirectory() as temp_dir:
+        page_path = os.path.join(temp_dir, "jobs.html")
+
+        with open(page_path, "w", encoding="utf-8") as file:
+            file.write(
+                """
+                <html>
+                <body>
+                    <h1>Remote Jobs</h1>
+                    <p>Search jobs and browse multiple opportunities.</p>
+                    <article>Python Data Analyst — Remote</article>
+                    <article>Python Developer — Remote</article>
+                    <article>Data Cleaning Specialist — Remote</article>
+                </body>
+                </html>
+                """
+            )
+
+        server = ThreadingHTTPServer(
+            ("127.0.0.1", 0),
+            SilentHandler,
+        )
+
+        original_directory = os.getcwd()
+        os.chdir(temp_dir)
+
+        thread = threading.Thread(
+            target=server.serve_forever,
+            daemon=True,
+        )
+        thread.start()
+
+        try:
+            registry = WorkServiceRegistry(
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_services.json",
+                )
+            )
+
+            registry.register(
+                name="data_quality",
+                category="data",
+                description="Clean and validate datasets.",
+                capability="data_intelligence",
+                executor="data_job_orchestrator",
+                inputs=["CSV or JSON dataset"],
+                deliverables=["cleaned dataset"],
+                verification=["validation"],
+                risk_level="low",
+                autonomy="approval_required",
+                matching_skills=[
+                    "data_cleaning",
+                    "data_validation",
+                ],
+            )
+
+            matcher = WorkServiceMatcher(registry)
+
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=matcher,
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                opportunity_intelligence=None,
+                collector=None,
+                evidence_engine=None,
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_candidates.json",
+                ),
+            )
+
+            collector = GlobalCollector(
+                timeout=5,
+                max_content_bytes=50000,
+            )
+
+            evidence_engine = EvidenceEngine(
+                registry=registry,
+                file_path=os.path.join(
+                    temp_dir,
+                    "evidence.json",
+                ),
+            )
+
+            discovery = WorkOpportunityDiscovery(
+                collector=collector,
+                work_hunter=hunter,
+                evidence_engine=evidence_engine,
+            )
+
+            url = (
+                "http://127.0.0.1:"
+                + str(server.server_port)
+                + "/jobs.html"
+            )
+
+            result = discovery.discover_url(
+                url=url,
+                lane="xyfuss_capability",
+                title="Remote Jobs",
+                source_name="local_index_test",
+                source_type="test_web",
+                category="data",
+                skills=[
+                    "data_cleaning",
+                    "data_validation",
+                ],
+                estimated_amount=500,
+                currency="ZAR",
+            )
+
+            assert result["status"] == "source_not_actionable"
+            assert (
+                result["source_classification"]["page_type"]
+                == "opportunity_index"
+            )
+            assert "candidate" not in result
+            assert len(evidence_engine.records) == 1
+        finally:
+            server.shutdown()
+            server.server_close()
+            os.chdir(original_directory)

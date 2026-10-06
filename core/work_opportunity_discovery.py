@@ -835,6 +835,29 @@ class WorkOpportunityDiscovery:
             }
         ]
 
+        if source_classification["page_type"] in {
+            "opportunity_index",
+            "company_careers",
+            "discussion_information",
+            "search_result",
+            "invalid_content",
+        }:
+            result = {
+                "status": "source_not_actionable",
+                "source_classification": source_classification,
+                "observation": {
+                    "retrieval": observation.get("retrieval", {}),
+                    "source": observation.get("source", {}),
+                },
+                "application_mode": application_mode,
+                "availability": availability,
+                "created_at": datetime.now().isoformat(),
+            }
+
+            self.discoveries.append(result)
+            self.last_discovery = result
+            return result
+
         structured_skills = (
             self._canonical_skills_from_structured_data(
                 structured_data
