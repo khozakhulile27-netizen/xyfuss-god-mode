@@ -727,13 +727,26 @@ class WorkOpportunityDiscovery:
 
         provider_description = self._text(provider_description)
 
-        if provider_description:
+        description_provenance = "unknown"
+        if isinstance(metadata, dict):
+            description_provenance = self._text(
+                metadata.get("description_provenance"),
+                "unknown",
+            )
+
+        trusted_provider_description = (
+            provider_description
+            if description_provenance == "provider_opportunity"
+            else ""
+        )
+
+        if trusted_provider_description:
             analysis_text = (
-                f"{provider_description[:5000]}\n\n"
+                f"{trusted_provider_description[:5000]}\n\n"
                 f"{text[:3000]}"
             )[:9000]
             requirement_input = (
-                f"{provider_description[:5000]}\n\n"
+                f"{trusted_provider_description[:5000]}\n\n"
                 f"{structured_job_text[:6000]}\n\n"
                 f"{text[:3000]}"
             )[:9000]
