@@ -83,6 +83,16 @@ class GlobalCollector:
 
                 finished = datetime.now()
 
+                validation_observation = {
+                    "retrieval": {
+                        "content_type": content_type,
+                    },
+                }
+                validation = self.validate_content(
+                    observation=validation_observation,
+                    content=body,
+                )
+
                 observation = {
                     "type": "external_observation",
                     "source": {
@@ -99,8 +109,9 @@ class GlobalCollector:
                         "bytes_received": len(body),
                         "content_truncated": content_truncated,
                     },
-                    "content_available": bool(body),
+                    "content_available": bool(body) and validation["accepted"],
                     "content": body,
+            "content_validation": validation,
                     "summary": (
                         "Public resource retrieved successfully. "
                         "Content is available for downstream "
@@ -165,6 +176,65 @@ class GlobalCollector:
         self.last_observation = observation
 
         return observation
+
+    def validate_content(self, observation, content):
+        content_type = (
+            observation.get("retrieval", {}).get("content_type", "")
+            or ""
+        ).lower()
+
+        if not content:
+            return {
+                "accepted": False,
+                "status": "rejected",
+                "reason": "empty_content",
+            }
+
+        binary_types = (
+            "application/octet-stream",
+            "application/pdf",
+            "application/zip",
+            "application/x-rar-compressed",
+            "application/x-7z-compressed",
+            "image/",
+            "audio/",
+            "video/",
+        )
+
+        if any(content_type.startswith(prefix) for prefix in binary_types):
+            return {
+                "accepted": False,
+                "status": "quarantined",
+                "reason": "binary_content_type",
+                "content_type": content_type,
+            }
+
+        sample = content[:8192]
+
+        if b"\x00" in sample:
+            return {
+                "accepted": False,
+                "status": "quarantined",
+                "reason": "binary_content_detected",
+                "content_type": content_type,
+            }
+
+        try:
+            sample.decode("utf-8")
+        except UnicodeDecodeError:
+            return {
+                "accepted": False,
+                "status": "quarantined",
+                "reason": "invalid_utf8_content",
+                "content_type": content_type,
+            }
+
+        return {
+            "accepted": True,
+            "status": "accepted",
+            "reason": "text_content",
+            "content_type": content_type,
+        }
 
     def extract_text(
         self,

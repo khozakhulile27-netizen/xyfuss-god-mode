@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from core.global_collector import GlobalCollector
 
@@ -159,6 +160,74 @@ class GlobalCollectorTests(unittest.TestCase):
         self.assertEqual(
             result["records"][0]["title"],
             "Valid Contract",
+        )
+
+    def test_collect_url_quarantines_binary_content(self):
+        collector = GlobalCollector()
+
+        class FakeHeaders:
+            def get(self, name, default=""):
+                if name == "Content-Type":
+                    return "application/octet-stream"
+                return default
+
+        class FakeResponse:
+            status = 200
+            headers = FakeHeaders()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc_value, traceback):
+                return False
+
+            def read(self, size=-1):
+                return b"\\x00\\x01\\x02\\xff"
+
+        with patch("core.global_collector.urlopen", return_value=FakeResponse()):
+            observation = collector.collect_url(
+                url="https://example.test/binary",
+                source_name="test_binary",
+                source_type="test_web",
+            )
+
+        self.assertFalse(observation["content_available"])
+        self.assertFalse(observation["content_validation"]["accepted"])
+        self.assertEqual(
+            observation["content_validation"]["status"],
+            "quarantined",
+        )
+
+    def test_binary_content_is_rejected_or_quarantined(self):
+        collector = GlobalCollector()
+
+        binary_content = (
+            b"\x00\x01\x02\x03\xff\xfe\x00"
+            b"\x89PNG\r\n\x1a\n"
+            b"\x00\x00\x00\x00"
+        )
+
+        observation = {
+            "source": {
+                "name": "test_binary",
+                "source_type": "test_web",
+                "url": "https://example.test/binary",
+            },
+            "retrieval": {
+                "status": "SUCCESS",
+                "content_type": "application/octet-stream",
+            },
+        }
+
+        result = collector.validate_content(
+            observation=observation,
+            content=binary_content,
+        )
+
+        self.assertFalse(result["accepted"])
+        self.assertIn(
+            result["status"],
+            {"rejected", "quarantined"},
         )
 
     def test_existing_html_cleaning_remains_available(self):
