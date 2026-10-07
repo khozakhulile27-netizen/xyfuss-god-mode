@@ -1,6 +1,8 @@
 import hashlib
 import re
 from datetime import datetime
+from html.parser import HTMLParser
+from urllib.parse import urljoin, urlparse, urldefrag
 
 from core.work_opportunity_lane_classifier import WorkOpportunityLaneClassifier
 from core.work_opportunity_source_classifier import WorkOpportunitySourceClassifier
@@ -24,6 +26,137 @@ class WorkOpportunityDiscovery:
     """
 
     VERSION = 1
+    MAX_INDEX_CHILD_URLS = 50
+
+    class _OpportunityLinkParser(HTMLParser):
+        """Extract anchor href values from already-collected HTML."""
+
+        def __init__(self):
+            super().__init__()
+            self.hrefs = []
+
+        def handle_starttag(self, tag, attrs):
+            if tag.lower() != "a":
+                return
+
+            for name, value in attrs:
+                if name.lower() == "href" and value:
+                    self.hrefs.append(value)
+                    break
+
+    @classmethod
+    def _extract_opportunity_links(cls, observation, parent_url):
+        """Extract bounded, normalized child opportunity URLs from an index."""
+        content = observation.get("content", b"")
+        if not content:
+            return []
+
+        if isinstance(content, bytes):
+            html = content.decode("utf-8", errors="replace")
+        else:
+            html = str(content)
+
+        parser = cls._OpportunityLinkParser()
+        parser.feed(html)
+
+        parent = urldefrag(str(parent_url))[0]
+        parent_parts = urlparse(parent)
+        parent_host = parent_parts.netloc.lower()
+
+        ignored_path_fragments = (
+            "/login",
+            "/signin",
+            "/sign-in",
+            "/signup",
+            "/sign-up",
+            "/register",
+            "/account",
+            "/privacy",
+            "/terms",
+            "/contact",
+            "/about",
+        )
+
+        candidates = []
+        seen = set()
+
+        for href in parser.hrefs:
+            href = str(href).strip()
+            if not href:
+                continue
+
+            lowered = href.lower()
+            if (
+                lowered.startswith("#")
+                or lowered.startswith("mailto:")
+                or lowered.startswith("javascript:")
+                or lowered.startswith("tel:")
+                or lowered.startswith("data:")
+            ):
+                continue
+
+            child_url = urldefrag(urljoin(parent, href))[0]
+            child_parts = urlparse(child_url)
+
+            if child_parts.scheme not in {"http", "https"}:
+                continue
+
+            if child_url == parent:
+                continue
+
+            path = child_parts.path.lower()
+            if any(fragment in path for fragment in ignored_path_fragments):
+                continue
+
+            normalized = child_url.rstrip("/")
+            if normalized in seen:
+                continue
+
+            seen.add(normalized)
+
+            score = 0
+            opportunity_fragments = (
+                "/job/",
+                "/jobs/",
+                "/position/",
+                "/positions/",
+                "/vacancy/",
+                "/vacancies/",
+                "/opportunity/",
+                "/opportunities/",
+                "/gig/",
+                "/bounty/",
+                "/project/",
+                "/projects/",
+                "/role/",
+                "/roles/",
+            )
+
+            opportunity_path = any(
+                fragment in path
+                for fragment in opportunity_fragments
+            )
+            same_host = child_parts.netloc.lower() == parent_host
+
+            if opportunity_path:
+                score += 3
+
+            if same_host:
+                score += 1
+            elif not opportunity_path:
+                continue
+
+            if child_parts.query:
+                score += 1
+
+            candidates.append((score, normalized))
+
+        candidates.sort(key=lambda item: (-item[0], item[1]))
+        return [
+            child_url
+            for _, child_url in candidates[:cls.MAX_INDEX_CHILD_URLS]
+        ]
+
 
     APPLICATION_PATTERNS = (
         r"\bapply\b",
@@ -1326,6 +1459,65 @@ class WorkOpportunityDiscovery:
             }
         ]
 
+        metadata_dict = (
+            metadata
+            if isinstance(metadata, dict)
+            else {}
+        )
+        index_expansion_depth = int(
+            metadata_dict.get("index_expansion_depth", 0) or 0
+        )
+
+        if (
+            source_classification["page_type"] == "opportunity_index"
+            and index_expansion_depth == 0
+        ):
+            child_urls = self._extract_opportunity_links(
+                observation,
+                url,
+            )
+
+            child_results = []
+            for child_url in child_urls:
+                child_result = self.discover_url(
+                    url=child_url,
+                    lane=lane,
+                    title=child_url,
+                    source_name=source_name,
+                    source_type=source_type,
+                    category=category,
+                    skills=skills,
+                    estimated_amount=estimated_amount,
+                    currency=currency,
+                    metadata={
+                        **metadata_dict,
+                        "index_expansion_depth": 1,
+                        "discovery_parent_url": url,
+                        "discovery_source_page_type": (
+                            source_classification["page_type"]
+                        ),
+                        "discovery_relation": "index_child",
+                    },
+                )
+                child_results.append(child_result)
+
+            result = {
+                "status": "index_expanded",
+                "source_classification": source_classification,
+                "child_urls": child_urls,
+                "child_results": child_results,
+                "observation": {
+                    "retrieval": observation.get("retrieval", {}),
+                    "source": observation.get("source", {}),
+                },
+                "application_mode": application_mode,
+                "availability": availability,
+                "created_at": datetime.now().isoformat(),
+            }
+            self.discoveries.append(result)
+            self.last_discovery = result
+            return result
+
         if source_classification["page_type"] in {
             "opportunity_index",
             "company_careers",
@@ -1344,7 +1536,6 @@ class WorkOpportunityDiscovery:
                 "availability": availability,
                 "created_at": datetime.now().isoformat(),
             }
-
             self.discoveries.append(result)
             self.last_discovery = result
             return result

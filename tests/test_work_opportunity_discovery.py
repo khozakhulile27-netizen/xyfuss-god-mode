@@ -1886,13 +1886,211 @@ def test_discover_url_blocks_non_individual_source():
                 currency="ZAR",
             )
 
-            assert result["status"] == "source_not_actionable"
+            assert result["status"] == "index_expanded"
             assert (
                 result["source_classification"]["page_type"]
                 == "opportunity_index"
             )
             assert "candidate" not in result
+            assert result["child_urls"] == []
+            assert result["child_results"] == []
             assert len(evidence_engine.records) == 1
+        finally:
+            server.shutdown()
+            server.server_close()
+            os.chdir(original_directory)
+
+
+
+def test_discover_url_expands_index_and_investigates_child_opportunity():
+    with tempfile.TemporaryDirectory() as temp_dir:
+        index_path = os.path.join(temp_dir, "jobs.html")
+        child_path = os.path.join(temp_dir, "jobs", "python-data.html")
+        os.makedirs(os.path.dirname(child_path), exist_ok=True)
+
+        with open(index_path, "w", encoding="utf-8") as file:
+            file.write(
+                """
+                <html>
+                  <body>
+                    <h1>Remote Jobs</h1>
+                    <p>Browse multiple opportunities.</p>
+                    <a href="/jobs/python-data.html">
+                        Python Data Quality Contract
+                    </a>
+                    <a href="/about.html">About</a>
+                </body>
+                </html>
+                """
+            )
+
+        with open(child_path, "w", encoding="utf-8") as file:
+            file.write(
+                """
+                <html>
+                  <head>
+                    <title>Python Data Quality Contract</title>
+                  </head>
+                  <body>
+                    <h1>Python Data Quality Contract</h1>
+                    <p>
+                      A client needs data cleaning and validation services.
+                    </p>
+                    <p>
+                      This is a freelance project. Contact us for the project.
+                    </p>
+                    <p>Payment: ZAR 500.</p>
+                    <p>Applications are currently open.</p>
+                  </body>
+                </html>
+                """
+            )
+
+        server = ThreadingHTTPServer(
+            ("127.0.0.1", 0),
+            SilentHandler,
+        )
+
+        original_directory = os.getcwd()
+        os.chdir(temp_dir)
+
+        thread = threading.Thread(
+            target=server.serve_forever,
+            daemon=True,
+        )
+        thread.start()
+
+        try:
+            registry = WorkServiceRegistry(
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_services.json",
+                )
+            )
+            registry.register(
+                name="data_quality",
+                category="data",
+                description=(
+                    "Profile, clean, validate, reconcile, "
+                    "and analyze datasets."
+                ),
+                capability="data_intelligence",
+                executor="data_job_orchestrator",
+                inputs=["CSV or JSON dataset"],
+                deliverables=[
+                    "cleaned dataset",
+                    "data quality report",
+                ],
+                verification=[
+                    "validation",
+                    "quality scoring",
+                ],
+                risk_level="low",
+                autonomy="approval_required",
+                matching_skills=[
+                    "data_cleaning",
+                    "data_validation",
+                    "data_quality",
+                    "data_analysis",
+                ],
+            )
+
+            matcher = WorkServiceMatcher(registry)
+
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=matcher,
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                opportunity_intelligence=None,
+                collector=None,
+                evidence_engine=None,
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_candidates.json",
+                ),
+            )
+
+            collector = GlobalCollector(
+                timeout=5,
+                max_content_bytes=50000,
+            )
+
+            evidence_engine = EvidenceEngine(
+                registry=registry,
+                file_path=os.path.join(
+                    temp_dir,
+                    "evidence.json",
+                ),
+            )
+
+            discovery = WorkOpportunityDiscovery(
+                collector=collector,
+                work_hunter=hunter,
+                evidence_engine=evidence_engine,
+            )
+
+            index_url = (
+                "http://127.0.0.1:"
+                + str(server.server_port)
+                + "/jobs.html"
+            )
+            child_url = (
+                "http://127.0.0.1:"
+                + str(server.server_port)
+                + "/jobs/python-data.html"
+            )
+
+            result = discovery.discover_url(
+                url=index_url,
+                lane="xyfuss_capability",
+                title="Remote Jobs",
+                source_name="local_index_expansion_test",
+                source_type="test_web",
+                category="data",
+                skills=[
+                    "data_cleaning",
+                    "data_validation",
+                ],
+                estimated_amount=500,
+                currency="ZAR",
+            )
+
+            assert result["status"] == "index_expanded"
+            assert "candidate" not in result
+            assert result["child_urls"] == [child_url]
+            assert len(result["child_results"]) == 1
+
+            child_result = result["child_results"][0]
+            assert child_result["status"] == "candidate_created"
+
+            candidate = child_result["candidate"]
+            assert candidate["url"] == child_url
+            assert candidate["metadata"]["discovery_parent_url"] == index_url
+            assert (
+                candidate["metadata"]["discovery_source_page_type"]
+                == "opportunity_index"
+            )
+            assert (
+                candidate["metadata"]["discovery_relation"]
+                == "index_child"
+            )
+            assert candidate["metadata"]["index_expansion_depth"] == 1
+
+            assert (
+                candidate["metadata"]["source_classification"]["page_type"]
+                == "individual_opportunity"
+            )
+
+            assert len(evidence_engine.records) == 2
+            assert {
+                record["supporting_evidence"]["url"]
+                for record in evidence_engine.records
+            } == {index_url, child_url}
+
+            assert all(
+                child["status"] != "index_expanded"
+                for child in result["child_results"]
+            )
         finally:
             server.shutdown()
             server.server_close()
