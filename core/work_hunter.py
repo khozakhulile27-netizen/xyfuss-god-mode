@@ -41,6 +41,7 @@ class WorkHunter:
         evidence_engine=None,
         legitimacy_assessor=None,
         approval_service=None,
+        requirement_investigator=None,
         file_path="data/work_candidates.json",
     ):
         self.work_service_registry = work_service_registry
@@ -50,6 +51,7 @@ class WorkHunter:
         self.evidence_engine = evidence_engine
         self.legitimacy_assessor = legitimacy_assessor
         self.approval_service = approval_service
+        self.requirement_investigator = requirement_investigator
         self.file_path = file_path
 
         self.candidates = []
@@ -238,6 +240,154 @@ class WorkHunter:
     # -------------------------------------------------
     # HUNT CANDIDATE
     # -------------------------------------------------
+
+    # -------------------------------------------------
+    # RECORD REQUIREMENT CLARIFICATION
+    # -------------------------------------------------
+
+    def record_requirement_clarification(
+        self,
+        candidate_id,
+        clarification,
+        source="owner_clarification",
+        confirmation_source="owner_explicit",
+    ):
+        """Record clarification evidence and re-run candidate qualification."""
+
+        if self.evidence_engine is None:
+            raise RuntimeError(
+                "EvidenceEngine is not connected."
+            )
+
+        if self.requirement_investigator is None:
+            raise RuntimeError(
+                "WorkRequirementInvestigator is not connected."
+            )
+
+        clarification = self._text(clarification)
+        if not clarification:
+            raise ValueError(
+                "clarification is required."
+            )
+
+        candidate = next(
+            (
+                item
+                for item in self.candidates
+                if item.get("candidate_id") == candidate_id
+            ),
+            None,
+        )
+
+        if candidate is None:
+            raise ValueError(
+                "candidate not found: " + self._text(candidate_id)
+            )
+
+        evidence_record = self.evidence_engine.create_record(
+            source=source,
+            observation=clarification,
+            classification="observation",
+            confidence="MEDIUM",
+            verification="unverified",
+            supporting_evidence={
+                "candidate_id": candidate_id,
+                "confirmation_source": confirmation_source,
+            },
+        )
+
+        metadata = (
+            dict(candidate.get("metadata"))
+            if isinstance(candidate.get("metadata"), dict)
+            else {}
+        )
+
+        original_request = self._text(
+            metadata.get("requirement_request")
+            or candidate.get("description")
+            or candidate.get("title")
+        )
+
+        combined_request = "\n\n".join(
+            part
+            for part in (
+                original_request,
+                "Clarification provided:\n" + clarification,
+            )
+            if part
+        )
+
+        requirement_specification = (
+            self.requirement_investigator.investigate(
+                request=combined_request[:5000],
+                source=self._text(candidate.get("source")),
+                url=self._text(candidate.get("url")),
+                metadata={
+                    "request_type": "work_requirement_clarification",
+                    "candidate_id": candidate_id,
+                    "confirmation_source": confirmation_source,
+                },
+            )
+        )
+
+        metadata["requirement_request"] = original_request
+        metadata["requirement_specification"] = (
+            requirement_specification
+        )
+        metadata.setdefault(
+            "requirement_clarifications",
+            [],
+        )
+
+        metadata["requirement_clarifications"].append(
+            {
+                "clarification": clarification,
+                "source": source,
+                "confirmation_source": confirmation_source,
+                "evidence_id": evidence_record.get("id"),
+                "recorded_at": datetime.now().isoformat(),
+            }
+        )
+
+        metadata["requirement_evidence"] = (
+            requirement_specification.get(
+                "requirement_evidence",
+                [],
+            )
+        )
+
+        updated_candidate = dict(candidate)
+        updated_candidate["metadata"] = metadata
+
+        existing_evidence = (
+            updated_candidate.get("evidence")
+            if isinstance(
+                updated_candidate.get("evidence"),
+                list,
+            )
+            else []
+        )
+
+        clarification_evidence = {
+            "id": evidence_record.get("id"),
+            "timestamp": evidence_record.get("timestamp"),
+            "observation": evidence_record.get("observation"),
+            "classification": evidence_record.get("classification"),
+            "confidence": evidence_record.get("confidence"),
+            "verification": evidence_record.get("verification"),
+            "source": evidence_record.get("source"),
+            "tags": evidence_record.get("tags", []),
+            "supporting_evidence": evidence_record.get(
+                "supporting_evidence",
+                {},
+            ),
+        }
+
+        updated_candidate["evidence"] = (
+            existing_evidence + [clarification_evidence]
+        )
+
+        return self.hunt_candidate(updated_candidate)
 
     def hunt_candidate(self, candidate):
         validation = self.validate_candidate_input(

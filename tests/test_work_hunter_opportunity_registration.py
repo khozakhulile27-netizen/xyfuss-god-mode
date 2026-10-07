@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 import unittest
@@ -6,6 +7,8 @@ from core.opportunity_intelligence import OpportunityIntelligence
 from core.approval_service import ApprovalService
 from core.opportunity_legitimacy_assessor import OpportunityLegitimacyAssessor
 from core.work_hunter import WorkHunter
+from core.evidence_engine import EvidenceEngine
+from core.work_requirement_investigator import WorkRequirementInvestigator
 from core.work_service_matcher import WorkServiceMatcher
 from core.work_service_registry import WorkServiceRegistry
 
@@ -300,6 +303,146 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
             self.assertEqual(
                 candidate["metadata"]["requirement_specification"],
                 requirement_specification,
+            )
+
+    def test_requirement_clarification_persists_json_safe_evidence(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            services_path = os.path.join(
+                temp_dir,
+                "work_services.json",
+            )
+            candidates_path = os.path.join(
+                temp_dir,
+                "work_candidates.json",
+            )
+            evidence_path = os.path.join(
+                temp_dir,
+                "evidence.json",
+            )
+
+            registry = WorkServiceRegistry(
+                file_path=services_path
+            )
+
+            registry.register(
+                name="data_quality",
+                category="data",
+                description="Data quality work",
+                capability="data_intelligence",
+                executor="data_job_orchestrator",
+                inputs=["CSV or JSON dataset"],
+                deliverables=[
+                    "cleaned dataset",
+                    "data quality report",
+                ],
+                verification=[
+                    "validation",
+                    "quality scoring",
+                    "anomaly detection",
+                ],
+                risk_level="low",
+                autonomy="approval_required",
+                matching_skills=[
+                    "data_cleaning",
+                    "data_validation",
+                    "data_quality",
+                    "data_analysis",
+                ],
+            )
+
+            evidence_engine = EvidenceEngine(
+                file_path=evidence_path
+            )
+
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=WorkServiceMatcher(registry),
+                evidence_engine=evidence_engine,
+                requirement_investigator=WorkRequirementInvestigator(),
+                file_path=candidates_path,
+            )
+
+            candidate = hunter.hunt_candidate(
+                {
+                    "lane": "xyfuss_capability",
+                    "title": "Spreadsheet Cleaning",
+                    "source": "test",
+                    "url": "https://example.com/spreadsheet-cleaning",
+                    "description": "Clean and validate a spreadsheet.",
+                    "skills": [
+                        "data_cleaning",
+                        "data_validation",
+                    ],
+                    "evidence": [
+                        {
+                            "source": "test",
+                            "claim": "Spreadsheet cleaning work exists.",
+                            "verification": "verified",
+                            "confidence": "HIGH",
+                        }
+                    ],
+                    "metadata": {
+                        "requirement_request": (
+                            "Clean and validate a spreadsheet."
+                        )
+                    },
+                }
+            )
+
+            updated = hunter.record_requirement_clarification(
+                candidate_id=candidate["candidate_id"],
+                clarification=(
+                    "The client requires a cleaned CSV file "
+                    "with duplicate rows removed."
+                ),
+            )
+
+            self.assertIsInstance(updated, dict)
+            self.assertEqual(
+                len(updated["evidence"]),
+                2,
+            )
+            self.assertEqual(
+                updated["evidence"][-1]["classification"],
+                "observation",
+            )
+            self.assertEqual(
+                updated["evidence"][-1]["confidence"],
+                "medium",
+            )
+            self.assertEqual(
+                updated["evidence"][-1]["verification"],
+                "unverified",
+            )
+            self.assertEqual(
+                len(
+                    updated["metadata"][
+                        "requirement_clarifications"
+                    ]
+                ),
+                1,
+            )
+            self.assertIsInstance(
+                updated["metadata"][
+                    "requirement_specification"
+                ],
+                dict,
+            )
+            self.assertNotEqual(
+                updated["next_action"],
+                "approval_required",
+            )
+
+            with open(candidates_path, "r", encoding="utf-8") as handle:
+                persisted = json.load(handle)
+
+            self.assertEqual(
+                persisted[0]["candidate_id"],
+                candidate["candidate_id"],
+            )
+            self.assertEqual(
+                len(persisted[0]["evidence"]),
+                2,
             )
 
     def test_boolean_approval_alone_cannot_promote_candidate(self):
