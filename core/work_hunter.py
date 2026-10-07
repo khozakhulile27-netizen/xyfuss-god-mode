@@ -303,8 +303,23 @@ class WorkHunter:
                 "recommendation": "hold",
             }
 
+        candidate_metadata = (
+            candidate.get("metadata")
+            if isinstance(candidate.get("metadata"), dict)
+            else {}
+        )
+        current_availability = candidate_metadata.get(
+            "current_availability"
+        )
+        temporal_hold = current_availability in {
+            "expired",
+            "closed",
+            "stale",
+        }
+
         if (
-            evidence_assessment["status"] == "supported"
+            not temporal_hold
+            and evidence_assessment["status"] == "supported"
             and service_match.get("match")
             and legitimacy_assessment.get("status") == "pass"
             and legitimacy_assessment.get("recommendation")
@@ -312,7 +327,8 @@ class WorkHunter:
         ):
             next_action = "approval_required"
         elif (
-            evidence_assessment["status"] == "supported"
+            not temporal_hold
+            and evidence_assessment["status"] == "supported"
             and service_match.get("match")
             and legitimacy_assessment.get("status") == "review"
             and legitimacy_assessment.get("recommendation")

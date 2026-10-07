@@ -76,6 +76,21 @@ class GlobalCollector:
                     "",
                 )
 
+                response_headers = {}
+                if hasattr(response.headers, "items"):
+                    response_headers = {
+                        str(key).lower(): str(value)
+                        for key, value in response.headers.items()
+                        if str(key).lower()
+                        in {
+                            "date",
+                            "last-modified",
+                            "etag",
+                            "expires",
+                            "cache-control",
+                        }
+                    }
+
                 body = response.read(self.max_content_bytes + 1)
                 content_truncated = len(body) > self.max_content_bytes
                 if content_truncated:
@@ -106,6 +121,7 @@ class GlobalCollector:
                         "finished_at": finished.isoformat(),
                         "status_code": response.status,
                         "content_type": content_type,
+                        "headers": response_headers,
                         "bytes_received": len(body),
                         "content_truncated": content_truncated,
                     },

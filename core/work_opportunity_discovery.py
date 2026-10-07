@@ -376,6 +376,18 @@ class WorkOpportunityDiscovery:
                     f"Structured valid through: {valid_through}"
                 )
 
+            date_modified = record.get("dateModified")
+            if date_modified:
+                lines.append(
+                    f"Structured date modified: {date_modified}"
+                )
+
+            closing_date = record.get("closingDate")
+            if closing_date:
+                lines.append(
+                    f"Structured closing date: {closing_date}"
+                )
+
             direct_apply = record.get("directApply")
             if direct_apply is not None:
                 lines.append(
@@ -498,6 +510,228 @@ class WorkOpportunityDiscovery:
             "mode": mode,
             "application_indicator": application,
             "direct_indicator": direct,
+        }
+
+    @staticmethod
+    def _parse_opportunity_date(value):
+        """Parse a source-published opportunity date without guessing."""
+        if value is None:
+            return None
+
+        raw = str(value).strip()
+        if not raw:
+            return None
+
+        normalized = raw
+        if normalized.endswith("Z"):
+            normalized = normalized[:-1] + "+00:00"
+
+        try:
+            return datetime.fromisoformat(normalized)
+        except ValueError:
+            try:
+                return datetime.strptime(raw, "%Y-%m-%d").replace(
+                    hour=0,
+                    minute=0,
+                    second=0,
+                    microsecond=0,
+                )
+            except ValueError:
+                return None
+
+    @staticmethod
+    def _comparison_datetime(value):
+        """Return a comparable datetime without inventing timezone data."""
+        if value is None:
+            return None
+
+        if value.tzinfo is not None and value.utcoffset() is not None:
+            return value.astimezone().replace(tzinfo=None)
+
+        return value
+
+    def assess_temporal_availability(
+        self,
+        text,
+        structured_data=None,
+        collected_at=None,
+        stale_after_days=90,
+    ):
+        """
+        Combine temporal and textual evidence about opportunity freshness
+        and current availability.
+
+        HTTP reachability is not treated as proof that an opportunity is
+        currently available. Missing dates are preserved as unknown rather
+        than guessed.
+        """
+        structured_data = (
+            structured_data
+            if isinstance(structured_data, dict)
+            else {}
+        )
+
+        temporal_records = []
+        records = structured_data.get("records", [])
+
+        if isinstance(records, list):
+            for record in records:
+                if not isinstance(record, dict):
+                    continue
+
+                for field in (
+                    "datePosted",
+                    "dateModified",
+                    "validThrough",
+                    "closingDate",
+                ):
+                    parsed = self._parse_opportunity_date(
+                        record.get(field)
+                    )
+                    if parsed is not None:
+                        temporal_records.append(
+                            {
+                                "field": field,
+                                "raw": record.get(field),
+                                "value": parsed,
+                            }
+                        )
+
+        reference_time = self._parse_opportunity_date(
+            collected_at
+        )
+        if reference_time is None:
+            reference_time = datetime.now()
+
+        reference_time = self._comparison_datetime(reference_time)
+
+        posted_dates = [
+            item["value"]
+            for item in temporal_records
+            if item["field"] == "datePosted"
+        ]
+        modified_dates = [
+            item["value"]
+            for item in temporal_records
+            if item["field"] == "dateModified"
+        ]
+        closing_dates = [
+            item["value"]
+            for item in temporal_records
+            if item["field"] in {"validThrough", "closingDate"}
+        ]
+
+        posted_date = (
+            max(posted_dates)
+            if posted_dates
+            else None
+        )
+        modified_date = (
+            max(modified_dates)
+            if modified_dates
+            else None
+        )
+        closing_date = (
+            min(closing_dates)
+            if closing_dates
+            else None
+        )
+
+        posted_date = self._comparison_datetime(posted_date)
+        modified_date = self._comparison_datetime(modified_date)
+        closing_date = self._comparison_datetime(closing_date)
+
+        text_availability = self.classify_availability(text)
+
+        freshness_status = "unknown"
+        age_days = None
+        freshness_basis = None
+
+        freshness_date = modified_date or posted_date
+
+        if freshness_date is not None:
+            age_seconds = (
+                reference_time - freshness_date
+            ).total_seconds()
+
+            if age_seconds >= 0:
+                age_days = age_seconds / 86400
+
+                if age_days <= 30:
+                    freshness_status = "fresh"
+                elif age_days <= float(stale_after_days):
+                    freshness_status = "aging"
+                else:
+                    freshness_status = "stale"
+
+                freshness_basis = (
+                    "dateModified"
+                    if modified_date is not None
+                    else "datePosted"
+                )
+
+        current_availability = "unknown"
+        availability_basis = []
+
+        if text_availability["expired_indicator"]:
+            current_availability = "expired"
+            availability_basis.append("text_expired_indicator")
+        elif text_availability["closed_indicator"]:
+            current_availability = "closed"
+            availability_basis.append("text_closed_indicator")
+        elif closing_date is not None:
+            if closing_date < reference_time:
+                current_availability = "expired"
+                availability_basis.append("closing_date_passed")
+            else:
+                current_availability = "likely_available"
+                availability_basis.append("future_closing_date")
+        elif text_availability["open_indicator"]:
+            current_availability = "likely_available"
+            availability_basis.append("text_open_indicator")
+
+        if current_availability in {"unknown", "likely_available"}:
+            if freshness_status == "stale":
+                current_availability = "stale"
+                availability_basis.append("listing_age")
+
+        return {
+            "current_availability": current_availability,
+            "freshness_status": freshness_status,
+            "age_days": age_days,
+            "freshness_basis": freshness_basis,
+            "availability_basis": availability_basis,
+            "date_posted": (
+                posted_date.isoformat()
+                if posted_date is not None
+                else None
+            ),
+            "date_modified": (
+                modified_date.isoformat()
+                if modified_date is not None
+                else None
+            ),
+            "closing_date": (
+                closing_date.isoformat()
+                if closing_date is not None
+                else None
+            ),
+            "valid_through": next(
+                (
+                    item["value"].isoformat()
+                    for item in temporal_records
+                    if item["field"] == "validThrough"
+                ),
+                None,
+            ),
+            "text_availability_status": text_availability["status"],
+            "temporal_evidence": [
+                {
+                    "field": item["field"],
+                    "value": str(item["raw"]),
+                }
+                for item in temporal_records
+            ],
         }
 
     def classify_availability(self, text):
@@ -903,6 +1137,11 @@ class WorkOpportunityDiscovery:
 
         application_mode = self.classify_application_mode(analysis_text)
         availability = self.classify_availability(text)
+        temporal_availability = self.assess_temporal_availability(
+            text,
+            structured_data=structured_data,
+            collected_at=observation.get("collected_at"),
+        )
 
         observation_fingerprint = self._observation_fingerprint(
             url,
@@ -1089,6 +1328,36 @@ class WorkOpportunityDiscovery:
                 ],
                 "availability_expired_indicator": availability[
                     "expired_indicator"
+                ],
+                "current_availability": temporal_availability[
+                    "current_availability"
+                ],
+                "freshness_status": temporal_availability[
+                    "freshness_status"
+                ],
+                "freshness_age_days": temporal_availability[
+                    "age_days"
+                ],
+                "freshness_basis": temporal_availability[
+                    "freshness_basis"
+                ],
+                "availability_basis": temporal_availability[
+                    "availability_basis"
+                ],
+                "date_posted": temporal_availability[
+                    "date_posted"
+                ],
+                "date_modified": temporal_availability[
+                    "date_modified"
+                ],
+                "valid_through": temporal_availability[
+                    "valid_through"
+                ],
+                "closing_date": temporal_availability[
+                    "closing_date"
+                ],
+                "temporal_evidence": temporal_availability[
+                    "temporal_evidence"
                 ],
                 "discovered_at": datetime.now().isoformat(),
                 **(

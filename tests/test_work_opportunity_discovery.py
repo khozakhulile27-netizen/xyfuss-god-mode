@@ -238,6 +238,689 @@ def run_test():
             os.chdir(original_directory)
 
 
+def test_discover_url_keeps_availability_unknown_without_temporal_evidence():
+    with tempfile.TemporaryDirectory() as temp_dir:
+        page_path = os.path.join(
+            temp_dir,
+            "undated-job.html",
+        )
+
+        page = """
+<html>
+  <head>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "JobPosting",
+      "title": "Python Data Quality Job",
+      "description": "Provide data quality services for customer datasets.",
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "Example Data Company"
+      }
+    }
+    </script>
+  </head>
+  <body>
+    <h1>Python Data Quality Job</h1>
+    <p>Please review the opportunity details.</p>
+  </body>
+</html>
+"""
+
+        with open(
+            page_path,
+            "w",
+            encoding="utf-8",
+        ) as handle:
+            handle.write(page)
+
+        server = ThreadingHTTPServer(
+            ("127.0.0.1", 0),
+            SilentHandler,
+        )
+
+        original_directory = os.getcwd()
+        os.chdir(temp_dir)
+
+        thread = threading.Thread(
+            target=server.serve_forever,
+            daemon=True,
+        )
+        thread.start()
+
+        try:
+            registry = WorkServiceRegistry(
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_services.json",
+                )
+            )
+
+            registry.register(
+                name="data_quality",
+                category="data",
+                description=(
+                    "Profile, clean, validate, reconcile, "
+                    "and analyze datasets."
+                ),
+                capability="data_intelligence",
+                executor="data_job_orchestrator",
+                inputs=["CSV or JSON dataset"],
+                deliverables=[
+                    "cleaned dataset",
+                    "data quality report",
+                ],
+                verification=[
+                    "validation",
+                    "quality scoring",
+                ],
+                risk_level="low",
+                autonomy="approval_required",
+                matching_skills=[
+                    "data_cleaning",
+                    "data_validation",
+                    "data_quality",
+                    "data_analysis",
+                ],
+            )
+
+            matcher = WorkServiceMatcher(registry)
+
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=matcher,
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                opportunity_intelligence=None,
+                collector=None,
+                evidence_engine=None,
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_candidates.json",
+                ),
+            )
+
+            collector = GlobalCollector(
+                timeout=5,
+                max_content_bytes=50000,
+            )
+
+            evidence_engine = EvidenceEngine(
+                registry=registry,
+                file_path=os.path.join(
+                    temp_dir,
+                    "evidence.json",
+                ),
+            )
+
+            discovery = WorkOpportunityDiscovery(
+                collector=collector,
+                work_hunter=hunter,
+                evidence_engine=evidence_engine,
+            )
+
+            url = (
+                "http://127.0.0.1:"
+                + str(server.server_port)
+                + "/undated-job.html"
+            )
+
+            result = discovery.discover_url(
+                url=url,
+                lane="xyfuss_capability",
+                title="Python Data Quality Job",
+                source_name="local_unknown_test",
+                source_type="test_web",
+                category="data",
+                skills=[
+                    "data_cleaning",
+                    "data_validation",
+                    "data_quality",
+                    "data_analysis",
+                ],
+                estimated_amount=500,
+                currency="ZAR",
+            )
+
+            assert result["status"] == "candidate_created"
+
+            metadata = result["candidate"]["metadata"]
+
+            assert metadata["current_availability"] == "unknown"
+            assert metadata["freshness_status"] == "unknown"
+            assert metadata["freshness_basis"] is None
+            assert metadata["freshness_age_days"] is None
+            assert metadata["date_posted"] is None
+            assert metadata["date_modified"] is None
+            assert metadata["valid_through"] is None
+            assert metadata["closing_date"] is None
+            assert metadata["availability_basis"] == []
+
+        finally:
+            server.shutdown()
+            server.server_close()
+            os.chdir(original_directory)
+
+
+def test_discover_url_marks_old_listing_as_stale_without_closing_date():
+    with tempfile.TemporaryDirectory() as temp_dir:
+        page_path = os.path.join(
+            temp_dir,
+            "old-job.html",
+        )
+
+        page = """
+<html>
+  <head>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "JobPosting",
+      "title": "Python Data Quality Job",
+      "description": "Provide data quality services for customer datasets.",
+      "datePosted": "2025-01-01",
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "Example Data Company"
+      }
+    }
+    </script>
+  </head>
+  <body>
+    <h1>Python Data Quality Job</h1>
+    <p>Please review the opportunity details.</p>
+  </body>
+</html>
+"""
+
+        with open(
+            page_path,
+            "w",
+            encoding="utf-8",
+        ) as handle:
+            handle.write(page)
+
+        server = ThreadingHTTPServer(
+            ("127.0.0.1", 0),
+            SilentHandler,
+        )
+
+        original_directory = os.getcwd()
+        os.chdir(temp_dir)
+
+        thread = threading.Thread(
+            target=server.serve_forever,
+            daemon=True,
+        )
+        thread.start()
+
+        try:
+            registry = WorkServiceRegistry(
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_services.json",
+                )
+            )
+
+            registry.register(
+                name="data_quality",
+                category="data",
+                description=(
+                    "Profile, clean, validate, reconcile, "
+                    "and analyze datasets."
+                ),
+                capability="data_intelligence",
+                executor="data_job_orchestrator",
+                inputs=["CSV or JSON dataset"],
+                deliverables=[
+                    "cleaned dataset",
+                    "data quality report",
+                ],
+                verification=[
+                    "validation",
+                    "quality scoring",
+                ],
+                risk_level="low",
+                autonomy="approval_required",
+                matching_skills=[
+                    "data_cleaning",
+                    "data_validation",
+                    "data_quality",
+                    "data_analysis",
+                ],
+            )
+
+            matcher = WorkServiceMatcher(registry)
+
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=matcher,
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                opportunity_intelligence=None,
+                collector=None,
+                evidence_engine=None,
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_candidates.json",
+                ),
+            )
+
+            collector = GlobalCollector(
+                timeout=5,
+                max_content_bytes=50000,
+            )
+
+            evidence_engine = EvidenceEngine(
+                registry=registry,
+                file_path=os.path.join(
+                    temp_dir,
+                    "evidence.json",
+                ),
+            )
+
+            discovery = WorkOpportunityDiscovery(
+                collector=collector,
+                work_hunter=hunter,
+                evidence_engine=evidence_engine,
+            )
+
+            url = (
+                "http://127.0.0.1:"
+                + str(server.server_port)
+                + "/old-job.html"
+            )
+
+            result = discovery.discover_url(
+                url=url,
+                lane="xyfuss_capability",
+                title="Python Data Quality Job",
+                source_name="local_stale_test",
+                source_type="test_web",
+                category="data",
+                skills=[
+                    "data_cleaning",
+                    "data_validation",
+                    "data_quality",
+                    "data_analysis",
+                ],
+                estimated_amount=500,
+                currency="ZAR",
+            )
+
+            assert result["status"] == "candidate_created"
+
+            metadata = result["candidate"]["metadata"]
+
+            assert metadata["freshness_status"] == "stale"
+            assert metadata["freshness_basis"] == "datePosted"
+            assert metadata["current_availability"] == "stale"
+            assert metadata["closing_date"] is None
+
+        finally:
+            server.shutdown()
+            server.server_close()
+            os.chdir(original_directory)
+
+
+def test_discover_url_does_not_treat_http_200_as_current_availability():
+    with tempfile.TemporaryDirectory() as temp_dir:
+        page_path = os.path.join(
+            temp_dir,
+            "expired-job.html",
+        )
+
+        page = """
+        <html>
+          <head>
+            <script type="application/ld+json">
+            {
+              "@context": "https://schema.org",
+              "@type": "JobPosting",
+              "title": "Python Data Quality Job",
+              "description": "Provide data quality services for customer datasets.",
+              "datePosted": "2026-07-01",
+              "validThrough": "2026-08-01",
+              "closingDate": "2026-08-01",
+              "hiringOrganization": {
+                "@type": "Organization",
+                "name": "Example Data Company"
+              }
+            }
+            </script>
+          </head>
+          <body>
+            <h1>Python Data Quality Job</h1>
+            <p>This page is still publicly accessible.</p>
+            <p>Please review the opportunity details.</p>
+          </body>
+        </html>
+        """
+
+        with open(
+            page_path,
+            "w",
+            encoding="utf-8",
+        ) as handle:
+            handle.write(page)
+
+        server = ThreadingHTTPServer(
+            ("127.0.0.1", 0),
+            SilentHandler,
+        )
+
+        original_directory = os.getcwd()
+        os.chdir(temp_dir)
+
+        thread = threading.Thread(
+            target=server.serve_forever,
+            daemon=True,
+        )
+        thread.start()
+
+        try:
+            registry = WorkServiceRegistry(
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_services.json",
+                )
+            )
+
+            registry.register(
+                name="data_quality",
+                category="data",
+                description=(
+                    "Profile, clean, validate, reconcile, "
+                    "and analyze datasets."
+                ),
+                capability="data_intelligence",
+                executor="data_job_orchestrator",
+                inputs=["CSV or JSON dataset"],
+                deliverables=[
+                    "cleaned dataset",
+                    "data quality report",
+                ],
+                verification=[
+                    "validation",
+                    "quality scoring",
+                ],
+                risk_level="low",
+                autonomy="approval_required",
+                matching_skills=[
+                    "data_cleaning",
+                    "data_validation",
+                    "data_quality",
+                    "data_analysis",
+                ],
+            )
+
+            matcher = WorkServiceMatcher(registry)
+
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=matcher,
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                opportunity_intelligence=None,
+                collector=None,
+                evidence_engine=None,
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_candidates.json",
+                ),
+            )
+
+            collector = GlobalCollector(
+                timeout=5,
+                max_content_bytes=50000,
+            )
+
+            evidence_engine = EvidenceEngine(
+                registry=registry,
+                file_path=os.path.join(
+                    temp_dir,
+                    "evidence.json",
+                ),
+            )
+
+            discovery = WorkOpportunityDiscovery(
+                collector=collector,
+                work_hunter=hunter,
+                evidence_engine=evidence_engine,
+            )
+
+            url = (
+                "http://127.0.0.1:"
+                + str(server.server_port)
+                + "/expired-job.html"
+            )
+
+            result = discovery.discover_url(
+                url=url,
+                lane="xyfuss_capability",
+                title="Python Data Quality Job",
+                source_name="local_expired_test",
+                source_type="test_web",
+                category="data",
+                skills=[
+                    "data_cleaning",
+                    "data_validation",
+                    "data_quality",
+                    "data_analysis",
+                ],
+                estimated_amount=500,
+                currency="ZAR",
+            )
+
+            assert result["status"] == "candidate_created"
+
+            metadata = result["candidate"]["metadata"]
+
+            assert metadata["current_availability"] == "expired"
+            assert "closing_date_passed" in metadata[
+                "availability_basis"
+            ]
+
+            retrieval = result["candidate"]["metadata"].get(
+                "retrieval"
+            )
+
+            assert (
+                retrieval is None
+                or retrieval.get("status") != "HTTP_ERROR"
+            )
+        finally:
+            server.shutdown()
+            server.server_close()
+            os.chdir(original_directory)
+
+
+def test_discover_url_exposes_temporal_availability_metadata():
+    with tempfile.TemporaryDirectory() as temp_dir:
+        page_path = os.path.join(
+            temp_dir,
+            "temporal-job.html",
+        )
+
+        page = """
+        <html>
+          <head>
+            <script type="application/ld+json">
+            {
+              "@context": "https://schema.org",
+              "@type": "JobPosting",
+              "title": "Python Data Quality Engineer",
+              "description": "Clean and validate customer datasets.",
+              "datePosted": "2026-10-01",
+              "dateModified": "2026-10-05",
+              "validThrough": "2099-11-30",
+              "closingDate": "2099-11-30",
+              "hiringOrganization": {
+                "@type": "Organization",
+                "name": "Example Data Company"
+              }
+            }
+            </script>
+          </head>
+          <body>
+            <h1>Python Data Quality Engineer</h1>
+            <p>Clean and validate customer datasets.</p>
+            <p>This is a freelance project. Contact us for the project.</p>
+            <p>Payment: ZAR 500.</p>
+            <p>Applications are currently open.</p>
+          </body>
+        </html>
+        """
+
+        with open(
+            page_path,
+            "w",
+            encoding="utf-8",
+        ) as handle:
+            handle.write(page)
+
+        server = ThreadingHTTPServer(
+            ("127.0.0.1", 0),
+            SilentHandler,
+        )
+
+        original_directory = os.getcwd()
+        os.chdir(temp_dir)
+
+        thread = threading.Thread(
+            target=server.serve_forever,
+            daemon=True,
+        )
+        thread.start()
+
+        try:
+            registry = WorkServiceRegistry(
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_services.json",
+                )
+            )
+
+            registry.register(
+                name="data_quality",
+                category="data",
+                description=(
+                    "Profile, clean, validate, reconcile, "
+                    "and analyze datasets."
+                ),
+                capability="data_intelligence",
+                executor="data_job_orchestrator",
+                inputs=["CSV or JSON dataset"],
+                deliverables=[
+                    "cleaned dataset",
+                    "data quality report",
+                ],
+                verification=[
+                    "validation",
+                    "quality scoring",
+                ],
+                risk_level="low",
+                autonomy="approval_required",
+                matching_skills=[
+                    "data_cleaning",
+                    "data_validation",
+                    "data_quality",
+                    "data_analysis",
+                ],
+            )
+
+            matcher = WorkServiceMatcher(registry)
+
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=matcher,
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                opportunity_intelligence=None,
+                collector=None,
+                evidence_engine=None,
+                file_path=os.path.join(
+                    temp_dir,
+                    "work_candidates.json",
+                ),
+            )
+
+            collector = GlobalCollector(
+                timeout=5,
+                max_content_bytes=50000,
+            )
+
+            evidence_engine = EvidenceEngine(
+                registry=registry,
+                file_path=os.path.join(
+                    temp_dir,
+                    "evidence.json",
+                ),
+            )
+
+            discovery = WorkOpportunityDiscovery(
+                collector=collector,
+                work_hunter=hunter,
+                evidence_engine=evidence_engine,
+            )
+
+            url = (
+                "http://127.0.0.1:"
+                + str(server.server_port)
+                + "/temporal-job.html"
+            )
+
+            result = discovery.discover_url(
+                url=url,
+                lane="xyfuss_capability",
+                title="Python Data Quality Engineer",
+                source_name="local_temporal_test",
+                source_type="test_web",
+                category="data",
+                skills=[
+                    "data_cleaning",
+                    "data_validation",
+                    "data_quality",
+                    "data_analysis",
+                ],
+                estimated_amount=500,
+                currency="ZAR",
+            )
+
+            assert result["status"] == "candidate_created"
+
+            metadata = result["candidate"]["metadata"]
+
+            assert metadata["current_availability"] == (
+                "likely_available"
+            )
+            assert metadata["freshness_status"] == "fresh"
+            assert metadata["freshness_basis"] == "dateModified"
+            assert metadata["date_posted"] == (
+                "2026-10-01T00:00:00"
+            )
+            assert metadata["date_modified"] == (
+                "2026-10-05T00:00:00"
+            )
+            assert metadata["valid_through"] == (
+                "2099-11-30T00:00:00"
+            )
+            assert metadata["closing_date"] == (
+                "2099-11-30T00:00:00"
+            )
+
+            temporal_fields = {
+                item["field"]
+                for item in metadata["temporal_evidence"]
+            }
+
+            assert "datePosted" in temporal_fields
+            assert "dateModified" in temporal_fields
+            assert "validThrough" in temporal_fields
+            assert "closingDate" in temporal_fields
+        finally:
+            server.shutdown()
+            server.server_close()
+            os.chdir(original_directory)
+
+
 if __name__ == "__main__":
     run_test()
 

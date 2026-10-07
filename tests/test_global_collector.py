@@ -198,6 +198,59 @@ class GlobalCollectorTests(unittest.TestCase):
             "quarantined",
         )
 
+    def test_collect_url_preserves_freshness_headers(self):
+        collector = GlobalCollector()
+
+        class FakeHeaders:
+            def items(self):
+                return [
+                    ("Content-Type", "text/html; charset=utf-8"),
+                    ("Date", "Tue, 07 Oct 2026 06:00:00 GMT"),
+                    ("Last-Modified", "Mon, 06 Oct 2026 12:00:00 GMT"),
+                    ("ETag", '"fresh-123"'),
+                    ("Expires", "Wed, 08 Oct 2026 06:00:00 GMT"),
+                    ("Cache-Control", "max-age=3600"),
+                ]
+
+            def get(self, name, default=""):
+                values = dict(self.items())
+                return values.get(name, default)
+
+        class FakeResponse:
+            status = 200
+            headers = FakeHeaders()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc_value, traceback):
+                return False
+
+            def read(self, size=-1):
+                return b"<html><body>Open opportunity</body></html>"
+
+        with patch(
+            "core.global_collector.urlopen",
+            return_value=FakeResponse(),
+        ):
+            observation = collector.collect_url(
+                url="https://example.test/fresh",
+                source_name="test_freshness",
+                source_type="test_web",
+            )
+
+        self.assertEqual(observation["retrieval"]["status"], "SUCCESS")
+        self.assertEqual(
+            observation["retrieval"]["headers"],
+            {
+                "date": "Tue, 07 Oct 2026 06:00:00 GMT",
+                "last-modified": "Mon, 06 Oct 2026 12:00:00 GMT",
+                "etag": '"fresh-123"',
+                "expires": "Wed, 08 Oct 2026 06:00:00 GMT",
+                "cache-control": "max-age=3600",
+            },
+        )
+
     def test_binary_content_is_rejected_or_quarantined(self):
         collector = GlobalCollector()
 

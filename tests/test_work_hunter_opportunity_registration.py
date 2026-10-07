@@ -789,5 +789,130 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
             self.assertEqual(response["status"], "approved")
             self.assertTrue(response["approved"])
 
+
+    def test_temporally_unavailable_candidate_is_held(self):
+        for availability in ("expired", "closed", "stale"):
+            with self.subTest(availability=availability):
+                with tempfile.TemporaryDirectory() as temp_dir:
+                    services_path = os.path.join(
+                        temp_dir,
+                        "work_services.json",
+                    )
+                    candidates_path = os.path.join(
+                        temp_dir,
+                        "work_candidates.json",
+                    )
+                    opportunities_path = os.path.join(
+                        temp_dir,
+                        "opportunities.json",
+                    )
+                    approvals_path = os.path.join(
+                        temp_dir,
+                        "approvals.json",
+                    )
+
+                    registry = WorkServiceRegistry(
+                        file_path=services_path
+                    )
+
+                    registry.register(
+                        name="data_quality",
+                        category="data",
+                        description="Data quality work",
+                        capability="data_intelligence",
+                        executor="data_job_orchestrator",
+                        inputs=["CSV or JSON dataset"],
+                        deliverables=[
+                            "cleaned dataset",
+                            "data quality report",
+                        ],
+                        verification=[
+                            "validation",
+                            "quality scoring",
+                            "anomaly detection",
+                        ],
+                        risk_level="low",
+                        autonomy="approval_required",
+                        matching_skills=[
+                            "data_cleaning",
+                            "data_validation",
+                            "data_quality",
+                            "data_analysis",
+                        ],
+                    )
+
+                    matcher = WorkServiceMatcher(registry)
+
+                    opportunity_intelligence = OpportunityIntelligence(
+                        file_path=opportunities_path
+                    )
+                    approval_service = ApprovalService(
+                        notification_service=None,
+                        audit_log=None,
+                        file_path=approvals_path,
+                    )
+
+                    hunter = WorkHunter(
+                        work_service_registry=registry,
+                        work_service_matcher=matcher,
+                        opportunity_intelligence=opportunity_intelligence,
+                        legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                        approval_service=approval_service,
+                        file_path=candidates_path,
+                    )
+
+                    candidate = hunter.hunt_candidate(
+                        {
+                            "lane": "xyfuss_capability",
+                            "title": "Data Quality Contract",
+                            "source": "test",
+                            "url": (
+                                "https://example.com/"
+                                f"data-quality-{availability}"
+                            ),
+                            "description": (
+                                "Clean and validate a CSV dataset. "
+                                "Deliver a cleaned CSV file and a "
+                                "data quality report."
+                            ),
+                            "skills": [
+                                "data_cleaning",
+                                "data_validation",
+                                "data_quality",
+                                "data_analysis",
+                            ],
+                            "evidence": [
+                                {
+                                    "source": "test",
+                                    "claim": (
+                                        "Data quality contract exists."
+                                    ),
+                                    "verification": "verified",
+                                    "confidence": "HIGH",
+                                }
+                            ],
+                            "estimated_amount": 500,
+                            "currency": "ZAR",
+                            "category": "data",
+                            "metadata": {
+                                "current_availability": availability,
+                            },
+                        }
+                    )
+
+                    self.assertTrue(
+                        candidate["service_match"]["match"]
+                    )
+                    self.assertEqual(
+                        candidate["legitimacy_assessment"]["status"],
+                        "pass",
+                    )
+                    self.assertEqual(
+                        candidate["next_action"],
+                        "hold",
+                    )
+
+
+
 if __name__ == "__main__":
     unittest.main()
