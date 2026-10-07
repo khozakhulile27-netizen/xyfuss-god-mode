@@ -1429,9 +1429,10 @@ def test_discover_url_deduplicates_unchanged_evidence_but_records_changed_conten
                 <html>
                 <head><title>Changing Data Contract</title></head>
                 <body>
-                <h1>Data Quality Contract</h1>
-                <p>A client needs data cleaning and validation services.</p>
-                <p>This is a freelance project.</p>
+                <h1>Data Quality Work Opportunity</h1>
+                <p>A client needs data cleaning and validation.</p>
+                <p>This is a data quality work opportunity.</p>
+                <p>Applications are currently open. Apply now.</p>
                 <p>Payment: ZAR 500.</p>
                 </body>
                 </html>
@@ -1574,6 +1575,7 @@ def test_discover_url_deduplicates_unchanged_evidence_but_records_changed_conten
                     <h1>Data Quality Contract</h1>
                     <p>Version two: clean, validate, and reconcile a dataset.</p>
                     <p>This is a freelance project.</p>
+                    <p>Applications are currently open. Apply now.</p>
                     </body>
                     </html>
                     """
@@ -1936,6 +1938,16 @@ def test_qualify_work_opportunity_is_type_aware():
     employment_result = discovery.qualify_work_opportunity(
         employment_specification,
         employment_classification,
+        temporal_availability={
+            "current_availability": "likely_available",
+            "freshness_status": "fresh",
+            "availability_basis": ["future_closing_date"],
+        },
+        application_mode={
+            "mode": "application",
+            "application_indicator": ["apply"],
+            "direct_indicator": [],
+        },
     )
 
     assert employment_result["qualified"] is True
@@ -1974,6 +1986,16 @@ def test_qualify_work_opportunity_is_type_aware():
     other_work_result = discovery.qualify_work_opportunity(
         other_work_specification,
         other_work_classification,
+        temporal_availability={
+            "current_availability": "likely_available",
+            "freshness_status": "fresh",
+            "availability_basis": ["text_open_indicator"],
+        },
+        application_mode={
+            "mode": "application",
+            "application_indicator": ["apply"],
+            "direct_indicator": [],
+        },
     )
 
     assert other_work_result["qualified"] is True

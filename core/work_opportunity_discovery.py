@@ -39,10 +39,6 @@ class WorkOpportunityDiscovery:
         r"\brequest a quote\b",
         r"\bget a quote\b",
         r"\bhire\b",
-        r"\bfreelance\b",
-        r"\bcontract\b",
-        r"\bproject\b",
-        r"\bservice\b",
     )
 
     def __init__(
@@ -791,14 +787,29 @@ class WorkOpportunityDiscovery:
             "expired_indicator": expired,
         }
 
-    def qualify_work_opportunity(self, requirement_specification, opportunity_type_classification=None):
+    def qualify_work_opportunity(
+        self,
+        requirement_specification,
+        opportunity_type_classification=None,
+        temporal_availability=None,
+        application_mode=None,
+    ):
         """
-        Decide whether an investigated public page contains explicit evidence
-        of an actionable work opportunity.
+        Decide whether investigated evidence supports a real, understood,
+        current, and actionable work opportunity.
 
-        Qualification is intentionally separate from legitimacy, approval,
-        acceptance, or execution. Missing details such as payment or deadline
-        do not by themselves disqualify a genuine opportunity.
+        Qualification is intentionally stronger than "this looks like work".
+        It does not prove legitimacy, safety, approval, acceptance, or
+        execution authorization.
+
+        Required qualification dimensions:
+        - explicit opportunity/work evidence
+        - sufficient understanding for the opportunity type
+        - current availability established by temporal evidence
+        - an observable actionable application/direct path
+
+        Missing non-critical details such as payment or deadline do not by
+        themselves disqualify a genuine opportunity.
         """
         specification = (
             requirement_specification
@@ -813,6 +824,11 @@ class WorkOpportunityDiscovery:
         workload = specification.get("workload") or []
         acceptance_criteria = specification.get("acceptance_criteria") or []
         deadline = specification.get("deadline")
+        client_instructions = specification.get("client_instructions") or []
+        unknowns = specification.get("unknowns") or []
+        investigation_status = str(
+            specification.get("investigation_status") or ""
+        ).lower()
 
         signals = []
 
@@ -830,6 +846,8 @@ class WorkOpportunityDiscovery:
             signals.append("acceptance_criteria")
         if deadline:
             signals.append("deadline")
+        if client_instructions:
+            signals.append("client_instructions")
 
         original_request = str(
             specification.get("original_request") or ""
@@ -850,6 +868,9 @@ class WorkOpportunityDiscovery:
             )
         )
 
+        if role_language:
+            signals.append("role_language")
+
         corroborating_signals = []
         if payment_terms:
             corroborating_signals.append("payment_terms")
@@ -859,7 +880,7 @@ class WorkOpportunityDiscovery:
             corroborating_signals.append("acceptance_criteria")
         if deadline:
             corroborating_signals.append("deadline")
-        if specification.get("client_instructions"):
+        if client_instructions:
             corroborating_signals.append("client_instructions")
         if role_language:
             corroborating_signals.append("role_language")
@@ -867,7 +888,7 @@ class WorkOpportunityDiscovery:
         opportunity_type = str(
             (opportunity_type_classification or {}).get(
                 "opportunity_type",
-                ""
+                "",
             )
         )
 
@@ -888,56 +909,28 @@ class WorkOpportunityDiscovery:
             employment_condition or employment_information
         )
 
+        if employment_condition:
+            signals.append("employment_condition")
+        if employment_information:
+            signals.append("employment_information")
+
+        # Primary evidence means the page describes an actual opportunity,
+        # not merely a topic, explanation, or general information.
         if opportunity_type == "employment":
             has_primary_signal = employment_evidence
-            qualified = bool(
-                has_primary_signal
-                and (
-                    corroborating_signals
-                    or role_language
-                )
-            )
         elif opportunity_type == "contract":
             has_primary_signal = bool(
-                employment_evidence
-                or tasks
-                or deliverables
-            )
-            qualified = bool(
-                has_primary_signal
-                and (
-                    corroborating_signals
-                    or role_language
-                )
+                employment_evidence or tasks or deliverables
             )
         elif opportunity_type == "gig_microtask":
             has_primary_signal = bool(tasks or workload)
-            qualified = bool(
-                has_primary_signal
-                and corroborating_signals
-            )
         elif opportunity_type == "bounty":
             has_primary_signal = bool(
-                tasks
-                or deliverables
-                or acceptance_criteria
-            )
-            qualified = bool(
-                has_primary_signal
-                and corroborating_signals
+                tasks or deliverables or acceptance_criteria
             )
         elif opportunity_type == "competition":
             has_primary_signal = bool(
-                tasks
-                or deliverables
-                or acceptance_criteria
-            )
-            qualified = bool(
-                has_primary_signal
-                and (
-                    corroborating_signals
-                    or workload
-                )
+                tasks or deliverables or acceptance_criteria
             )
         elif opportunity_type == "other_legitimate_work":
             candidate_requirements = (
@@ -950,38 +943,183 @@ class WorkOpportunityDiscovery:
                 for requirement in candidate_requirements
             )
             has_primary_signal = bool(
-                corroborating_signals
-                or has_observed_requirement
-            )
-            qualified = bool(
-                has_primary_signal
+                corroborating_signals or has_observed_requirement
             )
         else:
             has_primary_signal = bool(tasks or deliverables)
-            qualified = bool(
+
+        # Understanding must be sufficient for the type of work. The
+        # investigator intentionally records missing optional details as
+        # unknowns, so qualification does not require every field.
+        if opportunity_type == "employment":
+            sufficiently_understood = bool(
+                employment_evidence
+                and (
+                    investigation_status in {
+                        "sufficient_for_scope_review",
+                        "needs_clarification",
+                    }
+                    or employment_information
+                    or employment_condition
+                )
+            )
+        elif opportunity_type == "contract":
+            sufficiently_understood = bool(
+                (tasks or deliverables)
+                and (
+                    output_formats
+                    or acceptance_criteria
+                    or workload
+                    or client_instructions
+                    or corroborating_signals
+                )
+            )
+        elif opportunity_type == "gig_microtask":
+            sufficiently_understood = bool(
+                tasks or workload
+            )
+        elif opportunity_type == "bounty":
+            sufficiently_understood = bool(
+                tasks or deliverables or acceptance_criteria
+            )
+        elif opportunity_type == "competition":
+            sufficiently_understood = bool(
+                tasks or deliverables or acceptance_criteria
+            )
+        elif opportunity_type == "other_legitimate_work":
+            sufficiently_understood = bool(
                 has_primary_signal
-                and corroborating_signals
+                and (
+                    tasks
+                    or deliverables
+                    or client_instructions
+                    or employment_evidence
+                    or has_observed_requirement
+                )
+            )
+        else:
+            sufficiently_understood = bool(
+                tasks or deliverables
             )
 
-        if employment_condition:
-            signals.append("employment_condition")
-        if employment_information:
-            signals.append("employment_information")
+        if sufficiently_understood:
+            signals.append("sufficient_understanding")
+
+        # Current availability comes from the existing temporal evidence
+        # owner. Unknown is deliberately not treated as current.
+        temporal = (
+            temporal_availability
+            if isinstance(temporal_availability, dict)
+            else {}
+        )
+        current_availability = str(
+            temporal.get("current_availability") or "unknown"
+        )
+        freshness_status = str(
+            temporal.get("freshness_status") or "unknown"
+        )
+
+        current = current_availability == "likely_available"
+        if current:
+            signals.append("current_availability")
+
+        # Actionability comes from the existing application classifier.
+        application = (
+            application_mode
+            if isinstance(application_mode, dict)
+            else {}
+        )
+        application_path = str(
+            application.get("mode") or "unknown"
+        )
+        actionable = application_path in {
+            "application",
+            "direct_or_no_application",
+        }
+
+        if actionable:
+            signals.append("actionable_application_path")
+
+        # Unknowns remain useful evidence, but only unknowns that prevent
+        # understanding the actual opportunity should block qualification.
+        blocking_unknowns = []
+        for unknown in unknowns:
+            normalized = str(unknown).lower()
+            if (
+                "specific tasks" in normalized
+                and not tasks
+                and not employment_evidence
+            ):
+                blocking_unknowns.append(unknown)
+
+        sufficiently_understood = (
+            sufficiently_understood
+            and not blocking_unknowns
+        )
+
+        qualified = bool(
+            has_primary_signal
+            and sufficiently_understood
+            and current
+            and actionable
+        )
+
+        blocking_reasons = []
+        if not has_primary_signal:
+            blocking_reasons.append("insufficient_primary_work_evidence")
+        if not sufficiently_understood:
+            blocking_reasons.append("insufficient_understanding")
+        if not current:
+            blocking_reasons.append("current_availability_not_established")
+        if not actionable:
+            blocking_reasons.append("no_actionable_application_path")
+
+        if blocking_unknowns:
+            blocking_reasons.append("blocking_unknown_requirements")
+
+        if not has_primary_signal:
+            qualification_reason = (
+                "Insufficient corroborating evidence for an actionable "
+                "work opportunity."
+            )
+        elif qualified:
+            qualification_reason = (
+                "Evidence supports a real, sufficiently understood, "
+                "current, and actionable work opportunity."
+            )
+        else:
+            qualification_reason = (
+                "Qualification requires real work evidence, sufficient "
+                "understanding, current availability, and an actionable "
+                "application path."
+            )
 
         return {
             "qualified": qualified,
             "opportunity_type": opportunity_type,
-            "reason": (
-                "Explicit work evidence and corroborating opportunity "
-                "signals were identified."
-                if qualified
-                else (
-                    "Insufficient corroborating evidence for an actionable "
-                    "work opportunity."
-                )
-            ),
+            "reason": qualification_reason,
+            "work_evidence": {
+                "observed": has_primary_signal,
+            },
             "signals": signals,
             "corroborating_signals": corroborating_signals,
+            "blocking_reasons": blocking_reasons,
+            "understanding": {
+                "sufficient": sufficiently_understood,
+                "investigation_status": investigation_status,
+                "unknown_count": len(unknowns),
+                "blocking_unknowns": blocking_unknowns,
+            },
+            "current": {
+                "established": current,
+                "current_availability": current_availability,
+                "freshness_status": freshness_status,
+                "basis": temporal.get("availability_basis"),
+            },
+            "actionability": {
+                "actionable": actionable,
+                "application_mode": application_path,
+            },
         }
 
     def discover_url(
@@ -1291,6 +1429,8 @@ class WorkOpportunityDiscovery:
         qualification = self.qualify_work_opportunity(
             requirement_specification,
             opportunity_type_classification,
+            temporal_availability=temporal_availability,
+            application_mode=application_mode,
         )
 
         candidate = {
@@ -1385,7 +1525,11 @@ class WorkOpportunityDiscovery:
             self.last_discovery = result
             return result
 
-        if not qualification["qualified"]:
+        work_evidence = qualification.get(
+            "work_evidence",
+            {},
+        )
+        if not work_evidence.get("observed", False):
             result = {
                 "status": "not_work_opportunity",
                 "candidate": candidate,
