@@ -4,6 +4,7 @@ from datetime import datetime
 
 from core.work_opportunity_lane_classifier import WorkOpportunityLaneClassifier
 from core.work_opportunity_source_classifier import WorkOpportunitySourceClassifier
+from core.work_opportunity_type_classifier import WorkOpportunityTypeClassifier
 from core.work_requirement_investigator import WorkRequirementInvestigator
 
 
@@ -52,6 +53,7 @@ class WorkOpportunityDiscovery:
         lane_classifier=None,
         source_classifier=None,
         requirement_investigator=None,
+        opportunity_type_classifier=None,
     ):
         if collector is None:
             raise ValueError("collector is required.")
@@ -75,6 +77,11 @@ class WorkOpportunityDiscovery:
             requirement_investigator
             if requirement_investigator is not None
             else WorkRequirementInvestigator()
+        )
+        self.opportunity_type_classifier = (
+            opportunity_type_classifier
+            if opportunity_type_classifier is not None
+            else WorkOpportunityTypeClassifier()
         )
         self.discoveries = []
         self.last_discovery = None
@@ -550,7 +557,7 @@ class WorkOpportunityDiscovery:
             "expired_indicator": expired,
         }
 
-    def qualify_work_opportunity(self, requirement_specification):
+    def qualify_work_opportunity(self, requirement_specification, opportunity_type_classification=None):
         """
         Decide whether an investigated public page contains explicit evidence
         of an actionable work opportunity.
@@ -571,6 +578,7 @@ class WorkOpportunityDiscovery:
         payment_terms = specification.get("payment_terms") or []
         workload = specification.get("workload") or []
         acceptance_criteria = specification.get("acceptance_criteria") or []
+        deadline = specification.get("deadline")
 
         signals = []
 
@@ -586,6 +594,8 @@ class WorkOpportunityDiscovery:
             signals.append("workload")
         if acceptance_criteria:
             signals.append("acceptance_criteria")
+        if deadline:
+            signals.append("deadline")
 
         original_request = str(
             specification.get("original_request") or ""
@@ -613,16 +623,120 @@ class WorkOpportunityDiscovery:
             corroborating_signals.append("workload")
         if acceptance_criteria:
             corroborating_signals.append("acceptance_criteria")
+        if deadline:
+            corroborating_signals.append("deadline")
         if specification.get("client_instructions"):
             corroborating_signals.append("client_instructions")
         if role_language:
             corroborating_signals.append("role_language")
 
-        has_primary_signal = bool(tasks or deliverables)
-        qualified = bool(has_primary_signal and corroborating_signals)
+        opportunity_type = str(
+            (opportunity_type_classification or {}).get(
+                "opportunity_type",
+                ""
+            )
+        )
+
+        requirements_by_dimension = specification.get(
+            "requirements_by_dimension"
+        )
+        if not isinstance(requirements_by_dimension, dict):
+            requirements_by_dimension = {}
+
+        employment_condition = (
+            requirements_by_dimension.get("employment_condition") or []
+        )
+        employment_information = (
+            requirements_by_dimension.get("employment_information") or []
+        )
+
+        employment_evidence = bool(
+            employment_condition or employment_information
+        )
+
+        if opportunity_type == "employment":
+            has_primary_signal = employment_evidence
+            qualified = bool(
+                has_primary_signal
+                and (
+                    corroborating_signals
+                    or role_language
+                )
+            )
+        elif opportunity_type == "contract":
+            has_primary_signal = bool(
+                employment_evidence
+                or tasks
+                or deliverables
+            )
+            qualified = bool(
+                has_primary_signal
+                and (
+                    corroborating_signals
+                    or role_language
+                )
+            )
+        elif opportunity_type == "gig_microtask":
+            has_primary_signal = bool(tasks or workload)
+            qualified = bool(
+                has_primary_signal
+                and corroborating_signals
+            )
+        elif opportunity_type == "bounty":
+            has_primary_signal = bool(
+                tasks
+                or deliverables
+                or acceptance_criteria
+            )
+            qualified = bool(
+                has_primary_signal
+                and corroborating_signals
+            )
+        elif opportunity_type == "competition":
+            has_primary_signal = bool(
+                tasks
+                or deliverables
+                or acceptance_criteria
+            )
+            qualified = bool(
+                has_primary_signal
+                and (
+                    corroborating_signals
+                    or workload
+                )
+            )
+        elif opportunity_type == "other_legitimate_work":
+            candidate_requirements = (
+                requirements_by_dimension.get("candidate_requirements")
+                or []
+            )
+            has_observed_requirement = any(
+                isinstance(requirement, dict)
+                and str(requirement.get("status", "")).upper() == "OBSERVED"
+                for requirement in candidate_requirements
+            )
+            has_primary_signal = bool(
+                corroborating_signals
+                or has_observed_requirement
+            )
+            qualified = bool(
+                has_primary_signal
+            )
+        else:
+            has_primary_signal = bool(tasks or deliverables)
+            qualified = bool(
+                has_primary_signal
+                and corroborating_signals
+            )
+
+        if employment_condition:
+            signals.append("employment_condition")
+        if employment_information:
+            signals.append("employment_information")
 
         return {
             "qualified": qualified,
+            "opportunity_type": opportunity_type,
             "reason": (
                 "Explicit work evidence and corroborating opportunity "
                 "signals were identified."
@@ -883,6 +997,28 @@ class WorkOpportunityDiscovery:
             },
         )
 
+        opportunity_type_classification = (
+            self.opportunity_type_classifier.classify(
+                {
+                    "title": title,
+                    "description": text,
+                    "category": category or lane,
+                    "content": analysis_text,
+                    "skills": (
+                        skills
+                        if isinstance(skills, list)
+                        else []
+                    ),
+                    "metadata": {
+                        "provider_description": provider_description,
+                        "requirement_specification": (
+                            requirement_specification
+                        ),
+                    },
+                }
+            )
+        )
+
         requirement_skills = (
             self._canonical_skills_from_requirements(
                 requirement_specification
@@ -914,7 +1050,8 @@ class WorkOpportunityDiscovery:
         )
 
         qualification = self.qualify_work_opportunity(
-            requirement_specification
+            requirement_specification,
+            opportunity_type_classification,
         )
 
         candidate = {
@@ -931,6 +1068,9 @@ class WorkOpportunityDiscovery:
             "metadata": {
                 "lane_classification": lane_classification,
             "source_classification": source_classification,
+            "opportunity_type_classification": (
+                opportunity_type_classification
+            ),
             "requirement_specification": requirement_specification,
             "qualification": qualification,
                 "application_mode": application_mode["mode"],

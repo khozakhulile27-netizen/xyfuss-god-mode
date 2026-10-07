@@ -125,6 +125,66 @@ class TestWorkRequirementInvestigator(unittest.TestCase):
             self.assertIn(expected, task_text)
 
 
+    def test_extracts_freelance_project_task_and_payment(self):
+        request = (
+            "Freelance project: build a Python data cleaning script. "
+            "Payment: ZAR 500."
+        )
+
+        spec = WorkRequirementInvestigator.investigate(
+            request=request,
+            source="freelancer_public_listing",
+        )
+
+        self.assertIn(
+            "build a Python data cleaning script",
+            spec["requested_tasks"],
+        )
+        self.assertEqual(spec["payment_terms"]["amount"], 500.0)
+        self.assertEqual(spec["payment_terms"]["currency"], "ZAR")
+
+    def test_extracts_gig_task_and_payment(self):
+        request = (
+            "Complete a data labeling microtask. "
+            "100 items per task. Payment: ZAR 200."
+        )
+
+        spec = WorkRequirementInvestigator.investigate(
+            request=request,
+            source="gig_public_listing",
+        )
+
+        self.assertIn(
+            "Complete a data labeling microtask",
+            spec["requested_tasks"],
+        )
+        self.assertEqual(spec["payment_terms"]["amount"], 200.0)
+        self.assertEqual(spec["payment_terms"]["currency"], "ZAR")
+
+    def test_extracts_bounty_find_report_tasks_and_reward(self):
+        request = (
+            "Bug bounty: find and report a security vulnerability. "
+            "Cash reward for verified findings."
+        )
+
+        spec = WorkRequirementInvestigator.investigate(
+            request=request,
+            source="bounty_public_listing",
+        )
+
+        self.assertIn(
+            "find a security vulnerability",
+            spec["requested_tasks"],
+        )
+        self.assertIn(
+            "report a security vulnerability",
+            spec["requested_tasks"],
+        )
+        self.assertEqual(
+            spec["payment_terms"]["evidence"],
+            "Cash reward for verified findings",
+        )
+
     def test_requires_a_request(self):
         with self.assertRaises(ValueError):
             WorkRequirementInvestigator.investigate("")

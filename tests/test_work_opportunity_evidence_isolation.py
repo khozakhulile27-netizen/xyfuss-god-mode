@@ -17,7 +17,11 @@ class SilentHandler(SimpleHTTPRequestHandler):
 
 
 class TestableWorkOpportunityDiscovery(WorkOpportunityDiscovery):
-    def qualify_work_opportunity(self, requirement_specification):
+    def qualify_work_opportunity(
+        self,
+        requirement_specification,
+        opportunity_type_classification=None,
+    ):
         return {
             "qualified": True,
             "reason": "Test isolates requirement evidence input.",

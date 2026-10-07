@@ -110,6 +110,12 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
                     "estimated_amount": 500,
                     "currency": "ZAR",
                     "category": "data",
+                "metadata": {
+                    "opportunity_type_classification": {
+                        "opportunity_type": "freelance_project",
+                        "confidence": "medium",
+                    },
+                },
                 }
             )
 
@@ -171,6 +177,11 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
             self.assertEqual(
                 result["metadata"]["service_match"]["service"],
                 "data_quality",
+            )
+
+            self.assertEqual(
+                result["metadata"]["opportunity_type_classification"]["opportunity_type"],
+                "freelance_project",
             )
 
             self.assertEqual(

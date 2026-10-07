@@ -1212,3 +1212,115 @@ def test_discover_url_blocks_non_individual_source():
             server.shutdown()
             server.server_close()
             os.chdir(original_directory)
+
+
+def test_qualify_work_opportunity_is_type_aware():
+    discovery = object.__new__(WorkOpportunityDiscovery)
+
+    employment_specification = {
+        "requested_tasks": ["a full-time Data Analyst"],
+        "required_deliverables": [],
+        "output_format": [],
+        "payment_terms": [],
+        "workload": [],
+        "acceptance_criteria": [],
+        "deadline": None,
+        "client_instructions": [],
+        "requirements_by_dimension": {
+            "employment_condition": [
+                {
+                    "status": "OBSERVED",
+                    "statement": "full-time",
+                }
+            ],
+            "employment_information": [
+                {
+                    "status": "OBSERVED",
+                    "statement": "job title: Data Analyst",
+                }
+            ],
+        },
+        "original_request": (
+            "We need a full-time Data Analyst. "
+            "The job title is Data Analyst."
+        ),
+    }
+
+    employment_classification = {
+        "opportunity_type": "employment",
+    }
+
+    employment_result = discovery.qualify_work_opportunity(
+        employment_specification,
+        employment_classification,
+    )
+
+    assert employment_result["qualified"] is True
+    assert employment_result["opportunity_type"] == "employment"
+
+    other_work_specification = {
+        "requested_tasks": [],
+        "required_deliverables": [],
+        "output_format": [],
+        "payment_terms": [],
+        "workload": [],
+        "acceptance_criteria": [],
+        "deadline": None,
+        "client_instructions": [],
+        "requirements_by_dimension": {
+            "candidate_requirements": [
+                {
+                    "status": "OBSERVED",
+                    "statement": (
+                        "Paid data-entry work for a local business. "
+                        "Contact the business to apply."
+                    ),
+                }
+            ],
+        },
+        "original_request": (
+            "Paid data-entry work for a local business. "
+            "Contact the business to apply."
+        ),
+    }
+
+    other_work_classification = {
+        "opportunity_type": "other_legitimate_work",
+    }
+
+    other_work_result = discovery.qualify_work_opportunity(
+        other_work_specification,
+        other_work_classification,
+    )
+
+    assert other_work_result["qualified"] is True
+    assert other_work_result["opportunity_type"] == "other_legitimate_work"
+
+    informational_specification = {
+        "requested_tasks": [],
+        "required_deliverables": [],
+        "output_format": [],
+        "payment_terms": [],
+        "workload": [],
+        "acceptance_criteria": [],
+        "deadline": None,
+        "client_instructions": [],
+        "requirements_by_dimension": {
+            "candidate_requirements": [],
+        },
+        "original_request": (
+            "This page explains data analytics concepts "
+            "and industry trends."
+        ),
+    }
+
+    informational_classification = {
+        "opportunity_type": "unknown",
+    }
+
+    informational_result = discovery.qualify_work_opportunity(
+        informational_specification,
+        informational_classification,
+    )
+
+    assert informational_result["qualified"] is False

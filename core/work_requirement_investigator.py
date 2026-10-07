@@ -911,10 +911,13 @@ class WorkRequirementInvestigator:
         r"\bends?\s+in\s+(?P<value>\d+\s+(?:day|days|hour|hours|week|weeks))\b",
         r"\bwithin\s+(?P<value>\d+\s+(?:day|days|hour|hours|week|weeks))\b",
         r"\bby\s+(?P<value>(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday))\b",
-    r"\bby\s+(?P<value>\d{4}[-/]\d{1,2}[-/]\d{1,2})\b",
+        r"\bby\s+(?P<value>\d{4}[-/]\d{1,2}[-/]\d{1,2})\b",
         r"\bby\s+(?P<value>\d{1,2}\s+"
         r"(?:January|February|March|April|May|June|July|August|"
-        r"September|October|November|December)\s+\d{4})\b",
+        r"September|October|November|December)\s*,?\s+\d{4})\b",
+        r"\bby\s+(?P<value>(?:January|February|March|April|May|June|"
+        r"July|August|September|October|November|December)\s+\d{1,2}"
+        r"\s*,?\s+\d{4})\b",
     )
 
     _ACCEPTANCE_PATTERNS = (
@@ -928,6 +931,8 @@ class WorkRequirementInvestigator:
     )
 
     _PAYMENT_PATTERNS = (
+        r"\b(?:cash\s+)?reward\s+(?:for|of)\s+"
+        r"(?P<value>[^.;]+)",
         r"(?P<currency>₹|INR|ZAR|USD|EUR|GBP)\s*"
         r"(?P<amount>\d+(?:[.,]\d{1,2})?)",
         r"\$(?P<amount>\d+(?:[.,]\d{1,2})?)"
@@ -1127,7 +1132,7 @@ class WorkRequirementInvestigator:
             r"(?P<task>^\s*(?:build|transcribe|enter|convert|populate|fill|"
             r"capture|extract|process|clean|validate|verify|review|"
             r"analyze|analyse|organize|format|prepare|compile|"
-            r"reconcile|classify)"
+            r"reconcile|classify|complete|find|report|label)"
             r"\s+(?:the|a|an|all|each|every|these|those)?\s*"
             r"[A-Za-z0-9][^.;!?]*)",
         )
@@ -1136,6 +1141,24 @@ class WorkRequirementInvestigator:
             text,
             action_patterns,
         )
+
+        # Handle explicit project-prefixed requests such as:
+        # "Freelance project: build a Python data cleaning script."
+        project_action_pattern = (
+            r"\b(?:freelance\s+project|project)\s*[:\-]\s*"
+            r"(?P<task>(?:build|transcribe|enter|convert|populate|fill|"
+            r"capture|extract|process|clean|validate|verify|review|"
+            r"analyze|analyse|organize|format|prepare|compile|"
+            r"reconcile|classify|complete|find|report|label)"
+            r"\s+(?:the|a|an|all|each|every|these|those)?\s*"
+            r"[A-Za-z0-9][^.;!?]*)"
+        )
+
+        project_tasks = cls._extract_pattern_values(
+            text,
+            (project_action_pattern,),
+        )
+        natural_tasks.extend(project_tasks)
 
         # Handle explicit task-list wording such as:
         # "Tasks include building, cleaning and maintaining Excel spreadsheets,
@@ -1367,6 +1390,34 @@ class WorkRequirementInvestigator:
                     natural_tasks.append(
                         f"{action} {shared_object}"
                     )
+
+        # Handle explicit bounty-style coordinated requests such as:
+        # "find and report a security vulnerability".
+        bounty_action_pattern = (
+            r"(?P<first>find)\s+and\s+"
+            r"(?P<second>report)\s+"
+            r"(?P<object>[A-Za-z0-9][^.;!?]*)"
+        )
+
+        for match in re.finditer(
+            bounty_action_pattern,
+            text,
+            flags=re.IGNORECASE,
+        ):
+            groups = match.groupdict()
+            shared_object = " ".join(
+                groups["object"].split()
+            ).strip(" ,")
+
+            if not shared_object:
+                continue
+
+            natural_tasks.append(
+                f"find {shared_object}"
+            )
+            natural_tasks.append(
+                f"report {shared_object}"
+            )
 
         # Normalize passive client language such as:
         # "forms that must be transcribed into Excel"
