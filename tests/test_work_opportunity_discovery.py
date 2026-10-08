@@ -1294,7 +1294,7 @@ def test_discover_url_normalizes_structured_job_posting_skills():
                 <body>
                     <h1>Data Quality Specialist</h1>
                     <p>A client needs data cleaning and validation services.</p>
-                    <p>This is a freelance project. Contact us for the project.</p>
+                    <p>This is a freelance project. Applications are currently open. Contact us for the project.</p>
                     <p>Payment: ZAR 500.</p>
                 </body>
                 </html>
@@ -1628,7 +1628,7 @@ def test_discover_url_derives_skills_from_natural_language_requirements():
                             We need a freelancer to extract data from an API
                             and organize it into a clean, structured format.
                         </p>
-                        <p>This is a freelance project.</p>
+                        <p>This is a freelance project. Applications are currently open. Contact us for the project.</p>
                         <p>Payment: ZAR 500.</p>
                     </body>
                 </html>

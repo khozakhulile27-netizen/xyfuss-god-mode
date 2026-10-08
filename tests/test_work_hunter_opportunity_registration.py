@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 import unittest
+from pathlib import Path
 
 from core.opportunity_intelligence import OpportunityIntelligence
 from core.approval_service import ApprovalService
@@ -113,12 +114,15 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
                     "estimated_amount": 500,
                     "currency": "ZAR",
                     "category": "data",
-                "metadata": {
-                    "opportunity_type_classification": {
-                        "opportunity_type": "freelance_project",
-                        "confidence": "medium",
+                    "metadata": {
+                        "qualification": {
+                            "qualified": True,
+                        },
+                        "opportunity_type_classification": {
+                            "opportunity_type": "freelance_project",
+                            "confidence": "medium",
+                        },
                     },
-                },
                 }
             )
 
@@ -190,6 +194,158 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
             self.assertEqual(
                 result["metadata"]["service_match"]["executor"],
                 "data_job_orchestrator",
+            )
+
+
+    def test_unqualified_candidate_cannot_reach_approval_required(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            services_path = os.path.join(
+                temp_dir,
+                "work_services.json",
+            )
+            candidates_path = os.path.join(
+                temp_dir,
+                "work_candidates.json",
+            )
+            opportunities_path = os.path.join(
+                temp_dir,
+                "opportunities.json",
+            )
+            approvals_path = os.path.join(
+                temp_dir,
+                "approvals.json",
+            )
+
+            registry = WorkServiceRegistry(
+                file_path=services_path
+            )
+
+            registry.register(
+                name="data_quality",
+                category="data",
+                description="Data quality work",
+                capability="data_intelligence",
+                executor="data_job_orchestrator",
+                inputs=["CSV or JSON dataset"],
+                deliverables=[
+                    "cleaned dataset",
+                    "data quality report",
+                ],
+                verification=[
+                    "validation",
+                    "quality scoring",
+                ],
+                risk_level="low",
+                autonomy="approval_required",
+                matching_skills=[
+                    "data_cleaning",
+                    "data_validation",
+                    "data_quality",
+                    "data_analysis",
+                ],
+            )
+
+            matcher = WorkServiceMatcher(registry)
+
+            opportunity_intelligence = OpportunityIntelligence(
+                file_path=opportunities_path
+            )
+
+            approval_service = ApprovalService(
+                notification_service=None,
+                audit_log=None,
+                file_path=approvals_path,
+            )
+
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=matcher,
+                opportunity_intelligence=opportunity_intelligence,
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                approval_service=approval_service,
+                file_path=candidates_path,
+            )
+
+            candidate = hunter.hunt_candidate(
+                {
+                    "lane": "xyfuss_capability",
+                    "title": "Unqualified Data Quality Work",
+                    "source": "test",
+                    "url": "https://example.com/unqualified-data-quality",
+                    "description": (
+                        "Clean and validate a CSV dataset."
+                    ),
+                    "skills": [
+                        "data_cleaning",
+                        "data_validation",
+                        "data_quality",
+                        "data_analysis",
+                    ],
+                    "evidence": [
+                        {
+                            "source": "test",
+                            "claim": "Data quality work exists.",
+                            "verification": "verified",
+                            "confidence": "HIGH",
+                        }
+                    ],
+                    "estimated_amount": 500,
+                    "currency": "ZAR",
+                    "category": "data",
+                    "metadata": {
+                        "qualification": {
+                            "qualified": False,
+                            "reason": "Current availability is not established.",
+                        },
+                        "requirement_specification": {
+                            "requirement_evidence": [],
+                            "unknowns": [],
+                            "investigation_status": "needs_clarification",
+                            "confidence": "partial",
+                        },
+                    },
+                }
+            )
+
+            self.assertIn(
+                "qualification",
+                candidate,
+            )
+
+            self.assertFalse(
+                candidate["qualification"]["qualified"]
+            )
+
+            self.assertNotEqual(
+                candidate["next_action"],
+                "approval_required",
+            )
+
+            self.assertEqual(
+                candidate["next_action"],
+                "hold",
+            )
+
+            persisted = json.loads(
+                Path(candidates_path).read_text(
+                    encoding="utf-8"
+                )
+            )
+
+            persisted_candidate = next(
+                item
+                for item in persisted
+                if item["candidate_id"]
+                == candidate["candidate_id"]
+            )
+
+            self.assertFalse(
+                persisted_candidate["qualification"]["qualified"]
+            )
+
+            self.assertEqual(
+                persisted_candidate["next_action"],
+                "hold",
             )
 
 
@@ -536,6 +692,11 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
                     "estimated_amount": 500,
                     "currency": "ZAR",
                     "category": "data",
+                    "metadata": {
+                        "qualification": {
+                            "qualified": True,
+                        },
+                    },
                 }
             )
 
@@ -628,6 +789,11 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
                     "estimated_amount": 500,
                     "currency": "ZAR",
                     "category": "data",
+                    "metadata": {
+                        "qualification": {
+                            "qualified": True,
+                        },
+                    },
                 }
             )
 
@@ -655,6 +821,11 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
                     "estimated_amount": 600,
                     "currency": "ZAR",
                     "category": "data",
+                    "metadata": {
+                        "qualification": {
+                            "qualified": True,
+                        },
+                    },
                 }
             )
 
@@ -765,6 +936,11 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
                     "estimated_amount": 500,
                     "currency": "ZAR",
                     "category": "data",
+                    "metadata": {
+                        "qualification": {
+                            "qualified": True,
+                        },
+                    },
                 }
             )
 
@@ -887,6 +1063,11 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
                     "estimated_amount": 500,
                     "currency": "ZAR",
                     "category": "data",
+                    "metadata": {
+                        "qualification": {
+                            "qualified": True,
+                        },
+                    },
                 }
             )
 

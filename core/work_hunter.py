@@ -467,8 +467,39 @@ class WorkHunter:
             "stale",
         }
 
+        candidate_metadata = (
+            candidate.get("metadata")
+            if isinstance(candidate.get("metadata"), dict)
+            else {}
+        )
+
+        qualification = (
+            candidate_metadata.get("qualification")
+            if isinstance(candidate_metadata.get("qualification"), dict)
+            else {}
+        )
+
+        qualified = bool(
+            qualification.get("qualified")
+        )
+
+        requirement_specification = (
+            candidate_metadata.get(
+                "requirement_specification",
+                {},
+            )
+            if isinstance(
+                candidate_metadata.get(
+                    "requirement_specification"
+                ),
+                dict,
+            )
+            else {}
+        )
+
         if (
-            not temporal_hold
+            qualified
+            and not temporal_hold
             and evidence_assessment["status"] == "supported"
             and service_match.get("match")
             and legitimacy_assessment.get("status") == "pass"
@@ -477,7 +508,8 @@ class WorkHunter:
         ):
             next_action = "approval_required"
         elif (
-            not temporal_hold
+            qualified
+            and not temporal_hold
             and evidence_assessment["status"] == "supported"
             and service_match.get("match")
             and legitimacy_assessment.get("status") == "review"
@@ -487,12 +519,6 @@ class WorkHunter:
             next_action = "approval_required"
         else:
             next_action = "hold"
-
-        requirement_specification = (
-            candidate.get("metadata", {}).get("requirement_specification", {})
-            if isinstance(candidate.get("metadata"), dict)
-            else {}
-        )
 
         record = {
             "candidate_id": candidate_id,
@@ -544,6 +570,7 @@ class WorkHunter:
                 else []
             ),
             "evidence_assessment": evidence_assessment,
+            "qualification": qualification,
             "requirement_evidence": requirement_specification.get(
                 "requirement_evidence", []
             ),
