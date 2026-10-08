@@ -1123,6 +1123,11 @@ class XyfussKernel:
             )
         )
 
+        self.registry.register(
+            "autonomous_work_mission_runner",
+            self.autonomous_work_mission_runner
+        )
+
         # -------------------------------------------------
         # CONTINUOUS RUNTIME CONTROLLER
         # -------------------------------------------------
