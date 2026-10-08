@@ -167,7 +167,7 @@ class WorkOpportunityDiscoveryCoordinatorTests(unittest.TestCase):
                       A client needs data cleaning and validation services.
                     </p>
                     <p>
-                      This is a freelance project. Contact us for the project.
+                      This is a freelance project. Applications are currently open.
                     </p>
                     <p>Payment: ZAR 500.</p>
                     <p>Applications are currently open. Apply now.</p>
@@ -426,7 +426,7 @@ class WorkOpportunityDiscoveryCoordinatorTests(unittest.TestCase):
                       A client needs data cleaning and validation services.
                     </p>
                     <p>
-                      This is a freelance project. Contact us for the project.
+                      This is a freelance project. Applications are currently open. Contact us for the project.
                     </p>
                     <p>Payment: ZAR 500.</p>
                   </body>
