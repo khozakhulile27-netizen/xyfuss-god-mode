@@ -1478,10 +1478,16 @@ class WorkOpportunityDiscovery:
             )
 
             child_results = []
+            child_lane = (
+                lane
+                if lane in self.work_hunter.VALID_LANES
+                else None
+            )
+
             for child_url in child_urls:
                 child_result = self.discover_url(
                     url=child_url,
-                    lane=lane,
+                    lane=child_lane,
                     title=child_url,
                     source_name=source_name,
                     source_type=source_type,
