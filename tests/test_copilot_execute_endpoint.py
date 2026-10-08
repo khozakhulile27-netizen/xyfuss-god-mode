@@ -191,6 +191,86 @@ class TestCopilotExecuteEndpoint(unittest.TestCase):
 
         self.authentication.logout()
 
+    def test_copilot_execute_runtime_controller(self):
+        authenticated = self.authentication.login(
+            "endpoint-test-user",
+            "endpoint-test-password-123",
+        )
+
+        self.assertTrue(authenticated)
+
+        session_id = self.authentication.session_id
+        runtime = self.kernel.get_service(
+            "runtime_controller"
+        )
+
+        expected = {
+            "status": "completed",
+            "query": "python data cleaning paid work",
+            "discovery": {
+                "status": "completed",
+            },
+            "approval_requests": [],
+            "approved_work": {
+                "missions": [],
+            },
+            "mission_progress": [],
+            "safety": {
+                "status": "passed",
+            },
+        }
+
+        with patch.object(
+            runtime,
+            "run_cycle",
+            return_value=expected,
+        ) as mocked_run_cycle:
+            status, body = self._request(
+                "POST",
+                "/copilot/execute",
+                {
+                    "capability": "runtime_controller",
+                    "action": "run_cycle",
+                    "query": "python data cleaning paid work",
+                },
+                headers={
+                    "X-Xyfuss-Session": session_id,
+                },
+            )
+
+        self.assertEqual(status, 200)
+        self.assertEqual(body["status"], "ok")
+        self.assertEqual(
+            body["operation"],
+            "copilot_execute",
+        )
+        self.assertEqual(
+            body["result"]["status"],
+            "SUCCESS",
+        )
+        self.assertEqual(
+            body["result"]["capability_name"],
+            "runtime_controller",
+        )
+        self.assertEqual(
+            body["result"]["service"],
+            "runtime_controller",
+        )
+        self.assertEqual(
+            body["result"]["query"],
+            "python data cleaning paid work",
+        )
+        self.assertEqual(
+            body["result"]["result"],
+            expected,
+        )
+
+        mocked_run_cycle.assert_called_once_with(
+            query="python data cleaning paid work",
+        )
+
+        self.authentication.logout()
+
     def test_copilot_execute_endpoint(self):
         authenticated = self.authentication.login(
             "endpoint-test-user",

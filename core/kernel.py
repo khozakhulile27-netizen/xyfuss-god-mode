@@ -2073,6 +2073,23 @@ class XyfussKernel:
                     "investigation"
                 ]
             },
+            {
+                "name": "runtime_controller",
+                "category": "system",
+                "description": (
+                    "Run one controlled Xyfuss runtime cycle using the existing "
+                    "safety, discovery, approval, and autonomous work orchestration."
+                ),
+                "services": [
+                    "runtime_controller"
+                ],
+                "capabilities": [
+                    "run_cycle",
+                    "runtime_cycle",
+                    "work_discovery",
+                    "autonomous_work_progress"
+                ]
+            },
                 {
                     "name": "opportunity_intelligence",
                 "category": "business",

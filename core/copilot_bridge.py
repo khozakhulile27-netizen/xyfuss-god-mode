@@ -1809,6 +1809,62 @@ class CopilotBridge:
                 "error": str(exc),
             }
 
+    def _execute_runtime_controller(
+        self,
+        capability,
+        action="run_cycle",
+        **kwargs
+    ):
+        """
+        Execute one controlled RuntimeController cycle.
+
+        This uses the existing runtime orchestration and does not start
+        continuous runtime or bypass existing safety and approval boundaries.
+        """
+        action = str(action or "run_cycle").strip().lower()
+
+        if action != "run_cycle":
+            return {
+                "status": "UNSUPPORTED_ACTION",
+                "capability_name": "runtime_controller",
+                "action": action,
+                "message": (
+                    "Only the run_cycle action is supported by the "
+                    "runtime controller capability."
+                ),
+            }
+
+        service = self.service_registry.get(
+            "runtime_controller"
+        )
+
+        if service is None:
+            return {
+                "status": "SERVICE_UNAVAILABLE",
+                "capability_name": "runtime_controller",
+                "action": action,
+                "service": "runtime_controller",
+                "message": (
+                    "The existing RuntimeController service "
+                    "is not registered."
+                ),
+            }
+
+        query = kwargs.get("query")
+
+        result = service.run_cycle(
+            query=query
+        )
+
+        return {
+            "status": "SUCCESS",
+            "capability_name": "runtime_controller",
+            "action": action,
+            "service": "runtime_controller",
+            "query": query,
+            "result": result,
+        }
+
     def execute(self, capability_name, **kwargs):
         """
         Controlled execution entry point.
@@ -1908,6 +1964,12 @@ class CopilotBridge:
 
         if name == "work_discovery":
             return self._execute_work_discovery(
+                capability,
+                **kwargs
+            )
+
+        if name == "runtime_controller":
+            return self._execute_runtime_controller(
                 capability,
                 **kwargs
             )
