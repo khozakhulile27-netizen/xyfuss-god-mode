@@ -2053,6 +2053,15 @@ def test_discover_url_expands_index_and_investigates_child_opportunity():
                 ],
                 estimated_amount=500,
                 currency="ZAR",
+                provider_description=(
+                    "PARENT_SEARCH_SNIPPET_MUST_NOT_ENTER_CHILD"
+                ),
+                metadata={
+                    "description_provenance": "search_result",
+                    "parent_search_evidence": (
+                        "PARENT_SEARCH_EVIDENCE_MUST_NOT_ENTER_CHILD"
+                    ),
+                },
             )
 
             assert result["status"] == "index_expanded"
@@ -2065,6 +2074,18 @@ def test_discover_url_expands_index_and_investigates_child_opportunity():
 
             candidate = child_result["candidate"]
             assert candidate["url"] == child_url
+            assert (
+                candidate["metadata"].get("description_provenance")
+                != "search_result"
+            )
+            assert (
+                "parent_search_evidence"
+                not in candidate["metadata"]
+            )
+            assert (
+                "PARENT_SEARCH_SNIPPET_MUST_NOT_ENTER_CHILD"
+                not in candidate["description"]
+            )
             assert candidate["metadata"]["discovery_parent_url"] == index_url
             assert (
                 candidate["metadata"]["discovery_source_page_type"]

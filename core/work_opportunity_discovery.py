@@ -1496,7 +1496,6 @@ class WorkOpportunityDiscovery:
                     estimated_amount=estimated_amount,
                     currency=currency,
                     metadata={
-                        **metadata_dict,
                         "index_expansion_depth": 1,
                         "discovery_parent_url": url,
                         "discovery_source_page_type": (
