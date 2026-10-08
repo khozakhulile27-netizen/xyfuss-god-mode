@@ -1159,6 +1159,138 @@ class CopilotBridge:
 
         return None
 
+    def _execute_problem_investigation(
+        self,
+        capability,
+        action="investigate",
+        **kwargs
+    ):
+        """
+        Execute the existing analysis-only problem investigation workflow.
+
+        Investigation does not solve problems, modify files, execute repairs,
+        or bypass the existing approval/security boundaries.
+        """
+        action = str(action or "investigate").strip().lower()
+
+        if action != "investigate":
+            return {
+                "status": "UNSUPPORTED_ACTION",
+                "capability_name": "problem_investigation",
+                "action": action,
+                "message": (
+                    "Only the investigate action is supported by the "
+                    "problem investigation capability."
+                ),
+            }
+
+        problem = str(kwargs.get("problem") or "").strip()
+
+        if not problem:
+            return {
+                "status": "INVALID_REQUEST",
+                "capability_name": "problem_investigation",
+                "action": action,
+                "message": "A problem description is required.",
+            }
+
+        service = self.service_registry.get(
+            "intelligence_orchestrator"
+        )
+
+        if service is None:
+            return {
+                "status": "SERVICE_UNAVAILABLE",
+                "capability_name": "problem_investigation",
+                "action": action,
+                "service": "intelligence_orchestrator",
+                "message": (
+                    "The existing IntelligenceOrchestrator service "
+                    "is not registered."
+                ),
+            }
+
+        result = service.investigate(problem)
+
+        return {
+            "status": "SUCCESS",
+            "capability_name": "problem_investigation",
+            "action": action,
+            "service": "intelligence_orchestrator",
+            "problem": problem,
+            "investigation": result,
+        }
+
+    def _execute_work_discovery(
+        self,
+        capability,
+        action="discover",
+        **kwargs
+    ):
+        """
+        Execute the existing work-discovery pipeline.
+
+        Discovery searches and investigates opportunities through the existing
+        WorkOpportunityDiscoveryCoordinator. It does not accept work,
+        commit financially, or bypass existing approval boundaries.
+        """
+        action = str(action or "discover").strip().lower()
+
+        if action != "discover":
+            return {
+                "status": "UNSUPPORTED_ACTION",
+                "capability_name": "work_discovery",
+                "action": action,
+                "message": (
+                    "Only the discover action is supported by the "
+                    "work discovery capability."
+                ),
+            }
+
+        query = str(kwargs.get("query") or "").strip()
+
+        if not query:
+            return {
+                "status": "INVALID_REQUEST",
+                "capability_name": "work_discovery",
+                "action": action,
+                "message": "A search query is required.",
+            }
+
+        service = self.service_registry.get(
+            "work_opportunity_discovery_coordinator"
+        )
+
+        if service is None:
+            return {
+                "status": "SERVICE_UNAVAILABLE",
+                "capability_name": "work_discovery",
+                "action": action,
+                "service": "work_opportunity_discovery_coordinator",
+                "message": (
+                    "The existing WorkOpportunityDiscoveryCoordinator "
+                    "service is not registered."
+                ),
+            }
+
+        discovery_kwargs = dict(kwargs)
+        discovery_kwargs.pop("query", None)
+        discovery_kwargs.pop("action", None)
+
+        result = service.discover(
+            query,
+            **discovery_kwargs
+        )
+
+        return {
+            "status": "SUCCESS",
+            "capability_name": "work_discovery",
+            "action": action,
+            "service": "work_opportunity_discovery_coordinator",
+            "query": query,
+            "result": result,
+        }
+
     def _execute_opportunity_intelligence(
         self,
         capability,
@@ -1762,8 +1894,20 @@ class CopilotBridge:
                 **kwargs
             )
 
+        if name == "problem_investigation":
+            return self._execute_problem_investigation(
+                capability,
+                **kwargs
+            )
+
         if name == "opportunity_intelligence":
             return self._execute_opportunity_intelligence(
+                capability,
+                **kwargs
+            )
+
+        if name == "work_discovery":
+            return self._execute_work_discovery(
                 capability,
                 **kwargs
             )

@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from http.client import HTTPConnection
 
 
@@ -125,6 +126,70 @@ class TestCopilotExecuteEndpoint(unittest.TestCase):
             body["error"],
             "Authentication required",
         )
+
+    def test_copilot_execute_work_discovery(self):
+        authenticated = self.authentication.login(
+            "endpoint-test-user",
+            "endpoint-test-password-123",
+        )
+
+        self.assertTrue(authenticated)
+
+        session_id = self.authentication.session_id
+        coordinator = self.kernel.get_service(
+            "work_opportunity_discovery_coordinator"
+        )
+
+        expected = {
+            "status": "completed",
+            "query": "python data cleaning paid work",
+            "provider": "searxng",
+            "searched": 3,
+            "accepted": 2,
+            "investigations": 2,
+            "failures": 0,
+        }
+
+        with patch.object(
+            coordinator,
+            "discover",
+            return_value=expected,
+        ) as mocked_discover:
+            status, body = self._request(
+                "POST",
+                "/copilot/execute",
+                {
+                    "capability": "work_discovery",
+                    "action": "discover",
+                    "query": "python data cleaning paid work",
+                    "provider": "searxng",
+                },
+                headers={
+                    "X-Xyfuss-Session": session_id,
+                },
+            )
+
+        self.assertEqual(status, 200)
+        self.assertEqual(body["status"], "ok")
+        self.assertEqual(body["operation"], "copilot_execute")
+        self.assertEqual(body["result"]["status"], "SUCCESS")
+        self.assertEqual(
+            body["result"]["capability_name"],
+            "work_discovery",
+        )
+        self.assertEqual(
+            body["result"]["service"],
+            "work_opportunity_discovery_coordinator",
+        )
+        self.assertEqual(body["result"]["query"], "python data cleaning paid work")
+        self.assertEqual(body["result"]["result"], expected)
+
+        mocked_discover.assert_called_once_with(
+            "python data cleaning paid work",
+            provider="searxng",
+        )
+
+        self.authentication.logout()
 
     def test_copilot_execute_endpoint(self):
         authenticated = self.authentication.login(

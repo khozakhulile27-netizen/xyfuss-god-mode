@@ -26,6 +26,7 @@ from core.global_source_discovery import GlobalSourceDiscovery
 from core.global_source_network import GlobalSourceNetwork
 from core.global_source_adapter import GlobalSourceAdapter
 from core.global_collector import GlobalCollector
+from core.work_requirement_investigator import WorkRequirementInvestigator
 from core.global_discovery_coordinator import GlobalDiscoveryCoordinator
 from core.global_discovery_processor import GlobalDiscoveryProcessor
 from core.global_knowledge_extractor import GlobalKnowledgeExtractor
@@ -557,6 +558,12 @@ class XyfussKernel:
         # WORK HUNTER
         # -------------------------------------------------
 
+        self.work_requirement_investigator = WorkRequirementInvestigator()
+        self.registry.register(
+            "work_requirement_investigator",
+            self.work_requirement_investigator,
+        )
+
         self.work_hunter = WorkHunter(
             work_service_registry=self.work_service_registry,
             work_service_matcher=self.work_service_matcher,
@@ -564,6 +571,7 @@ class XyfussKernel:
             collector=None,
             evidence_engine=None,
             approval_service=self.approval_service,
+            requirement_investigator=self.work_requirement_investigator,
         )
 
         self.registry.register(
@@ -1045,6 +1053,7 @@ class XyfussKernel:
             collector=self.global_collector,
             work_hunter=self.work_hunter,
             evidence_engine=self.evidence_engine,
+            requirement_investigator=self.work_requirement_investigator,
         )
 
         self.registry.register(
@@ -1816,6 +1825,23 @@ class XyfussKernel:
                 ]
             },
             {
+                "name": "problem_investigation",
+                "category": "intelligence",
+                "description": (
+                    "Investigate problems using the existing Xyfuss "
+                    "intelligence layers without modifying project files."
+                ),
+                "services": [
+                    "intelligence_orchestrator"
+                ],
+                "capabilities": [
+                    "investigate",
+                    "problem_analysis",
+                    "repository_analysis",
+                    "memory_recall"
+                ]
+            },
+            {
                 "name": "impact_tracking",
                 "category": "business",
                 "description": (
@@ -2031,7 +2057,24 @@ class XyfussKernel:
                 ]
             },
             {
-                "name": "opportunity_intelligence",
+                "name": "work_discovery",
+                "category": "business",
+                "description": (
+                    "Discover and investigate legitimate paid work "
+                    "through the existing Xyfuss work-discovery pipeline."
+                ),
+                "services": [
+                    "work_opportunity_discovery_coordinator"
+                ],
+                "capabilities": [
+                    "work_discovery",
+                    "discover",
+                    "search",
+                    "investigation"
+                ]
+            },
+                {
+                    "name": "opportunity_intelligence",
                 "category": "business",
                 "description": (
                     "Register, investigate, accept, track, and manage legitimate "
