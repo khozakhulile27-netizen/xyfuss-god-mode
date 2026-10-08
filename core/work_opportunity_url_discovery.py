@@ -1,6 +1,6 @@
 import hashlib
 from datetime import datetime
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from core.work_opportunity_lane_classifier import (
     WorkOpportunityLaneClassifier,
@@ -44,6 +44,34 @@ class WorkOpportunityURLDiscovery:
         return str(value).strip()
 
     @staticmethod
+    def canonicalize_url(url):
+        parsed = urlparse(str(url or "").strip())
+
+        ignored_query_parameters = {
+            "apply",
+        }
+
+        query_pairs = [
+            (key, value)
+            for key, value in parse_qsl(
+                parsed.query,
+                keep_blank_values=True,
+            )
+            if key.lower() not in ignored_query_parameters
+        ]
+
+        return urlunparse(
+            (
+                parsed.scheme.lower(),
+                parsed.netloc.lower(),
+                parsed.path or "/",
+                parsed.params,
+                urlencode(query_pairs, doseq=True),
+                "",
+            )
+        )
+
+    @staticmethod
     def validate_url(url):
         url = str(url or "").strip()
 
@@ -80,7 +108,9 @@ class WorkOpportunityURLDiscovery:
         if not isinstance(result, dict):
             raise ValueError("search result must be a dictionary")
 
-        url = self._text(result.get("url"))
+        url = self.canonicalize_url(
+            self._text(result.get("url"))
+        )
         title = self._text(result.get("title"))
 
         validation = self.validate_url(url)
