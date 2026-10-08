@@ -650,6 +650,32 @@ class TestRuntimeController(unittest.TestCase):
             ["mission_test_001"],
         )
 
+    def test_expired_promotion_approval_is_not_re_requested(self):
+        candidates = [
+            {
+                "candidate_id": "candidate-expired-001",
+                "status": "candidate",
+                "next_action": "approval_required",
+                "metadata": {
+                    "promotion_approval": {
+                        "approval_id": "approval_expired_001",
+                        "status": "expired",
+                    },
+                },
+            }
+        ]
+
+        controller, discovery, hunter, approval = build_controller(candidates)
+
+        result = controller.run_cycle("online work")
+
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(hunter.promotion_requests, [])
+        self.assertIn(
+            ("promote_work_candidate", "candidate-expired-001"),
+            approval.lookups,
+        )
+
     def test_disabled_runtime_does_not_request_approval(self):
         candidates = [
             {

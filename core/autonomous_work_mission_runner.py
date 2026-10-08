@@ -6,6 +6,7 @@ class AutonomousWorkMissionRunner:
         orchestrator,
         opportunity_intelligence,
         approval_service,
+        work_lifecycle_coordinator=None,
     ):
         if orchestrator is None:
             raise ValueError("AutonomousWorkOrchestrator is required.")
@@ -23,6 +24,7 @@ class AutonomousWorkMissionRunner:
             opportunity_intelligence
         )
         self.approval_service = approval_service
+        self.work_lifecycle_coordinator = work_lifecycle_coordinator
 
     @staticmethod
     def _supported_evidence(opportunity):
@@ -455,4 +457,99 @@ class AutonomousWorkMissionRunner:
             "mission": mission,
             "opportunity": opportunity,
             "evidence_assessment": evidence_assessment,
+        }
+
+    def execute_authorized_mission(self, mission_id, inputs=None):
+        """Execute an authorized mission through the existing work lifecycle."""
+        mission = self.orchestrator.get_mission(
+            mission_id
+        )
+
+        if mission is None:
+            return {
+                "status": "not_found",
+                "mission_id": mission_id,
+            }
+
+        if mission.get("state") != "AUTHORIZED":
+            return {
+                "status": "not_ready",
+                "reason": "mission_not_authorized",
+                "mission": mission,
+            }
+
+        if self.work_lifecycle_coordinator is None:
+            return {
+                "status": "not_ready",
+                "reason": (
+                    "Work lifecycle coordinator is not connected."
+                ),
+                "mission": mission,
+            }
+
+        opportunity_id = str(
+            mission.get("opportunity_id") or ""
+        ).strip()
+
+        if not opportunity_id:
+            return {
+                "status": "blocked",
+                "reason": "missing_opportunity_id",
+                "mission": mission,
+            }
+
+        opportunity = next(
+            (
+                item
+                for item
+                in self.opportunity_intelligence.list_opportunities()
+                if item.get("opportunity_id")
+                == opportunity_id
+            ),
+            None,
+        )
+
+        if opportunity is None:
+            return {
+                "status": "not_found",
+                "reason": "opportunity_not_found",
+                "mission": mission,
+                "opportunity_id": opportunity_id,
+            }
+
+        if opportunity.get("status") != "accepted":
+            accepted = self.opportunity_intelligence.accept_opportunity(
+                opportunity_id
+            )
+
+            if accepted is None:
+                return {
+                    "status": "blocked",
+                    "reason": "opportunity_acceptance_failed",
+                    "mission": mission,
+                    "opportunity": opportunity,
+                    "opportunity_id": opportunity_id,
+                }
+
+            opportunity = accepted
+
+        if not isinstance(inputs, dict):
+            inputs = {}
+
+        lifecycle_result = (
+            self.work_lifecycle_coordinator.execute_automatic(
+                opportunity_id=opportunity_id,
+                inputs=inputs,
+            )
+        )
+
+        return {
+            "status": lifecycle_result.get(
+                "status",
+                "execution_result",
+            ),
+            "mission": mission,
+            "opportunity": opportunity,
+            "opportunity_id": opportunity_id,
+            "lifecycle_result": lifecycle_result,
         }

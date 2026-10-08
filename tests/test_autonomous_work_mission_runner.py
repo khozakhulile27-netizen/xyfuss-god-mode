@@ -821,3 +821,140 @@ class TestAutonomousWorkMissionRunner(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class _FakeWorkLifecycleCoordinator:
+    def __init__(self):
+        self.calls = []
+
+    def execute_automatic(self, opportunity_id, inputs=None):
+        self.calls.append(
+            {
+                "opportunity_id": opportunity_id,
+                "inputs": inputs,
+            }
+        )
+        return {
+            "status": "delivered",
+            "opportunity_id": opportunity_id,
+        }
+
+
+class TestAuthorizedMissionExecution(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+
+        opportunities_path = os.path.join(
+            self.temp_dir.name,
+            "opportunities.json",
+        )
+        missions_path = os.path.join(
+            self.temp_dir.name,
+            "autonomous_work_missions.json",
+        )
+        approvals_path = os.path.join(
+            self.temp_dir.name,
+            "approvals.json",
+        )
+
+        self.opportunity_intelligence = OpportunityIntelligence(
+            file_path=opportunities_path,
+        )
+        self.orchestrator = AutonomousWorkOrchestrator(
+            file_path=missions_path,
+        )
+        self.approval_service = ApprovalService(
+            file_path=approvals_path,
+        )
+
+        self.lifecycle = _FakeWorkLifecycleCoordinator()
+
+        self.runner = AutonomousWorkMissionRunner(
+            orchestrator=self.orchestrator,
+            opportunity_intelligence=self.opportunity_intelligence,
+            approval_service=self.approval_service,
+            work_lifecycle_coordinator=self.lifecycle,
+        )
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def test_execute_authorized_mission_delegates_to_lifecycle(self):
+        opportunity = self.opportunity_intelligence.register(
+            opportunity_id="opp-authorized-execution-001",
+            title="Accepted data quality work",
+            source="test",
+            description="Accepted dataset cleanup work.",
+            url="https://example.com/accepted-work",
+            metadata={
+                "requirement_specification": {
+                    "investigation_status": "complete",
+                    "confidence": "HIGH",
+                },
+            },
+        )
+
+        self.opportunity_intelligence.update_status(
+            opportunity["opportunity_id"],
+            "accepted",
+        )
+
+        mission = self.orchestrator.create_mission(
+            opportunity_id=opportunity["opportunity_id"],
+            lane="xyfuss_capability",
+        )
+
+        self.orchestrator.transition(
+            mission["mission_id"],
+            "INVESTIGATING",
+        )
+        self.orchestrator.transition(
+            mission["mission_id"],
+            "QUALIFIED",
+        )
+        self.orchestrator.transition(
+            mission["mission_id"],
+            "MISSION_PREPARED",
+        )
+        self.orchestrator.transition(
+            mission["mission_id"],
+            "APPROVAL_PENDING",
+        )
+        self.orchestrator.transition(
+            mission["mission_id"],
+            "AUTHORIZED",
+            current_step="mission authorized",
+            next_action="execute mission",
+        )
+
+        result = self.runner.execute_authorized_mission(
+            mission["mission_id"],
+            inputs={"input_path": "accepted.csv"},
+        )
+
+        self.assertEqual(
+            result["status"],
+            "delivered",
+        )
+        self.assertEqual(
+            result["opportunity_id"],
+            opportunity["opportunity_id"],
+        )
+        self.assertEqual(
+            self.lifecycle.calls,
+            [
+                {
+                    "opportunity_id": opportunity["opportunity_id"],
+                    "inputs": {
+                        "input_path": "accepted.csv",
+                    },
+                }
+            ],
+        )
+
+        stored_mission = self.orchestrator.get_mission(
+            mission["mission_id"],
+        )
+        self.assertEqual(
+            stored_mission["state"],
+            "AUTHORIZED",
+        )

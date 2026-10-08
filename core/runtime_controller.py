@@ -312,11 +312,13 @@ class RuntimeController:
                 continue
 
             if state == "AUTHORIZED":
-                processed.append({
-                    "status": "already_authorized",
-                    "mission_id": mission_id,
-                    "mission": mission,
-                })
+                execution = (
+                    self.autonomous_work_mission_runner
+                    .execute_authorized_mission(
+                        mission_id
+                    )
+                )
+                processed.append(execution)
                 continue
 
             investigation = (
