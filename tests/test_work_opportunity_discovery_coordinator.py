@@ -409,8 +409,6 @@ class WorkOpportunityDiscoveryCoordinatorTests(unittest.TestCase):
                             "data_quality",
                             "data_analysis",
                         ],
-                        "estimated_amount": 500,
-                        "currency": "ZAR",
                     }
                 ]
 
@@ -578,6 +576,13 @@ class WorkOpportunityDiscoveryCoordinatorTests(unittest.TestCase):
                     candidate["next_action"],
                     "approval_required",
                 )
+
+                compensation = candidate["metadata"]["compensation"]
+                self.assertEqual(compensation["status"], "known")
+                self.assertEqual(compensation["amount_min"], 500)
+                self.assertEqual(compensation["amount_max"], 500)
+                self.assertEqual(compensation["currency"], "ZAR")
+
                 self.assertEqual(
                     len(evidence_engine.records),
                     1,

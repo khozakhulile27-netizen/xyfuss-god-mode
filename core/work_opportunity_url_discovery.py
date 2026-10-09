@@ -104,6 +104,77 @@ class WorkOpportunityURLDiscovery:
             "host": parsed.netloc.lower(),
         }
 
+    @staticmethod
+    def _compensation_metadata(result, existing_metadata):
+        """Describe compensation without treating legacy defaults as evidence."""
+        existing = existing_metadata.get("compensation")
+        if isinstance(existing, dict):
+            return dict(existing)
+
+        if "estimated_amount" not in result:
+            return {
+                "status": "unknown",
+                "amount_min": None,
+                "amount_max": None,
+                "currency": None,
+                "basis": None,
+                "source": "search_provider",
+                "observed_text": None,
+            }
+
+        try:
+            amount = float(result["estimated_amount"])
+        except (TypeError, ValueError, OverflowError):
+            amount = None
+
+        if amount is None or amount < 0:
+            return {
+                "status": "unknown",
+                "amount_min": None,
+                "amount_max": None,
+                "currency": None,
+                "basis": None,
+                "source": "search_provider",
+                "observed_text": None,
+            }
+
+        supplied_currency = str(result.get("currency") or "").strip().upper()
+        if not supplied_currency:
+            return {
+                "status": "unknown_currency",
+                "amount_min": amount,
+                "amount_max": amount,
+                "currency": None,
+                "basis": None,
+                "source": "search_provider",
+                "observed_text": None,
+            }
+
+        supported_currency_codes = {
+            "USD", "ZAR", "EUR", "GBP", "AUD", "CAD", "NZD",
+        }
+        if supplied_currency in supported_currency_codes:
+            return {
+                "status": "known",
+                "amount_min": amount,
+                "amount_max": amount,
+                "currency": supplied_currency,
+                "basis": None,
+                "source": "search_provider",
+                "observed_text": None,
+            }
+
+        return {
+            "status": "ambiguous_currency",
+            "amount_min": amount,
+            "amount_max": amount,
+            "currency": None,
+            "currency_symbol": supplied_currency or None,
+            "basis": None,
+            "source": "search_provider",
+            "observed_text": None,
+        }
+
     def normalize_result(self, result):
         if not isinstance(result, dict):
             raise ValueError("search result must be a dictionary")
@@ -159,6 +230,11 @@ class WorkOpportunityURLDiscovery:
             metadata["description_provenance"] = "provider_opportunity"
         else:
             metadata["description_provenance"] = "unknown"
+
+        metadata["compensation"] = self._compensation_metadata(
+            result,
+            metadata,
+        )
 
         normalized = {
             "candidate_id": self._text(

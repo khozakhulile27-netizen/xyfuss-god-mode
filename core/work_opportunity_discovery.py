@@ -429,6 +429,291 @@ class WorkOpportunityDiscovery:
         return "\n\n".join(descriptions)[:max_chars]
 
     @staticmethod
+    def _structured_compensation(structured_data):
+        """Normalize compensation explicitly published in JobPosting data."""
+        unknown = {
+            "status": "unknown",
+            "amount_min": None,
+            "amount_max": None,
+            "currency": None,
+            "basis": None,
+            "source": "schema.org/JobPosting.baseSalary",
+            "observed_text": None,
+        }
+
+        if not isinstance(structured_data, dict):
+            return unknown
+
+        records = structured_data.get("records", [])
+        if not isinstance(records, list):
+            return unknown
+
+        for record in records:
+            if not isinstance(record, dict):
+                continue
+
+            record_type = record.get("@type")
+            if isinstance(record_type, list):
+                is_job_posting = "JobPosting" in record_type
+            else:
+                is_job_posting = record_type == "JobPosting"
+
+            if not is_job_posting:
+                continue
+
+            salary = record.get("baseSalary")
+            if not isinstance(salary, dict):
+                continue
+
+            currency = salary.get("currency")
+            currency = (
+                str(currency).strip().upper()
+                if currency and str(currency).strip()
+                else None
+            )
+
+            value = salary.get("value")
+            unit = None
+            amount = None
+            minimum = None
+            maximum = None
+
+            if isinstance(value, dict):
+                amount = value.get("value")
+                minimum = value.get("minValue")
+                maximum = value.get("maxValue")
+                unit = value.get("unitText")
+            else:
+                amount = value
+
+            def normalize_number(raw):
+                if raw is None or isinstance(raw, bool):
+                    return None
+                try:
+                    number = float(raw)
+                except (TypeError, ValueError, OverflowError):
+                    return None
+                if number != number or number in (
+                    float("inf"),
+                    float("-inf"),
+                ):
+                    return None
+                return number if number >= 0 else None
+
+            amount = normalize_number(amount)
+            minimum = normalize_number(minimum)
+            maximum = normalize_number(maximum)
+
+            if minimum is None and amount is not None:
+                minimum = amount
+            if maximum is None and amount is not None:
+                maximum = amount
+
+            if minimum is None and maximum is None:
+                return unknown
+
+            if (
+                minimum is not None
+                and maximum is not None
+                and minimum > maximum
+            ):
+                return unknown
+
+            basis = None
+            if unit and str(unit).strip():
+                normalized_unit = str(unit).strip().lower()
+                basis_map = {
+                    "hour": "hourly",
+                    "hours": "hourly",
+                    "day": "daily",
+                    "days": "daily",
+                    "week": "weekly",
+                    "weeks": "weekly",
+                    "month": "monthly",
+                    "months": "monthly",
+                    "year": "yearly",
+                    "years": "yearly",
+                }
+                basis = basis_map.get(
+                    normalized_unit,
+                    f"per {normalized_unit}",
+                )
+
+            if minimum is not None and maximum is not None:
+                observed = (
+                    str(minimum)
+                    if minimum == maximum
+                    else f"{minimum} to {maximum}"
+                )
+            elif minimum is not None:
+                observed = f"from {minimum}"
+            else:
+                observed = f"up to {maximum}"
+
+            if currency:
+                observed += f" {currency}"
+            if basis:
+                observed += f" {basis}"
+
+            supported_currency_codes = {
+                "USD", "ZAR", "EUR", "GBP", "AUD", "CAD", "NZD",
+            }
+            if currency in supported_currency_codes:
+                compensation_status = "known"
+            elif currency:
+                compensation_status = "ambiguous_currency"
+            else:
+                compensation_status = "unknown_currency"
+
+            return {
+                "status": compensation_status,
+                "amount_min": minimum,
+                "amount_max": maximum,
+                "currency": (
+                    currency
+                    if compensation_status == "known"
+                    else None
+                ),
+                "basis": basis,
+                "source": "schema.org/JobPosting.baseSalary",
+                "observed_text": observed,
+            }
+
+        return unknown
+
+    @staticmethod
+    def _page_text_compensation(page_text):
+        """Extract compensation explicitly stated in collected page text."""
+        unknown = {
+            "status": "unknown",
+            "amount_min": None,
+            "amount_max": None,
+            "currency": None,
+            "currency_symbol": None,
+            "basis": None,
+            "source": "collected_job_page_text",
+            "observed_text": None,
+        }
+
+        if not isinstance(page_text, str) or not page_text.strip():
+            return unknown
+
+        text = " ".join(page_text.split())
+        currency_token = (
+            r"USD|US\s+DOLLARS?|ZAR|SOUTH\s+AFRICAN\s+RAND|"
+            r"EUR|GBP|AUD|CAD|NZD|US\$|R\$|£|€|\$|R"
+        )
+        amount_token = r"\d[\d,]*(?:\.\d+)?"
+
+        pattern = re.compile(
+            r"(?P<currency>" + currency_token + r")\s*"
+            r"(?P<amount1>" + amount_token + r")"
+            r"(?:\s*(?:to|through|[-–—])\s*"
+            r"(?P<currency2>" + currency_token + r")?\s*"
+            r"(?P<amount2>" + amount_token + r"))?"
+            r"(?:\s*(?:per\s+)?"
+            r"(?P<basis>hour|hr|day|week|month|year)s?\b)?",
+            re.IGNORECASE,
+        )
+
+        currency_codes = {
+            "USD": "USD",
+            "US DOLLAR": "USD",
+            "US DOLLARS": "USD",
+            "ZAR": "ZAR",
+            "SOUTH AFRICAN RAND": "ZAR",
+            "EUR": "EUR",
+            "GBP": "GBP",
+            "AUD": "AUD",
+            "CAD": "CAD",
+            "NZD": "NZD",
+            "US$": "USD",
+            "R": "ZAR",
+            "£": "GBP",
+            "€": "EUR",
+        }
+        basis_names = {
+            "hour": "hourly",
+            "hr": "hourly",
+            "day": "daily",
+            "week": "weekly",
+            "month": "monthly",
+            "year": "yearly",
+        }
+
+        def parse_amount(raw):
+            if not raw:
+                return None
+            try:
+                value = float(raw.replace(",", ""))
+            except (TypeError, ValueError, OverflowError):
+                return None
+            if value < 0 or value != value or value in (
+                float("inf"),
+                float("-inf"),
+            ):
+                return None
+            return value
+
+        for match in pattern.finditer(text):
+            first_currency = re.sub(
+                r"\s+", " ", match.group("currency").strip().upper()
+            )
+            second_currency = match.group("currency2")
+            if second_currency:
+                second_currency = re.sub(
+                    r"\s+", " ", second_currency.strip().upper()
+                )
+                if second_currency != first_currency:
+                    continue
+
+            first_amount = parse_amount(match.group("amount1"))
+            second_amount = parse_amount(match.group("amount2"))
+            if first_amount is None:
+                continue
+
+            basis_token = match.group("basis")
+            basis = (
+                basis_names.get(basis_token.lower())
+                if basis_token
+                else None
+            )
+
+            currency_symbol = (
+                first_currency
+                if first_currency in {"$", "£", "€", "R", "R$"}
+                else None
+            )
+
+            # A bare dollar sign is ambiguous across several currencies.
+            currency = currency_codes.get(first_currency)
+            if first_currency in {"$", "R$"}:
+                currency = None
+
+            minimum = first_amount
+            maximum = first_amount
+            if second_amount is not None:
+                minimum = min(first_amount, second_amount)
+                maximum = max(first_amount, second_amount)
+
+            return {
+                "status": (
+                    "known"
+                    if currency is not None
+                    else "ambiguous_currency"
+                ),
+                "amount_min": minimum,
+                "amount_max": maximum,
+                "currency": currency,
+                "currency_symbol": currency_symbol,
+                "basis": basis,
+                "source": "collected_job_page_text",
+                "observed_text": match.group(0),
+            }
+
+        return unknown
+
+    @staticmethod
     def _structured_job_text(structured_data, max_chars=6000):
         """
         Build bounded analysis text from observed Schema.org JobPosting data.
@@ -1336,6 +1621,10 @@ class WorkOpportunityDiscovery:
             structured_data
         )
 
+        compensation = self._structured_compensation(structured_data)
+        if compensation["status"] == "unknown":
+            compensation = self._page_text_compensation(text)
+
         source_classification = self.source_classifier.classify(
             url=url,
             title=title,
@@ -1493,8 +1782,6 @@ class WorkOpportunityDiscovery:
                     source_type=source_type,
                     category=category,
                     skills=skills,
-                    estimated_amount=estimated_amount,
-                    currency=currency,
                     metadata={
                         "index_expansion_depth": 1,
                         "discovery_parent_url": url,
@@ -1641,7 +1928,13 @@ class WorkOpportunityDiscovery:
             "skills": normalized_skills,
             "evidence": evidence,
             "metadata": {
-                "lane_classification": lane_classification,
+                **(
+                    metadata
+                    if isinstance(metadata, dict)
+                    else {}
+                ),
+                "compensation": compensation,
+            "lane_classification": lane_classification,
             "source_classification": source_classification,
             "opportunity_type_classification": (
                 opportunity_type_classification
@@ -1696,11 +1989,6 @@ class WorkOpportunityDiscovery:
                     "temporal_evidence"
                 ],
                 "discovered_at": datetime.now().isoformat(),
-                **(
-                    metadata
-                    if isinstance(metadata, dict)
-                    else {}
-                ),
             },
         }
 

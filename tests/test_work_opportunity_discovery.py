@@ -1080,6 +1080,16 @@ def test_discover_url_uses_json_ld_job_posting_for_requirements():
             assert result["status"] == "candidate_created"
 
             candidate = result["candidate"]
+            compensation = candidate["metadata"]["compensation"]
+            assert compensation["status"] == "known"
+            assert compensation["amount_min"] == 20.0
+            assert compensation["amount_max"] == 20.0
+            assert compensation["currency"] == "USD"
+            assert compensation["basis"] == "hourly"
+            assert compensation["source"] == (
+                "schema.org/JobPosting.baseSalary"
+            )
+
             specification = candidate["metadata"][
                 "requirement_specification"
             ]
@@ -2248,3 +2258,90 @@ def test_qualify_work_opportunity_is_type_aware():
     )
 
     assert informational_result["qualified"] is False
+
+
+
+
+def test_structured_compensation_without_currency_is_unknown_currency():
+    compensation = WorkOpportunityDiscovery._structured_compensation({
+        "records": [
+            {
+                "@type": "JobPosting",
+                "baseSalary": {
+                    "@type": "MonetaryAmount",
+                    "value": {
+                        "@type": "QuantitativeValue",
+                        "value": 500,
+                        "unitText": "HOUR",
+                    },
+                },
+            }
+        ]
+    })
+
+    assert compensation["status"] == "unknown_currency"
+    assert compensation["amount_min"] == 500.0
+    assert compensation["amount_max"] == 500.0
+    assert compensation["currency"] is None
+    assert compensation["basis"] == "hourly"
+
+
+def test_structured_compensation_rejects_unsupported_currency_code():
+    compensation = WorkOpportunityDiscovery._structured_compensation({
+        "records": [
+            {
+                "@type": "JobPosting",
+                "baseSalary": {
+                    "@type": "MonetaryAmount",
+                    "currency": "XYZ",
+                    "value": {
+                        "@type": "QuantitativeValue",
+                        "value": 500,
+                        "unitText": "HOUR",
+                    },
+                },
+            }
+        ]
+    })
+
+    assert compensation["status"] == "ambiguous_currency"
+    assert compensation["amount_min"] == 500.0
+    assert compensation["amount_max"] == 500.0
+    assert compensation["currency"] is None
+    assert compensation["basis"] == "hourly"
+    assert "XYZ" in compensation["observed_text"]
+
+def test_page_text_compensation_preserves_ambiguous_dollar_range():
+    compensation = WorkOpportunityDiscovery._page_text_compensation(
+        "Compensation: $20 to $65 per hour"
+    )
+
+    assert compensation["status"] == "ambiguous_currency"
+    assert compensation["amount_min"] == 20.0
+    assert compensation["amount_max"] == 65.0
+    assert compensation["currency"] is None
+    assert compensation["currency_symbol"] == "$"
+    assert compensation["basis"] == "hourly"
+
+
+def test_page_text_compensation_recognizes_explicit_usd():
+    compensation = WorkOpportunityDiscovery._page_text_compensation(
+        "Rate: USD 20 per hour"
+    )
+
+    assert compensation["status"] == "known"
+    assert compensation["amount_min"] == 20.0
+    assert compensation["amount_max"] == 20.0
+    assert compensation["currency"] == "USD"
+    assert compensation["basis"] == "hourly"
+
+
+def test_page_text_compensation_keeps_missing_pay_unknown():
+    compensation = WorkOpportunityDiscovery._page_text_compensation(
+        "Volunteer opportunity with no advertised compensation"
+    )
+
+    assert compensation["status"] == "unknown"
+    assert compensation["amount_min"] is None
+    assert compensation["amount_max"] is None
+    assert compensation["currency"] is None
