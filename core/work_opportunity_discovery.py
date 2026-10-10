@@ -222,6 +222,49 @@ class WorkOpportunityDiscovery:
         return str(value).strip()
 
     @staticmethod
+    def _build_requirement_input(
+        provider_description="",
+        description_provenance="unknown",
+        structured_job_description="",
+        structured_job_text="",
+        page_text="",
+    ):
+        """Build investigation input without treating search snippets as verified."""
+        provider_description = str(provider_description or "").strip()
+        structured_job_description = str(
+            structured_job_description or ""
+        ).strip()
+        structured_job_text = str(structured_job_text or "").strip()
+        page_text = str(page_text or "").strip()
+
+        if description_provenance == "provider_opportunity" and provider_description:
+            return (
+                f"{provider_description[:5000]}\n\n"
+                f"{structured_job_text[:6000]}\n\n"
+                f"{page_text[:3000]}"
+            )[:9000]
+
+        if structured_job_text:
+            if structured_job_description:
+                return (
+                    f"{structured_job_description}\n\n"
+                    f"{structured_job_text}"
+                )[:9000]
+            return structured_job_text[:9000]
+
+        if page_text:
+            return page_text[:3000]
+
+        if description_provenance == "search_result" and provider_description:
+            return (
+                "UNVERIFIED SEARCH-RESULT DESCRIPTION — preliminary investigation "
+                "input only; not verified job, payment, or legitimacy evidence:\n"
+                f"{provider_description[:5000]}"
+            )[:9000]
+
+        return ""
+
+    @staticmethod
     def _observation_fingerprint(url, text):
         """Return a stable identity for the analyzed state of an opportunity page."""
         raw = "|".join(
@@ -1653,25 +1696,18 @@ class WorkOpportunityDiscovery:
                 f"{trusted_provider_description[:5000]}\n\n"
                 f"{text[:3000]}"
             )[:9000]
-            requirement_input = (
-                f"{trusted_provider_description[:5000]}\n\n"
-                f"{structured_job_text[:6000]}\n\n"
-                f"{text[:3000]}"
-            )[:9000]
         elif structured_job_text:
-            analysis_text = (
-                f"{structured_job_text}\n\n"
-                f"{text[:3000]}"
-            )[:9000]
-            requirement_input = (
-                f"{structured_job_description}\n\n"
-                f"{structured_job_text}"
-                if structured_job_description
-                else structured_job_text
-            )
+            analysis_text = f"{structured_job_text}\n\n{text[:3000]}"[:9000]
         else:
             analysis_text = text[:3000]
-            requirement_input = analysis_text
+
+        requirement_input = self._build_requirement_input(
+            provider_description=provider_description,
+            description_provenance=description_provenance,
+            structured_job_description=structured_job_description,
+            structured_job_text=structured_job_text,
+            page_text=text,
+        )
 
         classification_input = {
             "title": title,

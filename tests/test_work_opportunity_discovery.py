@@ -2345,3 +2345,18 @@ def test_page_text_compensation_keeps_missing_pay_unknown():
     assert compensation["amount_min"] is None
     assert compensation["amount_max"] is None
     assert compensation["currency"] is None
+
+
+def test_requirement_input_uses_search_description_as_unverified_fallback():
+    """Search descriptions may start an investigation, but are not verified evidence."""
+    requirement_input = WorkOpportunityDiscovery._build_requirement_input(
+        provider_description="Data analyst needed for a remote contract.",
+        description_provenance="search_result",
+        structured_job_description="",
+        structured_job_text="",
+        page_text="",
+    )
+
+    assert requirement_input
+    assert "Data analyst needed for a remote contract." in requirement_input
+    assert "unverified" in requirement_input.lower()
