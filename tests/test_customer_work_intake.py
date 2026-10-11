@@ -5,6 +5,7 @@ import unittest
 from core.customer_intelligence import CustomerIntelligence
 from core.customer_work_intake import CustomerWorkIntake
 from core.opportunity_intelligence import OpportunityIntelligence
+from core.work_requirement_investigator import WorkRequirementInvestigator
 
 
 class FakeNotifications:
@@ -16,6 +17,18 @@ class FakeNotifications:
         self.items.append({
             "title": title,
             "message": message,
+        })
+
+
+class FakeAuditLog:
+    def __init__(self):
+        self.entries = []
+
+    def record(self, event, category="system", data=None):
+        self.entries.append({
+            "event": event,
+            "category": category,
+            "data": data,
         })
 
 
@@ -275,6 +288,69 @@ class TestCustomerWorkIntake(unittest.TestCase):
                 request="I need some coding work done.",
                 customer_id="CUS-MISSING-001",
             )
+
+
+    def test_request_records_requirement_investigation_and_audit(self):
+        audit_log = FakeAuditLog()
+        intake = CustomerWorkIntake(
+            customer_intelligence=self.customer_intelligence,
+            opportunity_intelligence=self.opportunity_intelligence,
+            notifications=self.notifications,
+            approval_service=self.approval_service,
+            requirement_investigator=WorkRequirementInvestigator(),
+            audit_log=audit_log,
+        )
+
+        request = "Clean and validate my customer CSV."
+        result = intake.submit_request(
+            request=request,
+            customer_name="Investigation Test Customer",
+            email="investigation@example.test",
+            estimated_amount=500,
+        )
+
+        self.assertIn(
+            result["requirement_investigation_status"],
+            ("needs_clarification", "sufficient_for_scope_review"),
+        )
+
+        opportunity = next(
+            item
+            for item in self.opportunity_intelligence.list_opportunities()
+            if item.get("opportunity_id") == result["opportunity_id"]
+        )
+        investigation = opportunity["metadata"]["requirement_investigation"]
+
+        self.assertEqual(investigation["original_request"], request)
+        self.assertTrue(investigation["requirement_evidence"])
+        self.assertEqual(
+            investigation["investigation_status"],
+            result["requirement_investigation_status"],
+        )
+
+        self.assertEqual(len(audit_log.entries), 1)
+        audit_entry = audit_log.entries[0]
+        self.assertEqual(
+            audit_entry["event"],
+            "Customer work requirements investigated",
+        )
+        self.assertEqual(
+            audit_entry["category"],
+            "customer_work_intake",
+        )
+        self.assertEqual(
+            audit_entry["data"]["opportunity_id"],
+            result["opportunity_id"],
+        )
+        self.assertEqual(
+            audit_entry["data"]["investigation_status"],
+            result["requirement_investigation_status"],
+        )
+        self.assertEqual(
+            audit_entry["data"]["requirement_count"],
+            len(investigation["requirement_evidence"]),
+        )
+
 
 
 if __name__ == "__main__":

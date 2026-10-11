@@ -19,6 +19,8 @@ class CustomerWorkIntake:
         opportunity_intelligence,
         notifications=None,
         approval_service=None,
+        requirement_investigator=None,
+        audit_log=None,
     ):
         if customer_intelligence is None:
             raise ValueError(
@@ -34,6 +36,8 @@ class CustomerWorkIntake:
         self.opportunity_intelligence = opportunity_intelligence
         self.notifications = notifications
         self.approval_service = approval_service
+        self.requirement_investigator = requirement_investigator
+        self.audit_log = audit_log
 
     @staticmethod
     def _text(value, default=""):
@@ -155,6 +159,35 @@ class CustomerWorkIntake:
             "intake_status": "awaiting_owner_review",
         }
 
+        investigation = None
+        if self.requirement_investigator is not None:
+            investigation = self.requirement_investigator.investigate(
+                request=request,
+                source="customer_work_intake",
+                metadata={
+                    "customer_id": customer_id,
+                    "opportunity_id": opportunity_id,
+                },
+            )
+            metadata["requirement_investigation"] = investigation
+
+            if self.audit_log is not None:
+                self.audit_log.record(
+                    event="Customer work requirements investigated",
+                    category="customer_work_intake",
+                    data={
+                        "customer_id": customer_id,
+                        "opportunity_id": opportunity_id,
+                        "investigation_status": investigation.get(
+                            "investigation_status"
+                        ),
+                        "requirement_count": len(
+                            investigation.get("requirement_evidence", [])
+                        ),
+                        "unknowns": investigation.get("unknowns", []),
+                    },
+                )
+
         if company:
             metadata["customer_company"] = company
 
@@ -225,4 +258,9 @@ class CustomerWorkIntake:
                 approval.get("approval_id") if approval else None
             ),
             "approval_notified": approval_notified,
+            "requirement_investigation_status": (
+                investigation.get("investigation_status")
+                if investigation
+                else None
+            ),
         }

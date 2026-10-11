@@ -801,6 +801,8 @@ class XyfussKernel:
             opportunity_intelligence=self.opportunity_intelligence,
             notifications=self.notifications,
             approval_service=self.approval_service,
+            requirement_investigator=self.work_requirement_investigator,
+            audit_log=self.audit_log,
         )
 
         self.registry.register(
