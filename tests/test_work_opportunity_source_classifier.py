@@ -166,3 +166,28 @@ def test_classifies_natural_language_freelance_opportunity():
     )
 
     assert result["page_type"] == "individual_opportunity"
+
+
+def test_classifies_freelancer_job_search_as_opportunity_index():
+    classifier = WorkOpportunitySourceClassifier()
+
+    result = classifier.classify(
+        url=(
+            "https://www.freelancer.com/"
+            "job-search/python-pandas-data-cleaning/"
+        ),
+        title="Python pandas data cleaning Jobs, Employment - Freelancer",
+        text=(
+            "Search for jobs related to Python pandas data cleaning "
+            "or hire on the world's largest freelancing marketplace. "
+            "It's free to sign up and bid."
+        ),
+        observation={
+            "retrieval": {
+                "status": "SUCCESS",
+                "content_type": "text/html",
+            }
+        },
+    )
+
+    assert result["page_type"] == "opportunity_index"

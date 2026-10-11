@@ -194,6 +194,7 @@ class WorkOpportunitySourceClassifier:
             r"/jobs/?$",
             r"/job-board",
             r"/search",
+            r"/job-search(?:/|$)",
             r"/freelance-jobs",
         )
 
