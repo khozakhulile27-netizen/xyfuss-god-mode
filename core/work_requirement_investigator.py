@@ -1590,6 +1590,15 @@ class WorkRequirementInvestigator:
 
     @classmethod
     def _extract_deliverables(cls, text):
+        # Application instructions are not work deliverables. Remove only
+        # standalone "Apply now ..." sentences before extracting outputs.
+        text = re.sub(
+            r"\bapply\s+now\b[^.;!?]*(?:[.;!?]|$)",
+            "",
+            text,
+            flags=re.IGNORECASE,
+        )
+
         # Prefer an explicit Deliverables section when the client provides one.
         # Job posts commonly use bullet lists, so preserve each bullet as its
         # own requirement instead of stopping at the first punctuation mark.
