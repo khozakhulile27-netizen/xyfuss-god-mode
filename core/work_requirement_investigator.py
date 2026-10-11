@@ -821,6 +821,31 @@ class RequirementClassifier:
         return candidates
 
     @classmethod
+    def confirm_requirements(cls, fragment, confirmation_source):
+        """
+        Mark extracted requirements as confirmed only when the caller
+        supplies the supported explicit client-confirmation source.
+
+        The caller is responsible for recording the actual confirmation
+        event. Supplying this source value alone is not proof of that event.
+        Normal extraction remains OBSERVED.
+        """
+        if confirmation_source != ConfirmationSource.CLIENT_EXPLICIT:
+            raise ValueError(
+                "Confirmation requires an explicit client-confirmation source."
+            )
+
+        requirements = cls.extract_requirements_from_fragment(fragment)
+
+        confirmed = []
+        for requirement in requirements:
+            requirement.status = RequirementStatus.CONFIRMED
+            requirement.confirmation_source = confirmation_source
+            confirmed.append(requirement)
+
+        return confirmed
+
+    @classmethod
     def extract_requirements(cls, fragments):
         """
         Extract zero or more candidate requirements from observed fragments

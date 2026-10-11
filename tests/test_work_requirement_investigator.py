@@ -7,6 +7,8 @@ from core.work_requirement_investigator import (
     RequirementClassifier,
     RequirementDimension,
     RequirementType,
+    RequirementStatus,
+    ConfirmationSource,
     WorkRequirementInvestigator,
 )
 
@@ -448,6 +450,59 @@ class TestWorkRequirementInvestigator(unittest.TestCase):
             requirements[0].statement,
             "Read Excel or CSV input.",
         )
+
+    def test_confirm_requirements_preserves_evidence_and_marks_client_confirmation(self):
+        fragment = ObservedFragment(
+            fragment_id="confirmation_test_0001",
+            raw_text="The client requires a CSV report.",
+            normalized_text="The client requires a CSV report.",
+            source_type=FragmentSourceType.PARAGRAPH,
+            voice=FragmentVoice.DECLARATIVE,
+            deontic_marker="requires",
+            position=0,
+            parent_heading="",
+        )
+
+        normal = RequirementClassifier.extract_requirements_from_fragment(
+            fragment
+        )
+        confirmed = RequirementClassifier.confirm_requirements(
+            fragment,
+            confirmation_source=ConfirmationSource.CLIENT_EXPLICIT,
+        )
+
+        self.assertEqual([item.status for item in normal], [
+            RequirementStatus.OBSERVED
+        ])
+        self.assertEqual([item.status for item in confirmed], [
+            RequirementStatus.CONFIRMED
+        ])
+        self.assertEqual(
+            [item.confirmation_source for item in confirmed],
+            [ConfirmationSource.CLIENT_EXPLICIT],
+        )
+        self.assertTrue(
+            all(item.evidence.fragment_ids for item in confirmed)
+        )
+
+
+    def test_confirm_requirements_rejects_unsupported_confirmation_source(self):
+        fragment = ObservedFragment(
+            fragment_id="confirmation_test_0002",
+            raw_text="The client requires a CSV report.",
+            normalized_text="The client requires a CSV report.",
+            source_type=FragmentSourceType.PARAGRAPH,
+            voice=FragmentVoice.DECLARATIVE,
+            deontic_marker="requires",
+            position=0,
+            parent_heading="",
+        )
+
+        with self.assertRaises(ValueError):
+            RequirementClassifier.confirm_requirements(
+                fragment,
+                confirmation_source=None,
+            )
 
 if __name__ == "__main__":
     unittest.main()
