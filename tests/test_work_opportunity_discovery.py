@@ -12,6 +12,51 @@ from core.work_service_registry import WorkServiceRegistry
 from core.work_service_matcher import WorkServiceMatcher
 
 
+# Test-only exception for temporary loopback HTTP servers.
+# Pytest restores the original validator after each test.
+import pytest
+import core.global_collector as global_collector_module
+from urllib.parse import urlparse
+
+
+@pytest.fixture(autouse=True)
+def allow_test_loopback_urls(monkeypatch):
+    original_validate = global_collector_module._validate_public_url
+    original_resolve = global_collector_module._resolve_and_validate_public_url
+
+    def is_test_loopback(url):
+        parsed = urlparse(str(url or "").strip())
+        return (
+            parsed.scheme.lower() == "http"
+            and parsed.hostname == "127.0.0.1"
+            and parsed.username is None
+            and parsed.password is None
+            and parsed.port is not None
+            and parsed.port > 1024
+        )
+
+    def validate_test_url(url):
+        if is_test_loopback(url):
+            return urlparse(str(url).strip())
+        return original_validate(url)
+
+    def resolve_test_url(url):
+        if is_test_loopback(url):
+            return urlparse(str(url).strip()), ("127.0.0.1",)
+        return original_resolve(url)
+
+    monkeypatch.setattr(
+        global_collector_module,
+        "_validate_public_url",
+        validate_test_url,
+    )
+    monkeypatch.setattr(
+        global_collector_module,
+        "_resolve_and_validate_public_url",
+        resolve_test_url,
+    )
+
+
 class SilentHandler(SimpleHTTPRequestHandler):
     def log_message(self, format, *args):
         pass

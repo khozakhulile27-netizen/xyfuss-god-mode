@@ -1,5 +1,15 @@
+import shutil
+from pathlib import Path
+import socket
+import ssl
+import subprocess
+import tempfile
+import threading
 import unittest
 from unittest.mock import patch
+from urllib.request import Request
+
+import core.global_collector as global_collector_module
 
 from core.global_collector import GlobalCollector
 
@@ -184,7 +194,9 @@ class GlobalCollectorTests(unittest.TestCase):
             def read(self, size=-1):
                 return b"\\x00\\x01\\x02\\xff"
 
-        with patch("core.global_collector.urlopen", return_value=FakeResponse()):
+        with patch("core.global_collector._validate_public_url"), \
+             patch("core.global_collector.build_opener") as mock_build_opener:
+            mock_build_opener.return_value.open.return_value = FakeResponse()
             observation = collector.collect_url(
                 url="https://example.test/binary",
                 source_name="test_binary",
@@ -229,10 +241,9 @@ class GlobalCollectorTests(unittest.TestCase):
             def read(self, size=-1):
                 return b"<html><body>Open opportunity</body></html>"
 
-        with patch(
-            "core.global_collector.urlopen",
-            return_value=FakeResponse(),
-        ):
+        with patch("core.global_collector._validate_public_url"), \
+             patch("core.global_collector.build_opener") as mock_build_opener:
+            mock_build_opener.return_value.open.return_value = FakeResponse()
             observation = collector.collect_url(
                 url="https://example.test/fresh",
                 source_name="test_freshness",
@@ -250,6 +261,47 @@ class GlobalCollectorTests(unittest.TestCase):
                 "cache-control": "max-age=3600",
             },
         )
+
+    def test_collect_url_truncates_oversized_response(self):
+        collector = GlobalCollector(max_content_bytes=12)
+
+        class FakeHeaders:
+            def get(self, name, default=""):
+                if name == "Content-Type":
+                    return "text/html"
+                return default
+
+            def items(self):
+                return [("Content-Type", "text/html")]
+
+        class FakeResponse:
+            status = 200
+            headers = FakeHeaders()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc_value, traceback):
+                return False
+
+            def read(self, size=-1):
+                self.requested_read_size = size
+                return b"<html>12345678901234567890</html>"
+
+        response = FakeResponse()
+
+        with patch("core.global_collector._validate_public_url"), patch("core.global_collector.build_opener") as mock_build_opener:
+            mock_build_opener.return_value.open.return_value = response
+            observation = collector.collect_url(
+                url="https://example.test/oversized",
+                source_name="test_size_limit",
+                source_type="test_web",
+            )
+
+        self.assertEqual(response.requested_read_size, 13)
+        self.assertEqual(observation["retrieval"]["bytes_received"], 12)
+        self.assertTrue(observation["retrieval"]["content_truncated"])
+        self.assertEqual(len(observation["content"]), 12)
 
     def test_binary_content_is_rejected_or_quarantined(self):
         collector = GlobalCollector()
@@ -400,6 +452,250 @@ class GlobalCollectorTests(unittest.TestCase):
             ".site-noise { display: none; }",
             cleaned_text,
         )
+
+    def test_validate_public_url_rejects_embedded_credentials(self):
+        with self.assertRaisesRegex(ValueError, "embedded credentials"):
+            global_collector_module._validate_public_url(
+                "https://user:secret@example.com/"
+            )
+
+    def test_validate_public_url_rejects_nonstandard_ports(self):
+        urls = (
+            "http://example.com:8080/",
+            "https://example.com:8443/",
+        )
+
+        for url in urls:
+            with self.subTest(url=url):
+                with self.assertRaisesRegex(ValueError, "standard HTTP and HTTPS ports"):
+                    global_collector_module._validate_public_url(url)
+
+    def test_validate_public_url_rejects_private_ip_resolution(self):
+        private_result = [
+            (
+                socket.AF_INET,
+                socket.SOCK_STREAM,
+                socket.IPPROTO_TCP,
+                "",
+                ("192.168.1.10", 80),
+            )
+        ]
+
+        with patch(
+            "core.global_collector.socket.getaddrinfo",
+            return_value=private_result,
+        ):
+            with self.assertRaisesRegex(ValueError, "non-public IP address"):
+                global_collector_module._validate_public_url(
+                    "http://private.example/"
+                )
+
+    def test_validate_public_url_rejects_mixed_public_and_private_dns(self):
+        mixed_results = [
+            (
+                socket.AF_INET,
+                socket.SOCK_STREAM,
+                socket.IPPROTO_TCP,
+                "",
+                ("93.184.216.34", 80),
+            ),
+            (
+                socket.AF_INET,
+                socket.SOCK_STREAM,
+                socket.IPPROTO_TCP,
+                "",
+                ("192.168.1.10", 80),
+            ),
+        ]
+
+        with patch(
+            "core.global_collector.socket.getaddrinfo",
+            return_value=mixed_results,
+        ):
+            with self.assertRaisesRegex(ValueError, "non-public IP address"):
+                global_collector_module._validate_public_url(
+                    "http://mixed-dns.example/"
+                )
+
+    def test_pinned_connection_uses_validated_numeric_ip(self):
+        connection = global_collector_module._PinnedHTTPConnection(
+            "example.com",
+            pinned_addresses=("93.184.216.34",),
+        )
+        expected_socket = object()
+
+        with patch(
+            "core.global_collector.socket.create_connection",
+            return_value=expected_socket,
+        ) as create_connection:
+            result = connection._create_pinned_connection(
+                ("example.com", 80),
+                5,
+                None,
+            )
+
+        self.assertIs(result, expected_socket)
+        create_connection.assert_called_once_with(
+            ("93.184.216.34", 80),
+            5,
+            None,
+        )
+        connection.close()
+
+    def test_pinned_https_connection_preserves_original_hostname(self):
+        connection = global_collector_module._PinnedHTTPSConnection(
+            "example.com",
+            pinned_addresses=("93.184.216.34",),
+        )
+
+        try:
+            self.assertEqual(connection.host, "example.com")
+            self.assertEqual(
+                connection._pinned_addresses,
+                ("93.184.216.34",),
+            )
+        finally:
+            connection.close()
+
+    def test_pinned_https_handler_passes_tls_context_and_addresses(self):
+        handler = global_collector_module._PinnedHTTPSHandler()
+        addresses = ("93.184.216.34",)
+
+        with patch(
+            "core.global_collector._resolve_and_validate_public_url",
+            return_value=(None, addresses),
+        ):
+            with patch.object(
+                handler,
+                "do_open",
+                return_value=object(),
+            ) as do_open:
+                result = handler.https_open(
+                    Request("https://example.com/")
+                )
+
+        self.assertIsNotNone(result)
+
+        args, kwargs = do_open.call_args
+        self.assertIs(
+            args[0],
+            global_collector_module._PinnedHTTPSConnection,
+        )
+        self.assertIs(kwargs["context"], handler._context)
+        self.assertEqual(kwargs["pinned_addresses"], addresses)
+
+    def test_pinned_https_rejects_untrusted_certificate(self):
+        openssl = shutil.which("openssl")
+        if openssl is None:
+            self.skipTest("OpenSSL is required to generate a temporary certificate.")
+
+        with tempfile.TemporaryDirectory(prefix="xyfuss_tls_test_") as temp_dir:
+            cert_path = str(Path(temp_dir) / "server.crt")
+            key_path = str(Path(temp_dir) / "server.key")
+
+            subprocess.run(
+                [
+                    openssl,
+                    "req",
+                    "-x509",
+                    "-newkey",
+                    "rsa:2048",
+                    "-nodes",
+                    "-keyout",
+                    key_path,
+                    "-out",
+                    cert_path,
+                    "-days",
+                    "1",
+                    "-subj",
+                    "/CN=example.com",
+                    "-addext",
+                    "subjectAltName=DNS:example.com",
+                ],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+
+            server_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            server_context.load_cert_chain(cert_path, key_path)
+
+            listener = socket.socket()
+            listener.bind(("127.0.0.1", 0))
+            listener.listen(1)
+            listener.settimeout(5)
+            port = listener.getsockname()[1]
+
+            def serve_once():
+                try:
+                    raw_socket, _address = listener.accept()
+                    with raw_socket:
+                        try:
+                            with server_context.wrap_socket(
+                                raw_socket,
+                                server_side=True,
+                            ):
+                                pass
+                        except (ssl.SSLError, OSError):
+                            pass
+                except (socket.timeout, OSError):
+                    pass
+                finally:
+                    listener.close()
+
+            server_thread = threading.Thread(
+                target=serve_once,
+                daemon=True,
+            )
+            server_thread.start()
+
+            connection = global_collector_module._PinnedHTTPSConnection(
+                "example.com",
+                port=port,
+                context=ssl.create_default_context(),
+                timeout=3,
+                pinned_addresses=("127.0.0.1",),
+            )
+
+            try:
+                with self.assertRaises(ssl.SSLCertVerificationError):
+                    connection.connect()
+            finally:
+                connection.close()
+                listener.close()
+                server_thread.join(timeout=6)
+
+            self.assertFalse(
+                server_thread.is_alive(),
+                "Local TLS test server did not terminate.",
+            )
+
+    def test_redirect_handler_rejects_private_destination(self):
+        private_result = [
+            (
+                socket.AF_INET,
+                socket.SOCK_STREAM,
+                socket.IPPROTO_TCP,
+                "",
+                ("192.168.1.10", 80),
+            )
+        ]
+        handler = global_collector_module._SafeRedirectHandler()
+        request = Request("https://example.com/")
+
+        with patch(
+            "core.global_collector.socket.getaddrinfo",
+            return_value=private_result,
+        ):
+            with self.assertRaisesRegex(ValueError, "non-public IP address"):
+                handler.redirect_request(
+                    request,
+                    None,
+                    302,
+                    "Found",
+                    {},
+                    "http://private.example/",
+                )
 
 if __name__ == "__main__":
     unittest.main()

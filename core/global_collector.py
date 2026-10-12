@@ -1,6 +1,166 @@
 from datetime import datetime
-from urllib.request import Request, urlopen
+import http.client
+import ipaddress
+import socket
+from urllib.parse import urlparse
+from urllib.request import (
+    HTTPHandler,
+    HTTPSHandler,
+    HTTPRedirectHandler,
+    ProxyHandler,
+    Request,
+    build_opener,
+)
 from urllib.error import HTTPError, URLError
+
+
+def _resolve_and_validate_public_url(url):
+    """Return a parsed URL and the exact public IP addresses validated."""
+    parsed = urlparse(str(url or "").strip())
+
+    scheme = parsed.scheme.lower()
+    if scheme not in {"http", "https"}:
+        raise ValueError("Only HTTP and HTTPS URLs are allowed.")
+
+    if not parsed.hostname:
+        raise ValueError("URL must contain a hostname.")
+
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError("URLs containing embedded credentials are rejected.")
+
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("URL contains an invalid port.") from exc
+
+    expected_port = 443 if scheme == "https" else 80
+    if port is not None and port != expected_port:
+        raise ValueError("Only standard HTTP and HTTPS ports are allowed.")
+
+    host = parsed.hostname.rstrip(".").lower()
+    if host == "localhost" or host.endswith(".localhost"):
+        raise ValueError("Localhost destinations are not allowed.")
+
+    try:
+        addresses = tuple(dict.fromkeys(
+            item[4][0]
+            for item in socket.getaddrinfo(
+                host,
+                port or expected_port,
+                type=socket.SOCK_STREAM,
+            )
+        ))
+    except (OSError, ValueError) as exc:
+        raise ValueError("Could not safely resolve the URL hostname.") from exc
+
+    if not addresses:
+        raise ValueError("URL hostname did not resolve to an address.")
+
+    for address in addresses:
+        try:
+            ip = ipaddress.ip_address(address.split("%", 1)[0])
+        except ValueError as exc:
+            raise ValueError("URL resolved to an invalid IP address.") from exc
+
+        if not ip.is_global:
+            raise ValueError(
+                "URL resolves to a non-public IP address; request rejected."
+            )
+
+    return parsed, addresses
+
+
+def _validate_public_url(url):
+    """Reject non-public destinations before fetching a web URL."""
+    parsed, _addresses = _resolve_and_validate_public_url(url)
+    return parsed
+
+
+class _PinnedConnectionMixin:
+    """Connect only to IP addresses validated for the current request."""
+
+    def __init__(self, host, *, pinned_addresses, **kwargs):
+        super().__init__(host, **kwargs)
+
+        self._pinned_addresses = tuple(pinned_addresses)
+        if not self._pinned_addresses:
+            raise OSError("No validated destination addresses are available.")
+
+        # HTTPConnection.connect() uses this callable for TCP connections.
+        self._create_connection = self._create_pinned_connection
+
+    def _create_pinned_connection(self, address, timeout, source_address):
+        errors = []
+
+        for ip_address_text in self._pinned_addresses:
+            try:
+                # The hostname has already been resolved and validated.
+                # Only a numeric IP is supplied to socket.create_connection.
+                return socket.create_connection(
+                    (ip_address_text, address[1]),
+                    timeout,
+                    source_address,
+                )
+            except OSError as exc:
+                errors.append(exc)
+
+        if errors:
+            raise errors[-1]
+
+        raise OSError("No validated destination address was attempted.")
+
+
+class _PinnedHTTPConnection(
+    _PinnedConnectionMixin,
+    http.client.HTTPConnection,
+):
+    """HTTP connection pinned to previously validated IP addresses."""
+
+
+class _PinnedHTTPSConnection(
+    _PinnedConnectionMixin,
+    http.client.HTTPSConnection,
+):
+    """HTTPS connection pinned to IPs while retaining the original hostname."""
+
+
+class _PinnedHTTPHandler(HTTPHandler):
+    """Validate and pin every HTTP request destination."""
+
+    def http_open(self, req):
+        _parsed, addresses = _resolve_and_validate_public_url(
+            req.full_url
+        )
+        return self.do_open(
+            _PinnedHTTPConnection,
+            req,
+            pinned_addresses=addresses,
+        )
+
+
+class _PinnedHTTPSHandler(HTTPSHandler):
+    """Validate and pin every HTTPS destination without losing TLS checks."""
+
+    def https_open(self, req):
+        _parsed, addresses = _resolve_and_validate_public_url(
+            req.full_url
+        )
+        return self.do_open(
+            _PinnedHTTPSConnection,
+            req,
+            context=self._context,
+            pinned_addresses=addresses,
+        )
+
+
+class _SafeRedirectHandler(HTTPRedirectHandler):
+    """Validate each redirect before urllib follows it."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _validate_public_url(newurl)
+        return super().redirect_request(
+            req, fp, code, msg, headers, newurl
+        )
 
 
 class GlobalCollector:
@@ -66,7 +226,14 @@ class GlobalCollector:
         )
 
         try:
-            with urlopen(
+            _validate_public_url(url)
+            opener = build_opener(
+                ProxyHandler({}),
+                _PinnedHTTPHandler(),
+                _PinnedHTTPSHandler(),
+                _SafeRedirectHandler(),
+            )
+            with opener.open(
                 request,
                 timeout=self.timeout,
             ) as response:
