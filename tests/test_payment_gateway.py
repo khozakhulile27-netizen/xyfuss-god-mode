@@ -66,50 +66,75 @@ class TestPaymentGateway(unittest.TestCase):
             self.gateway.can_start_work(order)
         )
 
-    def test_confirm_payment_marks_order_paid(self):
-
+    def test_direct_confirmation_is_rejected(self):
         order = self.gateway.create_order(
-            title="Payment Confirmation Test",
+            title="Direct Confirmation Rejection Test",
             amount=100.00,
         )
 
-        confirmed = self.gateway.confirm_payment(
-            order=order,
-            transaction_id="TEST-GATEWAY-TXN-001",
-            evidence=[
-                "unit_test_payment_verification"
-            ],
-        )
-
-        self.assertEqual(
-            confirmed["status"],
-            "paid",
-        )
-
-        self.assertEqual(
-            confirmed["transaction_id"],
-            "TEST-GATEWAY-TXN-001",
-        )
-
-        self.assertTrue(
-            self.gateway.can_start_work(
-                confirmed
+        with self.assertRaises(RuntimeError):
+            self.gateway.confirm_payment(
+                order=order,
+                transaction_id="UNVERIFIED-TEST-TXN",
             )
+
+        stored = self.order_store.get(order["order_id"])
+        self.assertEqual(stored["status"], "created")
+        self.assertFalse(self.gateway.can_start_work(stored))
+
+    def test_verified_webhook_marks_order_paid(self):
+        from unittest.mock import patch
+
+        order = self.gateway.create_order(
+            title="Verified Webhook Test",
+            amount=100.00,
         )
 
-        stored = self.order_store.get(
-            order["order_id"]
-        )
+        event = {
+            "id": "evt_unit_test_001",
+            "type": "checkout.session.completed",
+            "data": {
+                "object": {
+                    "id": "cs_test_001",
+                    "payment_intent": "pi_test_001",
+                    "payment_status": "paid",
+                    "metadata": {
+                        "xyfuss_order_id": order["order_id"],
+                    },
+                    "amount_total": 10000,
+                    "currency": "zar",
+                }
+            },
+        }
 
+        with patch.object(
+            self.gateway,
+            "verify_webhook",
+            return_value=event,
+        ):
+            result = self.gateway.process_webhook(
+                payload=b"controlled test fixture",
+                signature="controlled-test-signature",
+            )
+
+        self.assertTrue(result["handled"])
+        self.assertTrue(result["work_authorized"])
+        self.assertEqual(result["order"]["status"], "paid")
+        self.assertTrue(
+            result["order"]["payment_provider_verified"]
+        )
         self.assertEqual(
-            stored["status"],
-            "paid",
+            result["order"]["payment_verification_source"],
+            "stripe_webhook",
+        )
+        self.assertEqual(
+            result["order"]["transaction_id"],
+            "pi_test_001",
         )
 
-        self.assertEqual(
-            stored["transaction_id"],
-            "TEST-GATEWAY-TXN-001",
-        )
+        stored = self.order_store.get(order["order_id"])
+        self.assertEqual(stored["status"], "paid")
+        self.assertEqual(stored["transaction_id"], "pi_test_001")
 
     def test_empty_transaction_id_is_rejected(self):
 

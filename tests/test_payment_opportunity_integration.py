@@ -1,6 +1,9 @@
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
+
+from core.order_store import OrderStore
 
 from core.event_bus import EventBus
 from core.opportunity_intelligence import OpportunityIntelligence
@@ -15,6 +18,14 @@ class TestPaymentOpportunityIntegration(unittest.TestCase):
 
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
+
+        self.orders_path = os.path.join(
+            self.temp_dir.name,
+            "orders.json",
+        )
+        self.order_store = OrderStore(
+            file_path=self.orders_path,
+        )
 
         self.revenue_path = os.path.join(
             self.temp_dir.name,
@@ -76,6 +87,7 @@ class TestPaymentOpportunityIntegration(unittest.TestCase):
         self.payment_gateway = PaymentGateway(
             revenue_tracker=self.revenue_tracker,
             event_bus=self.event_bus,
+            order_store=self.order_store,
         )
 
         # This reproduces the important kernel wiring:
@@ -244,13 +256,37 @@ class TestPaymentOpportunityIntegration(unittest.TestCase):
             "created",
         )
 
-        paid_order = self.payment_gateway.confirm_payment(
-            order=order,
-            transaction_id="TEST-OPPORTUNITY-TXN-001",
-            evidence=[
-                "integration_test_verified_payment",
-            ],
-        )
+        transaction_id = "TEST-OPPORTUNITY-TXN-001"
+        event = {
+            "id": "evt_opportunity_integration_001",
+            "type": "checkout.session.completed",
+            "data": {
+                "object": {
+                    "id": "cs_opportunity_integration_001",
+                    "payment_intent": transaction_id,
+                    "payment_status": "paid",
+                    "metadata": {
+                        "xyfuss_order_id": order["order_id"],
+                    },
+                    "amount_total": 50000,
+                    "currency": "zar",
+                }
+            },
+        }
+
+        with patch.object(
+            self.payment_gateway,
+            "verify_webhook",
+            return_value=event,
+        ):
+            webhook_result = self.payment_gateway.process_webhook(
+                payload=b"controlled opportunity integration fixture",
+                signature="controlled-test-signature",
+            )
+
+        self.assertTrue(webhook_result["handled"])
+        self.assertTrue(webhook_result["work_authorized"])
+        paid_order = webhook_result["order"]
 
         self.assertEqual(
             paid_order["status"],

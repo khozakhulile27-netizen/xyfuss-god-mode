@@ -3,6 +3,9 @@ import json
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
+
+from core.order_store import OrderStore
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -535,10 +538,14 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
                     "delivered",
                 )
 
+                order_store = OrderStore(
+                    file_path=str(root / "orders.json"),
+                )
                 payment_gateway = PaymentGateway(
                     revenue_tracker=revenue_tracker,
                     audit_log=audit_log,
                     event_bus=event_bus,
+                    order_store=order_store,
                 )
 
                 order = payment_gateway.create_order(
@@ -551,11 +558,37 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
                 )
                 self.assertEqual(order["status"], "created")
 
-                paid_order = payment_gateway.confirm_payment(
-                    order=order,
-                    transaction_id="ONLINE-LIFECYCLE-TXN-001",
-                    evidence=["online_lifecycle_verified_payment"],
-                )
+                transaction_id = "ONLINE-LIFECYCLE-TXN-001"
+                event = {
+                    "id": "evt_online_lifecycle_test_001",
+                    "type": "checkout.session.completed",
+                    "data": {
+                        "object": {
+                            "id": "cs_online_lifecycle_test_001",
+                            "payment_intent": transaction_id,
+                            "payment_status": "paid",
+                            "metadata": {
+                                "xyfuss_order_id": order["order_id"],
+                            },
+                            "amount_total": 50000,
+                            "currency": "zar",
+                        }
+                    },
+                }
+
+                with patch.object(
+                    payment_gateway,
+                    "verify_webhook",
+                    return_value=event,
+                ):
+                    webhook_result = payment_gateway.process_webhook(
+                        payload=b"controlled online lifecycle fixture",
+                        signature="controlled-test-signature",
+                    )
+
+                self.assertTrue(webhook_result["handled"])
+                self.assertTrue(webhook_result["work_authorized"])
+                paid_order = webhook_result["order"]
                 self.assertEqual(paid_order["status"], "paid")
 
                 final_opportunity = next(

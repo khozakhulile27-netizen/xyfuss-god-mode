@@ -5,6 +5,9 @@ from datetime import datetime
 import stripe
 
 
+_PROVIDER_VERIFICATION_TOKEN = object()
+
+
 class PaymentGateway:
 
     VERSION = 1
@@ -382,9 +385,10 @@ class PaymentGateway:
         # CONFIRM THE STORED ORDER
         # -------------------------------------------------
 
-        verified_order = self.confirm_payment(
+        verified_order = self._confirm_verified_payment(
             order=order,
             transaction_id=transaction_id,
+            _verification_token=_PROVIDER_VERIFICATION_TOKEN,
             evidence=[
                 "stripe_webhook_signature_verified",
                 "stripe_payment_status_paid",
@@ -416,6 +420,27 @@ class PaymentGateway:
         transaction_id,
         evidence=None,
     ):
+        transaction_id = str(transaction_id or "").strip()
+        if not transaction_id:
+            raise ValueError("Transaction ID is required.")
+
+        raise RuntimeError(
+            "Direct payment confirmation is not allowed. "
+            "Use the verified payment-provider webhook."
+        )
+
+    def _confirm_verified_payment(
+        self,
+        order,
+        transaction_id,
+        evidence=None,
+        _verification_token=None,
+    ):
+        if _verification_token is not _PROVIDER_VERIFICATION_TOKEN:
+            raise RuntimeError(
+                "Verified payment-provider evidence is required."
+            )
+
         transaction_id = str(
             transaction_id
         ).strip()
@@ -427,6 +452,8 @@ class PaymentGateway:
 
         order["status"] = "paid"
         order["transaction_id"] = transaction_id
+        order["payment_provider_verified"] = True
+        order["payment_verification_source"] = "stripe_webhook"
         order["paid_at"] = datetime.now().isoformat()
         order["evidence"] = (
             evidence
@@ -519,4 +546,7 @@ class PaymentGateway:
             == "full_payment"
             and order.get("status")
             == "paid"
+            and order.get("payment_provider_verified") is True
+            and order.get("payment_verification_source")
+            == "stripe_webhook"
         )

@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from core.order_store import OrderStore
 from core.payment_gateway import PaymentGateway
@@ -38,6 +39,34 @@ class TestPaymentLifecycle(unittest.TestCase):
     def tearDown(self):
         self.temp_dir.cleanup()
 
+    def _process_paid_webhook(self, order, transaction_id):
+        event = {
+            "id": "evt_" + transaction_id,
+            "type": "checkout.session.completed",
+            "data": {
+                "object": {
+                    "id": "cs_" + transaction_id,
+                    "payment_intent": transaction_id,
+                    "payment_status": "paid",
+                    "metadata": {
+                        "xyfuss_order_id": order["order_id"],
+                    },
+                    "amount_total": int(round(float(order["amount"]) * 100)),
+                    "currency": order.get("currency", "ZAR").lower(),
+                }
+            },
+        }
+
+        with patch.object(
+            self.gateway,
+            "verify_webhook",
+            return_value=event,
+        ):
+            return self.gateway.process_webhook(
+                payload=b"controlled lifecycle test fixture",
+                signature="controlled-test-signature",
+            )
+
     def test_complete_payment_lifecycle(self):
 
         # -------------------------------------------------
@@ -68,13 +97,13 @@ class TestPaymentLifecycle(unittest.TestCase):
             "TEST-LIFECYCLE-TXN-001"
         )
 
-        paid_order = self.gateway.confirm_payment(
-            order=order,
-            transaction_id=transaction_id,
-            evidence=[
-                "integration_test_verified_payment"
-            ],
+        webhook_result = self._process_paid_webhook(
+            order,
+            transaction_id,
         )
+        self.assertTrue(webhook_result["handled"])
+        self.assertTrue(webhook_result["work_authorized"])
+        paid_order = webhook_result["order"]
 
         # -------------------------------------------------
         # 3. ORDER MUST BE PAID
@@ -172,10 +201,22 @@ class TestPaymentLifecycle(unittest.TestCase):
             amount=250.00,
         )
 
-        self.gateway.confirm_payment(
-            order=order,
-            transaction_id="TEST-LIFECYCLE-TXN-002",
+        transaction_id = "TEST-LIFECYCLE-TXN-002"
+
+        first_result = self._process_paid_webhook(
+            order,
+            transaction_id,
         )
+        self.assertTrue(first_result["handled"])
+
+        # Processing the same transaction again must not create
+        # another revenue record.
+        duplicate_result = self._process_paid_webhook(
+            order,
+            transaction_id,
+        )
+        self.assertFalse(duplicate_result["handled"])
+        self.assertTrue(duplicate_result["duplicate"])
 
         self.assertEqual(
             len(self.revenue_tracker.records),
