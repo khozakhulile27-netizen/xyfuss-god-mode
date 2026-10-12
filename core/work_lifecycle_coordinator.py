@@ -280,14 +280,32 @@ class WorkLifecycleCoordinator:
             }
 
 
-        updated = self.opportunity_intelligence.update_status(
-            opportunity_id,
-            "working",
-        )
-        if updated is None:
+        approval_validator = getattr(self.approval_service, "validate", None)
+        if not callable(approval_validator):
             return {
-                "status": "execution_failed",
-                "reason": "Opportunity could not transition to working.",
+                "status": "approval_required",
+                "reason": "Approval service cannot validate execution approvals.",
+                "opportunity_id": opportunity_id,
+                "approval_id": approval_id,
+            }
+
+        approval_validation = approval_validator(
+            approval_id,
+            action="execute_work",
+            opportunity_id=opportunity_id,
+        )
+        if (
+            not isinstance(approval_validation, dict)
+            or approval_validation.get("valid") is not True
+        ):
+            reason = (
+                approval_validation.get("reason", "Approval is invalid.")
+                if isinstance(approval_validation, dict)
+                else "Approval validation returned an invalid result."
+            )
+            return {
+                "status": "approval_required",
+                "reason": reason,
                 "opportunity_id": opportunity_id,
                 "approval_id": approval_id,
             }

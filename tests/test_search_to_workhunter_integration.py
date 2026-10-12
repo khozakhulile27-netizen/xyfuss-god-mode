@@ -4,6 +4,7 @@ import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from core.evidence_engine import EvidenceEngine
+from core.opportunity_legitimacy_assessor import OpportunityLegitimacyAssessor
 from core.global_collector import GlobalCollector
 from core.work_hunter import WorkHunter
 from core.work_opportunity_discovery import WorkOpportunityDiscovery
@@ -55,11 +56,14 @@ def run_test():
                   <body>
                     <h1>Data Quality Contract</h1>
                     <p>
-                      A client needs data cleaning and validation services.
+                      A client needs a freelancer to clean and validate one CSV dataset and reconcile duplicate rows.
                     </p>
                     <p>
-                      This is a freelance project. Contact us for the project.
+                      This contract is currently accepting new freelance data-quality projects.
                     </p>
+                    <p>Required deliverables: a cleaned CSV file and a data-quality report.</p>
+                    <p>Acceptance criteria: the CSV passes validation and the report documents detected anomalies.</p>
+                    <p>Contact us to discuss the project.</p>
                     <p>Payment: ZAR 500.</p>
                   </body>
                 </html>
@@ -132,6 +136,7 @@ def run_test():
                 opportunity_intelligence=None,
                 collector=None,
                 evidence_engine=evidence_engine,
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
                 file_path=os.path.join(
                     temp_dir,
                     "work_candidates.json",

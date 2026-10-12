@@ -134,15 +134,47 @@ class WorkDeliveryVerifier:
                 continue
 
             if requirement == "quality scoring":
-                verification_checks[requirement] = (
-                    "quality_score" in summary
+                quality_score = summary.get("quality_score")
+
+                if isinstance(quality_score, dict):
+                    quality_score = quality_score.get("score")
+
+                valid_score = (
+                    isinstance(quality_score, (int, float))
+                    and not isinstance(quality_score, bool)
                 )
+
+                if valid_score:
+                    import math
+
+                    valid_score = (
+                        math.isfinite(quality_score)
+                        and 0 <= quality_score <= 100
+                    )
+
+                verification_checks[requirement] = valid_score
                 continue
 
             if requirement == "anomaly detection":
-                verification_checks[requirement] = (
-                    "anomalies_detected" in summary
+                anomalies_detected = summary.get("anomalies_detected")
+
+                valid_anomalies = isinstance(
+                    anomalies_detected,
+                    list,
                 )
+
+                if (
+                    isinstance(anomalies_detected, (int, float))
+                    and not isinstance(anomalies_detected, bool)
+                ):
+                    import math
+
+                    valid_anomalies = (
+                        math.isfinite(anomalies_detected)
+                        and anomalies_detected >= 0
+                    )
+
+                verification_checks[requirement] = valid_anomalies
                 continue
 
             if requirement == "source preservation":

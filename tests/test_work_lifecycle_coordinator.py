@@ -54,6 +54,18 @@ class FakeApprovalService:
     def get(self, approval_id):
         return self.approvals.get(approval_id)
 
+    def validate(self, approval_id, action, opportunity_id=""):
+        approval = self.approvals.get(approval_id)
+        if not isinstance(approval, dict):
+            return {"valid": False, "reason": "Approval was not found."}
+        if approval.get("status") != "approved" or approval.get("approved") is not True:
+            return {"valid": False, "reason": "Approval is not approved."}
+        if approval.get("action") != action:
+            return {"valid": False, "reason": "Approval action does not match."}
+        if approval.get("opportunity_id") != opportunity_id:
+            return {"valid": False, "reason": "Approval opportunity scope does not match."}
+        return {"valid": True, "approval_id": approval_id}
+
     def consume(self, approval_id, action, opportunity_id=""):
         self.consumed.append(
             {
@@ -544,6 +556,48 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
             "opp_test_001",
         )
 
+
+    def test_pending_approval_cannot_start_execution(self):
+        self.coordinator.request_execution(
+            opportunity_id="opp_test_001",
+            inputs={"input_path": "approved.csv"},
+        )
+
+        result = self.coordinator.execute_approved(
+            opportunity_id="opp_test_001",
+            approval_id="approval_test_001",
+            inputs={"input_path": "approved.csv"},
+        )
+
+        self.assertEqual(result["status"], "approval_required")
+        self.assertEqual(self.opportunity_intelligence.status_updates, [])
+        self.assertEqual(self.execution_coordinator.calls, [])
+        self.assertEqual(self.approval_service.consumed, [])
+
+    def test_failed_approval_consumption_does_not_leave_working_status(self):
+        request = self.coordinator.request_execution(
+            opportunity_id="opp_test_001",
+            inputs={"input_path": "approved.csv"},
+        )
+        self.assertEqual(request["status"], "approval_required")
+
+        approval = self.approval_service.get("approval_test_001")
+        approval["status"] = "approved"
+        approval["approved"] = True
+        self.approval_service.consume_result = {
+            "consumed": False,
+            "reason": "Approval could not be consumed.",
+        }
+
+        result = self.coordinator.execute_approved(
+            opportunity_id="opp_test_001",
+            approval_id="approval_test_001",
+            inputs={"input_path": "approved.csv"},
+        )
+
+        self.assertNotEqual(result["status"], "delivered")
+        self.assertEqual(self.opportunity["status"], "accepted")
+        self.assertEqual(self.delivery_verifier.calls, [])
 
     def test_matching_approved_inputs_execute_and_verify(self):
         request = self.coordinator.request_execution(

@@ -158,6 +158,201 @@ class TestWorkDeliveryVerifier(unittest.TestCase):
         self.assertEqual(self.opportunity_intelligence.updates, [])
         self.assertEqual(self.evidence_engine.records, [])
 
+    def test_quality_score_dictionary_is_accepted(self):
+        execution = {
+            **self.execution,
+            "result": {
+                **self.execution["result"],
+                "summary": {
+                    **self.execution["result"]["summary"],
+                    "quality_score": {
+                        "score": 85,
+                        "grade": "good",
+                    },
+                },
+            },
+        }
+
+        result = self.verifier.verify(
+            opportunity=self.opportunity,
+            execution=execution,
+        )
+
+        self.assertTrue(result["verified"])
+        self.assertEqual(
+            result["summary"]["quality_score"]["score"],
+            85,
+        )
+
+    def test_invalid_quality_scores_do_not_mark_delivered(self):
+        invalid_scores = [
+            None,
+            "100",
+            -1,
+            101,
+            True,
+            float("nan"),
+            float("inf"),
+            {},
+            {"score": True},
+            {"score": -1},
+            {"score": 101},
+        ]
+
+        for score in invalid_scores:
+            with self.subTest(quality_score=repr(score)):
+                self.opportunity_intelligence.updates.clear()
+                self.evidence_engine.records.clear()
+
+                execution = {
+                    **self.execution,
+                    "result": {
+                        **self.execution["result"],
+                        "summary": {
+                            **self.execution["result"]["summary"],
+                            "quality_score": score,
+                        },
+                    },
+                }
+
+                with self.assertRaisesRegex(
+                    ValueError,
+                    "quality scoring",
+                ):
+                    self.verifier.verify(
+                        opportunity=self.opportunity,
+                        execution=execution,
+                    )
+
+                self.assertEqual(
+                    self.opportunity_intelligence.updates,
+                    [],
+                )
+                self.assertEqual(
+                    self.evidence_engine.records,
+                    [],
+                )
+
+    def test_anomaly_detection_accepts_numeric_counts_and_lists(self):
+        valid_values = [
+            0,
+            3,
+            [],
+            [{"column": "age", "value": -1}],
+        ]
+
+        for value in valid_values:
+            with self.subTest(anomalies_detected=value):
+                opportunity = {
+                    **self.opportunity,
+                    "metadata": {
+                        **self.opportunity["metadata"],
+                        "service_match": {
+                            **self.opportunity["metadata"]["service_match"],
+                        },
+                    },
+                }
+                execution = {
+                    **self.execution,
+                    "result": {
+                        **self.execution["result"],
+                        "summary": {
+                            **self.execution["result"]["summary"],
+                            "anomalies_detected": value,
+                        },
+                    },
+                }
+
+                result = self.verifier.verify(
+                    opportunity=opportunity,
+                    execution=execution,
+                )
+
+                self.assertTrue(result["verified"])
+
+                self.opportunity_intelligence.updates.clear()
+                self.evidence_engine.records.clear()
+
+    def test_invalid_anomaly_summaries_do_not_mark_delivered(self):
+        invalid_values = [
+            None,
+            "unknown",
+            -1,
+            True,
+            float("nan"),
+            float("inf"),
+            {},
+        ]
+
+        for value in invalid_values:
+            with self.subTest(anomalies_detected=value):
+                opportunity = {
+                    **self.opportunity,
+                    "metadata": {
+                        **self.opportunity["metadata"],
+                        "service_match": {
+                            **self.opportunity["metadata"]["service_match"],
+                        },
+                    },
+                }
+                execution = {
+                    **self.execution,
+                    "result": {
+                        **self.execution["result"],
+                        "summary": {
+                            **self.execution["result"]["summary"],
+                            "anomalies_detected": value,
+                        },
+                    },
+                }
+
+                with self.assertRaisesRegex(
+                    ValueError,
+                    "anomaly detection",
+                ):
+                    self.verifier.verify(
+                        opportunity=opportunity,
+                        execution=execution,
+                    )
+
+                self.assertEqual(
+                    self.opportunity_intelligence.updates,
+                    [],
+                )
+                self.assertEqual(self.evidence_engine.records, [])
+
+    def test_missing_anomaly_summary_does_not_mark_delivered(self):
+        opportunity = {
+            **self.opportunity,
+            "metadata": {
+                **self.opportunity["metadata"],
+                "service_match": {
+                    **self.opportunity["metadata"]["service_match"],
+                },
+            },
+        }
+        summary = {
+            **self.execution["result"]["summary"],
+        }
+        summary.pop("anomalies_detected")
+
+        execution = {
+            **self.execution,
+            "result": {
+                **self.execution["result"],
+                "summary": summary,
+            },
+        }
+
+        with self.assertRaisesRegex(ValueError, "anomaly detection"):
+            self.verifier.verify(
+                opportunity=opportunity,
+                execution=execution,
+            )
+
+        self.assertEqual(self.opportunity_intelligence.updates, [])
+        self.assertEqual(self.evidence_engine.records, [])
+
     def test_successful_delivery_is_verified_and_marked_delivered(self):
         result = self.verifier.verify(
             opportunity=self.opportunity,
