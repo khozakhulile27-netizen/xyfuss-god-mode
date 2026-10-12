@@ -291,12 +291,26 @@ class WorkLifecycleCoordinator:
                 "opportunity_id": opportunity_id,
                 "approval_id": approval_id,
             }
-        opportunity = updated
+
+        def mark_execution_started():
+            updated = self.opportunity_intelligence.update_status(
+                opportunity_id,
+                "working",
+            )
+            if updated is None:
+                return {
+                    "started": False,
+                    "reason": "Opportunity could not transition to working.",
+                }
+
+            opportunity.update(updated)
+            return {"started": True}
 
         execution = self.work_execution_coordinator.execute(
             opportunity,
             approved=True,
             approval_id=approval_id,
+            execution_started_callback=mark_execution_started,
             **approved_inputs,
         )
 

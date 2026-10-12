@@ -23,6 +23,7 @@ class FakeApprovalService:
     def __init__(self):
         self.approvals = {}
         self.consumed = []
+        self.consume_result = {"consumed": True}
 
     def create_request(
         self,
@@ -62,7 +63,7 @@ class FakeApprovalService:
             }
         )
         return {
-            "consumed": True,
+            **self.consume_result,
             "approval_id": approval_id,
             "action": action,
             "opportunity_id": opportunity_id,
@@ -84,7 +85,14 @@ class FakeWorkExecutionCoordinator:
         self.calls = []
         self.approval_service = approval_service
 
-    def execute(self, opportunity, approved=False, approval_id=None, **inputs):
+    def execute(
+        self,
+        opportunity,
+        approved=False,
+        approval_id=None,
+        execution_started_callback=None,
+        **inputs,
+    ):
         self.calls.append(
             {
                 "opportunity_id": opportunity["opportunity_id"],
@@ -94,11 +102,41 @@ class FakeWorkExecutionCoordinator:
             }
         )
         if self.approval_service is not None and approval_id is not None:
-            self.approval_service.consume(
+            consumption = self.approval_service.consume(
                 approval_id,
                 action="execute_work",
                 opportunity_id=opportunity["opportunity_id"],
             )
+            if not consumption.get("consumed"):
+                return {
+                    "status": "approval_required",
+                    "reason": consumption.get(
+                        "reason", "Structured approval was not granted."
+                    ),
+                    "opportunity_id": opportunity["opportunity_id"],
+                    "approval_id": approval_id,
+                }
+        if execution_started_callback is not None:
+            transition = execution_started_callback()
+            if (
+                not isinstance(transition, dict)
+                or transition.get("started") is not True
+            ):
+                reason = (
+                    transition.get(
+                        "reason",
+                        "Opportunity could not transition to working.",
+                    )
+                    if isinstance(transition, dict)
+                    else "Lifecycle callback did not confirm execution start."
+                )
+                return {
+                    "status": "execution_failed",
+                    "reason": reason,
+                    "opportunity_id": opportunity["opportunity_id"],
+                    "approval_id": approval_id,
+                }
+
         return {
             "status": "completed",
             "opportunity_id": opportunity["opportunity_id"],

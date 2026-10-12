@@ -286,6 +286,7 @@ class WorkExecutionCoordinator:
         opportunity,
         approved=False,
         approval_id=None,
+        execution_started_callback=None,
         **inputs,
     ):
         """
@@ -473,6 +474,45 @@ class WorkExecutionCoordinator:
                     ),
                     "opportunity_id": opportunity_id,
                     "approval_id": approval_id,
+                }
+
+        if execution_started_callback is not None:
+            try:
+                transition = execution_started_callback()
+            except Exception as error:
+                return {
+                    "status": "execution_failed",
+                    "reason": (
+                        "Opportunity lifecycle transition failed: "
+                        f"{type(error).__name__}: {error}"
+                    ),
+                    "opportunity_id": opportunity_id,
+                    "approval_id": approval_id,
+                    "approval_consumed": (
+                        self.approval_service is not None
+                    ),
+                }
+
+            if (
+                not isinstance(transition, dict)
+                or transition.get("started") is not True
+            ):
+                reason = (
+                    transition.get(
+                        "reason",
+                        "Opportunity could not transition to working.",
+                    )
+                    if isinstance(transition, dict)
+                    else "Lifecycle callback did not confirm execution start."
+                )
+                return {
+                    "status": "execution_failed",
+                    "reason": reason,
+                    "opportunity_id": opportunity_id,
+                    "approval_id": approval_id,
+                    "approval_consumed": (
+                        self.approval_service is not None
+                    ),
                 }
 
         execution = {

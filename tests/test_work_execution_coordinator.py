@@ -475,6 +475,44 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
         )
 
 
+    def test_callback_denial_prevents_executor_from_running(self):
+        approval_service = FakeApprovalService()
+        executor_calls = []
+
+        class TrackingExecutor:
+            def run(self, **inputs):
+                executor_calls.append(inputs)
+                return {"status": "COMPLETED", "inputs": inputs}
+
+        service_registry = FakeServiceRegistry()
+        service_registry.services["data_job_orchestrator"] = TrackingExecutor()
+
+        coordinator = WorkExecutionCoordinator(
+            work_service_registry=FakeWorkServiceRegistry(),
+            service_registry=service_registry,
+            evidence_engine=self.evidence_engine,
+            approval_service=approval_service,
+        )
+
+        result = coordinator.execute(
+            self.opportunity,
+            approved=True,
+            approval_id="approval_test_001",
+            execution_started_callback=lambda: {
+                "started": False,
+                "reason": "Test transition denial.",
+            },
+            input_path="example.csv",
+        )
+
+        self.assertEqual(result["status"], "execution_failed")
+        self.assertEqual(result["reason"], "Test transition denial.")
+        self.assertTrue(result["approval_consumed"])
+        self.assertEqual(len(approval_service.consumed), 1)
+        self.assertEqual(executor_calls, [])
+        self.assertIsNone(coordinator.last_execution)
+
+
     def test_rejects_unaccepted_opportunity(self):
         opportunity = dict(self.opportunity)
         opportunity["status"] = "discovered"
