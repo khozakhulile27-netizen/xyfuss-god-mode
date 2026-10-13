@@ -74,6 +74,22 @@ class WorkOpportunityDiscoveryCoordinatorTests(unittest.TestCase):
             "python data",
         )
 
+    def test_provider_failure_is_recorded_in_run_history(self):
+        coordinator, searxng, _ = self.make_coordinator()
+
+        def fail_search(query, **kwargs):
+            raise RuntimeError("provider unavailable")
+
+        searxng.search = fail_search
+
+        result = coordinator.discover("python")
+
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["query"], "python")
+        self.assertIn("provider unavailable", result["error"])
+        self.assertIs(coordinator.last_run, result)
+        self.assertEqual(len(coordinator.runs), 1)
+
     def test_unknown_provider_is_rejected(self):
         coordinator, _, _ = self.make_coordinator()
 

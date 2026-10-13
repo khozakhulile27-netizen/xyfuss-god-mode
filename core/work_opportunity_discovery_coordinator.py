@@ -79,11 +79,36 @@ class WorkOpportunityDiscoveryCoordinator:
         provider_name = kwargs.pop("provider", None)
         selected_provider = self._select_search_provider(provider_name)
 
-        search_result = self.url_discovery.search(
-            selected_provider,
-            query,
-            **kwargs,
-        )
+        try:
+            search_result = self.url_discovery.search(
+                selected_provider,
+                query,
+                **kwargs,
+            )
+        except Exception as exc:
+            error_message = str(exc)
+            run = {
+                "status": "failed",
+                "query": query,
+                "provider": provider_name or "default",
+                "searched_count": 0,
+                "accepted_count": 0,
+                "rejected_count": 0,
+                "investigated_count": 0,
+                "failure_count": 1,
+                "investigations": [],
+                "failures": [
+                    {
+                        "stage": "search",
+                        "error": error_message,
+                    }
+                ],
+                "error": error_message,
+                "completed_at": datetime.now().isoformat(),
+            }
+            self.runs.append(run)
+            self.last_run = run
+            return run
 
         accepted = search_result.get("accepted", [])
 
