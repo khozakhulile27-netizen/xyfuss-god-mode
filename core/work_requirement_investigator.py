@@ -1154,7 +1154,7 @@ class WorkRequirementInvestigator:
         # General action-oriented patterns. These describe common ways
         # customers express work without depending on a specific job post.
         action_patterns = (
-            r"(?P<task>^\s*(?:build|transcribe|enter|convert|populate|fill|"
+            r"(?P<task>^\s*(?:debug|fix|test|implement|refactor|develop|write|create|inspect|build|transcribe|enter|convert|populate|fill|"
             r"capture|extract|process|clean|validate|verify|review|"
             r"analyze|analyse|organize|format|prepare|compile|"
             r"reconcile|classify|complete|find|report|label)"
@@ -1171,7 +1171,7 @@ class WorkRequirementInvestigator:
         # "Freelance project: build a Python data cleaning script."
         project_action_pattern = (
             r"\b(?:freelance\s+project|project)\s*[:\-]\s*"
-            r"(?P<task>(?:build|transcribe|enter|convert|populate|fill|"
+            r"(?P<task>(?:debug|fix|test|implement|refactor|develop|write|create|inspect|build|transcribe|enter|convert|populate|fill|"
             r"capture|extract|process|clean|validate|verify|review|"
             r"analyze|analyse|organize|format|prepare|compile|"
             r"reconcile|classify|complete|find|report|label)"
@@ -1212,6 +1212,15 @@ class WorkRequirementInvestigator:
             "extracting": "extract",
             "converting": "convert",
             "populating": "populate",
+            "debugging": "debug",
+            "fixing": "fix",
+            "testing": "test",
+            "implementing": "implement",
+            "refactoring": "refactor",
+            "developing": "develop",
+            "writing": "write",
+            "creating": "create",
+            "inspecting": "inspect",
             "capturing": "capture",
         }
 
@@ -1774,17 +1783,39 @@ class WorkRequirementInvestigator:
                 r"\bdata\s+extraction\b",
             ),
             "data_cleaning": (
-                r"\bclean(?:ing)?\s+(?:data|datasets?)",
+                r"\bclean(?:ing)?\b.{0,40}\b(?:data|datasets?)\b",
                 r"\bdata\s+clean(?:ing|up|sing)?\b",
                 r"\bdata\s+cleaning\s+(?:script|task|work)\b",
             ),
             "data_validation": (
-                r"\bvalidat(?:e|ing|ion)\s+(?:data|datasets?)",
+                r"\bvalidat(?:e|ing|ion)\b.{0,40}\b(?:data|datasets?)\b",
                 r"\bdata\s+validation\b",
             ),
             "data_analysis": (
-                r"\banaly(?:ze|se|zing|sis)\s+(?:data|datasets?)",
+                r"\banaly(?:ze|se|zing|sis)\b.{0,40}\b(?:data|datasets?)\b",
                 r"\bdata\s+analysis\b",
+            ),
+
+            "debugging": (
+                r"\bdebug(?:ging)?\b.{0,60}\b(?:python|code|script|software|program|application|app|api|repository|repo|bug|issue)\b",
+                r"\b(?:python|code|script|software|program|application|app|api|repository|repo|bug|issue)\b.{0,60}\bdebug(?:ging)?\b",
+            ),
+            "bug_fixing": (
+                r"\bbug\s+fix(?:ing)?\b",
+                r"\b(?:fix|fixing|repair|repairing|resolve|resolving)\b.{0,50}\b(?:bugs?|errors?|issues?|defects?|crashes?|exceptions?|code|script|software|python)\b",
+            ),
+            "testing": (
+                r"\b(?:unit|integration|regression|automated|software|code)\s+tests?\b",
+                r"\btest(?:ing)?\s+(?:the\s+)?(?:code|script|software|python|api|application|app|function|module|repository|repo)\b",
+                r"\bwrite\s+tests?\b",
+            ),
+            "software_development": (
+                r"\b(?:develop|developing|development|implement|implementing|refactor|refactoring|program|programming|code|coding)\b.{0,60}\b(?:software|code|script|feature|application|app|api|repository|repo|program|function|module|python|website|web\s+app)\b",
+                r"\b(?:write|create|build)\b.{0,40}\b(?:python\s+)?(?:script|program|api|application|app|feature|website|software)\b",
+            ),
+            "repository_analysis": (
+                r"\b(?:analy[sz]e|review|inspect|audit|examine)\b.{0,50}\b(?:repository|repo|codebase|source\s+code|code)\b",
+                r"\b(?:repository|repo|codebase|source\s+code)\b.{0,50}\b(?:analysis|analy[sz]e|review|inspect|audit|examine)\b",
             ),
         }
 

@@ -1,7 +1,18 @@
 import json
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.request import (
+    Request,
+    ProxyHandler,
+    build_opener,
+)
+
+from core.global_collector import (
+    _validate_public_url,
+    _PinnedHTTPHandler,
+    _PinnedHTTPSHandler,
+    _SafeRedirectHandler,
+)
 
 from core.work_opportunity_search_provider import (
     WorkOpportunitySearchProvider,
@@ -43,7 +54,7 @@ class SearXNGSearchProvider(WorkOpportunitySearchProvider):
 
         enabled = self.configuration.get(
             "searxng_enabled",
-            True,
+            False,
         )
 
         if not enabled:
@@ -126,12 +137,28 @@ class SearXNGSearchProvider(WorkOpportunitySearchProvider):
             method="GET",
         )
 
+        max_response_bytes = 200_000
+
         try:
-            with urlopen(
+            _validate_public_url(url)
+
+            opener = build_opener(
+                ProxyHandler({}),
+                _PinnedHTTPHandler(),
+                _PinnedHTTPSHandler(),
+                _SafeRedirectHandler(),
+            )
+
+            with opener.open(
                 request,
                 timeout=timeout,
             ) as response:
-                raw = response.read()
+                raw = response.read(max_response_bytes + 1)
+
+            if len(raw) > max_response_bytes:
+                raise RuntimeError(
+                    "SearXNG response is too large."
+                )
 
         except HTTPError as exc:
             raise RuntimeError(
@@ -218,7 +245,7 @@ class SearXNGSearchProvider(WorkOpportunitySearchProvider):
             "provider": "searxng",
             "enabled": self.configuration.get(
                 "searxng_enabled",
-                True,
+                False,
             ),
             "base_url": self.configuration.get(
                 "searxng_base_url",

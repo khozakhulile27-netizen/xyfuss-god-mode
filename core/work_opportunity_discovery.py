@@ -164,11 +164,17 @@ class WorkOpportunityDiscovery:
         r"\bsubmit (?:your )?application\b",
         r"\bjob application\b",
         r"\bapply now\b",
+        r"\bsubmit (?:a |your )?(?:project )?proposal\b",
+        r"\bsubmit (?:a |your )?bid\b",
+        r"\bsend (?:your )?(?:project )?offer\b",
+        r"\bplace (?:a |your )?bid\b",
     )
 
     DIRECT_PATTERNS = (
         r"\bcontact us\b",
         r"\bcontact me\b",
+        r"\bcontact the client\b",
+        r"\bmessage the client\b",
         r"\brequest a quote\b",
         r"\bget a quote\b",
         r"\bhire\b",
@@ -405,16 +411,38 @@ class WorkOpportunityDiscovery:
                 "\\bdata\\s+extraction\\b",
             ),
             "data_cleaning": (
-                "\\bclean(?:ing)?\\s+(?:data|datasets?)",
+                "\\bclean(?:ing)?\\b.{0,40}\\b(?:data|datasets?)\\b",
                 "\\bdata\\s+clean(?:ing|up|sing)?\\b",
             ),
             "data_validation": (
-                "\\bvalidat(?:e|ing|ion)\\s+(?:data|datasets?)",
+                "\\bvalidat(?:e|ing|ion)\\b.{0,40}\\b(?:data|datasets?)\\b",
                 "\\bdata\\s+validation\\b",
             ),
             "data_analysis": (
-                "\\banaly(?:ze|se|zing|sis)\\s+(?:data|datasets?)",
+                "\\banaly(?:ze|se|zing|sis)\\b.{0,40}\\b(?:data|datasets?)\\b",
                 "\\bdata\\s+analysis\\b",
+            ),
+
+            "debugging": (
+                r"\bdebug(?:ging)?\b.{0,60}\b(?:python|code|script|software|program|application|app|api|repository|repo|bug|issue)\b",
+                r"\b(?:python|code|script|software|program|application|app|api|repository|repo|bug|issue)\b.{0,60}\bdebug(?:ging)?\b",
+            ),
+            "bug_fixing": (
+                r"\bbug\s+fix(?:ing)?\b",
+                r"\b(?:fix|fixing|repair|repairing|resolve|resolving)\b.{0,50}\b(?:bugs?|errors?|issues?|defects?|crashes?|exceptions?|code|script|software|python)\b",
+            ),
+            "testing": (
+                r"\b(?:unit|integration|regression|automated|software|code)\s+tests?\b",
+                r"\btest(?:ing)?\s+(?:the\s+)?(?:code|script|software|python|api|application|app|function|module|repository|repo)\b",
+                r"\bwrite\s+tests?\b",
+            ),
+            "software_development": (
+                r"\b(?:develop|developing|development|implement|implementing|refactor|refactoring|program|programming|code|coding)\b.{0,60}\b(?:software|code|script|feature|application|app|api|repository|repo|program|function|module|python|website|web\s+app)\b",
+                r"\b(?:write|create|build)\b.{0,40}\b(?:python\s+)?(?:script|program|api|application|app|feature|website|software)\b",
+            ),
+            "repository_analysis": (
+                r"\b(?:analy[sz]e|review|inspect|audit|examine)\b.{0,50}\b(?:repository|repo|codebase|source\s+code|code)\b",
+                r"\b(?:repository|repo|codebase|source\s+code)\b.{0,50}\b(?:analysis|analy[sz]e|review|inspect|audit|examine)\b",
             ),
         }
 

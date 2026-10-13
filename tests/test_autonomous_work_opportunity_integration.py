@@ -118,6 +118,15 @@ class TestAutonomousWorkOpportunityIntegration(unittest.TestCase):
                     "estimated_amount": 500,
                     "currency": "ZAR",
                     "category": "data",
+                    "metadata": {
+                        "qualification": {
+                            "qualified": True,
+                        },
+                        "opportunity_type_classification": {
+                            "opportunity_type": "freelance_project",
+                            "confidence": "medium",
+                        },
+                    },
                 }
             )
 

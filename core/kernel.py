@@ -1662,6 +1662,20 @@ class XyfussKernel:
         )
 
         self.command_center.register(
+            "work discover",
+            self.discover_live_work_leads,
+            "Search the live web for potential paid-work leads",
+            requires_authentication=True,
+        )
+
+        self.command_center.register(
+            "work candidates",
+            self.show_work_candidates,
+            "Show saved work candidates and their current review status",
+            requires_authentication=True,
+        )
+
+        self.command_center.register(
             "opportunity status",
             self.show_opportunity_status,
             "Show Xyfuss opportunity status"
@@ -3735,6 +3749,97 @@ class XyfussKernel:
     def show_revenue_transactions(self):
 
         self.revenue_tracker.list_transactions()
+
+    def show_work_candidates(self):
+        """Display saved WorkHunter candidates without approving them."""
+        candidates = getattr(self.work_hunter, "candidates", [])
+        print("\n===== SAVED WORK CANDIDATES =====")
+        print("Saved candidates:", len(candidates))
+
+        if not candidates:
+            print("No saved work candidates were found.")
+            return
+
+        for candidate in candidates[-20:]:
+            if not isinstance(candidate, dict):
+                continue
+
+            print("\n----------------------------------------")
+            print("ID:", candidate.get("candidate_id", "unknown"))
+            print("Title:", candidate.get("title", "Untitled"))
+            print("Source:", candidate.get("source", "unknown"))
+            print("URL:", candidate.get("url", ""))
+            print("Status:", candidate.get("status", "unknown"))
+            print("Next action:", candidate.get("next_action", "hold"))
+            print(
+                "Estimated amount:",
+                candidate.get("estimated_amount", 0),
+                candidate.get("currency", ""),
+            )
+
+        print(
+            "\nThese are saved candidates, not proof of genuine, "
+            "open, or payable jobs. Review and approval are still required."
+        )
+
+    def discover_live_work_leads(self):
+        """Search for public work leads and investigate accepted results."""
+        query = (
+            "remote freelance data cleaning Python data quality "
+            "spreadsheet jobs South Africa"
+        )
+
+        if not self.configuration.get("searxng_enabled", False):
+            print("\nLive search is unavailable: SearXNG is disabled.")
+            print(
+                "No verified, enabled search provider is configured for "
+                "this command."
+            )
+            print("No network request was made.")
+            print("No application or job acceptance was attempted.")
+            return
+
+        print("\nSearching and investigating potential paid-work leads...")
+        try:
+            run = self.work_opportunity_discovery_coordinator.discover(
+                query,
+                provider="searxng",
+                max_results=5,
+            )
+        except Exception as exc:
+            print("Discovery or investigation failed:", str(exc))
+            print("No application or job acceptance was attempted.")
+            return
+
+        print("\nDiscovery status:", run.get("status", "unknown"))
+        print("Search results examined:", run.get("searched_count", 0))
+        print("Accepted for investigation:", run.get("accepted_count", 0))
+        print("Rejected by discovery:", run.get("rejected_count", 0))
+        print("Investigations returned:", run.get("investigated_count", 0))
+        print("Investigation failures:", run.get("failure_count", 0))
+
+        for number, item in enumerate(run.get("investigations", []), start=1):
+            print(f"\nInvestigation {number}:")
+            if isinstance(item, dict):
+                for key in (
+                    "status", "title", "url", "lane", "category",
+                    "reason", "error", "investigation_status",
+                ):
+                    value = item.get(key)
+                    if value not in (None, "", [], {}):
+                        print(f"   {key}: {str(value)[:500]}")
+                print("   Result details:", str(item)[:1400])
+            else:
+                print("   Result:", str(item)[:1400])
+
+        for failure in run.get("failures", []):
+            print("\nInvestigation failure:", str(failure)[:1000])
+
+        print(
+            "\nSafety: investigations are not proof that a job is genuine, "
+            "open, or payable. No applications were submitted and no jobs "
+            "were accepted automatically."
+        )
 
     def show_opportunities(self):
 
