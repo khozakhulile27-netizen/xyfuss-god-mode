@@ -5,3 +5,24 @@ node_modules/
 
 backups/
 data/orders.json
+
+# Local recovery artifacts (keep existing tracked files tracked)
+.xyfuss_backups/
+*.backup
+*.backup-*
+*.bak
+*.bak-*
+*.before
+*.before-*
+*.before_*
+*.runtime-before-*
+*.real-client-instruction-fix-working
+*.bak_*
+
+# Local authenticated profile; never commit credentials
+/online_workspace/authenticated-profile.csv
+
+# Local authentication and payment records
+/data/authentication.json
+/data/authentication.json.*
+/data/payment_profile.json
