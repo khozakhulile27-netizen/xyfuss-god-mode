@@ -1,0 +1,265 @@
+{
+    "data_quality": {
+        "name": "data_quality",
+        "category": "data",
+        "description": "Profile, clean, validate, reconcile, and analyze datasets.",
+        "capability": "data_intelligence",
+        "executor": "data_job_orchestrator",
+        "inputs": [
+            "CSV or JSON dataset"
+        ],
+        "deliverables": [
+            "cleaned dataset",
+            "data quality report"
+        ],
+        "verification": [
+            "validation",
+            "quality scoring",
+            "anomaly detection",
+            "source preservation"
+        ],
+        "risk_level": "low",
+        "autonomy": "approval_required",
+        "matching_skills": [
+            "data_cleaning",
+            "data_validation",
+            "data_quality",
+            "data_analysis"
+        ],
+        "status": "available",
+        "created": "2026-09-07T13:02:36.005236",
+        "updated": "2026-10-15T09:05:24.828003",
+        "metadata": {}
+    },
+    "policy_test_service": {
+        "name": "policy_test_service",
+        "category": "test",
+        "description": "Synthetic policy test service.",
+        "capability": "test",
+        "executor": "test_executor",
+        "inputs": [],
+        "deliverables": [],
+        "verification": [],
+        "risk_level": "low",
+        "autonomy": "automatic",
+        "matching_skills": [
+            "test"
+        ],
+        "status": "available",
+        "created": "2026-09-13T19:38:11.323362",
+        "updated": "2026-09-13T19:38:11.323388",
+        "metadata": {}
+    },
+    "policy_medium_risk_test": {
+        "name": "policy_medium_risk_test",
+        "category": "test",
+        "description": "Synthetic medium-risk policy test.",
+        "capability": "test",
+        "executor": "test_executor",
+        "inputs": [],
+        "deliverables": [],
+        "verification": [],
+        "risk_level": "medium",
+        "autonomy": "automatic",
+        "matching_skills": [
+            "test"
+        ],
+        "status": "available",
+        "created": "2026-09-13T19:39:08.879951",
+        "updated": "2026-09-13T19:39:08.879978",
+        "metadata": {}
+    },
+    "test_medium_work": {
+        "name": "test_medium_work",
+        "category": "test",
+        "description": "Synthetic medium-risk test service.",
+        "capability": "test_capability",
+        "executor": "test_executor",
+        "inputs": [
+            "value"
+        ],
+        "deliverables": [
+            "result"
+        ],
+        "verification": [
+            "verified"
+        ],
+        "risk_level": "medium",
+        "autonomy": "automatic",
+        "matching_skills": [],
+        "status": "available",
+        "created": "2026-09-13T22:13:37.703325",
+        "updated": "2026-09-13T22:13:37.703366",
+        "metadata": {}
+    },
+    "test_approval_work": {
+        "name": "test_approval_work",
+        "category": "test",
+        "description": "Synthetic approval-required test service.",
+        "capability": "test_capability",
+        "executor": "test_executor",
+        "inputs": [
+            "value"
+        ],
+        "deliverables": [
+            "result"
+        ],
+        "verification": [
+            "verified"
+        ],
+        "risk_level": "low",
+        "autonomy": "approval_required",
+        "matching_skills": [],
+        "status": "available",
+        "created": "2026-09-13T22:14:28.575831",
+        "updated": "2026-09-13T22:19:36.400352",
+        "metadata": {}
+    },
+    "test_automatic_work": {
+        "name": "test_automatic_work",
+        "category": "test",
+        "description": "Synthetic low-risk automatic test service.",
+        "capability": "test_capability",
+        "executor": "test_executor",
+        "inputs": [
+            "value"
+        ],
+        "deliverables": [
+            "result"
+        ],
+        "verification": [
+            "verified"
+        ],
+        "risk_level": "low",
+        "autonomy": "automatic",
+        "matching_skills": [],
+        "status": "available",
+        "created": "2026-09-13T22:20:17.767543",
+        "updated": "2026-09-13T22:36:43.547143",
+        "metadata": {}
+    },
+    "test_auto_service": {
+        "name": "test_auto_service",
+        "category": "test",
+        "description": "Test automatic service",
+        "capability": "test_capability",
+        "executor": "test_executor",
+        "inputs": [
+            "value"
+        ],
+        "deliverables": [
+            "result"
+        ],
+        "verification": [
+            "verified"
+        ],
+        "risk_level": "low",
+        "autonomy": "automatic",
+        "matching_skills": [],
+        "status": "available",
+        "created": "2026-09-13T22:42:59.384961",
+        "updated": "2026-09-13T22:44:25.536239",
+        "metadata": {}
+    },
+    "consume_expiry_test": {
+        "name": "consume_expiry_test",
+        "category": "test",
+        "description": "Runtime authorization consume expiry test",
+        "capability": "test_capability",
+        "executor": "test_executor",
+        "inputs": [
+            "value"
+        ],
+        "deliverables": [
+            "result"
+        ],
+        "verification": [
+            "verified"
+        ],
+        "risk_level": "low",
+        "autonomy": "automatic",
+        "matching_skills": [],
+        "status": "available",
+        "created": "2026-09-13T22:56:45.086533",
+        "updated": "2026-09-13T22:56:45.086571",
+        "metadata": {}
+    },
+    "coding_work": {
+        "name": "coding_work",
+        "category": "coding",
+        "description": "Analyze, debug, repair, develop, and test software projects.",
+        "capability": "coding",
+        "executor": "coding_work_executor",
+        "inputs": [
+            "problem",
+            "project_path",
+            "target_file",
+            "old_text",
+            "new_text",
+            "approval",
+            "test_path"
+        ],
+        "deliverables": [
+            "modified project workspace",
+            "verification report",
+            "test evidence"
+        ],
+        "verification": [
+            "Python syntax verification",
+            "project tests",
+            "evidence evaluation",
+            "verification record",
+            "learning eligibility"
+        ],
+        "risk_level": "high",
+        "autonomy": "approval_required",
+        "matching_skills": [
+            "debugging",
+            "bug_fixing",
+            "software_development",
+            "testing",
+            "repository_analysis"
+        ],
+        "status": "available",
+        "created": "2026-09-23T11:25:26.555334",
+        "updated": "2026-10-15T07:38:38.022346",
+        "metadata": {}
+    },
+    "web_data_extraction": {
+        "name": "web_data_extraction",
+        "category": "data",
+        "description": "Extract bounded structured JSON-LD data from explicitly supplied public HTTP/HTTPS URLs and pass the resulting dataset through the existing data-quality pipeline.",
+        "capability": "web_data_extraction",
+        "executor": "web_data_extraction_executor",
+        "inputs": [
+            "HTTP or HTTPS URLs",
+            "output_path",
+            "report_path",
+            "max_pages",
+            "max_records_per_page"
+        ],
+        "deliverables": [
+            "cleaned dataset",
+            "data quality report"
+        ],
+        "verification": [
+            "source preservation",
+            "validation",
+            "quality scoring",
+            "anomaly detection"
+        ],
+        "risk_level": "medium",
+        "autonomy": "approval_required",
+        "matching_skills": [
+            "web_data_extraction",
+            "web_scraping",
+            "data_extraction",
+            "data_cleaning",
+            "data_validation"
+        ],
+        "status": "available",
+        "created": "2026-09-26T07:37:15.445132",
+        "updated": "2026-10-15T07:38:38.020840",
+        "metadata": {}
+    }
+}
