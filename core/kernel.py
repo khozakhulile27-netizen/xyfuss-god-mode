@@ -3840,6 +3840,7 @@ class XyfussKernel:
             "open, or payable. No applications were submitted and no jobs "
             "were accepted automatically."
         )
+        return run
 
     def show_opportunities(self):
 

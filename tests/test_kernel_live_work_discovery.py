@@ -38,5 +38,30 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
         self.assertIn("no application or job acceptance was attempted", message)
 
 
+    def test_enabled_search_returns_coordinator_report(self):
+        self.kernel.configuration = FakeConfiguration(
+            searxng_enabled=True
+        )
+        report = {
+            "status": "completed",
+            "searched_count": 2,
+            "accepted_count": 1,
+            "rejected_count": 1,
+            "investigated_count": 1,
+            "failure_count": 0,
+            "investigations": [],
+            "failures": [],
+        }
+        self.kernel.work_opportunity_discovery_coordinator.discover.return_value = report
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            result = self.kernel.discover_live_work_leads()
+
+        self.assertIs(result, report)
+        self.kernel.work_opportunity_discovery_coordinator.discover.assert_called_once()
+        self.assertIn("Discovery status: completed", output.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

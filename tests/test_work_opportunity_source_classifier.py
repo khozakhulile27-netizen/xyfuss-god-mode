@@ -191,3 +191,22 @@ def test_classifies_freelancer_job_search_as_opportunity_index():
     )
 
     assert result["page_type"] == "opportunity_index"
+
+
+def test_classifies_retrieval_failure_separately_from_invalid_content():
+    classifier = WorkOpportunitySourceClassifier()
+
+    result = classifier.classify(
+        url="https://example.com/remote-python-job",
+        title="Remote Python Developer",
+        text="",
+        observation={
+            "retrieval": {
+                "status": "HTTP_ERROR",
+                "content_type": "",
+            }
+        },
+    )
+
+    assert result["page_type"] == "retrieval_failed"
+    assert result["confidence"] == "low"

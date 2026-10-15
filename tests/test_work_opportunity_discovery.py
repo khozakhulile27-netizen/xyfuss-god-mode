@@ -2381,6 +2381,17 @@ def test_page_text_compensation_recognizes_explicit_usd():
     assert compensation["basis"] == "hourly"
 
 
+
+def test_page_text_compensation_does_not_extract_year_from_month_name():
+    compensation = WorkOpportunityDiscovery._page_text_compensation(
+        "Data Analysis Jobs for October 2026"
+    )
+
+    assert compensation["status"] == "unknown"
+    assert compensation["amount_min"] is None
+    assert compensation["amount_max"] is None
+    assert compensation["currency"] is None
+
 def test_page_text_compensation_keeps_missing_pay_unknown():
     compensation = WorkOpportunityDiscovery._page_text_compensation(
         "Volunteer opportunity with no advertised compensation"

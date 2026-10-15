@@ -17,6 +17,7 @@ class WorkOpportunitySourceClassifier:
     DISCUSSION_INFORMATION = "discussion_information"
     SEARCH_RESULT = "search_result"
     INVALID_CONTENT = "invalid_content"
+    RETRIEVAL_FAILED = "retrieval_failed"
     UNKNOWN = "unknown"
 
     def classify(
@@ -48,9 +49,9 @@ class WorkOpportunitySourceClassifier:
 
         if status not in {"", "SUCCESS"}:
             return self._result(
-                self.INVALID_CONTENT,
+                self.RETRIEVAL_FAILED,
                 "low",
-                ["Source retrieval was not successful."],
+                [f"Source retrieval failed with status: {status}."],
             )
 
         if self._looks_binary(text):

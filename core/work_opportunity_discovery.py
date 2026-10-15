@@ -677,7 +677,7 @@ class WorkOpportunityDiscovery:
         amount_token = r"\d[\d,]*(?:\.\d+)?"
 
         pattern = re.compile(
-            r"(?P<currency>" + currency_token + r")\s*"
+            r"(?<![A-Za-z])(?P<currency>" + currency_token + r")(?![A-Za-z])\s*"
             r"(?P<amount1>" + amount_token + r")"
             r"(?:\s*(?:to|through|[-–—])\s*"
             r"(?P<currency2>" + currency_token + r")?\s*"
@@ -1868,6 +1868,25 @@ class WorkOpportunityDiscovery:
                 },
                 "application_mode": application_mode,
                 "availability": availability,
+                "created_at": datetime.now().isoformat(),
+            }
+            self.discoveries.append(result)
+            self.last_discovery = result
+            return result
+
+        if source_classification["page_type"] == "retrieval_failed":
+            result = {
+                "status": "retrieval_failed",
+                "url": url,
+                "title": title,
+                "source_classification": source_classification,
+                "observation": {
+                    "retrieval": observation.get("retrieval", {}),
+                    "source": observation.get("source", {}),
+                },
+                "application_mode": application_mode,
+                "availability": availability,
+                "candidate_created": False,
                 "created_at": datetime.now().isoformat(),
             }
             self.discoveries.append(result)
