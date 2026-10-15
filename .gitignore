@@ -26,3 +26,7 @@ data/orders.json
 /data/authentication.json
 /data/authentication.json.*
 /data/payment_profile.json
+
+# Local runtime approval and work-candidate records
+/data/approvals.json
+/data/work_candidates.json
