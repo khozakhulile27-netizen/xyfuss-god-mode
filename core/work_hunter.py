@@ -663,6 +663,30 @@ class WorkHunter:
                 "reason": "candidate_not_ready_for_approval",
             }
 
+        active_approval = self.approval_service.find_active(
+            "promote_work_candidate",
+            candidate["candidate_id"],
+        )
+        if active_approval is not None:
+            return {
+                "status": "approval_already_pending",
+                "candidate_id": candidate["candidate_id"],
+                "approval_id": active_approval.get("approval_id"),
+                "reason": "An active approval request already exists.",
+            }
+
+        approved_record = self.approval_service.find_approved(
+            "promote_work_candidate",
+            candidate["candidate_id"],
+        )
+        if approved_record is not None:
+            return {
+                "status": "approval_already_granted",
+                "candidate_id": candidate["candidate_id"],
+                "approval_id": approved_record.get("approval_id"),
+                "reason": "A valid approval already exists for this candidate.",
+            }
+
         approval = self.approval_service.create_request(
             action="promote_work_candidate",
             scope=f"work_candidate:{candidate['candidate_id']}",
@@ -699,6 +723,91 @@ class WorkHunter:
             "token": approval["token"],
             "notified": notified,
         }
+
+    def renew_expired_candidate_promotion(self, candidate_id):
+        """Manually renew a candidate's expired promotion approval request."""
+        if self.approval_service is None:
+            raise RuntimeError("ApprovalService is not connected.")
+
+        candidate_id = self._text(candidate_id)
+        candidate = next(
+            (
+                item
+                for item in self.candidates
+                if item.get("candidate_id") == candidate_id
+            ),
+            None,
+        )
+        if candidate is None:
+            return {
+                "status": "candidate_not_found",
+                "candidate_id": candidate_id,
+            }
+
+        if candidate.get("next_action") != "approval_required":
+            return {
+                "status": "approval_not_required",
+                "candidate_id": candidate_id,
+                "reason": "candidate_not_ready_for_approval",
+            }
+
+        metadata = candidate.get("metadata")
+        if not isinstance(metadata, dict):
+            metadata = {}
+
+        previous = metadata.get("promotion_approval")
+        if not isinstance(previous, dict):
+            return {
+                "status": "previous_approval_not_found",
+                "candidate_id": candidate_id,
+            }
+
+        previous_id = self._text(previous.get("approval_id"))
+        old_approval = self.approval_service.get(previous_id)
+        if old_approval is None:
+            return {
+                "status": "previous_approval_not_found",
+                "candidate_id": candidate_id,
+            }
+
+        expected_scope = f"work_candidate:{candidate_id}"
+        if (
+            old_approval.get("action") != "promote_work_candidate"
+            or old_approval.get("scope") != expected_scope
+            or old_approval.get("opportunity_id") != candidate_id
+        ):
+            return {
+                "status": "previous_approval_scope_mismatch",
+                "candidate_id": candidate_id,
+            }
+
+        if old_approval.get("approved") is True:
+            return {
+                "status": "approval_already_granted",
+                "candidate_id": candidate_id,
+                "approval_id": previous_id,
+                "reason": "Previously approved requests cannot be renewed.",
+            }
+
+        if old_approval.get("status") not in {
+            "awaiting_approval",
+            "expired",
+        }:
+            return {
+                "status": "approval_not_renewable",
+                "candidate_id": candidate_id,
+                "reason": "The previous approval was already resolved.",
+            }
+
+        if not self.approval_service._is_expired(old_approval):
+            return {
+                "status": "approval_not_expired",
+                "candidate_id": candidate_id,
+                "approval_id": previous_id,
+                "reason": "The previous approval has not expired.",
+            }
+
+        return self.request_candidate_promotion(candidate_id)
 
     # -------------------------------------------------
     # REGISTER VERIFIED OPPORTUNITY

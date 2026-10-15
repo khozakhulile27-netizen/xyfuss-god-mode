@@ -1683,6 +1683,13 @@ class XyfussKernel:
         )
 
         self.command_center.register(
+            "work candidate renew",
+            self.renew_work_candidate_approval,
+            "Manually renew one expired candidate promotion approval",
+            requires_authentication=True,
+        )
+
+        self.command_center.register(
             "opportunity status",
             self.show_opportunity_status,
             "Show Xyfuss opportunity status"
@@ -3788,6 +3795,90 @@ class XyfussKernel:
             "\nThese are saved candidates, not proof of genuine, "
             "open, or payable jobs. Review and approval are still required."
         )
+
+    def renew_work_candidate_approval(self):
+        """Request renewal of one explicitly selected expired approval."""
+        candidates = getattr(self.work_hunter, "candidates", [])
+        candidate_id = input("Candidate ID to renew: ").strip()
+
+        if not candidate_id:
+            print("Cancelled: no candidate ID supplied.")
+            return
+
+        candidate = next(
+            (
+                item
+                for item in candidates
+                if isinstance(item, dict)
+                and item.get("candidate_id") == candidate_id
+            ),
+            None,
+        )
+        if candidate is None:
+            print("Candidate not found. No approval request was created.")
+            return
+
+        metadata = candidate.get("metadata")
+        if not isinstance(metadata, dict):
+            metadata = {}
+        previous = metadata.get("promotion_approval")
+        if not isinstance(previous, dict):
+            previous = {}
+
+        print("\n===== CANDIDATE APPROVAL RENEWAL =====")
+        print("Candidate ID:", candidate_id)
+        print("Title:", candidate.get("title", "Untitled"))
+        print("Next action:", candidate.get("next_action", "hold"))
+        print(
+            "Previous approval ID:",
+            previous.get("approval_id", "not recorded"),
+        )
+        print(
+            "This requests a fresh approval only if the previous request "
+            "is expired and passes the existing safety checks."
+        )
+        print("It does not approve, accept, or execute the work.")
+
+        confirmation = input(
+            'Type RENEW to continue, or anything else to cancel: '
+        ).strip()
+        if confirmation != "RENEW":
+            print("Cancelled. No renewal was requested.")
+            return
+
+        try:
+            result = self.work_hunter.renew_expired_candidate_promotion(
+                candidate_id
+            )
+        except Exception as exc:
+            print("Renewal failed safely:", exc)
+            return
+
+        if not isinstance(result, dict):
+            print("Renewal could not proceed. No approval was created.")
+            return
+
+        print("Renewal status:", result.get("status", "unknown"))
+        if result.get("reason"):
+            print("Reason:", result["reason"])
+        if result.get("approval_id"):
+            print("Approval ID:", result["approval_id"])
+
+        if result.get("status") == "approval_required":
+            if result.get("notified"):
+                print("A new approval request was sent for notification.")
+            elif result.get("token"):
+                print(
+                    "WARNING: Notification was not sent. "
+                    "The one-time approval token is shown below; "
+                    "keep it private."
+                )
+                print("Approval token:", result["token"])
+            else:
+                print(
+                    "WARNING: No notification was confirmed. "
+                    "Check approval delivery before taking further action."
+                )
 
     def discover_live_work_leads(self):
         """Search for public work leads and investigate accepted results."""

@@ -153,13 +153,50 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
             )
             self.assertTrue(approval_request["approval_id"])
 
-            approval = hunter.approval_service.get(
-                approval_request["approval_id"]
-            )
+            original_approval_id = approval_request["approval_id"]
+            approval = hunter.approval_service.get(original_approval_id)
             self.assertIsNotNone(approval)
 
+            # An unexpired approval must not be renewed.
+            not_expired = hunter.renew_expired_candidate_promotion(
+                candidate["candidate_id"]
+            )
+            self.assertEqual(
+                not_expired["status"],
+                "approval_not_expired",
+            )
+            self.assertEqual(
+                not_expired["approval_id"],
+                original_approval_id,
+            )
+
+            # Expire only the temporary test approval.
+            approval["expires_at"] = "2000-01-01T00:00:00+00:00"
+            hunter.approval_service.save()
+
+            renewed_request = hunter.renew_expired_candidate_promotion(
+                candidate["candidate_id"]
+            )
+            self.assertEqual(renewed_request["status"], "approval_required")
+            self.assertNotEqual(
+                renewed_request["approval_id"],
+                original_approval_id,
+            )
+
+            # Renewal requests approval; it must not approve or promote.
+            self.assertEqual(
+                hunter.approval_service.get(
+                    renewed_request["approval_id"]
+                )["status"],
+                "awaiting_approval",
+            )
+            self.assertEqual(
+                candidate["metadata"]["promotion_approval"]["approval_id"],
+                renewed_request["approval_id"],
+            )
+
             response = hunter.approval_service.respond(
-                approval_request["token"],
+                renewed_request["token"],
                 "accept",
             )
             self.assertEqual(response["status"], "approved")
@@ -167,7 +204,7 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
 
             result = hunter.register_opportunity(
                 candidate["candidate_id"],
-                approval_id=approval_request["approval_id"],
+                approval_id=renewed_request["approval_id"],
             )
 
             self.assertIsInstance(result, dict)
