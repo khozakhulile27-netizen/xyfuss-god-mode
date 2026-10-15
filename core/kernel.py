@@ -66,6 +66,7 @@ from core.work_opportunity_search_provider import WorkOpportunitySearchProvider
 from core.work_opportunity_discovery_coordinator import WorkOpportunityDiscoveryCoordinator
 from core.searxng_search_provider import SearXNGSearchProvider
 from core.freelancer_search_provider import FreelancerSearchProvider
+from core.arbeitnow_search_provider import ArbeitnowSearchProvider
 from core.failure_analyzer import FailureAnalyzer
 from core.stability_manager import StabilityManager
 from core.recovery_manager import RecoveryManager
@@ -1086,10 +1087,15 @@ class XyfussKernel:
         self.freelancer_search_provider = FreelancerSearchProvider(
             self.configuration
         )
+        self.arbeitnow_search_provider = ArbeitnowSearchProvider()
 
         self.registry.register(
             "freelancer_search_provider",
             self.freelancer_search_provider
+        )
+        self.registry.register(
+            "arbeitnow_search_provider",
+            self.arbeitnow_search_provider
         )
 
         self.work_opportunity_discovery_coordinator = (
@@ -1098,6 +1104,7 @@ class XyfussKernel:
                 search_providers={
                     "searxng": self.searxng_search_provider,
                     "freelancer": self.freelancer_search_provider,
+                    "arbeitnow": self.arbeitnow_search_provider,
                 },
                 url_discovery=self.work_opportunity_url_discovery,
                 work_discovery=self.work_opportunity_discovery,
@@ -3789,21 +3796,20 @@ class XyfussKernel:
             "spreadsheet jobs South Africa"
         )
 
-        if not self.configuration.get("searxng_enabled", False):
-            print("\nLive search is unavailable: SearXNG is disabled.")
-            print(
-                "No verified, enabled search provider is configured for "
-                "this command."
-            )
-            print("No network request was made.")
-            print("No application or job acceptance was attempted.")
-            return
+        provider_name = (
+            "searxng"
+            if self.configuration.get("searxng_enabled", False)
+            else "arbeitnow"
+        )
 
-        print("\nSearching and investigating potential paid-work leads...")
+        print(
+            "\nSearching and investigating potential paid-work leads "
+            f"using {provider_name}..."
+        )
         try:
             run = self.work_opportunity_discovery_coordinator.discover(
                 query,
-                provider="searxng",
+                provider=provider_name,
                 max_results=5,
             )
         except Exception as exc:

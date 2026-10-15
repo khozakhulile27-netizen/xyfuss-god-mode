@@ -24,19 +24,39 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
         )
         self.kernel.work_opportunity_discovery_coordinator = Mock()
 
-    def test_disabled_search_stops_before_coordinator_call(self):
+    def test_disabled_searxng_uses_arbeitnow_fallback(self):
+        report = {
+            "status": "completed",
+            "searched_count": 2,
+            "accepted_count": 1,
+            "rejected_count": 1,
+            "investigated_count": 1,
+            "failure_count": 0,
+            "investigations": [],
+            "failures": [],
+        }
+        self.kernel.work_opportunity_discovery_coordinator.discover.return_value = report
+
         output = io.StringIO()
-
         with redirect_stdout(output):
-            self.kernel.discover_live_work_leads()
+            result = self.kernel.discover_live_work_leads()
 
-        self.kernel.work_opportunity_discovery_coordinator.discover.assert_not_called()
-
+        self.assertIs(result, report)
+        self.kernel.work_opportunity_discovery_coordinator.discover.assert_called_once_with(
+            "remote freelance data cleaning Python data quality spreadsheet jobs South Africa",
+            provider="arbeitnow",
+            max_results=5,
+        )
         message = output.getvalue().lower()
-        self.assertIn("searxng is disabled", message)
-        self.assertIn("no network request was made", message)
-        self.assertIn("no application or job acceptance was attempted", message)
-
+        self.assertIn("using arbeitnow", message)
+        self.assertIn(
+            "no applications were submitted",
+            message,
+        )
+        self.assertIn(
+            "no jobs were accepted automatically",
+            message,
+        )
 
     def test_enabled_search_returns_coordinator_report(self):
         self.kernel.configuration = FakeConfiguration(
