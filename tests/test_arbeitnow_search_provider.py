@@ -106,5 +106,31 @@ class ArbeitnowSearchProviderTests(unittest.TestCase):
         mocked_urlopen.assert_not_called()
 
 
+    def test_remote_listing_without_country_rules_keeps_geographic_eligibility_unknown(self):
+        jobs = [
+            {
+                "title": "Remote Python Data Cleaner",
+                "url": "https://example.com/python-data-cleaner",
+                "description": "Clean and validate datasets using Python.",
+                "tags": ["Python", "Data Cleaning", "Data Quality"],
+                "remote": True,
+                "location": "Remote",
+            }
+        ]
+
+        provider_results = self.search_with_jobs(
+            "remote Python data cleaning",
+            jobs,
+        )
+
+        self.assertEqual(len(provider_results), 1)
+        self.assertTrue(provider_results[0]["metadata"]["remote"])
+        self.assertEqual(
+            provider_results[0]["metadata"]["geographic_eligibility"],
+            "unknown",
+        )
+
+
+
 if __name__ == "__main__":
     unittest.main()

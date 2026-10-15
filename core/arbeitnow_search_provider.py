@@ -113,6 +113,7 @@ class ArbeitnowSearchProvider:
                     "company": job.get("company_name"),
                     "location": job.get("location"),
                     "remote": job.get("remote"),
+                    "geographic_eligibility": "unknown",
                     "job_type": job.get("job_type"),
                     "tags": tags if isinstance(tags, list) else [],
                     "query_match_score": score,
