@@ -36,6 +36,7 @@ Engineering Principles
 
 import json
 import os
+import tempfile
 import uuid
 
 from dataclasses import dataclass, field
@@ -118,6 +119,7 @@ class EvidenceEngine:
         self.file_path = file_path
 
         self.records = []
+        self.load_error = None
 
         self.last_report = None
 
@@ -129,74 +131,95 @@ class EvidenceEngine:
 
     def load(self):
 
-        if not os.path.exists(
-            self.file_path
-        ):
+        self.load_error = None
 
+        if not os.path.exists(self.file_path):
             self.records = []
-
             return
 
         try:
-
             with open(
                 self.file_path,
                 "r",
                 encoding="utf-8"
             ) as file:
-
                 data = json.load(file)
+
+            if not isinstance(data, list):
+                raise ValueError(
+                    "Evidence history must contain a JSON list."
+                )
 
             self.records = data
 
-        except (
-            OSError,
-            json.JSONDecodeError
-        ):
-
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
             self.records = []
+            self.load_error = exc
 
     def save(self):
 
-        folder = os.path.dirname(
-            self.file_path
-        )
+        if self.load_error is not None:
+            raise RuntimeError(
+                "Evidence history could not be loaded safely; "
+                "refusing to overwrite the existing file."
+            ) from self.load_error
+
+        serializable_records = []
+
+        for record in self.records:
+            item = dict(record)
+
+            for key in (
+                "evidence_type",
+                "confidence",
+                "verification"
+            ):
+                value = item.get(key)
+
+                if isinstance(value, Enum):
+                    item[key] = value.value
+
+            serializable_records.append(item)
+
+        folder = os.path.dirname(self.file_path)
 
         if folder:
+            os.makedirs(folder, exist_ok=True)
 
-            os.makedirs(
-                folder,
-                exist_ok=True
-            )
+        descriptor, temporary_path = tempfile.mkstemp(
+            dir=folder or ".",
+            prefix=".xyfuss_evidence_",
+            suffix=".tmp",
+        )
 
-        with open(
-            self.file_path,
-            "w",
-            encoding="utf-8"
-        ) as file:
+        try:
+            with os.fdopen(
+                descriptor,
+                "w",
+                encoding="utf-8"
+            ) as file:
+                json.dump(
+                    serializable_records,
+                    file,
+                    indent=4
+                )
+                file.flush()
+                os.fsync(file.fileno())
 
-            serializable_records = []
+            os.replace(temporary_path, self.file_path)
 
-            for record in self.records:
-                item = dict(record)
+        except Exception:
+            try:
+                os.close(descriptor)
+            except OSError:
+                pass
 
-                for key in (
-                    "evidence_type",
-                    "confidence",
-                    "verification"
-                ):
-                    value = item.get(key)
+            try:
+                os.remove(temporary_path)
+            except OSError:
+                pass
 
-                    if isinstance(value, Enum):
-                        item[key] = value.value
-
-                serializable_records.append(item)
-
-            json.dump(
-                serializable_records,
-                file,
-                indent=4
-            )
+            raise
 
     # -------------------------------------------------
     # RECORD CREATION
