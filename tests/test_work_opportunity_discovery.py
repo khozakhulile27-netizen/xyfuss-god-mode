@@ -2416,3 +2416,182 @@ def test_requirement_input_uses_search_description_as_unverified_fallback():
     assert requirement_input
     assert "Data analyst needed for a remote contract." in requirement_input
     assert "unverified" in requirement_input.lower()
+
+
+
+def test_discover_url_records_explicit_apply_link_without_proving_availability():
+    with tempfile.TemporaryDirectory() as temp_dir:
+        page_path = os.path.join(temp_dir, "apply-link-job.html")
+        page = """
+<html>
+  <head>
+    <title>Python Data Quality Contract</title>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "JobPosting",
+      "title": "Python Data Quality Contract",
+      "description": "A client needs freelance data cleaning and validation services.",
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "Example Data Company"
+      }
+    }
+    </script>
+  </head>
+  <body>
+    <h1>Python Data Quality Contract</h1>
+    <p>A client needs freelance data cleaning and validation services.</p>
+    <a href="/jobs/apply">Apply Now</a>
+  </body>
+</html>
+"""
+        with open(page_path, "w", encoding="utf-8") as handle:
+            handle.write(page)
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), SilentHandler)
+        original_directory = os.getcwd()
+        os.chdir(temp_dir)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+
+        try:
+            registry = WorkServiceRegistry(
+                file_path=os.path.join(temp_dir, "work_services.json")
+            )
+            registry.register(
+                name="data_quality",
+                category="data",
+                description=(
+                    "Profile, clean, validate, reconcile, and analyze datasets."
+                ),
+                capability="data_intelligence",
+                executor="data_job_orchestrator",
+                inputs=["CSV or JSON dataset"],
+                deliverables=["cleaned dataset", "data quality report"],
+                verification=["validation", "quality scoring"],
+                risk_level="low",
+                autonomy="approval_required",
+                matching_skills=[
+                    "data_cleaning",
+                    "data_validation",
+                    "data_quality",
+                    "data_analysis",
+                ],
+            )
+
+            matcher = WorkServiceMatcher(registry)
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=matcher,
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                opportunity_intelligence=None,
+                collector=None,
+                evidence_engine=None,
+                file_path=os.path.join(temp_dir, "work_candidates.json"),
+            )
+            collector = GlobalCollector(timeout=5, max_content_bytes=50000)
+            evidence_engine = EvidenceEngine(
+                registry=registry,
+                file_path=os.path.join(temp_dir, "evidence.json"),
+            )
+            discovery = WorkOpportunityDiscovery(
+                collector=collector,
+                work_hunter=hunter,
+                evidence_engine=evidence_engine,
+            )
+
+            base_url = f"http://127.0.0.1:{server.server_port}"
+            result = discovery.discover_url(
+                url=f"{base_url}/apply-link-job.html",
+                lane="xyfuss_capability",
+                title="Python Data Quality Contract",
+                source_name="local_apply_link_test",
+                source_type="test_web",
+                category="data",
+                skills=[
+                    "data_cleaning",
+                    "data_validation",
+                    "data_quality",
+                    "data_analysis",
+                ],
+                estimated_amount=500,
+                currency="ZAR",
+            )
+
+            assert result["status"] == "candidate_created"
+            metadata = result["candidate"]["metadata"]
+
+            assert metadata["application_link_observed"] is True
+            assert any(
+                item.get("text", "").strip().lower() == "apply now"
+                and item.get("url") == f"{base_url}/jobs/apply"
+                for item in metadata["application_link_evidence"]
+            )
+
+            # An application link is evidence of a path, not proof that
+            # the role is still open or that the application endpoint works.
+            assert metadata["current_availability"] == "unknown"
+            assert metadata["freshness_status"] == "unknown"
+
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+            os.chdir(original_directory)
+
+def test_application_classifier_recognises_explicit_apply_link():
+    discovery = WorkOpportunityDiscovery.__new__(
+        WorkOpportunityDiscovery
+    )
+
+    result = discovery.classify_application_mode(
+        "Senior Engagement Manager",
+        links=[
+            {
+                "text": "Apply Now",
+                "url": "https://example.com/jobs/apply",
+            }
+        ],
+    )
+
+    assert result["mode"] == "application"
+    assert result["application_link_observed"] is True
+    assert result["application_link_evidence"] == [
+        {
+            "text": "Apply Now",
+            "url": "https://example.com/jobs/apply",
+        }
+    ]
+
+
+def test_application_classifier_ignores_generic_links():
+    discovery = WorkOpportunityDiscovery.__new__(
+        WorkOpportunityDiscovery
+    )
+
+    result = discovery.classify_application_mode(
+        "Senior Engagement Manager",
+        links=[
+            {
+                "text": "Company website",
+                "url": "https://example.com/careers",
+            }
+        ],
+    )
+
+    assert result["mode"] == "unknown"
+    assert result["application_link_observed"] is False
+    assert result["application_link_evidence"] == []
+
+
+def test_application_classifier_preserves_text_only_compatibility():
+    discovery = WorkOpportunityDiscovery.__new__(
+        WorkOpportunityDiscovery
+    )
+
+    result = discovery.classify_application_mode("Apply now for this job")
+
+    assert result["mode"] == "application"
+    assert result["application_indicator"] is True
+    assert result["direct_indicator"] is False

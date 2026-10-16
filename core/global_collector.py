@@ -575,6 +575,211 @@ class GlobalCollector:
             "source": extracted.get("source", {}),
         }
 
+    def extract_links(self, observation, content, max_links=100):
+        """
+        Extract bounded HTTP(S) links from retrieved HTML.
+
+        Link observations support downstream investigation only. They do
+        not establish that a destination is safe, functional, legitimate,
+        or an actionable application process.
+        """
+        from html import unescape
+        from html.parser import HTMLParser
+        from urllib.parse import urljoin, urlparse
+
+        if not isinstance(observation, dict):
+            raise TypeError("observation must be a dictionary.")
+
+        if not isinstance(content, (bytes, str)):
+            raise TypeError("content must be bytes or str.")
+
+        max_links = int(max_links)
+        if max_links <= 0:
+            raise ValueError("max_links must be greater than zero.")
+
+        if isinstance(content, bytes):
+            raw_text = content.decode("utf-8", errors="replace")
+        else:
+            raw_text = str(content)
+
+        source = observation.get("source", {})
+        if not isinstance(source, dict):
+            source = {}
+
+        base_url = str(source.get("url", "")).strip()
+        base_parsed = urlparse(base_url)
+
+        if (
+            base_parsed.scheme.lower() not in {"http", "https"}
+            or not base_parsed.hostname
+            or base_parsed.username is not None
+            or base_parsed.password is not None
+        ):
+            return {
+                "available": False,
+                "links": [],
+                "link_count": 0,
+                "truncated": False,
+                "source": source,
+            }
+
+        class LinkParser(HTMLParser):
+            SKIP_TAGS = {
+                "script",
+                "style",
+                "noscript",
+                "nav",
+                "header",
+                "footer",
+                "aside",
+                "form",
+            }
+
+            def __init__(self):
+                super().__init__(convert_charrefs=True)
+                self.links = []
+                self.skip_stack = []
+                self.active_link = None
+
+            def handle_starttag(self, tag, attrs):
+                tag = tag.lower()
+                attrs = dict(attrs)
+
+                if self.skip_stack:
+                    self.skip_stack.append(
+                        tag if tag in self.SKIP_TAGS else None
+                    )
+                    return
+
+                if tag in self.SKIP_TAGS:
+                    self.skip_stack.append(tag)
+                    return
+
+                if tag == "a" and self.active_link is None:
+                    self.active_link = {
+                        "href": attrs.get("href", ""),
+                        "parts": [],
+                    }
+
+            def handle_startendtag(self, tag, attrs):
+                # Self-closing elements cannot contribute link text.
+                return
+
+            def handle_endtag(self, tag):
+                tag = tag.lower()
+
+                if self.skip_stack:
+                    for index in range(len(self.skip_stack) - 1, -1, -1):
+                        if self.skip_stack[index] == tag:
+                            del self.skip_stack[index:]
+                            break
+                    return
+
+                if tag == "a" and self.active_link is not None:
+                    href = self.active_link["href"]
+                    label = " ".join(self.active_link["parts"])
+                    self.links.append((href, label))
+                    self.active_link = None
+
+            def handle_data(self, data):
+                if (
+                    not self.skip_stack
+                    and self.active_link is not None
+                ):
+                    self.active_link["parts"].append(data)
+
+        parser = LinkParser()
+        parser.feed(raw_text)
+        parser.close()
+
+        import re
+
+        candidates = []
+        seen = set()
+
+        for href, label in parser.links:
+            href = unescape(str(href or "")).strip()
+            label = " ".join(unescape(str(label or "")).split())
+
+            if not href or not label:
+                continue
+
+            resolved = urljoin(base_url, href)
+            parsed = urlparse(resolved)
+
+            if (
+                parsed.scheme.lower() not in {"http", "https"}
+                or not parsed.hostname
+                or parsed.username is not None
+                or parsed.password is not None
+            ):
+                continue
+
+            # Reject malformed ports without performing network requests.
+            try:
+                parsed.port
+            except ValueError:
+                continue
+
+            resolved = parsed.geturl()
+            key = (label, resolved)
+
+            if key in seen:
+                continue
+
+            seen.add(key)
+
+            label_lower = label.lower()
+            path = urlparse(resolved).path.rstrip("/").lower()
+
+            explicit_application_label = bool(
+                re.search(
+                    r"\\b(?:apply(?:\\s+now)?"
+                    r"(?:\\s+for\\s+(?:this\\s+)?(?:job|role))?"
+                    r"|application\\s+form"
+                    r"|submit\\s+(?:your\\s+)?application)\\b",
+                    label_lower,
+                )
+            )
+            application_route = path.endswith(
+                ("/apply", "/application")
+            )
+
+            application_priority = (
+                0
+                if explicit_application_label or application_route
+                else 1
+            )
+
+            candidates.append({
+                "text": label[:500],
+                "url": resolved[:2048],
+                "application_priority": application_priority,
+            })
+
+        # Prefer explicit application destinations while retaining the
+        # original order within each priority group.
+        candidates.sort(
+            key=lambda item: item["application_priority"]
+        )
+
+        truncated = len(candidates) > max_links
+        links = [
+            {
+                "text": item["text"],
+                "url": item["url"],
+            }
+            for item in candidates[:max_links]
+        ]
+
+        return {
+            "available": bool(links),
+            "links": links,
+            "link_count": len(links),
+            "truncated": truncated,
+            "source": source,
+        }
+
     def extract_json_ld(self, observation, content, max_records=50):
         """
         Extract Schema.org JSON-LD records from retrieved HTML.
@@ -625,12 +830,20 @@ class GlobalCollector:
             else:
                 candidates = [parsed]
 
-            for candidate in candidates:
-                if len(records) >= max_records:
-                    break
+            pending = list(candidates)
 
-                if isinstance(candidate, dict):
-                    records.append(candidate)
+            while pending and len(records) < max_records:
+                candidate = pending.pop(0)
+
+                if not isinstance(candidate, dict):
+                    continue
+
+                graph = candidate.get("@graph")
+                if isinstance(graph, list):
+                    pending[0:0] = graph
+                    continue
+
+                records.append(candidate)
 
         return {
             "available": bool(records),

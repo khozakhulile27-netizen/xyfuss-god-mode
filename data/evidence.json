@@ -1,1 +1,457 @@
-[]
+[
+    {
+        "title": "Public opportunity page collected: Data Center Energy Analyst",
+        "description": "Public opportunity page collected: Data Center Energy Analyst",
+        "evidence_type": "observation",
+        "confidence": "low",
+        "verification": "unverified",
+        "source": "Arbeitnow",
+        "tags": [
+            "supporting_evidence"
+        ],
+        "created": "2026-10-15T12:24:05.408827",
+        "id": "e18b43ab-c405-44aa-9f15-90c48a7ffc44",
+        "timestamp": "2026-10-15T12:24:05.408827",
+        "observation": "Public opportunity page collected: Data Center Energy Analyst",
+        "classification": "observation",
+        "supporting_evidence": {
+            "url": "https://www.arbeitnow.co.uk/jobs/companies/coreweaveu/data-center-energy-analyst-docklands-360049",
+            "source_type": "provider_opportunity",
+            "retrieval": {
+                "status": "SUCCESS",
+                "started_at": "2026-10-15T12:24:03.951893",
+                "finished_at": "2026-10-15T12:24:05.341738",
+                "status_code": 200,
+                "content_type": "text/html; charset=utf-8",
+                "headers": {
+                    "date": "Thu, 15 Oct 2026 10:24:05 GMT",
+                    "cache-control": "max-age=300, must-revalidate, public"
+                },
+                "bytes_received": 200000,
+                "content_truncated": true
+            },
+            "extracted_text": "Data Center Energy Analyst \u2013 Coreweaveu \u2013 Docklands | Arbeitnow",
+            "observation_fingerprint": "c271db87ac633d7c082d2c54dcef9353882424dd78e5bab4bd481829994668a1"
+        }
+    },
+    {
+        "title": "Public opportunity page collected: Frontend Engineer - Agentic AI",
+        "description": "Public opportunity page collected: Frontend Engineer - Agentic AI",
+        "evidence_type": "observation",
+        "confidence": "low",
+        "verification": "unverified",
+        "source": "Arbeitnow",
+        "tags": [
+            "supporting_evidence"
+        ],
+        "created": "2026-10-15T12:24:07.473659",
+        "id": "614ea9cd-eeb2-44e5-acd1-a5986cc9dd89",
+        "timestamp": "2026-10-15T12:24:07.473659",
+        "observation": "Public opportunity page collected: Frontend Engineer - Agentic AI",
+        "classification": "observation",
+        "supporting_evidence": {
+            "url": "https://www.arbeitnow.com/jobs/companies/hawk/frontend-engineer-agentic-ai-munich-232885",
+            "source_type": "provider_opportunity",
+            "retrieval": {
+                "status": "SUCCESS",
+                "started_at": "2026-10-15T12:24:06.087226",
+                "finished_at": "2026-10-15T12:24:07.437087",
+                "status_code": 200,
+                "content_type": "text/html; charset=utf-8",
+                "headers": {
+                    "date": "Thu, 15 Oct 2026 10:24:07 GMT",
+                    "cache-control": "max-age=300, must-revalidate, public"
+                },
+                "bytes_received": 200000,
+                "content_truncated": true
+            },
+            "extracted_text": "Frontend Engineer - Agentic AI \u2013 Hawk \u2013 Munich | Arbeitnow Arbeitnow is now in the UK , France and",
+            "observation_fingerprint": "0574aef8d246cc2caf58a13c893a6bf2ca682d4439fa8b788e7882f3bdfbda3d"
+        }
+    },
+    {
+        "title": "Public opportunity page collected: Brand Data Production Manager (m/f/d)",
+        "description": "Public opportunity page collected: Brand Data Production Manager (m/f/d)",
+        "evidence_type": "observation",
+        "confidence": "low",
+        "verification": "unverified",
+        "source": "Arbeitnow",
+        "tags": [
+            "supporting_evidence"
+        ],
+        "created": "2026-10-15T12:24:10.938952",
+        "id": "4f20521f-17c2-4119-80d8-ab6477b9ed75",
+        "timestamp": "2026-10-15T12:24:10.938952",
+        "observation": "Public opportunity page collected: Brand Data Production Manager (m/f/d)",
+        "classification": "observation",
+        "supporting_evidence": {
+            "url": "https://www.arbeitnow.com/jobs/companies/statista/brand-data-production-manager-hamburg-or-berlin-354399",
+            "source_type": "provider_opportunity",
+            "retrieval": {
+                "status": "SUCCESS",
+                "started_at": "2026-10-15T12:24:09.487394",
+                "finished_at": "2026-10-15T12:24:10.901070",
+                "status_code": 200,
+                "content_type": "text/html; charset=utf-8",
+                "headers": {
+                    "date": "Thu, 15 Oct 2026 10:24:11 GMT",
+                    "cache-control": "max-age=300, must-revalidate, public"
+                },
+                "bytes_received": 200000,
+                "content_truncated": true
+            },
+            "extracted_text": "Brand Data Production Manager \u2013 Statista \u2013 Germany | Arbeitnow Arbeitnow is now in the UK , France and",
+            "observation_fingerprint": "1540634bb318f0682f25c80215c6ed7e96113f75b0bac6a7b54e63839b260519"
+        }
+    },
+    {
+        "title": "Public opportunity page collected: Senior Microsoft AI & Copilot Engineer (m/w/d)",
+        "description": "Public opportunity page collected: Senior Microsoft AI & Copilot Engineer (m/w/d)",
+        "evidence_type": "observation",
+        "confidence": "low",
+        "verification": "unverified",
+        "source": "Arbeitnow",
+        "tags": [
+            "supporting_evidence"
+        ],
+        "created": "2026-10-15T16:12:34.936989",
+        "id": "4f4e7990-350b-4c09-8fa3-bf1180dc181c",
+        "timestamp": "2026-10-15T16:12:34.936989",
+        "observation": "Public opportunity page collected: Senior Microsoft AI & Copilot Engineer (m/w/d)",
+        "classification": "observation",
+        "supporting_evidence": {
+            "url": "https://www.arbeitnow.com/jobs/companies/think-about-it-gmbh/senior-microsoft-ai-copilot-engineer-nuremberg-442864",
+            "source_type": "provider_opportunity",
+            "retrieval": {
+                "status": "SUCCESS",
+                "started_at": "2026-10-15T16:12:32.643120",
+                "finished_at": "2026-10-15T16:12:34.900301",
+                "status_code": 200,
+                "content_type": "text/html; charset=utf-8",
+                "headers": {
+                    "date": "Thu, 15 Oct 2026 14:12:34 GMT",
+                    "cache-control": "max-age=300, must-revalidate, public"
+                },
+                "bytes_received": 200000,
+                "content_truncated": true
+            },
+            "extracted_text": "Senior Microsoft AI & Copilot Engineer \u2013 think about IT GmbH \u2013 Nuremberg | Arbeitnow Arbeitnow is now in the UK ,",
+            "observation_fingerprint": "158e157bf59a9d014d0462691c7190977b3c95299286b0e46c85442ee3f2af88"
+        }
+    },
+    {
+        "title": "Public opportunity page collected: Forward Deployed Engineer",
+        "description": "Public opportunity page collected: Forward Deployed Engineer",
+        "evidence_type": "observation",
+        "confidence": "low",
+        "verification": "unverified",
+        "source": "Arbeitnow",
+        "tags": [
+            "supporting_evidence"
+        ],
+        "created": "2026-10-15T16:12:37.341600",
+        "id": "0927cdad-bc7a-47e0-9c69-518827a25ed9",
+        "timestamp": "2026-10-15T16:12:37.341600",
+        "observation": "Public opportunity page collected: Forward Deployed Engineer",
+        "classification": "observation",
+        "supporting_evidence": {
+            "url": "https://www.arbeitnow.com/jobs/companies/auterion/forward-deployed-engineer-munich-190265",
+            "source_type": "provider_opportunity",
+            "retrieval": {
+                "status": "SUCCESS",
+                "started_at": "2026-10-15T16:12:35.027203",
+                "finished_at": "2026-10-15T16:12:37.301876",
+                "status_code": 200,
+                "content_type": "text/html; charset=utf-8",
+                "headers": {
+                    "date": "Thu, 15 Oct 2026 14:12:37 GMT",
+                    "cache-control": "max-age=300, must-revalidate, public"
+                },
+                "bytes_received": 200000,
+                "content_truncated": true
+            },
+            "extracted_text": "Forward Deployed Engineer \u2013 Auterion \u2013 Munich | Arbeitnow Arbeitnow is now in the UK , France and Switzerland Dismiss",
+            "observation_fingerprint": "75ac4e1fea9ede8b75da183ce7dfd8ffb3bffe55bc54285c7672428e32c596d6"
+        }
+    },
+    {
+        "title": "Public opportunity page collected: Director, Luxury Market Intelligence & Insights",
+        "description": "Public opportunity page collected: Director, Luxury Market Intelligence & Insights",
+        "evidence_type": "observation",
+        "confidence": "low",
+        "verification": "unverified",
+        "source": "Arbeitnow",
+        "tags": [
+            "supporting_evidence"
+        ],
+        "created": "2026-10-15T16:21:14.260053",
+        "id": "3bb53705-ccd1-4f8f-87fe-593ab9b29d9b",
+        "timestamp": "2026-10-15T16:21:14.260053",
+        "observation": "Public opportunity page collected: Director, Luxury Market Intelligence & Insights",
+        "classification": "observation",
+        "supporting_evidence": {
+            "url": "https://www.arbeitnow.fr/jobs/companies/cxg/remote-director-luxury-market-intelligence-insights-france-407041",
+            "source_type": "provider_opportunity",
+            "retrieval": {
+                "status": "SUCCESS",
+                "started_at": "2026-10-15T16:21:12.460074",
+                "finished_at": "2026-10-15T16:21:14.202033",
+                "status_code": 200,
+                "content_type": "text/html; charset=utf-8",
+                "headers": {
+                    "date": "Thu, 15 Oct 2026 14:21:14 GMT",
+                    "cache-control": "max-age=300, must-revalidate, public"
+                },
+                "bytes_received": 199512,
+                "content_truncated": false
+            },
+            "extracted_text": "Director, Luxury Market Intelligence & Insights \u2013 Cxg \u2013 Remote | Emploi en France | Arbeitnow",
+            "observation_fingerprint": "33120df6d0bc6bb28333304d944b8f5f646d730fe5061f228337341a4bfb74ef"
+        }
+    },
+    {
+        "title": "Public opportunity page collected: Senior Scientific Data Engineer",
+        "description": "Public opportunity page collected: Senior Scientific Data Engineer",
+        "evidence_type": "observation",
+        "confidence": "low",
+        "verification": "unverified",
+        "source": "Arbeitnow",
+        "tags": [
+            "supporting_evidence"
+        ],
+        "created": "2026-10-15T20:41:03.622292",
+        "id": "3985ca78-ffe1-4ccf-89e9-f5c73ad3b68c",
+        "timestamp": "2026-10-15T20:41:03.622292",
+        "observation": "Public opportunity page collected: Senior Scientific Data Engineer",
+        "classification": "observation",
+        "supporting_evidence": {
+            "url": "https://www.arbeitnow.com/jobs/companies/tetrascience/remote-senior-scientific-data-engineer-germany-163831",
+            "source_type": "provider_opportunity",
+            "retrieval": {
+                "status": "SUCCESS",
+                "started_at": "2026-10-15T20:40:59.696371",
+                "finished_at": "2026-10-15T20:41:03.516049",
+                "status_code": 200,
+                "content_type": "text/html; charset=utf-8",
+                "headers": {
+                    "date": "Thu, 15 Oct 2026 18:41:01 GMT",
+                    "cache-control": "max-age=300, must-revalidate, public"
+                },
+                "bytes_received": 200000,
+                "content_truncated": true
+            },
+            "extracted_text": "Senior Scientific Data Engineer \u2013 Tetrascience \u2013 Remote | Arbeitnow Arbeitnow is now in the UK , France and Switzerland",
+            "observation_fingerprint": "3619f25acff79d8ad0e3a7735959141b505db11cecfa4236eb29d49bc1c064fa"
+        }
+    },
+    {
+        "title": "Public opportunity page collected: Senior Engagement Manager",
+        "description": "Public opportunity page collected: Senior Engagement Manager",
+        "evidence_type": "observation",
+        "confidence": "low",
+        "verification": "unverified",
+        "source": "Arbeitnow",
+        "tags": [
+            "supporting_evidence"
+        ],
+        "created": "2026-10-16T08:28:37.918034",
+        "id": "56ba4dd3-5367-4ca8-9ac0-a038d7f51d7c",
+        "timestamp": "2026-10-16T08:28:37.918034",
+        "observation": "Public opportunity page collected: Senior Engagement Manager",
+        "classification": "observation",
+        "supporting_evidence": {
+            "url": "https://www.arbeitnow.com/jobs/companies/clickup/remote-senior-engagement-manager-214193",
+            "source_type": "provider_opportunity",
+            "retrieval": {
+                "status": "SUCCESS",
+                "started_at": "2026-10-16T08:28:35.595728",
+                "finished_at": "2026-10-16T08:28:37.858749",
+                "status_code": 200,
+                "content_type": "text/html; charset=utf-8",
+                "headers": {
+                    "date": "Fri, 16 Oct 2026 06:28:36 GMT",
+                    "cache-control": "max-age=300, must-revalidate, public"
+                },
+                "bytes_received": 200000,
+                "content_truncated": true
+            },
+            "extracted_text": "Senior Engagement Manager \u2013 Clickup \u2013 Remote | Remote | Arbeitnow",
+            "observation_fingerprint": "6bc8fc0273858cfcb4bb45d53e5bae08ebe6dfa7d6728d17f516a1b06cdd2e95"
+        }
+    },
+    {
+        "title": "Public opportunity page collected: Senior Scientific Data Engineer",
+        "description": "Public opportunity page collected: Senior Scientific Data Engineer",
+        "evidence_type": "observation",
+        "confidence": "low",
+        "verification": "unverified",
+        "source": "Arbeitnow",
+        "tags": [
+            "supporting_evidence"
+        ],
+        "created": "2026-10-16T17:32:20.167502",
+        "id": "edd6a18d-e63b-4cdc-99f8-7b87772c4863",
+        "timestamp": "2026-10-16T17:32:20.167502",
+        "observation": "Public opportunity page collected: Senior Scientific Data Engineer",
+        "classification": "observation",
+        "supporting_evidence": {
+            "url": "https://www.arbeitnow.ch/jobs/companies/tetrascience/remote-senior-scientific-data-engineer-switzerland-5487",
+            "source_type": "provider_opportunity",
+            "retrieval": {
+                "status": "SUCCESS",
+                "started_at": "2026-10-16T17:32:17.960046",
+                "finished_at": "2026-10-16T17:32:20.042853",
+                "status_code": 200,
+                "content_type": "text/html; charset=utf-8",
+                "headers": {
+                    "date": "Fri, 16 Oct 2026 15:32:19 GMT",
+                    "cache-control": "max-age=300, must-revalidate, public"
+                },
+                "bytes_received": 185827,
+                "content_truncated": false
+            },
+            "extracted_text": "Senior Scientific Data Engineer \u2013 Tetrascience \u2013 Remote | Arbeitnow Close menu",
+            "observation_fingerprint": "b834a5e6f62d6ad8f7bedf999e1426d934dd7bd5fd51c334704f7e444ea3ebe7"
+        }
+    },
+    {
+        "title": "Public opportunity page collected: Founding Engineer (Remote - EEA/UK)",
+        "description": "Public opportunity page collected: Founding Engineer (Remote - EEA/UK)",
+        "evidence_type": "observation",
+        "confidence": "low",
+        "verification": "unverified",
+        "source": "Arbeitnow",
+        "tags": [
+            "supporting_evidence"
+        ],
+        "created": "2026-10-16T17:32:22.824230",
+        "id": "eced08ce-0f19-4862-9d34-b63600cbf9ff",
+        "timestamp": "2026-10-16T17:32:22.824230",
+        "observation": "Public opportunity page collected: Founding Engineer (Remote - EEA/UK)",
+        "classification": "observation",
+        "supporting_evidence": {
+            "url": "https://www.arbeitnow.com/jobs/companies/tarebase/founding-engineer-remote-eea-uk-berlin-162955",
+            "source_type": "provider_opportunity",
+            "retrieval": {
+                "status": "SUCCESS",
+                "started_at": "2026-10-16T17:32:20.946889",
+                "finished_at": "2026-10-16T17:32:22.655323",
+                "status_code": 200,
+                "content_type": "text/html; charset=utf-8",
+                "headers": {
+                    "date": "Fri, 16 Oct 2026 15:32:22 GMT",
+                    "cache-control": "max-age=300, must-revalidate, public"
+                },
+                "bytes_received": 200000,
+                "content_truncated": true
+            },
+            "extracted_text": "Founding Engineer (Remote or Hybrid - EEA/UK) \u2013 Tarebase \u2013 Berlin | Remote | Arbeitnow",
+            "observation_fingerprint": "5d02dc7e0967f7f9f1ad1935abe0c9485f18f9a682766b7821ab3dc153af421c"
+        }
+    },
+    {
+        "title": "Public opportunity page collected: Senior Designer",
+        "description": "Public opportunity page collected: Senior Designer",
+        "evidence_type": "observation",
+        "confidence": "low",
+        "verification": "unverified",
+        "source": "Arbeitnow",
+        "tags": [
+            "supporting_evidence"
+        ],
+        "created": "2026-10-16T17:32:25.751687",
+        "id": "d8072718-afcb-4ef3-a0da-4f72b2893aa7",
+        "timestamp": "2026-10-16T17:32:25.751687",
+        "observation": "Public opportunity page collected: Senior Designer",
+        "classification": "observation",
+        "supporting_evidence": {
+            "url": "https://www.arbeitnow.co.uk/jobs/companies/tangible/senior-designer-london-121026",
+            "source_type": "provider_opportunity",
+            "retrieval": {
+                "status": "SUCCESS",
+                "started_at": "2026-10-16T17:32:23.743684",
+                "finished_at": "2026-10-16T17:32:25.634201",
+                "status_code": 200,
+                "content_type": "text/html; charset=utf-8",
+                "headers": {
+                    "date": "Fri, 16 Oct 2026 15:32:25 GMT",
+                    "cache-control": "max-age=300, must-revalidate, public"
+                },
+                "bytes_received": 200000,
+                "content_truncated": true
+            },
+            "extracted_text": "Senior Designer \u2013 Tangible \u2013 London | Remote | Arbeitnow Close menu Popular",
+            "observation_fingerprint": "f65b88f43645bc013277bf23cd2f26ad698a0d17b3784936647c6aadb58c0249"
+        }
+    },
+    {
+        "title": "Public opportunity page collected: Senior/Lead Security Engineer (Detection & Response)",
+        "description": "Public opportunity page collected: Senior/Lead Security Engineer (Detection & Response)",
+        "evidence_type": "observation",
+        "confidence": "low",
+        "verification": "unverified",
+        "source": "Arbeitnow",
+        "tags": [
+            "supporting_evidence"
+        ],
+        "created": "2026-10-16T17:33:23.235442",
+        "id": "b868d62a-e0a9-4e0f-8384-97c0b84dd235",
+        "timestamp": "2026-10-16T17:33:23.235442",
+        "observation": "Public opportunity page collected: Senior/Lead Security Engineer (Detection & Response)",
+        "classification": "observation",
+        "supporting_evidence": {
+            "url": "https://www.arbeitnow.fr/jobs/companies/fuseenergy/remote-senior-lead-security-engineer-detection-response-france-104833",
+            "source_type": "provider_opportunity",
+            "retrieval": {
+                "status": "SUCCESS",
+                "started_at": "2026-10-16T17:32:26.259741",
+                "finished_at": "2026-10-16T17:33:23.137815",
+                "status_code": 200,
+                "content_type": "text/html; charset=utf-8",
+                "headers": {
+                    "date": "Fri, 16 Oct 2026 15:32:27 GMT",
+                    "cache-control": "max-age=300, must-revalidate, public"
+                },
+                "bytes_received": 181651,
+                "content_truncated": false
+            },
+            "extracted_text": "Senior/Lead Security Engineer (Detection & Response) \u2013 Fuseenergy \u2013 Remote | Emploi en France | Arbeitnow Close menu",
+            "observation_fingerprint": "0c3a9c97aaf321ed34cdcaa563fb817e09708c3b78fd658edf1c3afb41685f9e"
+        }
+    },
+    {
+        "title": "Public opportunity page collected: Founding Platform Engineer",
+        "description": "Public opportunity page collected: Founding Platform Engineer",
+        "evidence_type": "observation",
+        "confidence": "low",
+        "verification": "unverified",
+        "source": "Arbeitnow",
+        "tags": [
+            "supporting_evidence"
+        ],
+        "created": "2026-10-16T17:58:38.128898",
+        "id": "ad2f7ddc-910f-4ef8-b88e-d9a2d09e149a",
+        "timestamp": "2026-10-16T17:58:38.128898",
+        "observation": "Public opportunity page collected: Founding Platform Engineer",
+        "classification": "observation",
+        "supporting_evidence": {
+            "url": "https://www.arbeitnow.com/jobs/companies/mlabs/remote-founding-platform-engineer-germany-308426",
+            "source_type": "provider_opportunity",
+            "retrieval": {
+                "status": "SUCCESS",
+                "started_at": "2026-10-16T17:58:36.383648",
+                "finished_at": "2026-10-16T17:58:38.006837",
+                "status_code": 200,
+                "content_type": "text/html; charset=utf-8",
+                "headers": {
+                    "date": "Fri, 16 Oct 2026 15:58:37 GMT",
+                    "cache-control": "max-age=300, must-revalidate, public"
+                },
+                "bytes_received": 200000,
+                "content_truncated": true
+            },
+            "extracted_text": "Founding Platform Engineer \u2013 Mlabs \u2013 Remote | Arbeitnow Arbeitnow is now in the UK , France and Switzerland",
+            "observation_fingerprint": "296f10159dc482d0cc1f8b93e10b4f77c003c006a7b30fe5562f94cf8b4fbeae"
+        }
+    }
+]

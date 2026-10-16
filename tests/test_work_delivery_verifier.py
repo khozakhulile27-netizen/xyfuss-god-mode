@@ -1,4 +1,6 @@
+import tempfile
 import unittest
+from pathlib import Path
 
 from core.work_delivery_verifier import WorkDeliveryVerifier
 
@@ -80,6 +82,13 @@ class FakeOpportunityIntelligence:
 class TestWorkDeliveryVerifier(unittest.TestCase):
 
     def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
+        temp_root = Path(self.temp_dir.name)
+        self.cleaned_path = temp_root / "cleaned.csv"
+        self.report_path = temp_root / "report.json"
+        self.cleaned_path.write_text("name,value\nAlpha,10\n")
+        self.report_path.write_text('{"status": "COMPLETED"}\n')
         self.evidence_engine = FakeEvidenceEngine()
         self.opportunity_intelligence = FakeOpportunityIntelligence()
 
@@ -108,8 +117,8 @@ class TestWorkDeliveryVerifier(unittest.TestCase):
             "executor": "data_job_orchestrator",
             "result": {
                 "status": "COMPLETED",
-                "output_path": "cleaned.csv",
-                "report_path": "report.json",
+                "output_path": str(self.cleaned_path),
+                "report_path": str(self.report_path),
                 "summary": {
                     "quality_score": 100.0,
                     "validation_passed": True,
@@ -385,6 +394,11 @@ class TestWorkDeliveryVerifier(unittest.TestCase):
             "verified",
         )
 
+    def _make_temp_file(self, name, content):
+        artifact = Path(self.temp_dir.name) / name
+        artifact.write_text(content)
+        return artifact
+
     def test_web_data_extraction_delivery_is_verified_and_marked_delivered(self):
         class FakeWebDataExtractionServiceRegistry:
             def get(self, name):
@@ -430,8 +444,8 @@ class TestWorkDeliveryVerifier(unittest.TestCase):
             "executor": "web_data_extraction_executor",
             "result": {
                 "status": "COMPLETED",
-                "output_path": "web_data_cleaned.json",
-                "report_path": "web_data_job.json",
+                "output_path": str(self._make_temp_file("web_data_cleaned.json", "[]")),
+                "report_path": str(self._make_temp_file("web_data_job.json", "{}")),
                 "summary": {
                     "quality_score": 1.0,
                     "validation_passed": True,

@@ -1,1 +1,184 @@
-[]
+[
+    {
+        "time": "2026-10-15T15:31:34.568261",
+        "category": "authentication",
+        "event": "authentication_failed",
+        "data": {
+            "reason": "invalid_password"
+        }
+    },
+    {
+        "time": "2026-10-15T15:32:32.304615",
+        "category": "authentication",
+        "event": "authentication_failed",
+        "data": {
+            "reason": "invalid_password"
+        }
+    },
+    {
+        "time": "2026-10-15T15:34:00.921856",
+        "category": "authentication",
+        "event": "authentication_success",
+        "data": {}
+    },
+    {
+        "time": "2026-10-15T16:19:47.983384",
+        "category": "authentication",
+        "event": "authentication_success",
+        "data": {}
+    },
+    {
+        "time": "2026-10-15T18:37:35.110478",
+        "category": "authentication",
+        "event": "authentication_success",
+        "data": {}
+    },
+    {
+        "time": "2026-10-15T18:54:12.201039",
+        "category": "authentication",
+        "event": "authentication_success",
+        "data": {}
+    },
+    {
+        "time": "2026-10-15T20:30:47.958840",
+        "category": "authentication",
+        "event": "authentication_success",
+        "data": {}
+    },
+    {
+        "time": "2026-10-15T20:38:21.883455",
+        "category": "authentication",
+        "event": "authentication_success",
+        "data": {}
+    },
+    {
+        "time": "2026-10-16T08:28:13.693378",
+        "category": "authentication",
+        "event": "authentication_success",
+        "data": {}
+    },
+    {
+        "time": "2026-10-16T08:33:33.012569",
+        "category": "authentication",
+        "event": "authentication_success",
+        "data": {}
+    },
+    {
+        "time": "2026-10-16T10:29:29.708735",
+        "category": "authentication",
+        "event": "authentication_success",
+        "data": {}
+    },
+    {
+        "time": "2026-10-16T17:31:49.245438",
+        "category": "authentication",
+        "event": "authentication_success",
+        "data": {}
+    },
+    {
+        "time": "2026-10-16T18:01:58.388029",
+        "category": "security",
+        "event": "guardian_authorization_granted",
+        "data": {
+            "username": "Khozakhulile27@gmail.co.za",
+            "capability": "data_intelligence",
+            "action": "run"
+        }
+    },
+    {
+        "time": "2026-10-16T18:01:59.444078",
+        "category": "data_job",
+        "event": "Data quality job completed",
+        "data": {
+            "input_path": "data/work_candidates.json",
+            "output_path": "data/work_candidates_cleaned.json",
+            "report_path": "data/data_jobs/work_candidates_job.json",
+            "status": "COMPLETED",
+            "quality_score": {
+                "score": 92.16,
+                "grade": "excellent"
+            },
+            "anomalies_detected": 2
+        }
+    },
+    {
+        "time": "2026-10-16T18:02:45.606294",
+        "category": "security",
+        "event": "guardian_authorization_granted",
+        "data": {
+            "username": "Khozakhulile27@gmail.co.za",
+            "capability": "data_intelligence",
+            "action": "status"
+        }
+    },
+    {
+        "time": "2026-10-16T18:04:29.867116",
+        "category": "security",
+        "event": "guardian_authorization_granted",
+        "data": {
+            "username": "Khozakhulile27@gmail.co.za",
+            "capability": "project_management",
+            "action": "status"
+        }
+    },
+    {
+        "time": "2026-10-16T18:04:58.377556",
+        "category": "security",
+        "event": "guardian_authorization_granted",
+        "data": {
+            "username": "Khozakhulile27@gmail.co.za",
+            "capability": "project_management",
+            "action": "suggestions"
+        }
+    },
+    {
+        "time": "2026-10-16T18:05:27.756927",
+        "category": "security",
+        "event": "guardian_authorization_granted",
+        "data": {
+            "username": "Khozakhulile27@gmail.co.za",
+            "capability": "project_management",
+            "action": "view_tasks"
+        }
+    },
+    {
+        "time": "2026-10-16T18:07:55.948793",
+        "category": "security",
+        "event": "guardian_authorization_granted",
+        "data": {
+            "username": "Khozakhulile27@gmail.co.za",
+            "capability": "project_management",
+            "action": "update_progress"
+        }
+    },
+    {
+        "time": "2026-10-16T18:11:04.992226",
+        "category": "security",
+        "event": "guardian_authorization_granted",
+        "data": {
+            "username": "Khozakhulile27@gmail.co.za",
+            "capability": "project_management",
+            "action": "add_task"
+        }
+    },
+    {
+        "time": "2026-10-16T18:12:10.504933",
+        "category": "security",
+        "event": "guardian_authorization_granted",
+        "data": {
+            "username": "Khozakhulile27@gmail.co.za",
+            "capability": "project_management",
+            "action": "view_tasks"
+        }
+    },
+    {
+        "time": "2026-10-16T18:13:05.237796",
+        "category": "security",
+        "event": "guardian_authorization_granted",
+        "data": {
+            "username": "Khozakhulile27@gmail.co.za",
+            "capability": "data_intelligence",
+            "action": "status"
+        }
+    }
+]

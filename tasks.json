@@ -26,7 +26,7 @@
         "progress": 60,
         "done": false,
         "created": "2026-08-27T22:23:11.617665",
-        "updated": "2026-08-28T07:59:13.745928",
+        "updated": "2026-10-16T18:07:55.955285",
         "history": [
             {
                 "event": "created",
@@ -43,6 +43,12 @@
                 "from": 50,
                 "to": 60,
                 "timestamp": "2026-08-28T07:59:13.745928"
+            },
+            {
+                "event": "progress_changed",
+                "from": 60,
+                "to": 60,
+                "timestamp": "2026-10-16T18:07:55.955285"
             }
         ],
         "customer_id": ""
@@ -138,5 +144,22 @@
             }
         ],
         "customer_id": ""
+    },
+    {
+        "task_id": "52b2d025-09d7-4f25-b601-25236492eac2",
+        "task": "Test Xyfuss customer data-cleaning delivery workflow",
+        "priority": "medium",
+        "status": "pending",
+        "progress": 0,
+        "done": false,
+        "created": "2026-10-16T18:11:04.997596",
+        "updated": "2026-10-16T18:11:04.997596",
+        "customer_id": "",
+        "history": [
+            {
+                "event": "created",
+                "timestamp": "2026-10-16T18:11:04.997596"
+            }
+        ]
     }
 ]

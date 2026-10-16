@@ -1,3 +1,5 @@
+from pathlib import Path
+
 class WorkDeliveryVerifier:
     """
     Verifies completed work against the registered work-service contract.
@@ -114,6 +116,16 @@ class WorkDeliveryVerifier:
                     "Required deliverable is missing: "
                     + deliverable
                 )
+
+            if (
+                service_name in ("data_quality", "web_data_extraction")
+                and deliverable in ("cleaned dataset", "data quality report")
+            ):
+                if not isinstance(value, (str, Path)) or not Path(value).is_file():
+                    raise ValueError(
+                        "Required deliverable is missing or is not a file: "
+                        + deliverable
+                    )
 
             deliverables[deliverable] = value
 

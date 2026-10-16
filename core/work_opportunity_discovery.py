@@ -966,13 +966,15 @@ class WorkOpportunityDiscovery:
 
         return "\n\n".join(sections)[:max_chars]
 
-    def classify_application_mode(self, text):
+    def classify_application_mode(self, text, links=None):
         """
-        Classify only from observable page language.
+        Classify application language and explicitly labelled application links.
 
-        This does not prove that an opportunity actually requires
-        or avoids an application.
+        Link observations do not prove that a destination works or that
+        an opportunity is legitimate.
         """
+        import re
+
         application = self._match_patterns(
             text,
             self.APPLICATION_PATTERNS,
@@ -982,9 +984,46 @@ class WorkOpportunityDiscovery:
             self.DIRECT_PATTERNS,
         )
 
-        if application and direct:
+        application_link_evidence = []
+        explicit_link_patterns = (
+            r"\bapply\b",
+            r"\bapply\s+now\b",
+            r"\bapply\s+for\s+(?:this\s+)?(?:job|role)\b",
+            r"\bsubmit\s+(?:your\s+)?application\b",
+            r"\bstart\s+(?:your\s+)?application\b",
+            r"\bapplication\s+form\b",
+        )
+
+        if isinstance(links, list):
+            for link in links:
+                if not isinstance(link, dict):
+                    continue
+
+                label = str(link.get("text", "")).strip()
+                target_url = str(link.get("url", "")).strip()
+                if not label or not target_url:
+                    continue
+
+                if any(
+                    re.search(pattern, label, flags=re.IGNORECASE)
+                    for pattern in explicit_link_patterns
+                ):
+                    application_link_evidence.append({
+                        "text": label[:500],
+                        "url": target_url[:2048],
+                    })
+
+                if len(application_link_evidence) >= 10:
+                    break
+
+        application_link_observed = bool(application_link_evidence)
+        application_path_observed = (
+            application or application_link_observed
+        )
+
+        if application_path_observed and direct:
             mode = "mixed_or_unclear"
-        elif application:
+        elif application_path_observed:
             mode = "application"
         elif direct:
             mode = "direct_or_no_application"
@@ -995,6 +1034,8 @@ class WorkOpportunityDiscovery:
             "mode": mode,
             "application_indicator": application,
             "direct_indicator": direct,
+            "application_link_observed": application_link_observed,
+            "application_link_evidence": application_link_evidence,
         }
 
     @staticmethod
@@ -1670,9 +1711,14 @@ class WorkOpportunityDiscovery:
                 observation,
                 observation.get("content", b""),
             )
+            link_observations = self.collector.extract_links(
+                observation,
+                observation.get("content", b""),
+            )
         else:
             text = ""
             structured_data = {}
+            link_observations = {"links": []}
 
             provider_description = self._text(provider_description)
 
@@ -1759,7 +1805,10 @@ class WorkOpportunityDiscovery:
                 "scores": {},
             }
 
-        application_mode = self.classify_application_mode(analysis_text)
+        application_mode = self.classify_application_mode(
+            analysis_text,
+            links=link_observations.get("links", []),
+        )
         availability = self.classify_availability(text)
         temporal_availability = self.assess_temporal_availability(
             text,
@@ -2030,6 +2079,12 @@ class WorkOpportunityDiscovery:
                 ],
                 "direct_indicator": application_mode[
                     "direct_indicator"
+                ],
+                "application_link_observed": application_mode[
+                    "application_link_observed"
+                ],
+                "application_link_evidence": application_mode[
+                    "application_link_evidence"
                 ],
                 "availability_status": availability["status"],
                 "availability_open_indicator": availability[

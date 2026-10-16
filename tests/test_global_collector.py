@@ -131,6 +131,62 @@ class GlobalCollectorTests(unittest.TestCase):
             "Organization",
         )
 
+    def test_extract_json_ld_unwraps_nested_graph(self):
+        collector = GlobalCollector()
+
+        html = """
+        <html>
+        <head>
+            <script type="application/ld+json">
+            {
+                "@context": "https://schema.org/",
+                "@graph": [
+                    {
+                        "@type": "Organization",
+                        "name": "Example Company"
+                    },
+                    {
+                        "@type": "JobPosting",
+                        "title": "Senior Engagement Manager",
+                        "description": "Manage customer engagement."
+                    }
+                ]
+            }
+            </script>
+        </head>
+        </html>
+        """
+
+        observation = {
+            "source": {
+                "name": "test_source",
+                "source_type": "test_web",
+                "url": "https://example.test/nested-job",
+            }
+        }
+
+        result = collector.extract_json_ld(
+            observation=observation,
+            content=html,
+        )
+
+        job_postings = [
+            record
+            for record in result["records"]
+            if record.get("@type") == "JobPosting"
+        ]
+
+        self.assertTrue(result["available"])
+        self.assertEqual(len(job_postings), 1)
+        self.assertEqual(
+            job_postings[0]["title"],
+            "Senior Engagement Manager",
+        )
+        self.assertEqual(
+            job_postings[0]["description"],
+            "Manage customer engagement.",
+        )
+
     def test_extract_json_ld_ignores_malformed_blocks(self):
         collector = GlobalCollector()
 
@@ -696,6 +752,132 @@ class GlobalCollectorTests(unittest.TestCase):
                     {},
                     "http://private.example/",
                 )
+
+
+    def test_extract_links_preserves_application_link_evidence(self):
+        collector = GlobalCollector()
+        observation = {
+            "source": {
+                "name": "test_source",
+                "source_type": "test_web",
+                "url": "https://example.test/jobs/123",
+            }
+        }
+        html = """
+        <html><body>
+            <main>
+                <h1>Senior Engagement Manager</h1>
+                <a href="/jobs/123/apply">Apply for this job</a>
+                <a href="https://careers.example.org/role">Official careers page</a>
+                <a href="javascript:void(0)">Unsafe scheme</a>
+            </main>
+        </body></html>
+        """
+
+        result = collector.extract_links(
+            observation=observation,
+            content=html,
+        )
+
+        links = result["links"]
+        self.assertTrue(result["available"])
+        self.assertEqual(result["link_count"], 2)
+        self.assertIn(
+            {
+                "text": "Apply for this job",
+                "url": "https://example.test/jobs/123/apply",
+            },
+            links,
+        )
+        self.assertIn(
+            {
+                "text": "Official careers page",
+                "url": "https://careers.example.org/role",
+            },
+            links,
+        )
+        self.assertTrue(
+            all(link["url"].startswith(("http://", "https://")) for link in links)
+        )
+        self.assertEqual(result["source"], observation["source"])
+
+    def test_extract_links_excludes_navigation_and_forms(self):
+        collector = GlobalCollector()
+        observation = {
+            "source": {
+                "name": "test_source",
+                "source_type": "test_web",
+                "url": "https://example.test/jobs/123",
+            }
+        }
+        html = """
+        <html><body>
+            <nav><a href="/navigation-apply">Apply</a></nav>
+            <form action="/submit">
+                <a href="/form-apply">Apply now</a>
+            </form>
+            <main>
+                <a href="/jobs/123/apply">Apply for this job</a>
+            </main>
+        </body></html>
+        """
+
+        result = collector.extract_links(
+            observation=observation,
+            content=html,
+        )
+
+        self.assertEqual(
+            result["links"],
+            [{
+                "text": "Apply for this job",
+                "url": "https://example.test/jobs/123/apply",
+            }],
+        )
+
+
+    def test_extract_links_prioritises_application_link_beyond_limit(self):
+        collector = GlobalCollector()
+        observation = {
+            "source": {
+                "name": "test_source",
+                "source_type": "test_web",
+                "url": "https://example.test/jobs/123",
+            }
+        }
+
+        ordinary_links = "".join(
+            f'<a href="/resource/{index}">Resource {index}</a>'
+            for index in range(105)
+        )
+        html = (
+            "<html><body><main>"
+            + ordinary_links
+            + '<a href="/jobs/123/apply">Apply Now</a>'
+            + "</main></body></html>"
+        )
+
+        result = collector.extract_links(
+            observation=observation,
+            content=html,
+        )
+
+        self.assertEqual(result["link_count"], 100)
+        self.assertTrue(result["truncated"])
+        self.assertIn(
+            {
+                "text": "Apply Now",
+                "url": "https://example.test/jobs/123/apply",
+            },
+            result["links"],
+        )
+        self.assertNotIn(
+            {
+                "text": "Resource 104",
+                "url": "https://example.test/resource/104",
+            },
+            result["links"],
+        )
 
 if __name__ == "__main__":
     unittest.main()

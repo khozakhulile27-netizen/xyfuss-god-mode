@@ -1,0 +1,52 @@
+{
+    "job_type": "data_quality",
+    "status": "COMPLETED",
+    "started_at": "2026-10-16T18:01:58.406742",
+    "input_path": "data/work_candidates.json",
+    "output_path": "data/work_candidates_cleaned.json",
+    "report_path": "data/data_jobs/work_candidates_job.json",
+    "steps": {
+        "profile": {
+            "completed": true,
+            "rows": 142,
+            "columns": 24,
+            "duplicate_rows": 0
+        },
+        "clean": {
+            "completed": true,
+            "rows_input": 142,
+            "rows_output": 142,
+            "duplicates_removed": 0,
+            "empty_rows_removed": 0,
+            "text_values_normalized": 0,
+            "source_preserved": true
+        },
+        "validate": {
+            "completed": true,
+            "valid": true,
+            "quality_score": {
+                "score": 92.16,
+                "grade": "excellent"
+            },
+            "rows": 142,
+            "columns": 24,
+            "duplicate_rows": 0,
+            "errors": []
+        },
+        "anomaly_detection": {
+            "completed": true,
+            "anomaly_count": 2
+        }
+    },
+    "errors": [],
+    "completed_at": "2026-10-16T18:01:59.441992",
+    "summary": {
+        "quality_score": {
+            "score": 92.16,
+            "grade": "excellent"
+        },
+        "validation_passed": true,
+        "anomalies_detected": 2,
+        "source_preserved": true
+    }
+}
