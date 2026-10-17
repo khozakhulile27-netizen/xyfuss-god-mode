@@ -4,10 +4,11 @@ from core.runtime_controller import RuntimeController
 
 
 class FakeConfiguration:
-    def __init__(self, enabled=True):
+    def __init__(self, enabled=True, searxng_enabled=False):
         self.settings = {
             "continuous_runtime_enabled": enabled,
             "runtime_cycle_interval_seconds": 300,
+            "searxng_enabled": searxng_enabled,
         }
 
     def get(self, key):
@@ -32,9 +33,11 @@ class FakeDiscoveryCoordinator:
     def __init__(self, result=None):
         self.result = result or {"accepted": []}
         self.queries = []
+        self.providers = []
 
-    def discover(self, query):
+    def discover(self, query, **kwargs):
         self.queries.append(query)
+        self.providers.append(kwargs.get("provider"))
         return self.result
 
 
@@ -229,6 +232,7 @@ def build_controller(
     autonomous_work_orchestrator=None,
     autonomous_work_mission_runner=None,
     work_discovery_policy=None,
+    searxng_enabled=False,
 ):
     discovery = FakeDiscoveryCoordinator(
         result=discovery_result or {"accepted": []}
@@ -240,7 +244,9 @@ def build_controller(
     )
 
     controller = RuntimeController(
-        configuration=FakeConfiguration(),
+        configuration=FakeConfiguration(
+            searxng_enabled=searxng_enabled
+        ),
         maintenance_monitor=FakeMaintenanceMonitor(),
         recovery_manager=FakeRecoveryManager(),
         work_opportunity_discovery_coordinator=discovery,
@@ -255,6 +261,22 @@ def build_controller(
 
 
 class TestRuntimeController(unittest.TestCase):
+    def test_cycle_uses_arbeitnow_when_searxng_is_disabled(self):
+        controller, discovery, _, _ = build_controller(
+            [], searxng_enabled=False
+        )
+        result = controller.run_cycle("provider selection test")
+        self.assertEqual(result['status'], 'completed')
+        self.assertEqual(discovery.providers, ['arbeitnow'])
+
+    def test_cycle_uses_searxng_when_enabled(self):
+        controller, discovery, _, _ = build_controller(
+            [], searxng_enabled=True
+        )
+        result = controller.run_cycle("provider selection test")
+        self.assertEqual(result['status'], 'completed')
+        self.assertEqual(discovery.providers, ['searxng'])
+
     def test_cycle_selects_query_from_discovery_policy(self):
         candidates = []
         policy = FakeWorkDiscoveryPolicy()

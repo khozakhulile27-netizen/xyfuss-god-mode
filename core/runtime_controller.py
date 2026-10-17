@@ -498,10 +498,17 @@ class RuntimeController:
             selected_query = True
 
 
+        provider_name = (
+            "searxng"
+            if self.configuration.get("searxng_enabled")
+            else "arbeitnow"
+        )
+
         try:
             discovery = (
                 self.work_opportunity_discovery_coordinator.discover(
-                    query
+                    query,
+                    provider=provider_name,
                 )
             )
 
