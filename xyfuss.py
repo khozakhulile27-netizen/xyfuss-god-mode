@@ -1,31 +1,32 @@
 from core.engine import XyfussEngine
-from core.memory import Memory
-from core.project_tracker import ProjectTracker
-from core.guardian import Guardian
-from core.backup_manager import BackupManager
+from core.kernel import XyfussKernel
 from core.guardian_report import GuardianReport
 from core.module_discovery import ModuleDiscovery
 from core.module_blueprint import ModuleBlueprint
 from knowledge.knowledge import KnowledgeEngine
 from ai.ai_engine import AIEngine
-from tasks.task_manager import TaskManager
 
+
+# Start the central kernel before opening the legacy menu.
+kernel = XyfussKernel()
+if not kernel.boot():
+    raise SystemExit("Xyfuss kernel boot failed; menu not started.")
 
 engine = XyfussEngine()
 
-memory = Memory()
-tracker = ProjectTracker()
-guardian = Guardian()
+# Reuse the kernel-owned service instances.
+memory = kernel.memory
+tracker = kernel.tracker
+guardian = kernel.guardian
+backup = kernel.backup
+tasks = kernel.task_manager
 
-backup = BackupManager()
+# Preserve the existing menu-specific components.
 report = GuardianReport()
-
 discovery = ModuleDiscovery()
 blueprint = ModuleBlueprint()
-
 knowledge = KnowledgeEngine()
 ai = AIEngine()
-tasks = TaskManager()
 
 
 class Notes:
