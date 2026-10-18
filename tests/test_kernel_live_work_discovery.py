@@ -181,5 +181,131 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
         self.kernel.work_requirement_investigator.investigate.assert_not_called()
 
 
+    def test_show_work_capability_matches_is_read_only(self):
+        candidates = [
+            {
+                "candidate_id": "match-test-001",
+                "title": "Python Data Quality Contract",
+                "source": "Test Source",
+                "skills": ["data_cleaning"],
+                "metadata": {},
+                "status": "candidate",
+            }
+        ]
+        original = copy.deepcopy(candidates)
+
+        self.kernel.work_hunter = Mock()
+        self.kernel.work_hunter.candidates = candidates
+
+        self.kernel.work_service_matcher = Mock()
+        self.kernel.work_service_matcher.status.return_value = {
+            "service_count": 1,
+            "services": ["Data Cleaning"],
+        }
+        self.kernel.work_service_matcher.match_opportunity.return_value = [
+            {
+                "service": "Data Cleaning",
+                "capability": "data_quality",
+                "coverage": 1.0,
+                "matched_skills": ["data_cleaning"],
+                "missing_skills": [],
+                "input_compatibility": {
+                    "status": "not_available",
+                    "compatible": True,
+                    "reason": "Requirement specification is not available.",
+                },
+                "risk_level": "medium",
+                "autonomy": "approval_required",
+                "match": True,
+            }
+        ]
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.kernel.show_work_capability_matches()
+
+        message = output.getvalue()
+        self.assertIn("WORK CAPABILITY MATCH REVIEW", message)
+        self.assertIn("Data Cleaning", message)
+        self.assertIn("unconfirmed", message.lower())
+        self.assertIn("requirement specification unavailable", message.lower())
+        self.assertIn("No candidate was changed, approved, or executed", message)
+        self.assertEqual(candidates, original)
+        self.kernel.work_service_matcher.match_opportunity.assert_called_once_with(
+            candidates[0]
+        )
+        self.kernel.work_hunter.request_candidate_promotion.assert_not_called()
+
+    def test_show_work_capability_matches_reports_missing_matcher(self):
+        self.kernel.work_hunter = Mock()
+        self.kernel.work_hunter.candidates = [
+            {
+                "candidate_id": "match-test-002",
+                "title": "Unmatched Candidate",
+                "skills": ["data_cleaning"],
+            }
+        ]
+        self.kernel.work_service_matcher = None
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.kernel.show_work_capability_matches()
+
+        message = output.getvalue()
+        self.assertIn("WorkServiceMatcher is not configured", message)
+        self.assertIn("No candidate was changed, approved, or executed", message)
+
+    def test_show_work_capability_matches_displays_confirmed_declared_match(self):
+        candidate = {
+            "candidate_id": "match-test-003",
+            "title": "Declared Requirements Candidate",
+            "skills": ["data_cleaning"],
+            "metadata": {
+                "requirement_specification": {
+                    "investigation_status": "completed",
+                    "required_inputs": ["source_csv"],
+                    "unknowns": [],
+                }
+            },
+        }
+        self.kernel.work_hunter = Mock()
+        self.kernel.work_hunter.candidates = [candidate]
+
+        self.kernel.work_service_matcher = Mock()
+        self.kernel.work_service_matcher.status.return_value = {
+            "service_count": 1,
+            "services": ["Data Cleaning"],
+        }
+        self.kernel.work_service_matcher.match_opportunity.return_value = [
+            {
+                "service": "Data Cleaning",
+                "capability": "data_quality",
+                "coverage": 1.0,
+                "matched_skills": ["data_cleaning"],
+                "missing_skills": [],
+                "input_compatibility": {
+                    "status": "compatible",
+                    "compatible": True,
+                    "reason": "Declared client inputs are compatible with the service contract.",
+                },
+                "risk_level": "medium",
+                "autonomy": "approval_required",
+                "match": True,
+            }
+        ]
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.kernel.show_work_capability_matches()
+
+        message = output.getvalue()
+        self.assertIn("Input compatibility: compatible", message)
+        self.assertIn("yes — skills and declared inputs match", message)
+        self.kernel.work_service_matcher.match_opportunity.assert_called_once_with(
+            candidate
+        )
+        self.kernel.work_hunter.request_candidate_promotion.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

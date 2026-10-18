@@ -1697,6 +1697,13 @@ class XyfussKernel:
         )
 
         self.command_center.register(
+            "work match",
+            self.show_work_capability_matches,
+            "Review saved work candidates against registered Xyfuss services",
+            requires_authentication=True,
+        )
+
+        self.command_center.register(
             "work approvals",
             self.show_pending_approvals,
             "Review active pending human approval requests",
@@ -3825,6 +3832,144 @@ class XyfussKernel:
             print("Expires at:", record.get("expires_at", "unknown"))
 
         print("\nReview only: no request was approved, rejected, or executed.")
+
+    def show_work_capability_matches(self):
+        """Review saved candidate-to-service matches without changing state."""
+        candidates = getattr(
+            getattr(self, "work_hunter", None),
+            "candidates",
+            [],
+        )
+        if not isinstance(candidates, list):
+            candidates = []
+
+        matcher = getattr(self, "work_service_matcher", None)
+
+        print("\n===== WORK CAPABILITY MATCH REVIEW =====")
+        print("Saved candidates:", len(candidates))
+        print("Candidates shown:", min(len(candidates), 20))
+
+        if not candidates:
+            print("No saved work candidates were found.")
+            print("No candidate was changed, approved, or executed.")
+            return
+
+        if matcher is None:
+            print("Matching unavailable: WorkServiceMatcher is not configured.")
+            print("No candidate was changed, approved, or executed.")
+            return
+
+        status = matcher.status()
+        print("Registered services:", status.get("service_count", 0))
+
+        if not status.get("services"):
+            print("No registered services are available for matching.")
+
+        displayed = 0
+
+        for candidate in candidates[-20:]:
+            if not isinstance(candidate, dict):
+                continue
+
+            displayed += 1
+            skills = candidate.get("skills")
+            if not isinstance(skills, list):
+                skills = []
+
+            metadata = candidate.get("metadata")
+            if not isinstance(metadata, dict):
+                metadata = {}
+
+            specification = metadata.get("requirement_specification")
+            if not isinstance(specification, dict):
+                specification = {}
+
+            print("\n----------------------------------------")
+            print("Candidate ID:", candidate.get("candidate_id", "unknown"))
+            print("Title:", candidate.get("title", "Untitled"))
+            print("Source:", candidate.get("source", "unknown"))
+            print(
+                "Required skills:",
+                ", ".join(
+                    str(skill) for skill in skills if str(skill).strip()
+                ) or "unknown or not supplied",
+            )
+
+            if not specification:
+                print(
+                    "Requirement specification: unavailable; "
+                    "input compatibility cannot be confirmed."
+                )
+            else:
+                print(
+                    "Requirement investigation:",
+                    specification.get("investigation_status", "unknown"),
+                )
+                unknowns = specification.get("unknowns", [])
+                if isinstance(unknowns, list):
+                    for unknown in unknowns:
+                        if isinstance(unknown, str) and unknown.strip():
+                            print("Unresolved requirement:", unknown)
+
+            try:
+                matches = matcher.match_opportunity(candidate)
+            except (TypeError, ValueError, KeyError) as exc:
+                print("Matching could not be completed:", str(exc))
+                continue
+
+            if not matches:
+                print("No available registered services to compare.")
+                continue
+
+            for result in matches:
+                print("\nService:", result.get("service") or "unnamed")
+                print("Capability:", result.get("capability") or "unspecified")
+                print("Skill coverage:", f"{result.get('coverage', 0.0):.0%}")
+                print(
+                    "Matched skills:",
+                    ", ".join(result.get("matched_skills", [])) or "none",
+                )
+                print(
+                    "Missing skills:",
+                    ", ".join(result.get("missing_skills", []))
+                    or "none identified",
+                )
+
+                compatibility = result.get("input_compatibility", {})
+                if not isinstance(compatibility, dict):
+                    compatibility = {}
+
+                compatibility_status = compatibility.get("status", "unknown")
+                print("Input compatibility:", compatibility_status)
+                print(
+                    "Input assessment:",
+                    compatibility.get("reason", "not provided"),
+                )
+                print("Service risk:", result.get("risk_level", "unknown"))
+                print(
+                    "Autonomy:",
+                    result.get("autonomy", "approval_required"),
+                )
+
+                if compatibility_status == "not_available":
+                    match_label = (
+                        "unconfirmed — requirement specification unavailable"
+                    )
+                elif result.get("match") is True:
+                    match_label = "yes — skills and declared inputs match"
+                else:
+                    match_label = "no or incomplete"
+
+                print("Skill/input match:", match_label)
+
+        if displayed == 0:
+            print("No valid candidate records were available to display.")
+
+        print(
+            "\nReview only: a skill/input match is not proof of legitimacy, "
+            "delivery ability, or payment. Missing information remains unresolved. "
+            "No candidate was changed, approved, or executed."
+        )
 
     def show_work_legitimacy(self):
         """Display saved legitimacy assessments without rerunning them."""

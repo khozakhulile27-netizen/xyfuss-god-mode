@@ -147,6 +147,10 @@ def online_work_menu():
         elif option == "4":
             kernel.command_center.execute("work requirements")
 
+        elif option == "5":
+            # Use the existing authenticated, read-only matching command.
+            kernel.command_center.execute("work match")
+
         elif option == "6":
             kernel.command_center.execute("opportunities")
 
