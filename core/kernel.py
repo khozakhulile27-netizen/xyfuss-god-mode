@@ -1683,6 +1683,13 @@ class XyfussKernel:
         )
 
         self.command_center.register(
+            "work legitimacy",
+            self.show_work_legitimacy,
+            "Review saved work opportunity legitimacy assessments",
+            requires_authentication=True,
+        )
+
+        self.command_center.register(
             "work approvals",
             self.show_pending_approvals,
             "Review active pending human approval requests",
@@ -3811,6 +3818,62 @@ class XyfussKernel:
             print("Expires at:", record.get("expires_at", "unknown"))
 
         print("\nReview only: no request was approved, rejected, or executed.")
+
+    def show_work_legitimacy(self):
+        """Display saved legitimacy assessments without rerunning them."""
+        candidates = getattr(self.work_hunter, "candidates", [])
+        if not isinstance(candidates, list):
+            candidates = []
+
+        print("\n===== WORK OPPORTUNITY LEGITIMACY REVIEW =====")
+        print("Saved candidates:", len(candidates))
+
+        if not candidates:
+            print("No saved work candidates were found.")
+            return
+
+        displayed = 0
+        for candidate in candidates[-20:]:
+            if not isinstance(candidate, dict):
+                continue
+
+            assessment = candidate.get("legitimacy_assessment")
+            if not isinstance(assessment, dict):
+                assessment = {}
+
+            displayed += 1
+            print("\n----------------------------------------")
+            print("Candidate ID:", candidate.get("candidate_id", "unknown"))
+            print("Title:", candidate.get("title", "Untitled"))
+            print("Source:", candidate.get("source", "unknown"))
+            print("URL:", candidate.get("url", ""))
+            print("Assessment status:", assessment.get("status", "unknown"))
+            print("Risk level:", assessment.get("risk_level", "unknown"))
+            print("Confidence:", assessment.get("confidence", "unknown"))
+            print("Recommendation:", assessment.get("recommendation", "unknown"))
+
+            for field, label in (
+                ("reasons", "Reason"),
+                ("warning_signals", "Warning signal"),
+                ("required_checks", "Required check"),
+            ):
+                values = assessment.get(field, [])
+                if isinstance(values, list):
+                    for value in values:
+                        if isinstance(value, str) and value.strip():
+                            print(f"{label}:", value)
+
+            if not assessment:
+                print("Assessment unavailable: no saved assessment was found.")
+
+        if displayed == 0:
+            print("No valid candidate records were available to display.")
+
+        print(
+            "\nReview only: these saved assessments do not prove a job is "
+            "genuine, open, or payable. Human review and required approvals "
+            "remain necessary. No candidate was changed."
+        )
 
     def show_work_candidates(self):
         """Display saved WorkHunter candidates without approving them."""
