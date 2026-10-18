@@ -3791,6 +3791,54 @@ class XyfussKernel:
                 candidate.get("currency", ""),
             )
 
+            qualification = candidate.get("qualification")
+            if not isinstance(qualification, dict):
+                qualification = {}
+
+            legitimacy = candidate.get("legitimacy_assessment")
+            if not isinstance(legitimacy, dict):
+                legitimacy = {}
+
+            print(
+                "Qualification:",
+                "qualified"
+                if qualification.get("qualified") is True
+                else "not qualified or unknown",
+            )
+            print(
+                "Legitimacy:",
+                legitimacy.get("status", "unknown"),
+            )
+            print(
+                "Risk level:",
+                legitimacy.get("risk_level", "unknown"),
+            )
+            print(
+                "Investigation status:",
+                candidate.get("investigation_status") or "unknown",
+            )
+            print(
+                "Investigation confidence:",
+                candidate.get("investigation_confidence") or "unknown",
+            )
+
+            for reason in legitimacy.get("reasons", []):
+                if isinstance(reason, str) and reason.strip():
+                    print("Legitimacy reason:", reason)
+
+            unknown_requirements = candidate.get(
+                "unknown_requirements", []
+            )
+            if isinstance(unknown_requirements, list):
+                for requirement in unknown_requirements:
+                    if isinstance(requirement, str) and requirement.strip():
+                        print("Unresolved requirement:", requirement)
+
+            print(
+                "Reminder: assessment results do not guarantee a genuine "
+                "job or payment."
+            )
+
         print(
             "\nThese are saved candidates, not proof of genuine, "
             "open, or payable jobs. Review and approval are still required."

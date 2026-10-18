@@ -83,5 +83,52 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
         self.assertIn("Discovery status: completed", output.getvalue())
 
 
+    def test_show_work_candidates_displays_saved_candidate_without_approval(self):
+        candidate = {
+            "candidate_id": "test-candidate-001",
+            "title": "Python Data Quality Contract",
+            "source": "Test Source",
+            "url": "https://example.invalid/job",
+            "status": "candidate",
+            "next_action": "hold",
+            "estimated_amount": 500,
+            "currency": "ZAR",
+            "qualification": {
+                "qualified": True,
+                "reasons": ["Required skills identified"],
+            },
+            "legitimacy_assessment": {
+                "status": "review",
+                "risk_level": "medium",
+                "reasons": ["Payment terms need verification"],
+            },
+            "investigation_status": "completed",
+            "investigation_confidence": "MEDIUM",
+            "unknown_requirements": ["Confirm delivery deadline"],
+        }
+        self.kernel.work_hunter = Mock()
+        self.kernel.work_hunter.candidates = [candidate]
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.kernel.show_work_candidates()
+
+        message = output.getvalue()
+        self.assertIn("test-candidate-001", message)
+        self.assertIn("Python Data Quality Contract", message)
+        self.assertIn("Test Source", message)
+        self.assertIn("Next action: hold", message)
+        self.assertIn("500 ZAR", message)
+        self.assertIn("not proof of genuine", message.lower())
+        self.assertIn("Qualification: qualified", message)
+        self.assertIn("Legitimacy: review", message)
+        self.assertIn("Risk level: medium", message)
+        self.assertIn("Investigation status: completed", message)
+        self.assertIn("Investigation confidence: MEDIUM", message)
+        self.assertIn("Confirm delivery deadline", message)
+        self.assertIn("Payment terms need verification", message)
+        self.kernel.work_hunter.request_candidate_promotion.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
