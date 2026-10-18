@@ -1,3 +1,4 @@
+import copy
 import io
 import unittest
 from contextlib import redirect_stdout
@@ -128,6 +129,56 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
         self.assertIn("Confirm delivery deadline", message)
         self.assertIn("Payment terms need verification", message)
         self.kernel.work_hunter.request_candidate_promotion.assert_not_called()
+
+
+    def test_show_work_requirements_is_read_only(self):
+
+        candidates = [
+            {
+                "candidate_id": "requirements-test-001",
+                "title": "Sample Data Cleaning",
+                "source": "Test Source",
+                "url": "https://example.invalid/job",
+                "metadata": {
+                    "requirement_specification": {
+                        "investigation_status": "needs_clarification",
+                        "confidence": "partial",
+                        "requested_tasks": ["Clean duplicate rows"],
+                        "required_deliverables": ["Cleaned CSV"],
+                        "unknowns": ["Deadline not provided"],
+                        "evidence": [],
+                    }
+                },
+            },
+            {
+                "candidate_id": "requirements-test-002",
+                "title": "Missing Specification",
+                "source": "Test Source",
+                "url": "",
+                "metadata": {},
+                "unknown_requirements": ["Confirm output format"],
+            },
+        ]
+        original = copy.deepcopy(candidates)
+
+        self.kernel.work_hunter = Mock()
+        self.kernel.work_hunter.candidates = candidates
+        self.kernel.work_requirement_investigator = Mock()
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.kernel.show_work_requirements()
+
+        message = output.getvalue()
+        self.assertIn("WORK REQUIREMENTS REVIEW", message)
+        self.assertIn("Clean duplicate rows", message)
+        self.assertIn("Cleaned CSV", message)
+        self.assertIn("Deadline not provided", message)
+        self.assertIn("Requirement specification unavailable", message)
+        self.assertIn("Confirm output format", message)
+        self.assertIn("No candidate was changed", message)
+        self.assertEqual(candidates, original)
+        self.kernel.work_requirement_investigator.investigate.assert_not_called()
 
 
 if __name__ == "__main__":

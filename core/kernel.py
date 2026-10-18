@@ -1690,6 +1690,13 @@ class XyfussKernel:
         )
 
         self.command_center.register(
+            "work requirements",
+            self.show_work_requirements,
+            "Review saved work requirement investigations",
+            requires_authentication=True,
+        )
+
+        self.command_center.register(
             "work approvals",
             self.show_pending_approvals,
             "Review active pending human approval requests",
@@ -3873,6 +3880,117 @@ class XyfussKernel:
             "\nReview only: these saved assessments do not prove a job is "
             "genuine, open, or payable. Human review and required approvals "
             "remain necessary. No candidate was changed."
+        )
+
+    def show_work_requirements(self):
+        """Display saved requirement investigations without changing candidates."""
+        candidates = getattr(self.work_hunter, "candidates", [])
+        if not isinstance(candidates, list):
+            candidates = []
+
+        print("\n===== WORK REQUIREMENTS REVIEW =====")
+        print("Saved candidates:", len(candidates))
+        print("Candidates shown:", min(len(candidates), 20))
+
+        if not candidates:
+            print("No saved work candidates were found.")
+            return
+
+        displayed = 0
+
+        fields = (
+            ("requested_tasks", "Requested task"),
+            ("required_inputs", "Required input"),
+            ("required_deliverables", "Required deliverable"),
+            ("output_format", "Output format"),
+            ("workload", "Workload"),
+            ("constraints", "Constraint"),
+            ("client_instructions", "Client instruction"),
+            ("acceptance_criteria", "Acceptance criterion"),
+            ("payment_terms", "Payment term"),
+            ("unknowns", "Unresolved question"),
+        )
+
+        def display_value(label, value):
+            if value is None or value == "":
+                return
+
+            if isinstance(value, dict):
+                print(label + ":")
+                for key, item in value.items():
+                    if item is not None and item != "":
+                        print(f"  {key}: {item}")
+            elif isinstance(value, (list, tuple)):
+                for item in value:
+                    if isinstance(item, (str, int, float)) and str(item).strip():
+                        print(f"{label}: {item}")
+                    elif isinstance(item, dict):
+                        print(f"{label}:")
+                        for key, detail in item.items():
+                            if detail is not None and detail != "":
+                                print(f"  {key}: {detail}")
+            elif isinstance(value, (str, int, float)):
+                print(f"{label}: {value}")
+
+        for candidate in candidates[-20:]:
+            if not isinstance(candidate, dict):
+                continue
+
+            metadata = candidate.get("metadata")
+            if not isinstance(metadata, dict):
+                metadata = {}
+
+            specification = metadata.get("requirement_specification")
+            if not isinstance(specification, dict):
+                specification = {}
+
+            displayed += 1
+            print("\n----------------------------------------")
+            print("Candidate ID:", candidate.get("candidate_id", "unknown"))
+            print("Title:", candidate.get("title", "Untitled"))
+            print("Source:", candidate.get("source", "unknown"))
+            print("URL:", candidate.get("url", ""))
+            print(
+                "Investigation status:",
+                specification.get(
+                    "investigation_status",
+                    candidate.get("investigation_status", "unavailable"),
+                ),
+            )
+            print(
+                "Confidence:",
+                specification.get(
+                    "confidence",
+                    candidate.get("investigation_confidence", "unknown"),
+                ),
+            )
+
+            display_value("Deadline", specification.get("deadline"))
+
+            for key, label in fields:
+                display_value(label, specification.get(key))
+
+            evidence = specification.get("evidence", [])
+            if isinstance(evidence, list):
+                for item in evidence:
+                    if isinstance(item, dict):
+                        display_value("Evidence", item)
+
+            if not specification:
+                print(
+                    "Requirement specification unavailable. "
+                    "No investigation was rerun."
+                )
+                unknowns = candidate.get("unknown_requirements", [])
+                display_value("Saved unresolved requirement", unknowns)
+
+        if displayed == 0:
+            print("No valid candidate records were available to display.")
+
+        print(
+            "\nReview only: findings are extracted from saved information, "
+            "not confirmed client instructions. Missing information remains "
+            "unresolved. No candidate was changed, approved, or executed."
         )
 
     def show_work_candidates(self):
