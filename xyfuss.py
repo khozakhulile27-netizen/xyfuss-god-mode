@@ -97,6 +97,7 @@ def welcome():
 26. Guardian Report
 27. Discover Modules
 28. Module Blueprint
+29. Online Work
 
 """)
 
@@ -109,6 +110,62 @@ def assistant():
 
     print("Learning request:", question)
 
+
+
+def online_work_menu():
+    """Expose existing online-work services without bypassing approval controls."""
+    while True:
+        print("""
+===== XYFUSS ONLINE WORK =====
+1. Run Opportunity Discovery
+2. Review Saved Work Candidates
+3. Verify Legitimacy
+4. Understand Requirements
+5. Match Capabilities
+6. Review Qualified Opportunities
+7. Prepare Work Mission
+8. Review Pending Approvals
+9. Execute Approved Mission
+10. Verify Work Results
+11. Prepare and Track Delivery
+12. Track Payments
+13. Review Verified Learning
+14. Online System Status
+15. Back to Main Menu
+""")
+        option = input("Choose online-work option: ").strip()
+
+        if option == "1":
+            # Preserve Command Center authentication enforcement.
+            kernel.command_center.execute("work discover")
+
+        elif option == "2":
+            kernel.command_center.execute("work candidates")
+
+        elif option == "6":
+            kernel.command_center.execute("opportunities")
+
+        elif option == "12":
+            kernel.command_center.execute("revenue transactions")
+
+        elif option == "8":
+            kernel.command_center.execute("work approvals")
+
+        elif option == "14":
+            kernel.command_center.execute("opportunity status")
+            kernel.command_center.execute("revenue")
+
+        elif option == "15":
+            break
+
+        elif option in {"3", "4", "5", "7", "9", "10", "11", "13"}:
+            print(
+                "\nThis action is not yet fully connected to the Online Work menu."
+                "\nNo work was accepted, executed, delivered, or recorded."
+            )
+
+        else:
+            print("Invalid option. Choose a number from 1 to 15.")
 
 engine.start()
 
@@ -287,6 +344,9 @@ while True:
 
         blueprint.show()
 
+
+    elif choice == "29":
+        online_work_menu()
 
     elif choice == "23":
 

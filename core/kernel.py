@@ -1683,6 +1683,13 @@ class XyfussKernel:
         )
 
         self.command_center.register(
+            "work approvals",
+            self.show_pending_approvals,
+            "Review active pending human approval requests",
+            requires_authentication=True,
+        )
+
+        self.command_center.register(
             "work candidate renew",
             self.renew_work_candidate_approval,
             "Manually renew one expired candidate promotion approval",
@@ -3763,6 +3770,47 @@ class XyfussKernel:
     def show_revenue_transactions(self):
 
         self.revenue_tracker.list_transactions()
+
+    def show_pending_approvals(self):
+        """Display active human approval requests without changing them."""
+        service = getattr(self, "approval_service", None)
+        approvals = getattr(service, "approvals", None)
+
+        print("\n===== PENDING HUMAN APPROVALS =====")
+        if not isinstance(approvals, list):
+            print("Approval records are unavailable.")
+            return
+
+        pending = []
+        for record in approvals:
+            if not isinstance(record, dict):
+                continue
+            if record.get("status") != "awaiting_approval":
+                continue
+            try:
+                if service._is_expired(record):
+                    continue
+            except (AttributeError, TypeError, ValueError):
+                print("Cannot safely determine approval expiry; review stopped.")
+                return
+            pending.append(record)
+
+        if not pending:
+            print("No active pending approval requests.")
+            return
+
+        for record in pending:
+            print("\n----------------------------------------")
+            print("Approval ID:", record.get("approval_id", "unknown"))
+            print("Action:", record.get("action", "unknown"))
+            print("Scope:", record.get("scope", "unspecified"))
+            print("Opportunity ID:", record.get("opportunity_id") or "none")
+            print("Risk:", record.get("risk") or "unspecified")
+            print("Reason:", record.get("reason") or "not provided")
+            print("Status: awaiting_approval")
+            print("Expires at:", record.get("expires_at", "unknown"))
+
+        print("\nReview only: no request was approved, rejected, or executed.")
 
     def show_work_candidates(self):
         """Display saved WorkHunter candidates without approving them."""
