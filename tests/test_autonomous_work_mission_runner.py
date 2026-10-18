@@ -546,28 +546,32 @@ class TestAutonomousWorkMissionRunner(unittest.TestCase):
             mission["mission_id"]
         )
 
+        class CapturingNotificationService:
+            def __init__(self):
+                self.message = ""
+
+            def send_email(self, title, message):
+                self.message = message
+                return True
+
+        notification_service = CapturingNotificationService()
+        self.approval_service.notification_service = notification_service
+
         approval_result = self.runner.request_approval(
             mission["mission_id"]
         )
 
         approval_id = approval_result["approval_id"]
 
-        approved_request = self.approval_service.create_request(
-            action="authorize_work_mission",
-            scope=f"work_mission:{mission['mission_id']}",
-            reason="Test approved mission authorization.",
-            opportunity_id=opportunity["opportunity_id"],
-        )
+        self.assertEqual(approval_result["status"], "approval_required")
+        self.assertTrue(approval_result["notified"])
+        self.assertIn("Approval token:", notification_service.message)
 
-        self.approval_service.respond(
-            approved_request["token"],
-            "accept",
-        )
+        token = notification_service.message.split(
+            "Approval token:\n", 1
+        )[1].splitlines()[0]
 
-        mission["approval_id"] = approved_request["approval_id"]
-        self.orchestrator.save()
-
-        approval_id = approved_request["approval_id"]
+        self.approval_service.respond(token, "accept")
 
         result = self.runner.authorize_mission(
             mission["mission_id"]
