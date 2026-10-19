@@ -265,6 +265,42 @@ class TestApprovalService(unittest.TestCase):
             first["approval_id"],
         )
 
+    def test_execute_work_approval_cannot_be_consumed_twice(self):
+        approval = self.approval_service.create_request(
+            action="execute_work",
+            scope="Execute opportunity opp-replay-test",
+            reason="Test execution approval replay protection",
+            risk="low",
+            opportunity_id="opp-replay-test",
+        )
+
+        decision = self.approval_service.respond(
+            approval["token"],
+            "accept",
+        )
+        self.assertEqual(decision["status"], "approved")
+
+        first = self.approval_service.consume(
+            approval["approval_id"],
+            action="execute_work",
+            opportunity_id="opp-replay-test",
+        )
+        self.assertTrue(first["consumed"])
+
+        second = self.approval_service.consume(
+            approval["approval_id"],
+            action="execute_work",
+            opportunity_id="opp-replay-test",
+        )
+        self.assertFalse(second["consumed"])
+        self.assertEqual(
+            second["reason"],
+            "Approval has already been consumed.",
+        )
+
+        stored = self.approval_service.get(approval["approval_id"])
+        self.assertEqual(stored["status"], "consumed")
+
 
 if __name__ == "__main__":
     unittest.main()
