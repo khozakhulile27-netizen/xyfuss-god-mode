@@ -1704,6 +1704,13 @@ class XyfussKernel:
         )
 
         self.command_center.register(
+            "work qualified",
+            self.show_qualified_work_opportunities,
+            "Review saved qualified work opportunities without changing state",
+            requires_authentication=True,
+        )
+
+        self.command_center.register(
             "work approvals",
             self.show_pending_approvals,
             "Review active pending human approval requests",
@@ -4216,6 +4223,120 @@ class XyfussKernel:
         print(
             "\nThese are saved candidates, not proof of genuine, "
             "open, or payable jobs. Review and approval are still required."
+        )
+
+    def show_qualified_work_opportunities(self):
+        """Review saved, explicitly qualified work candidates without mutation."""
+        candidates = getattr(
+            getattr(self, "work_hunter", None),
+            "candidates",
+            [],
+        )
+        if not isinstance(candidates, list):
+            candidates = []
+
+        qualified = []
+        for candidate in candidates:
+            if not isinstance(candidate, dict):
+                continue
+
+            qualification = candidate.get("qualification")
+            if not isinstance(qualification, dict):
+                metadata = candidate.get("metadata")
+                if not isinstance(metadata, dict):
+                    metadata = {}
+                qualification = metadata.get("qualification")
+
+            if (
+                isinstance(qualification, dict)
+                and qualification.get("qualified") is True
+            ):
+                qualified.append((candidate, qualification))
+
+        print("\n===== QUALIFIED WORK OPPORTUNITIES =====")
+        print("Saved candidates:", len(candidates))
+        print("Qualified candidates:", len(qualified))
+
+        if not qualified:
+            print("No explicitly qualified saved candidates were found.")
+            print(
+                "Unqualified or unknown candidates are not shown as qualified."
+            )
+            print("No candidate was changed, approved, or executed.")
+            return
+
+        for candidate, qualification in qualified[-20:]:
+            print("\n----------------------------------------")
+            print("Candidate ID:", candidate.get("candidate_id", "unknown"))
+            print("Title:", candidate.get("title", "Untitled"))
+            print("Source:", candidate.get("source", "unknown"))
+            print("URL:", candidate.get("url", ""))
+            print(
+                "Estimated amount:",
+                candidate.get("estimated_amount", 0),
+                candidate.get("currency", ""),
+            )
+            print("Qualification: qualified")
+            if qualification.get("reason"):
+                print("Qualification reason:", qualification["reason"])
+
+            legitimacy = candidate.get("legitimacy_assessment")
+            if not isinstance(legitimacy, dict):
+                legitimacy = {}
+            print("Legitimacy:", legitimacy.get("status", "unknown"))
+            print("Risk level:", legitimacy.get("risk_level", "unknown"))
+            for reason in legitimacy.get("reasons", []):
+                if isinstance(reason, str) and reason.strip():
+                    print("Legitimacy reason:", reason)
+
+            evidence = candidate.get("evidence_assessment")
+            if not isinstance(evidence, dict):
+                evidence = {}
+            print("Evidence assessment:", evidence.get("status", "unknown"))
+
+            service_match = candidate.get("service_match")
+            if not isinstance(service_match, dict):
+                service_match = {}
+            match_value = service_match.get("match", "unknown")
+            print("Capability match:", match_value)
+            if service_match.get("service"):
+                print("Matched service:", service_match["service"])
+            if service_match.get("capability"):
+                print("Matched capability:", service_match["capability"])
+            for field, label in (
+                ("matched_skills", "Matched skills"),
+                ("missing_skills", "Missing skills"),
+            ):
+                values = service_match.get(field)
+                if isinstance(values, list):
+                    print(
+                        label + ":",
+                        ", ".join(str(value) for value in values)
+                        or "none recorded",
+                    )
+
+            print(
+                "Investigation status:",
+                candidate.get("investigation_status") or "unknown",
+            )
+            print(
+                "Investigation confidence:",
+                candidate.get("investigation_confidence") or "unknown",
+            )
+            print("Next action:", candidate.get("next_action", "hold"))
+
+            unknowns = candidate.get("unknown_requirements", [])
+            if isinstance(unknowns, list):
+                for unknown in unknowns:
+                    if isinstance(unknown, str) and unknown.strip():
+                        print("Unresolved requirement:", unknown)
+
+        print(
+            "\nReview only: qualification does not prove a genuine job, "
+            "confirmed payment, or authorization to proceed."
+        )
+        print(
+            "No candidate was changed, approved, promoted, accepted, or executed."
         )
 
     def renew_work_candidate_approval(self):

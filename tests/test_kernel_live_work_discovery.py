@@ -131,6 +131,103 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
         self.kernel.work_hunter.request_candidate_promotion.assert_not_called()
 
 
+    def test_show_qualified_opportunities_filters_and_displays_saved_records(self):
+        self.kernel.work_hunter = Mock()
+        self.kernel.work_hunter.candidates = [
+            {
+                "candidate_id": "qualified-001",
+                "title": "Data Quality Contract",
+                "source": "Test Source",
+                "estimated_amount": 500,
+                "currency": "ZAR",
+                "qualification": {
+                    "qualified": True,
+                    "reason": "Saved work evidence supports qualification.",
+                },
+                "legitimacy_assessment": {
+                    "status": "review",
+                    "risk_level": "medium",
+                    "reasons": ["Payment terms need checking"],
+                },
+                "evidence_assessment": {"status": "supported"},
+                "service_match": {
+                    "match": True,
+                    "service": "Data Cleaning",
+                    "matched_skills": ["data_cleaning"],
+                    "missing_skills": ["client-specific format"],
+                },
+                "investigation_status": "completed",
+                "investigation_confidence": "MEDIUM",
+                "next_action": "hold",
+                "unknown_requirements": ["Confirm delivery deadline"],
+            },
+            {
+                "candidate_id": "unqualified-002",
+                "title": "Unqualified candidate",
+                "qualification": {"qualified": False},
+            },
+            {
+                "candidate_id": "unknown-003",
+                "title": "Unknown qualification",
+            },
+        ]
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.kernel.show_qualified_work_opportunities()
+
+        message = output.getvalue()
+        self.assertIn("qualified-001", message)
+        self.assertIn("Data Quality Contract", message)
+        self.assertIn("Qualification: qualified", message)
+        self.assertIn("Qualification reason:", message)
+        self.assertIn("Legitimacy: review", message)
+        self.assertIn("Risk level: medium", message)
+        self.assertIn("Evidence assessment: supported", message)
+        self.assertIn("Capability match: True", message)
+        self.assertIn("Missing skills: client-specific format", message)
+        self.assertIn("Next action: hold", message)
+        self.assertIn("Confirm delivery deadline", message)
+        self.assertNotIn("unqualified-002", message)
+        self.assertNotIn("unknown-003", message)
+        self.kernel.work_hunter.request_candidate_promotion.assert_not_called()
+
+    def test_show_qualified_opportunities_supports_legacy_metadata(self):
+        self.kernel.work_hunter = Mock()
+        self.kernel.work_hunter.candidates = [
+            {
+                "candidate_id": "legacy-qualified",
+                "metadata": {
+                    "qualification": {
+                        "qualified": True,
+                        "reason": "Legacy saved qualification",
+                    },
+                },
+                "next_action": "hold",
+            },
+        ]
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.kernel.show_qualified_work_opportunities()
+
+        self.assertIn("legacy-qualified", output.getvalue())
+        self.assertIn("Legacy saved qualification", output.getvalue())
+
+    def test_show_qualified_opportunities_empty_list_is_read_only(self):
+        self.kernel.work_hunter = Mock()
+        self.kernel.work_hunter.candidates = [
+            {"candidate_id": "not-qualified", "qualification": {"qualified": False}},
+        ]
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.kernel.show_qualified_work_opportunities()
+
+        self.assertIn("No explicitly qualified", output.getvalue())
+        self.assertIn("No candidate was changed, approved, or executed.", output.getvalue())
+        self.kernel.work_hunter.request_candidate_promotion.assert_not_called()
+
     def test_show_work_requirements_is_read_only(self):
 
         candidates = [

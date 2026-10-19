@@ -152,7 +152,7 @@ def online_work_menu():
             kernel.command_center.execute("work match")
 
         elif option == "6":
-            kernel.command_center.execute("opportunities")
+            kernel.command_center.execute("work qualified")
 
         elif option == "12":
             kernel.command_center.execute("revenue transactions")
