@@ -1,5 +1,6 @@
 import traceback
 import getpass
+import json
 
 from core.service_registry import ServiceRegistry
 from core.event_bus import EventBus
@@ -1714,6 +1715,13 @@ class XyfussKernel:
             "work mission prepare",
             self.prepare_work_mission_interactively,
             "Prepare an existing eligible mission; does not approve or execute it",
+            requires_authentication=True,
+        )
+
+        self.command_center.register(
+            "work mission execute",
+            self.execute_work_mission_interactively,
+            "Request execution approval or execute an approved work mission",
             requires_authentication=True,
         )
 
@@ -3872,6 +3880,125 @@ class XyfussKernel:
             print("The mission was not prepared.")
 
         print("This command does not approve, execute, or deliver work.")
+
+    def execute_work_mission_interactively(self):
+        """Request separate execution approval or execute after approval."""
+        orchestrator = getattr(
+            self, "autonomous_work_orchestrator", None
+        )
+        runner = getattr(
+            self, "autonomous_work_mission_runner", None
+        )
+
+        print("\n===== EXECUTE APPROVED WORK MISSION =====")
+
+        missions = getattr(orchestrator, "missions", None)
+        if not isinstance(missions, list):
+            print("Mission records are unavailable.")
+            print("No work was executed.")
+            return
+
+        if not missions:
+            print("No existing missions were found.")
+            print("Investigate an opportunity before continuing.")
+            return
+
+        for mission in missions:
+            if not isinstance(mission, dict):
+                continue
+            print("\n----------------------------------------")
+            print("Mission ID:", mission.get("mission_id", "unknown"))
+            print("Opportunity ID:", mission.get("opportunity_id", "unknown"))
+            print("State:", mission.get("state", "unknown"))
+            print("Next action:", mission.get("next_action", "unknown"))
+
+        if runner is None:
+            print("Mission execution is unavailable: runner not configured.")
+            return
+
+        mission_id = input(
+            "\nEnter the authorized mission ID (or press Enter to cancel): "
+        ).strip()
+        if not mission_id:
+            print("Cancelled. No work was executed.")
+            return
+
+        print("\nChoose an action:")
+        print("1. Request separate execution approval")
+        print("2. Execute using an already-approved execution request")
+        action = input("Choose 1 or 2 (or press Enter to cancel): ").strip()
+
+        if action not in {"1", "2"}:
+            print("Cancelled. No work was executed.")
+            return
+
+        raw_inputs = input(
+            "Enter the work inputs as a JSON object (blank means {}): "
+        ).strip()
+        if not raw_inputs:
+            inputs = {}
+        else:
+            try:
+                inputs = json.loads(raw_inputs)
+            except (json.JSONDecodeError, TypeError):
+                print("Invalid JSON. No work was executed.")
+                return
+
+        if not isinstance(inputs, dict):
+            print("Inputs must be a JSON object. No work was executed.")
+            return
+
+        if action == "1":
+            result = runner.request_execution_approval(
+                mission_id,
+                inputs=inputs,
+            )
+            if not isinstance(result, dict):
+                print("Approval request returned an invalid response.")
+                return
+
+            status = result.get("status", "unknown")
+            print("\nExecution approval request status:", status)
+            if result.get("approval_id"):
+                print("Execution approval ID:", result["approval_id"])
+            if result.get("reason"):
+                print("Reason:", result["reason"])
+            print("No work was executed by this approval-request step.")
+            return
+
+        approval_id = input(
+            "Enter the separate execution approval ID: "
+        ).strip()
+        if not approval_id:
+            print("Execution cancelled: approval ID is required.")
+            return
+
+        print(
+            "\nWARNING: continuing asks Xyfuss to execute this mission "
+            "using the supplied inputs and approval."
+        )
+        confirmation = input(
+            'Type EXECUTE exactly to continue, or press Enter to cancel: '
+        ).strip()
+        if confirmation != "EXECUTE":
+            print("Execution cancelled. No work was executed.")
+            return
+
+        result = runner.execute_authorized_mission(
+            mission_id,
+            inputs=inputs,
+            approval_id=approval_id,
+        )
+        if not isinstance(result, dict):
+            print("Execution returned an invalid response.")
+            return
+
+        print("\nExecution status:", result.get("status", "unknown"))
+        if result.get("reason"):
+            print("Reason:", result["reason"])
+        if result.get("approval_id"):
+            print("Approval ID:", result["approval_id"])
+
 
     def show_pending_approvals(self):
         """Display active human approval requests without changing them."""

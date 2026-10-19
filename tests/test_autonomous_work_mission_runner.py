@@ -830,10 +830,30 @@ class _FakeWorkLifecycleCoordinator:
     def __init__(self):
         self.calls = []
 
-    def execute_automatic(self, opportunity_id, inputs=None):
+    def request_execution(
+        self, opportunity_id, reason="", risk="", inputs=None
+    ):
         self.calls.append(
             {
+                "action": "request_execution",
                 "opportunity_id": opportunity_id,
+                "inputs": inputs,
+                "reason": reason,
+                "risk": risk,
+            }
+        )
+        return {
+            "status": "approval_required",
+            "opportunity_id": opportunity_id,
+            "approval_id": "fake-execution-approval-001",
+        }
+
+    def execute_approved(self, opportunity_id, approval_id, inputs=None):
+        self.calls.append(
+            {
+                "action": "execute_approved",
+                "opportunity_id": opportunity_id,
+                "approval_id": approval_id,
                 "inputs": inputs,
             }
         )
@@ -881,6 +901,34 @@ class TestAuthorizedMissionExecution(unittest.TestCase):
 
     def tearDown(self):
         self.temp_dir.cleanup()
+
+    def test_request_execution_approval_does_not_execute_work(self):
+        mission, opportunity = self._create_authorized_mission(accepted=True)
+
+        result = self.runner.request_execution_approval(
+            mission["mission_id"],
+            inputs={},
+        )
+
+        self.assertEqual(result.get("status"), "approval_required")
+        self.assertEqual(
+            result.get("approval_id"),
+            "fake-execution-approval-001",
+        )
+        self.assertEqual(len(self.lifecycle.calls), 1)
+        self.assertEqual(
+            self.lifecycle.calls[0].get("action"),
+            "request_execution",
+        )
+        self.assertEqual(
+            self.lifecycle.calls[0].get("opportunity_id"),
+            opportunity["opportunity_id"],
+        )
+        self.assertEqual(self.lifecycle.calls[0].get("inputs"), {})
+        self.assertNotEqual(
+            self.lifecycle.calls[0].get("action"),
+            "execute_approved",
+        )
 
     def test_execute_authorized_mission_delegates_to_lifecycle(self):
         opportunity = self.opportunity_intelligence.register(
@@ -933,6 +981,7 @@ class TestAuthorizedMissionExecution(unittest.TestCase):
         result = self.runner.execute_authorized_mission(
             mission["mission_id"],
             inputs={"input_path": "accepted.csv"},
+            approval_id="fake-execution-approval-001",
         )
 
         self.assertEqual(
@@ -947,7 +996,9 @@ class TestAuthorizedMissionExecution(unittest.TestCase):
             self.lifecycle.calls,
             [
                 {
+                    "action": "execute_approved",
                     "opportunity_id": opportunity["opportunity_id"],
+                    "approval_id": "fake-execution-approval-001",
                     "inputs": {
                         "input_path": "accepted.csv",
                     },
@@ -962,3 +1013,92 @@ class TestAuthorizedMissionExecution(unittest.TestCase):
             stored_mission["state"],
             "AUTHORIZED",
         )
+
+    def _create_authorized_mission(self, accepted):
+        opportunity = self.opportunity_intelligence.register(
+            opportunity_id=(
+                "opp-safety-accepted" if accepted
+                else "opp-safety-unaccepted"
+            ),
+            title="Safety test work",
+            source="test",
+            description="A test opportunity; no real work is performed.",
+            url="https://example.com/safety-test",
+            metadata={
+                "requirement_specification": {
+                    "investigation_status": "complete",
+                    "confidence": "HIGH",
+                },
+            },
+        )
+
+        if accepted:
+            self.opportunity_intelligence.update_status(
+                opportunity["opportunity_id"],
+                "accepted",
+            )
+
+        mission = self.orchestrator.create_mission(
+            opportunity_id=opportunity["opportunity_id"],
+            lane="xyfuss_capability",
+        )
+        for state in (
+            "INVESTIGATING",
+            "QUALIFIED",
+            "MISSION_PREPARED",
+            "APPROVAL_PENDING",
+            "AUTHORIZED",
+        ):
+            self.orchestrator.transition(
+                mission["mission_id"],
+                state,
+            )
+
+        return mission, opportunity
+
+    def test_missing_execution_approval_blocks_execution(self):
+        mission, opportunity = self._create_authorized_mission(
+            accepted=True,
+        )
+
+        result = self.runner.execute_authorized_mission(
+            mission["mission_id"],
+            inputs={},
+        )
+
+        self.assertEqual(result["status"], "approval_required")
+        self.assertEqual(
+            result["reason"],
+            "separate_execution_approval_id_required",
+        )
+        self.assertEqual(
+            result["opportunity_id"],
+            opportunity["opportunity_id"],
+        )
+        self.assertEqual(self.lifecycle.calls, [])
+
+    def test_unaccepted_opportunity_is_not_accepted_automatically(self):
+        mission, opportunity = self._create_authorized_mission(
+            accepted=False,
+        )
+
+        result = self.runner.execute_authorized_mission(
+            mission["mission_id"],
+            inputs={},
+            approval_id="fake-execution-approval-001",
+        )
+
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(
+            result["reason"],
+            "opportunity_must_already_be_accepted",
+        )
+        self.assertEqual(
+            next(
+                item["status"]
+                for item in self.opportunity_intelligence.list_opportunities()
+                if item["opportunity_id"] == opportunity["opportunity_id"]
+            ),
+            opportunity["status"],
+        )
+        self.assertEqual(self.lifecycle.calls, [])

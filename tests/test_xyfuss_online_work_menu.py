@@ -1,0 +1,77 @@
+import ast
+from pathlib import Path
+
+
+def _online_work_menu():
+    source_path = Path(__file__).resolve().parents[1] / "xyfuss.py"
+    source = source_path.read_text(encoding="utf-8")
+    tree = ast.parse(source, filename=str(source_path))
+
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name == "online_work_menu":
+            return node
+
+    raise AssertionError("online_work_menu function was not found")
+
+
+def test_option_9_routes_to_authenticated_execution_command():
+    menu = _online_work_menu()
+
+    for node in ast.walk(menu):
+        if not isinstance(node, ast.If):
+            continue
+
+        condition = node.test
+        if not (
+            isinstance(condition, ast.Compare)
+            and isinstance(condition.left, ast.Name)
+            and condition.left.id == "option"
+            and len(condition.ops) == 1
+            and isinstance(condition.ops[0], ast.Eq)
+            and len(condition.comparators) == 1
+            and isinstance(condition.comparators[0], ast.Constant)
+            and condition.comparators[0].value == "9"
+        ):
+            continue
+
+        expected = ast.parse(
+            'kernel.command_center.execute("work mission execute")'
+        ).body[0]
+
+        assert any(
+            ast.dump(statement) == ast.dump(expected)
+            for statement in node.body
+        ), "Option 9 must route to work mission execute"
+        return
+
+    raise AssertionError("Option 9 branch was not found")
+
+
+def test_option_9_is_not_in_disconnected_fallback():
+    menu = _online_work_menu()
+
+    for node in ast.walk(menu):
+        if not isinstance(node, ast.If):
+            continue
+
+        condition = node.test
+        if not (
+            isinstance(condition, ast.Compare)
+            and isinstance(condition.left, ast.Name)
+            and condition.left.id == "option"
+            and len(condition.ops) == 1
+            and isinstance(condition.ops[0], ast.In)
+        ):
+            continue
+
+        container = condition.comparators[0]
+        if isinstance(container, (ast.Set, ast.Tuple, ast.List)):
+            values = {
+                item.value
+                for item in container.elts
+                if isinstance(item, ast.Constant)
+            }
+            assert "9" not in values
+            return
+
+    raise AssertionError("Disconnected-option fallback was not found")

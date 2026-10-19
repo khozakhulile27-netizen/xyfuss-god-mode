@@ -163,6 +163,9 @@ def online_work_menu():
         elif option == "8":
             kernel.command_center.execute("work approvals")
 
+        elif option == "9":
+            kernel.command_center.execute("work mission execute")
+
         elif option == "14":
             kernel.command_center.execute("opportunity status")
             kernel.command_center.execute("revenue")
@@ -170,7 +173,7 @@ def online_work_menu():
         elif option == "15":
             break
 
-        elif option in {"5", "7", "9", "10", "11", "13"}:
+        elif option in {"5", "7", "10", "11", "13"}:
             print(
                 "\nThis action is not yet fully connected to the Online Work menu."
                 "\nNo work was accepted, executed, delivered, or recorded."
