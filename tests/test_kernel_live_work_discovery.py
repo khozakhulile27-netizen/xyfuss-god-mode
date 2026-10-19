@@ -131,6 +131,51 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
         self.kernel.work_hunter.request_candidate_promotion.assert_not_called()
 
 
+    def test_prepare_work_mission_calls_runner_for_selected_existing_id(self):
+        self.kernel.autonomous_work_orchestrator = Mock()
+        self.kernel.autonomous_work_orchestrator.missions = [
+            {
+                "mission_id": "mission-test-001",
+                "opportunity_id": "opp-test-001",
+                "lane": "coding",
+                "state": "QUALIFIED",
+                "next_action": "prepare mission",
+            }
+        ]
+        self.kernel.autonomous_work_mission_runner = Mock()
+        self.kernel.autonomous_work_mission_runner.prepare_mission.return_value = {
+            "status": "prepared",
+            "mission": {
+                "mission_id": "mission-test-001",
+                "state": "MISSION_PREPARED",
+                "next_action": "request approval",
+            },
+        }
+
+        from unittest.mock import patch
+        output = io.StringIO()
+        with patch("builtins.input", return_value="mission-test-001"):
+            with redirect_stdout(output):
+                self.kernel.prepare_work_mission_interactively()
+
+        self.kernel.autonomous_work_mission_runner.prepare_mission.assert_called_once_with(
+            "mission-test-001"
+        )
+        self.assertIn("Preparation status: prepared", output.getvalue())
+        self.assertIn("Human approval is still required", output.getvalue())
+
+    def test_prepare_work_mission_handles_no_existing_missions(self):
+        self.kernel.autonomous_work_orchestrator = Mock()
+        self.kernel.autonomous_work_orchestrator.missions = []
+        self.kernel.autonomous_work_mission_runner = Mock()
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.kernel.prepare_work_mission_interactively()
+
+        self.kernel.autonomous_work_mission_runner.prepare_mission.assert_not_called()
+        self.assertIn("No existing missions were found", output.getvalue())
+
     def test_show_qualified_opportunities_filters_and_displays_saved_records(self):
         self.kernel.work_hunter = Mock()
         self.kernel.work_hunter.candidates = [

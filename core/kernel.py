@@ -1711,6 +1711,13 @@ class XyfussKernel:
         )
 
         self.command_center.register(
+            "work mission prepare",
+            self.prepare_work_mission_interactively,
+            "Prepare an existing eligible mission; does not approve or execute it",
+            requires_authentication=True,
+        )
+
+        self.command_center.register(
             "work approvals",
             self.show_pending_approvals,
             "Review active pending human approval requests",
@@ -3798,6 +3805,73 @@ class XyfussKernel:
     def show_revenue_transactions(self):
 
         self.revenue_tracker.list_transactions()
+
+    def prepare_work_mission_interactively(self):
+        """Prepare an existing mission only through the mission runner."""
+        orchestrator = getattr(
+            self, "autonomous_work_orchestrator", None
+        )
+        runner = getattr(
+            self, "autonomous_work_mission_runner", None
+        )
+
+        print("\n===== PREPARE WORK MISSION =====")
+
+        missions = getattr(orchestrator, "missions", None)
+        if not isinstance(missions, list):
+            print("Mission records are unavailable.")
+            print("No mission was changed or executed.")
+            return
+
+        if not missions:
+            print("No existing missions were found.")
+            print("Investigate an opportunity before preparing a mission.")
+            return
+
+        for mission in missions:
+            if not isinstance(mission, dict):
+                continue
+            print("\n----------------------------------------")
+            print("Mission ID:", mission.get("mission_id", "unknown"))
+            print("Opportunity ID:", mission.get("opportunity_id", "unknown"))
+            print("Lane:", mission.get("lane", "unknown"))
+            print("State:", mission.get("state", "unknown"))
+            print("Next action:", mission.get("next_action", "unknown"))
+
+        mission_id = input(
+            "\nEnter the existing mission ID to prepare "
+            "(or press Enter to cancel): "
+        ).strip()
+        if not mission_id:
+            print("Preparation cancelled. No mission was changed.")
+            return
+
+        if runner is None:
+            print("Mission preparation is unavailable: runner not configured.")
+            return
+
+        result = runner.prepare_mission(mission_id)
+        if not isinstance(result, dict):
+            print("Mission preparation returned an invalid response.")
+            return
+
+        status = result.get("status", "unknown")
+        print("\nPreparation status:", status)
+
+        mission = result.get("mission")
+        if isinstance(mission, dict):
+            print("Mission ID:", mission.get("mission_id", mission_id))
+            print("Mission state:", mission.get("state", "unknown"))
+            print("Next action:", mission.get("next_action", "unknown"))
+
+        if status == "prepared":
+            print("Mission plan prepared. Human approval is still required.")
+        elif result.get("reason"):
+            print("Reason:", result["reason"])
+        elif status in {"blocked", "not_found", "not_ready"}:
+            print("The mission was not prepared.")
+
+        print("This command does not approve, execute, or deliver work.")
 
     def show_pending_approvals(self):
         """Display active human approval requests without changing them."""

@@ -157,6 +157,9 @@ def online_work_menu():
         elif option == "12":
             kernel.command_center.execute("revenue transactions")
 
+        elif option == "7":
+            kernel.command_center.execute("work mission prepare")
+
         elif option == "8":
             kernel.command_center.execute("work approvals")
 
