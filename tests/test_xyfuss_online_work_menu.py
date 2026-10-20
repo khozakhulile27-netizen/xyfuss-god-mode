@@ -137,3 +137,67 @@ def test_option_10_is_not_in_disconnected_fallback():
             return
 
     raise AssertionError("Disconnected-option fallback was not found")
+
+
+def test_option_11_routes_to_read_only_delivery_status_command():
+    menu = _online_work_menu()
+
+    for node in ast.walk(menu):
+        if not isinstance(node, ast.If):
+            continue
+
+        condition = node.test
+        if not (
+            isinstance(condition, ast.Compare)
+            and isinstance(condition.left, ast.Name)
+            and condition.left.id == "option"
+            and len(condition.ops) == 1
+            and isinstance(condition.ops[0], ast.Eq)
+            and len(condition.comparators) == 1
+            and isinstance(condition.comparators[0], ast.Constant)
+            and condition.comparators[0].value == "11"
+        ):
+            continue
+
+        expected = ast.parse(
+            'kernel.command_center.execute("work delivery status")'
+        ).body[0]
+
+        assert any(
+            ast.dump(statement) == ast.dump(expected)
+            for statement in node.body
+        ), "Option 11 must route to work delivery status"
+        return
+
+    raise AssertionError("Option 11 branch was not found")
+
+
+def test_option_11_is_not_in_disconnected_fallback():
+    menu = _online_work_menu()
+
+    for node in ast.walk(menu):
+        if not isinstance(node, ast.If):
+            continue
+
+        condition = node.test
+        if not (
+            isinstance(condition, ast.Compare)
+            and isinstance(condition.left, ast.Name)
+            and condition.left.id == "option"
+            and len(condition.ops) == 1
+            and isinstance(condition.ops[0], ast.In)
+            and len(condition.comparators) == 1
+        ):
+            continue
+
+        container = condition.comparators[0]
+        if isinstance(container, (ast.Set, ast.Tuple, ast.List)):
+            values = {
+                item.value
+                for item in container.elts
+                if isinstance(item, ast.Constant)
+            }
+            assert "11" not in values
+            return
+
+    raise AssertionError("Disconnected-option fallback was not found")

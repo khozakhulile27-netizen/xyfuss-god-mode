@@ -1,3 +1,4 @@
+import ast
 import traceback
 import getpass
 import json
@@ -1738,6 +1739,12 @@ class XyfussKernel:
             requires_authentication=True,
         )
 
+        self.command_center.register(
+            "work delivery status",
+            self.show_work_delivery_status,
+            "Review recorded delivery verification without executing work or changing state",
+            requires_authentication=True,
+        )
         self.command_center.register(
             "work candidate renew",
             self.renew_work_candidate_approval,
@@ -4814,6 +4821,125 @@ class XyfussKernel:
             "Delivery verification was not rerun. "
             "Recorded execution verification does not, by itself, prove "
             "that deliverables were independently verified or accepted."
+        )
+
+    def show_work_delivery_status(self):
+        """Review recorded delivery verification without changing state."""
+        evidence_engine = getattr(self, "evidence_engine", None)
+        intelligence = getattr(self, "opportunity_intelligence", None)
+
+        print("\\n===== RECORDED DELIVERY STATUS =====")
+
+        if evidence_engine is None or intelligence is None:
+            print("Delivery-status review is unavailable: components are missing.")
+            return
+
+        try:
+            records = evidence_engine.get_records()
+            opportunities = intelligence.list_opportunities()
+        except Exception as error:
+            print("Unable to read delivery status:", type(error).__name__)
+            return
+
+        if not isinstance(records, list):
+            print("Saved evidence is unavailable in the expected format.")
+            return
+
+        if not isinstance(opportunities, list):
+            print("Saved opportunities are unavailable in the expected format.")
+            return
+
+        verified_by_opportunity = {}
+
+        for record in records:
+            if not isinstance(record, dict):
+                continue
+
+            classification = record.get("classification")
+            if not classification:
+                classification = record.get("evidence_type")
+            if hasattr(classification, "value"):
+                classification = classification.value
+
+            if str(classification or "").lower() != "result":
+                continue
+
+            related_id = record.get("related_decision")
+            if related_id is None:
+                continue
+
+            observation = record.get("observation")
+            if observation is None:
+                observation = record.get("description")
+
+            if isinstance(observation, str):
+                try:
+                    observation = ast.literal_eval(observation)
+                except (ValueError, SyntaxError):
+                    continue
+
+            if not isinstance(observation, dict):
+                continue
+
+            opportunity_id = str(related_id)
+            if str(observation.get("opportunity_id", "")) != opportunity_id:
+                continue
+            if observation.get("verified") is not True:
+                continue
+            if not isinstance(observation.get("service"), str):
+                continue
+            if not observation.get("service").strip():
+                continue
+
+            deliverables = observation.get("deliverables")
+            checks = observation.get("verification")
+
+            if not isinstance(deliverables, dict) or not deliverables:
+                continue
+            if not isinstance(checks, dict) or not checks:
+                continue
+            if any(value is not True for value in checks.values()):
+                continue
+
+            verified_by_opportunity[opportunity_id] = observation
+
+        print("Saved delivery-verification records are reviewed below.")
+
+        if not opportunities:
+            print("No saved opportunities were found.")
+            return
+
+        for opportunity in opportunities:
+            if not isinstance(opportunity, dict):
+                continue
+
+            opportunity_id = (
+                opportunity.get("opportunity_id") or opportunity.get("id")
+            )
+            if opportunity_id is None:
+                continue
+
+            key = str(opportunity_id)
+            print("\\n----------------------------------------")
+            print("Opportunity ID:", key)
+            print("Title:", opportunity.get("title", "Unknown"))
+            print("Opportunity status:", opportunity.get("status", "unknown"))
+
+            verification = verified_by_opportunity.get(key)
+            if verification is None:
+                print("Delivery status: NOT VERIFIED / UNKNOWN")
+                print("Reason: No matching explicit successful delivery-verification record was found.")
+                continue
+
+            print("Delivery status: RECORDED AS VERIFIED")
+            print("Service:", verification["service"])
+            print("Verified deliverables:", ", ".join(verification["deliverables"]))
+            print("Verification checks:", ", ".join(verification["verification"]))
+
+        print(
+            "\\nRead-only review: no work was executed, no evidence was created, "
+            "and no opportunity status was changed. A saved record is not "
+            "independent proof of client acceptance."
         )
 
     def show_opportunity_status(self):

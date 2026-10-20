@@ -525,5 +525,122 @@ class TestKernelWorkResults(unittest.TestCase):
         self.evidence_engine.create_record.assert_not_called()
 
 
+
+class TestKernelWorkDeliveryStatus(unittest.TestCase):
+    def setUp(self):
+        self.kernel = XyfussKernel.__new__(XyfussKernel)
+        self.evidence_engine = Mock()
+        self.opportunity_intelligence = Mock()
+
+        self.opportunity = {
+            "opportunity_id": "opp-delivery-test",
+            "title": "Synthetic Delivery Test",
+            "status": "accepted",
+        }
+        self.opportunity_intelligence.list_opportunities.return_value = [
+            self.opportunity
+        ]
+
+        self.kernel.evidence_engine = self.evidence_engine
+        self.kernel.opportunity_intelligence = self.opportunity_intelligence
+
+    def test_execution_evidence_alone_does_not_prove_delivery(self):
+        record = {
+            "classification": "result",
+            "related_decision": "opp-delivery-test",
+            "verification": "verified",
+            "observation": (
+                "{'status': 'completed', "
+                "'result': {'test': True}}"
+            ),
+        }
+        self.evidence_engine.get_records.return_value = [record]
+
+        before_record = copy.deepcopy(record)
+        before_opportunities = copy.deepcopy(
+            self.opportunity_intelligence.list_opportunities.return_value
+        )
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.kernel.show_work_delivery_status()
+
+        rendered = output.getvalue()
+        self.assertIn("Delivery status: NOT VERIFIED / UNKNOWN", rendered)
+        self.assertNotIn("Delivery status: RECORDED AS VERIFIED", rendered)
+        self.assertEqual(record, before_record)
+        self.assertEqual(
+            self.opportunity_intelligence.list_opportunities.return_value,
+            before_opportunities,
+        )
+        self.evidence_engine.create_record.assert_not_called()
+        self.opportunity_intelligence.update_status.assert_not_called()
+
+    def test_matching_explicit_delivery_verification_is_reported(self):
+        verification_result = {
+            "verified": True,
+            "opportunity_id": "opp-delivery-test",
+            "service": "synthetic_test_service",
+            "deliverables": {"report.txt": True},
+            "verification": {"file_exists": True, "content_valid": True},
+            "summary": {"verified": True},
+        }
+        record = {
+            "classification": "result",
+            "related_decision": "opp-delivery-test",
+            "source": "SyntheticVerifier",
+            "timestamp": "2026-10-20T10:00:00",
+            "verification": "verified",
+            "observation": str(verification_result),
+        }
+        self.evidence_engine.get_records.return_value = [record]
+
+        before_record = copy.deepcopy(record)
+        before_opportunities = copy.deepcopy(
+            self.opportunity_intelligence.list_opportunities.return_value
+        )
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.kernel.show_work_delivery_status()
+
+        rendered = output.getvalue()
+        self.assertIn("Delivery status: RECORDED AS VERIFIED", rendered)
+        self.assertIn("synthetic_test_service", rendered)
+        self.assertIn("report.txt", rendered)
+        self.assertEqual(record, before_record)
+        self.assertEqual(
+            self.opportunity_intelligence.list_opportunities.return_value,
+            before_opportunities,
+        )
+        self.evidence_engine.create_record.assert_not_called()
+        self.opportunity_intelligence.update_status.assert_not_called()
+
+    def test_failed_verification_check_does_not_prove_delivery(self):
+        verification_result = {
+            "verified": True,
+            "opportunity_id": "opp-delivery-test",
+            "service": "synthetic_test_service",
+            "deliverables": {"report.txt": True},
+            "verification": {"file_exists": True, "content_valid": False},
+            "summary": {"verified": True},
+        }
+        self.evidence_engine.get_records.return_value = [{
+            "classification": "result",
+            "related_decision": "opp-delivery-test",
+            "observation": str(verification_result),
+        }]
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.kernel.show_work_delivery_status()
+
+        self.assertIn(
+            "Delivery status: NOT VERIFIED / UNKNOWN",
+            output.getvalue(),
+        )
+        self.evidence_engine.create_record.assert_not_called()
+        self.opportunity_intelligence.update_status.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()
