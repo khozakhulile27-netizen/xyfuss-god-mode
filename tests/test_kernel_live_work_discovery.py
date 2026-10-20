@@ -449,5 +449,81 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
         self.kernel.work_hunter.request_candidate_promotion.assert_not_called()
 
 
+
+
+
+class TestKernelWorkResults(unittest.TestCase):
+    def setUp(self):
+        self.kernel = XyfussKernel.__new__(XyfussKernel)
+
+        self.record = {
+            "id": "result-test-001",
+            "classification": "result",
+            "related_decision": "opp-test-001",
+            "source": "FakeExecutor",
+            "timestamp": "2026-10-20T10:00:00",
+            "verification": "verified",
+            "observation": "{'status': 'completed', 'result': {'test': True}}",
+        }
+
+        self.evidence_engine = Mock()
+        self.evidence_engine.get_records.return_value = [self.record]
+
+        self.opportunity_intelligence = Mock()
+        self.opportunity_intelligence.list_opportunities.return_value = [
+            {
+                "opportunity_id": "opp-test-001",
+                "title": "Synthetic Test Opportunity",
+                "status": "accepted",
+            }
+        ]
+
+        self.kernel.evidence_engine = self.evidence_engine
+        self.kernel.opportunity_intelligence = self.opportunity_intelligence
+
+    def test_show_work_results_displays_saved_evidence_read_only(self):
+        records_before = copy.deepcopy(
+            self.evidence_engine.get_records.return_value
+        )
+        opportunities_before = copy.deepcopy(
+            self.opportunity_intelligence.list_opportunities.return_value
+        )
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.kernel.show_work_results()
+
+        message = output.getvalue()
+        self.assertIn("RECORDED WORK RESULTS", message)
+        self.assertIn("opp-test-001", message)
+        self.assertIn("Synthetic Test Opportunity", message)
+        self.assertIn("FakeExecutor", message)
+        self.assertIn("verified", message)
+        self.assertIn("Delivery verification was not rerun", message)
+
+        self.assertEqual(
+            self.evidence_engine.get_records.return_value,
+            records_before,
+        )
+        self.assertEqual(
+            self.opportunity_intelligence.list_opportunities.return_value,
+            opportunities_before,
+        )
+        self.evidence_engine.create_record.assert_not_called()
+
+    def test_show_work_results_reports_when_no_results_exist(self):
+        self.evidence_engine.get_records.return_value = []
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            self.kernel.show_work_results()
+
+        self.assertIn(
+            "No saved execution-result evidence was found",
+            output.getvalue(),
+        )
+        self.evidence_engine.create_record.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

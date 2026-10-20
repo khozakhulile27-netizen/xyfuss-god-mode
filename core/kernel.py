@@ -1731,6 +1731,12 @@ class XyfussKernel:
             "Review active pending human approval requests",
             requires_authentication=True,
         )
+        self.command_center.register(
+            "work results",
+            self.show_work_results,
+            "Review saved work execution evidence without executing or changing state",
+            requires_authentication=True,
+        )
 
         self.command_center.register(
             "work candidate renew",
@@ -4713,6 +4719,102 @@ class XyfussKernel:
                 opportunity.get("estimated_amount", 0),
                 opportunity.get("currency", "")
             )
+
+    def show_work_results(self):
+        """Review recorded execution evidence without changing work state."""
+        evidence_engine = getattr(self, "evidence_engine", None)
+        intelligence = getattr(self, "opportunity_intelligence", None)
+
+        print("\n===== RECORDED WORK RESULTS =====")
+
+        if evidence_engine is None or intelligence is None:
+            print("Work-result review is unavailable: required components are missing.")
+            return
+
+        try:
+            records = evidence_engine.get_records()
+            opportunities = intelligence.list_opportunities()
+        except Exception as error:
+            print("Unable to read saved work results:", type(error).__name__)
+            return
+
+        if not isinstance(records, list):
+            print("Saved evidence is unavailable in the expected format.")
+            return
+
+        if not isinstance(opportunities, list):
+            opportunities = []
+
+        opportunity_by_id = {}
+        for opportunity in opportunities:
+            if not isinstance(opportunity, dict):
+                continue
+            opportunity_id = (
+                opportunity.get("opportunity_id")
+                or opportunity.get("id")
+            )
+            if opportunity_id is not None:
+                opportunity_by_id[str(opportunity_id)] = opportunity
+
+        results = []
+        for record in records:
+            if not isinstance(record, dict):
+                continue
+
+            classification = record.get("classification")
+            if not classification:
+                classification = record.get("evidence_type")
+            if hasattr(classification, "value"):
+                classification = classification.value
+
+            if str(classification or "").lower() != "result":
+                continue
+
+            opportunity_id = record.get("related_decision")
+            if opportunity_id is None or not str(opportunity_id).strip():
+                continue
+
+            results.append((record, str(opportunity_id)))
+
+        print("Saved execution-result records:", len(results))
+
+        if not results:
+            print("No saved execution-result evidence was found.")
+        else:
+            for record, opportunity_id in results[-20:]:
+                opportunity = opportunity_by_id.get(opportunity_id, {})
+
+                print("\n----------------------------------------")
+                print("Opportunity ID:", opportunity_id)
+                print(
+                    "Opportunity title:",
+                    opportunity.get("title", "Not available in saved opportunities"),
+                )
+                print(
+                    "Opportunity status:",
+                    opportunity.get("status", "unknown"),
+                )
+                print("Evidence source:", record.get("source", "unknown"))
+                print("Evidence timestamp:", record.get("timestamp", "unknown"))
+                print(
+                    "Recorded execution evidence verification:",
+                    record.get("verification", "unknown"),
+                )
+
+                observation = record.get("observation")
+                if observation is None:
+                    observation = record.get("description", "")
+                summary = str(observation or "").replace("\\n", " ")
+                if len(summary) > 500:
+                    summary = summary[:497] + "..."
+                print("Recorded execution details:", summary or "Not available")
+
+        print(
+            "\nThis is a read-only review of saved evidence. "
+            "Delivery verification was not rerun. "
+            "Recorded execution verification does not, by itself, prove "
+            "that deliverables were independently verified or accepted."
+        )
 
     def show_opportunity_status(self):
 

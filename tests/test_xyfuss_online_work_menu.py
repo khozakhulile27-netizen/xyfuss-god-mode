@@ -75,3 +75,65 @@ def test_option_9_is_not_in_disconnected_fallback():
             return
 
     raise AssertionError("Disconnected-option fallback was not found")
+
+
+def test_option_10_routes_to_read_only_work_results_command():
+    menu = _online_work_menu()
+
+    for node in ast.walk(menu):
+        if not isinstance(node, ast.If):
+            continue
+
+        condition = node.test
+        if not (
+            isinstance(condition, ast.Compare)
+            and isinstance(condition.left, ast.Name)
+            and condition.left.id == "option"
+            and len(condition.ops) == 1
+            and isinstance(condition.ops[0], ast.Eq)
+            and len(condition.comparators) == 1
+            and isinstance(condition.comparators[0], ast.Constant)
+            and condition.comparators[0].value == "10"
+        ):
+            continue
+
+        expected = ast.parse(
+            'kernel.command_center.execute("work results")'
+        ).body[0]
+        assert any(
+            ast.dump(statement) == ast.dump(expected)
+            for statement in node.body
+        ), "Option 10 must route to work results"
+        return
+
+    raise AssertionError("Option 10 branch was not found")
+
+
+def test_option_10_is_not_in_disconnected_fallback():
+    menu = _online_work_menu()
+
+    for node in ast.walk(menu):
+        if not isinstance(node, ast.If):
+            continue
+
+        condition = node.test
+        if not (
+            isinstance(condition, ast.Compare)
+            and isinstance(condition.left, ast.Name)
+            and condition.left.id == "option"
+            and len(condition.ops) == 1
+            and isinstance(condition.ops[0], ast.In)
+        ):
+            continue
+
+        container = condition.comparators[0]
+        if isinstance(container, (ast.Set, ast.Tuple, ast.List)):
+            values = {
+                item.value
+                for item in container.elts
+                if isinstance(item, ast.Constant)
+            }
+            assert "10" not in values
+            return
+
+    raise AssertionError("Disconnected-option fallback was not found")
