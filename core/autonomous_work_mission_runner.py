@@ -531,6 +531,7 @@ class AutonomousWorkMissionRunner:
         result = self.work_lifecycle_coordinator.request_execution(
             opportunity_id=opportunity_id,
             inputs=inputs,
+            mission_id=str(mission.get("mission_id") or mission_id).strip(),
             risk=str(legitimacy.get("risk_level") or ""),
             reason="Request human approval to execute an authorized work mission.",
         )
@@ -629,6 +630,7 @@ class AutonomousWorkMissionRunner:
             opportunity_id=opportunity_id,
             approval_id=approval_id,
             inputs=inputs,
+            mission_id=str(mission.get("mission_id") or mission_id).strip(),
         )
 
         if not isinstance(lifecycle_result, dict):

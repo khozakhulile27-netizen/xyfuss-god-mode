@@ -37,6 +37,7 @@ class WorkLifecycleCoordinator:
         reason="Approved work execution requires human approval.",
         risk="",
         inputs=None,
+        mission_id=None,
     ):
         """Create and notify a scoped approval request for an accepted opportunity."""
         opportunity = self._get_opportunity(opportunity_id)
@@ -53,13 +54,24 @@ class WorkLifecycleCoordinator:
         if not isinstance(inputs, dict):
             inputs = {}
 
+        approval_metadata = {"inputs": inputs}
+        if mission_id is not None:
+            mission_id = str(mission_id).strip()
+            if not mission_id:
+                return {
+                    "status": "blocked",
+                    "reason": "mission_id_must_not_be_empty",
+                    "opportunity_id": opportunity_id,
+                }
+            approval_metadata["mission_id"] = mission_id
+
         approval = self.approval_service.create_request(
             action="execute_work",
             scope=f"Execute opportunity {opportunity_id}",
             reason=reason,
             risk=risk,
             opportunity_id=opportunity_id,
-            metadata={"inputs": inputs},
+            metadata=approval_metadata,
         )
 
         notified = self.approval_service.notify_request(approval)
@@ -222,7 +234,9 @@ class WorkLifecycleCoordinator:
             "policy_decision": decision,
         }
 
-    def execute_approved(self, opportunity_id, approval_id, inputs=None):
+    def execute_approved(
+        self, opportunity_id, approval_id, inputs=None, mission_id=None
+    ):
         """Execute one specifically approved opportunity and verify its delivery."""
         opportunity = self._get_opportunity(opportunity_id)
 
@@ -257,6 +271,26 @@ class WorkLifecycleCoordinator:
                 "opportunity_id": opportunity_id,
                 "approval_id": approval_id,
             }
+
+        approved_mission_id = str(
+            approval_metadata.get("mission_id") or ""
+        ).strip()
+        requested_mission_id = str(mission_id or "").strip()
+
+        # Mission-bound approvals cannot be used by another mission,
+        # or through a call that omits the mission identity.
+        if approved_mission_id or requested_mission_id:
+            if (
+                not approved_mission_id
+                or not requested_mission_id
+                or approved_mission_id != requested_mission_id
+            ):
+                return {
+                    "status": "approval_required",
+                    "reason": "Approval mission scope does not match.",
+                    "opportunity_id": opportunity_id,
+                    "approval_id": approval_id,
+                }
 
         approved_inputs = approval_metadata.get("inputs")
 

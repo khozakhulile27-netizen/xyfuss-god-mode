@@ -831,7 +831,8 @@ class _FakeWorkLifecycleCoordinator:
         self.calls = []
 
     def request_execution(
-        self, opportunity_id, reason="", risk="", inputs=None
+        self, opportunity_id, reason="", risk="", inputs=None,
+        mission_id=None,
     ):
         self.calls.append(
             {
@@ -840,6 +841,7 @@ class _FakeWorkLifecycleCoordinator:
                 "inputs": inputs,
                 "reason": reason,
                 "risk": risk,
+                "mission_id": mission_id,
             }
         )
         return {
@@ -848,13 +850,16 @@ class _FakeWorkLifecycleCoordinator:
             "approval_id": "fake-execution-approval-001",
         }
 
-    def execute_approved(self, opportunity_id, approval_id, inputs=None):
+    def execute_approved(
+        self, opportunity_id, approval_id, inputs=None, mission_id=None
+    ):
         self.calls.append(
             {
                 "action": "execute_approved",
                 "opportunity_id": opportunity_id,
                 "approval_id": approval_id,
                 "inputs": inputs,
+                "mission_id": mission_id,
             }
         )
         return {
@@ -1002,6 +1007,7 @@ class TestAuthorizedMissionExecution(unittest.TestCase):
                     "inputs": {
                         "input_path": "accepted.csv",
                     },
+                    "mission_id": mission["mission_id"],
                 }
             ],
         )
