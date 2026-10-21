@@ -269,3 +269,25 @@ def test_genuine_freelance_opportunity_with_availability_details_remains_actiona
     )
 
     assert result["page_type"] == "individual_opportunity"
+
+
+def test_service_advertisement_is_not_misclassified_as_a_work_opportunity():
+    classifier = WorkOpportunitySourceClassifier()
+
+    result = classifier.classify(
+        url="https://example.com/services/data-cleaning",
+        title="Freelance Data Cleaning Services",
+        text=(
+            "We offer freelance data-cleaning services. "
+            "Our responsibilities include data validation and reporting. "
+            "Contract services are available for businesses."
+        ),
+        observation={
+            "retrieval": {
+                "status": "SUCCESS",
+                "content_type": "text/html",
+            }
+        },
+    )
+
+    assert result["page_type"] == "unknown"

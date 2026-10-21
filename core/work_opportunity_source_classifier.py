@@ -277,6 +277,28 @@ class WorkOpportunitySourceClassifier:
             r"\bfreelanc(?:e|er)\b",
         )
 
+        service_patterns = (
+            r"\bwe offer\b.{0,80}\bservices?\b",
+        )
+        recruitment_patterns = (
+            r"\bapply now\b",
+            r"\bhow to apply\b",
+            r"\bapplication deadline\b",
+            r"\bneed(?:s)?\s+(?:a\s+)?freelancer\b",
+            r"\blooking for (?:a )?freelancer\b",
+            r"\bwe are hiring\b",
+            r"\bjob description\b",
+        )
+
+        advertises_services = any(
+            re.search(pattern, text) for pattern in service_patterns
+        )
+        shows_recruitment = any(
+            re.search(pattern, text) for pattern in recruitment_patterns
+        )
+        if advertises_services and not shows_recruitment:
+            return False
+
         matches = sum(
             1
             for pattern in patterns
