@@ -170,6 +170,9 @@ def online_work_menu():
         elif option == "11":
             kernel.command_center.execute("work delivery status")
 
+        elif option == "13":
+            kernel.command_center.execute("verified learning")
+
         elif option == "14":
             kernel.command_center.execute("opportunity status")
             kernel.command_center.execute("revenue")
@@ -177,7 +180,7 @@ def online_work_menu():
         elif option == "15":
             break
 
-        elif option in {"5", "7", "13"}:
+        elif option in {"5", "7"}:
             print(
                 "\nThis action is not yet fully connected to the Online Work menu."
                 "\nNo work was accepted, executed, delivered, or recorded."

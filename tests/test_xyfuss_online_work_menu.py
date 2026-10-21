@@ -264,3 +264,137 @@ def test_option_12_is_not_in_disconnected_fallback():
             return
 
     raise AssertionError("Disconnected-option fallback was not found")
+
+
+def test_option_13_routes_to_verified_learning_command():
+    menu = _online_work_menu()
+
+    for node in ast.walk(menu):
+        if not isinstance(node, ast.If):
+            continue
+        condition = node.test
+        if not (
+            isinstance(condition, ast.Compare)
+            and isinstance(condition.left, ast.Name)
+            and condition.left.id == "option"
+            and len(condition.ops) == 1
+            and isinstance(condition.ops[0], ast.Eq)
+            and len(condition.comparators) == 1
+            and isinstance(condition.comparators[0], ast.Constant)
+            and condition.comparators[0].value == "13"
+        ):
+            continue
+
+        expected = ast.parse(
+            'kernel.command_center.execute("verified learning")'
+        ).body[0]
+        assert any(
+            ast.dump(statement) == ast.dump(expected)
+            for statement in node.body
+        ), "Option 13 must route to verified learning"
+        return
+
+    raise AssertionError("Option 13 branch was not found")
+
+
+def test_option_13_is_not_in_disconnected_fallback():
+    menu = _online_work_menu()
+
+    for node in ast.walk(menu):
+        if not isinstance(node, ast.If):
+            continue
+        condition = node.test
+        if not (
+            isinstance(condition, ast.Compare)
+            and isinstance(condition.left, ast.Name)
+            and condition.left.id == "option"
+            and len(condition.ops) == 1
+            and isinstance(condition.ops[0], ast.In)
+            and len(condition.comparators) == 1
+        ):
+            continue
+
+        container = condition.comparators[0]
+        if isinstance(container, (ast.Set, ast.Tuple, ast.List)):
+            values = {
+                item.value
+                for item in container.elts
+                if isinstance(item, ast.Constant)
+            }
+            assert "13" not in values
+            return
+
+    raise AssertionError("Disconnected-option fallback was not found")
+
+
+def test_option_14_runs_opportunity_status_then_revenue():
+    menu = _online_work_menu()
+
+    for node in ast.walk(menu):
+        if not isinstance(node, ast.If):
+            continue
+
+        condition = node.test
+        if not (
+            isinstance(condition, ast.Compare)
+            and isinstance(condition.left, ast.Name)
+            and condition.left.id == "option"
+            and len(condition.ops) == 1
+            and isinstance(condition.ops[0], ast.Eq)
+            and len(condition.comparators) == 1
+            and isinstance(condition.comparators[0], ast.Constant)
+            and condition.comparators[0].value == "14"
+        ):
+            continue
+
+        expected = [
+            ast.parse(
+                'kernel.command_center.execute("opportunity status")'
+            ).body[0],
+            ast.parse(
+                'kernel.command_center.execute("revenue")'
+            ).body[0],
+        ]
+
+        actual = [
+            statement
+            for statement in node.body
+            if isinstance(statement, ast.Expr)
+            and isinstance(statement.value, ast.Call)
+        ]
+
+        assert [ast.dump(statement) for statement in actual] == [
+            ast.dump(statement) for statement in expected
+        ], "Option 14 must run opportunity status before revenue"
+        return
+
+    raise AssertionError("Option 14 branch was not found")
+
+
+def test_option_15_exits_online_work_menu():
+    menu = _online_work_menu()
+
+    for node in ast.walk(menu):
+        if not isinstance(node, ast.If):
+            continue
+
+        condition = node.test
+        if not (
+            isinstance(condition, ast.Compare)
+            and isinstance(condition.left, ast.Name)
+            and condition.left.id == "option"
+            and len(condition.ops) == 1
+            and isinstance(condition.ops[0], ast.Eq)
+            and len(condition.comparators) == 1
+            and isinstance(condition.comparators[0], ast.Constant)
+            and condition.comparators[0].value == "15"
+        ):
+            continue
+
+        assert any(
+            isinstance(statement, ast.Break)
+            for statement in node.body
+        ), "Option 15 must exit the menu loop"
+        return
+
+    raise AssertionError("Option 15 branch was not found")

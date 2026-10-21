@@ -39,6 +39,7 @@ from core.feature_validator import FeatureValidator
 from core.feature_manager import FeatureManager
 from core.impact_engine import ImpactEngine
 from core.revenue_tracker import RevenueTracker
+from core.learning_retriever import LearningRetriever
 from core.commerce_opportunity import CommerceOpportunityEngine
 from core.payment_profile import PaymentProfile
 from core.payment_gateway import PaymentGateway
@@ -1662,6 +1663,12 @@ class XyfussKernel:
             "revenue transactions",
             self.show_revenue_transactions,
             "List verified revenue transactions"
+        )
+
+        self.command_center.register(
+            "verified learning",
+            self.show_verified_learning,
+            "Review previously recorded, verified successful learning",
         )
 
         self.command_center.register(
@@ -3826,6 +3833,23 @@ class XyfussKernel:
     def show_revenue_transactions(self):
 
         self.revenue_tracker.list_transactions()
+
+    def show_verified_learning(self):
+        """Display existing verified successful learning without changing records."""
+        retriever = LearningRetriever("data")
+        records = retriever.retrieve(query="learning", limit=10)
+
+        print("\n===== VERIFIED LEARNING =====")
+        if not records:
+            print("No matching verified successful learning records were found.")
+            print("Learning storage:", retriever.status()["learning_file"])
+            return
+
+        for index, record in enumerate(records, start=1):
+            print(f"\n{index}.")
+            print(json.dumps(record, ensure_ascii=False, indent=2))
+
+        print(f"\nDisplayed {len(records)} verified learning record(s).")
 
     def prepare_work_mission_interactively(self):
         """Prepare an existing mission only through the mission runner."""
