@@ -228,3 +228,44 @@ def test_classifies_unavailable_product_page_as_invalid_content():
     )
 
     assert result["page_type"] == "invalid_content"
+
+
+def test_classifies_unavailable_item_message_as_invalid_content():
+    classifier = WorkOpportunitySourceClassifier()
+
+    result = classifier.classify(
+        url="https://example.com/catalog/item",
+        title="Data Cleaning Service",
+        text="This item is unavailable right now.",
+        observation={
+            "retrieval": {
+                "status": "SUCCESS",
+                "content_type": "text/html",
+            }
+        },
+    )
+
+    assert result["page_type"] == "invalid_content"
+
+
+def test_genuine_freelance_opportunity_with_availability_details_remains_actionable():
+    classifier = WorkOpportunitySourceClassifier()
+
+    result = classifier.classify(
+        url="https://example.com/freelance/data-cleaning-project",
+        title="Freelance Data Cleaning Project",
+        text=(
+            "We need a freelancer to clean and validate a dataset. "
+            "Responsibilities include removing duplicates and checking "
+            "missing values. Requirements include Python and pandas. "
+            "The successful applicant must be available this week."
+        ),
+        observation={
+            "retrieval": {
+                "status": "SUCCESS",
+                "content_type": "text/html",
+            }
+        },
+    )
+
+    assert result["page_type"] == "individual_opportunity"
