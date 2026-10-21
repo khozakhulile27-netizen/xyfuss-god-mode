@@ -70,6 +70,39 @@ class ArbeitnowSearchProviderTests(unittest.TestCase):
 
         self.assertEqual(results, [])
 
+    def test_data_analyst_query_rejects_unrelated_title(self):
+        jobs = [
+            {
+                "title": "Fullstack Engineer, Investigator Tools",
+                "url": "https://example.com/fullstack-engineer",
+                "description": (
+                    "Our platform unifies data across teams. "
+                    "Business analyst tools support financial operations."
+                ),
+                "tags": ["Engineering"],
+                "remote": False,
+            },
+        ]
+
+        results = self.search_with_jobs("data analyst", jobs)
+
+        self.assertEqual(results, [])
+
+    def test_remote_data_analyst_query_rejects_data_architect_title(self):
+        jobs = [
+            {
+                "title": "Senior Data Architect",
+                "url": "https://example.com/data-architect",
+                "description": "Experienced analyst for enterprise data systems.",
+                "tags": ["Architecture"],
+                "remote": True,
+            },
+        ]
+
+        results = self.search_with_jobs("remote data analyst", jobs)
+
+        self.assertEqual(results, [])
+
     def test_matching_remote_listing_preserves_source_metadata(self):
         jobs = [
             {

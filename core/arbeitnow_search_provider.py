@@ -92,13 +92,28 @@ class ArbeitnowSearchProvider:
             if remote_requested and job.get("remote") is not True:
                 continue
 
-            searchable = (
-                title + " " + description + " "
-                + " ".join(map(str, job.get("tags") or []))
-            ).lower()
-            score = sum(1 for term in terms if term in searchable)
+            title_lower = title.lower()
+            tags_text = " ".join(map(str, job.get("tags") or [])).lower()
+
+            score = 0
+            for term in terms:
+                if term in title_lower:
+                    score += 2
+                elif term in tags_text:
+                    score += 1
+                elif term in description.lower():
+                    score += 1
+
             if terms and score < 2:
                 continue
+
+            if len(terms) >= 2:
+                title_term_count = sum(
+                    1 for term in terms
+                    if term in title_lower
+                )
+                if title_term_count < 2:
+                    continue
 
             tags = job.get("tags")
             matches.append({
