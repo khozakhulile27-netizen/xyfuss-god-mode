@@ -785,6 +785,60 @@ class WorkOpportunityDiscovery:
         return unknown
 
     @staticmethod
+    def _assess_geographic_eligibility(structured_data):
+        """Assess location eligibility using explicit source-published job data.
+
+        Remote work alone does not establish eligibility for South African
+        applicants. Missing or inconclusive location rules remain unknown.
+        """
+        if not isinstance(structured_data, dict):
+            return "unknown"
+
+        records = structured_data.get("records", [])
+        if not isinstance(records, list):
+            return "unknown"
+
+        for record in records:
+            if not isinstance(record, dict):
+                continue
+
+            record_type = record.get("@type", [])
+            if isinstance(record_type, str):
+                record_types = [record_type]
+            elif isinstance(record_type, list):
+                record_types = record_type
+            else:
+                continue
+
+            if not any(
+                isinstance(item, str) and item.rsplit("/", 1)[-1] == "JobPosting"
+                for item in record_types
+            ):
+                continue
+
+            requirements = record.get("applicantLocationRequirements", [])
+            if isinstance(requirements, (str, dict)):
+                requirements = [requirements]
+            if not isinstance(requirements, list):
+                continue
+
+            for requirement in requirements:
+                if isinstance(requirement, str):
+                    country_name = requirement
+                elif isinstance(requirement, dict):
+                    country_name = requirement.get("name", "")
+                else:
+                    continue
+
+                if (
+                    isinstance(country_name, str)
+                    and country_name.strip().casefold() == "south africa"
+                ):
+                    return "eligible"
+
+        return "unknown"
+
+    @staticmethod
     def _structured_job_text(structured_data, max_chars=6000):
         """
         Build bounded analysis text from observed Schema.org JobPosting data.
@@ -2048,6 +2102,14 @@ class WorkOpportunityDiscovery:
             application_mode=application_mode,
         )
 
+        geographic_eligibility = self._assess_geographic_eligibility(
+            structured_data
+        )
+        if geographic_eligibility == "unknown" and isinstance(metadata, dict):
+            existing_geography = metadata.get("geographic_eligibility")
+            if existing_geography in ("eligible", "ineligible", "unknown"):
+                geographic_eligibility = existing_geography
+
         candidate = {
             "lane": lane,
             "title": title,
@@ -2065,6 +2127,7 @@ class WorkOpportunityDiscovery:
                     if isinstance(metadata, dict)
                     else {}
                 ),
+                "geographic_eligibility": geographic_eligibility,
                 "compensation": compensation,
             "lane_classification": lane_classification,
             "source_classification": source_classification,

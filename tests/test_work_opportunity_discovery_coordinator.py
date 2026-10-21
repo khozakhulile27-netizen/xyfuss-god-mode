@@ -469,6 +469,9 @@ class WorkOpportunityDiscoveryCoordinatorTests(unittest.TestCase):
                         "source_type": "web",
                         "lane": "xyfuss_capability",
                         "category": "data",
+                        "metadata": {
+                            "geographic_eligibility": "unknown",
+                        },
                         "skills": [
                             "data_cleaning",
                             "data_validation",
@@ -631,6 +634,10 @@ class WorkOpportunityDiscoveryCoordinatorTests(unittest.TestCase):
 
                 candidate = investigation["candidate"]
 
+                self.assertEqual(
+                    candidate["metadata"]["geographic_eligibility"],
+                    "unknown",
+                )
                 self.assertEqual(
                     candidate["lane"],
                     "xyfuss_capability",

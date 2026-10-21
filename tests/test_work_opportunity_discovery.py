@@ -2595,3 +2595,54 @@ def test_application_classifier_preserves_text_only_compatibility():
     assert result["mode"] == "application"
     assert result["application_indicator"] is True
     assert result["direct_indicator"] is False
+
+
+def test_geographic_eligibility_accepts_explicit_south_africa():
+    result = WorkOpportunityDiscovery._assess_geographic_eligibility(
+        {
+            "records": [
+                {
+                    "@type": "JobPosting",
+                    "jobLocationType": "TELECOMMUTE",
+                    "applicantLocationRequirements": [
+                        {"@type": "Country", "name": "South Africa"}
+                    ],
+                }
+            ]
+        }
+    )
+
+    assert result == "eligible"
+
+
+def test_geographic_eligibility_remains_unknown_without_location_rules():
+    result = WorkOpportunityDiscovery._assess_geographic_eligibility(
+        {
+            "records": [
+                {
+                    "@type": "JobPosting",
+                    "jobLocationType": "TELECOMMUTE",
+                }
+            ]
+        }
+    )
+
+    assert result == "unknown"
+
+
+def test_other_applicant_locations_do_not_prove_south_african_eligibility():
+    result = WorkOpportunityDiscovery._assess_geographic_eligibility(
+        {
+            "records": [
+                {
+                    "@type": "JobPosting",
+                    "jobLocationType": "TELECOMMUTE",
+                    "applicantLocationRequirements": [
+                        {"@type": "Country", "name": "Germany"}
+                    ],
+                }
+            ]
+        }
+    )
+
+    assert result == "unknown"
