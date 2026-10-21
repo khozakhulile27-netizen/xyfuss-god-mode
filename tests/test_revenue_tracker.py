@@ -190,5 +190,41 @@ class TestRevenueTracker(unittest.TestCase):
         )
 
 
+    def test_list_transactions_excludes_non_real_records_by_default(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+
+        self.tracker.records = [
+            {"transaction_id": "REAL-001", "source": "test_source",
+             "amount": 100.0, "currency": "ZAR", "record_type": "real",
+             "verified": True},
+            {"transaction_id": "TEST-001", "source": "test_source",
+             "amount": 50.0, "currency": "ZAR", "record_type": "test",
+             "verified": True},
+            {"transaction_id": "SIM-001", "source": "test_source",
+             "amount": 25.0, "currency": "ZAR", "record_type": "simulation",
+             "verified": True},
+        ]
+
+        output = StringIO()
+        with redirect_stdout(output):
+            self.tracker.list_transactions()
+
+        report = output.getvalue()
+        self.assertIn("REAL-001", report)
+        self.assertNotIn("TEST-001", report)
+        self.assertNotIn("SIM-001", report)
+
+    def test_list_transactions_uses_accurate_heading(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+
+        output = StringIO()
+        with redirect_stdout(output):
+            self.tracker.list_transactions()
+
+        self.assertNotIn("VERIFIED REVENUE", output.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

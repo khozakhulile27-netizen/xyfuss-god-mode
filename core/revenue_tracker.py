@@ -527,11 +527,11 @@ class RevenueTracker:
 
     def list_transactions(
         self,
-        include_non_real=True
+        include_non_real=False
     ):
 
         print(
-            "\n===== VERIFIED REVENUE ====="
+            "\n===== REVENUE TRANSACTIONS ====="
         )
 
         records = (
