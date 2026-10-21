@@ -11,20 +11,67 @@ from core.work_service_matcher import WorkServiceMatcher
 from core.work_service_registry import WorkServiceRegistry
 
 
+class PreparedHTMLCollector(GlobalCollector):
+    """Test-only collector that avoids making network requests."""
+
+    def __init__(self, content_path, timeout=5, max_content_bytes=50000):
+        super().__init__(
+            timeout=timeout,
+            max_content_bytes=max_content_bytes,
+        )
+        self.content_path = content_path
+
+    def collect_url(
+        self,
+        url,
+        source_name="public_web",
+        source_type="web",
+    ):
+        with open(self.content_path, "rb") as file:
+            content = file.read(self.max_content_bytes)
+
+        return {
+            "type": "external_observation",
+            "source": {
+                "name": str(source_name),
+                "source_type": str(source_type),
+                "url": str(url),
+            },
+            "retrieval": {
+                "status": "SUCCESS",
+                "http_status": 200,
+                "content_type": "text/html",
+            },
+            "content_available": bool(content),
+            "content": content,
+            "content_validation": {
+                "accepted": True,
+                "status": "accepted",
+                "reason": "text_content",
+                "content_type": "text/html",
+            },
+            "summary": "Prepared HTML test fixture; no network request made.",
+            "processed": False,
+            "collected_at": "test-fixture",
+        }
+
+
 class SilentHandler(SimpleHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
 
 
-class TestableWorkOpportunityDiscovery(WorkOpportunityDiscovery):
+class IsolatedWorkOpportunityDiscoveryFixture(WorkOpportunityDiscovery):
     def qualify_work_opportunity(
         self,
         requirement_specification,
         opportunity_type_classification=None,
+        **kwargs,
     ):
         return {
             "qualified": True,
             "reason": "Test isolates requirement evidence input.",
+            "work_evidence": {"observed": True},
             "signals": [],
             "corroborating_signals": [],
         }
@@ -42,7 +89,7 @@ class RecordingRequirementInvestigator:
         }
 
 
-def run_test():
+def test_work_opportunity_evidence_isolation():
     with tempfile.TemporaryDirectory() as temp_dir:
         page_path = os.path.join(temp_dir, "opportunity.html")
 
@@ -114,14 +161,15 @@ def run_test():
                 ),
             )
 
-            collector = GlobalCollector(
+            collector = PreparedHTMLCollector(
+                page_path,
                 timeout=5,
                 max_content_bytes=50000,
             )
 
             investigator = RecordingRequirementInvestigator()
 
-            discovery = TestableWorkOpportunityDiscovery(
+            discovery = IsolatedWorkOpportunityDiscoveryFixture(
                 collector=collector,
                 work_hunter=hunter,
                 requirement_investigator=investigator,
@@ -173,5 +221,5 @@ def run_test():
 
 
 if __name__ == "__main__":
-    run_test()
+    test_work_opportunity_evidence_isolation()
     print("OK")

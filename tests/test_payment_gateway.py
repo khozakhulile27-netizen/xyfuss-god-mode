@@ -150,5 +150,55 @@ class TestPaymentGateway(unittest.TestCase):
             )
 
 
+    def test_revenue_recording_failure_is_reported(self):
+        from unittest.mock import Mock, patch
+
+        revenue = Mock()
+        revenue.record_payment.return_value = False
+        self.gateway.revenue_tracker = revenue
+
+        order = self.gateway.create_order(
+            title="Revenue Failure Regression Test",
+            amount=100.00,
+        )
+
+        event = {
+            "id": "evt_revenue_failure_test",
+            "type": "checkout.session.completed",
+            "data": {
+                "object": {
+                    "id": "cs_revenue_failure_test",
+                    "payment_intent": "pi_revenue_failure_test",
+                    "payment_status": "paid",
+                    "metadata": {
+                        "xyfuss_order_id": order["order_id"],
+                    },
+                    "amount_total": 10000,
+                    "currency": "zar",
+                }
+            },
+        }
+
+        with patch.object(
+            self.gateway,
+            "verify_webhook",
+            return_value=event,
+        ):
+            result = self.gateway.process_webhook(
+                payload=b"controlled test fixture",
+                signature="controlled-test-signature",
+            )
+
+        revenue.record_payment.assert_called_once()
+        self.assertEqual(
+            self.order_store.get(order["order_id"])["status"],
+            "paid",
+        )
+        self.assertFalse(
+            result.get("revenue_recorded", True),
+            "Gateway must report that revenue recording failed.",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

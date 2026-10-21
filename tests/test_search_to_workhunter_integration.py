@@ -14,12 +14,57 @@ from core.work_service_matcher import WorkServiceMatcher
 from core.work_service_registry import WorkServiceRegistry
 
 
+class PreparedHTMLCollector(GlobalCollector):
+    """Test-only collector that avoids making network requests."""
+
+    def __init__(self, content_path, timeout=5, max_content_bytes=50000):
+        super().__init__(
+            timeout=timeout,
+            max_content_bytes=max_content_bytes,
+        )
+        self.content_path = content_path
+
+    def collect_url(
+        self,
+        url,
+        source_name="public_web",
+        source_type="web",
+    ):
+        with open(self.content_path, "rb") as file:
+            content = file.read(self.max_content_bytes)
+
+        return {
+            "type": "external_observation",
+            "source": {
+                "name": str(source_name),
+                "source_type": str(source_type),
+                "url": str(url),
+            },
+            "retrieval": {
+                "status": "SUCCESS",
+                "http_status": 200,
+                "content_type": "text/html",
+            },
+            "content_available": bool(content),
+            "content": content,
+            "content_validation": {
+                "accepted": True,
+                "status": "accepted",
+                "reason": "text_content",
+                "content_type": "text/html",
+            },
+            "summary": "Prepared HTML test fixture; no network request made.",
+            "processed": False,
+            "collected_at": "test-fixture",
+        }
+
+
 class SilentHandler(SimpleHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
 
 
-class TestSearchProvider(WorkOpportunitySearchProvider):
+class LocalSearchProviderFixture(WorkOpportunitySearchProvider):
     def __init__(self, url):
         self.url = url
 
@@ -44,7 +89,7 @@ class TestSearchProvider(WorkOpportunitySearchProvider):
         ]
 
 
-def run_test():
+def test_search_to_workhunter_integration():
     with tempfile.TemporaryDirectory() as temp_dir:
         page_path = os.path.join(temp_dir, "opportunity.html")
 
@@ -143,7 +188,8 @@ def run_test():
                 ),
             )
 
-            collector = GlobalCollector(
+            collector = PreparedHTMLCollector(
+                page_path,
                 timeout=5,
                 max_content_bytes=50000,
             )
@@ -160,7 +206,7 @@ def run_test():
                 + "/opportunity.html"
             )
 
-            provider = TestSearchProvider(url)
+            provider = LocalSearchProviderFixture(url)
             url_discovery = WorkOpportunityURLDiscovery()
 
             search_result = url_discovery.search(
@@ -217,4 +263,4 @@ def run_test():
 
 
 if __name__ == "__main__":
-    run_test()
+    test_search_to_workhunter_integration()

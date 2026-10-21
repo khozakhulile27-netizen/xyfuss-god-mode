@@ -190,6 +190,29 @@ class TestRevenueTracker(unittest.TestCase):
         )
 
 
+    def test_summary_excludes_unverified_real_records(self):
+        self.tracker.records = [
+            {
+                "transaction_id": "VERIFIED-001",
+                "amount": 100.0,
+                "currency": "ZAR",
+                "record_type": "real",
+                "verified": True,
+            },
+            {
+                "transaction_id": "UNVERIFIED-001",
+                "amount": 900.0,
+                "currency": "ZAR",
+                "record_type": "real",
+                "verified": False,
+            },
+        ]
+
+        self.assertEqual(
+            self.tracker.summary(),
+            {"ZAR": 100.0},
+        )
+
     def test_list_transactions_excludes_non_real_records_by_default(self):
         from contextlib import redirect_stdout
         from io import StringIO

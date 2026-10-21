@@ -441,20 +441,15 @@ class RevenueTracker:
         include_non_real=False
     ):
 
-        if include_non_real:
-
-            records = self.records
-
-        else:
-
-            records = [
-                record
-                for record in self.records
-                if record.get(
-                    "record_type",
-                    "real"
-                ) == "real"
-            ]
+        records = [
+            record
+            for record in self.records
+            if record.get("verified") is True
+            and (
+                include_non_real
+                or record.get("record_type", "real") == "real"
+            )
+        ]
 
         totals = {}
 
@@ -513,11 +508,11 @@ class RevenueTracker:
             len([
                 record
                 for record in self.records
-                if include_non_real
-                or record.get(
-                    "record_type",
-                    "real"
-                ) == "real"
+                if record.get("verified") is True
+                and (
+                    include_non_real
+                    or record.get("record_type", "real") == "real"
+                )
             ])
         )
 

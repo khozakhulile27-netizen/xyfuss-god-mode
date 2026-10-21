@@ -405,6 +405,9 @@ class PaymentGateway:
             "event_type": event["type"],
             "event_id": event["id"],
             "order": verified_order,
+            "revenue_recorded": (
+                verified_order.get("revenue_recorded") is True
+            ),
             "work_authorized": self.can_start_work(
                 verified_order
             ),
@@ -453,7 +456,7 @@ class PaymentGateway:
         order["status"] = "paid"
         order["transaction_id"] = transaction_id
         order["payment_provider_verified"] = True
-        order["payment_verification_source"] = "stripe_webhook"
+        order["payment_verification_source"] = f"{self.provider}_webhook"
         order["paid_at"] = datetime.now().isoformat()
         order["evidence"] = (
             evidence
@@ -473,42 +476,56 @@ class PaymentGateway:
         # RECORD VERIFIED REVENUE
         # -------------------------------------------------
 
+        order["revenue_recorded"] = False
+
         if self.revenue_tracker is not None:
-            self.revenue_tracker.record_payment(
-                transaction_id=transaction_id,
-                source=(
-                    "order:"
-                    f"{order.get('order_id')}"
-                ),
-                amount=order.get("amount", 0),
-                currency=order.get(
-                    "currency",
-                    self.currency,
-                ),
-                received_at=order.get(
-                    "paid_at"
-                ),
-                verification=True,
-                description=(
-                    "Full payment for "
-                    f"{order.get('title', '')}"
-                ),
-                category="customer_payment",
-                customer_reference=order.get(
-                    "customer_reference"
-                ),
-                evidence=order.get(
-                    "evidence",
-                    [],
-                ),
-                metadata={
-                    "xyfuss_order_id": order.get(
-                        "order_id"
+            try:
+                revenue_result = self.revenue_tracker.record_payment(
+                    transaction_id=transaction_id,
+                    source=(
+                        "order:"
+                        f"{order.get('order_id')}"
                     ),
-                    "payment_provider": self.provider,
-                    "payment_confirmation": True,
-                },
-                record_type="real",
+                    amount=order.get("amount", 0),
+                    currency=order.get(
+                        "currency",
+                        self.currency,
+                    ),
+                    received_at=order.get(
+                        "paid_at"
+                    ),
+                    verification=True,
+                    description=(
+                        "Full payment for "
+                        f"{order.get('title', '')}"
+                    ),
+                    category="customer_payment",
+                    customer_reference=order.get(
+                        "customer_reference"
+                    ),
+                    evidence=order.get(
+                        "evidence",
+                        [],
+                    ),
+                    metadata={
+                        "xyfuss_order_id": order.get(
+                            "order_id"
+                        ),
+                        "payment_provider": self.provider,
+                        "payment_confirmation": True,
+                    },
+                    record_type="real",
+                )
+                order["revenue_recorded"] = (
+                    revenue_result is True
+                )
+            except Exception:
+                order["revenue_recorded"] = False
+
+        if self.order_store is not None:
+            self.order_store.update(
+                order["order_id"],
+                order,
             )
 
         if self.audit_log is not None:
@@ -548,5 +565,5 @@ class PaymentGateway:
             == "paid"
             and order.get("payment_provider_verified") is True
             and order.get("payment_verification_source")
-            == "stripe_webhook"
+            == f"{self.provider}_webhook"
         )
