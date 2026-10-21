@@ -180,12 +180,6 @@ def online_work_menu():
         elif option == "15":
             break
 
-        elif option in {"5", "7"}:
-            print(
-                "\nThis action is not yet fully connected to the Online Work menu."
-                "\nNo work was accepted, executed, delivered, or recorded."
-            )
-
         else:
             print("Invalid option. Choose a number from 1 to 15.")
 
