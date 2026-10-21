@@ -210,3 +210,21 @@ def test_classifies_retrieval_failure_separately_from_invalid_content():
 
     assert result["page_type"] == "retrieval_failed"
     assert result["confidence"] == "low"
+
+
+def test_classifies_unavailable_product_page_as_invalid_content():
+    classifier = WorkOpportunitySourceClassifier()
+
+    result = classifier.classify(
+        url="https://example.com/jobs/data-cleaning",
+        title="Data Cleaning and Preparation",
+        text="Sorry, this product is unavailable. Please choose another product.",
+        observation={
+            "retrieval": {
+                "status": "SUCCESS",
+                "content_type": "text/html",
+            }
+        },
+    )
+
+    assert result["page_type"] == "invalid_content"

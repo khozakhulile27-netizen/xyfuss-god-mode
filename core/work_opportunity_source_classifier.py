@@ -77,6 +77,20 @@ class WorkOpportunitySourceClassifier:
 
         combined = f"{title}\n{text}".lower()
 
+        unavailable_patterns = (
+            r"\bsorry,?\s+this\s+(?:product|item)\s+is\s+unavailable\b",
+            r"\bthis\s+(?:product|item)\s+is\s+unavailable\b",
+        )
+        if any(
+            re.search(pattern, combined)
+            for pattern in unavailable_patterns
+        ):
+            return self._result(
+                self.INVALID_CONTENT,
+                "high",
+                ["Page explicitly reports that its product or item is unavailable."],
+            )
+
         if self._looks_like_index(combined, url):
             return self._result(
                 self.OPPORTUNITY_INDEX,
