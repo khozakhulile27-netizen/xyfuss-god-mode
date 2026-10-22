@@ -128,6 +128,9 @@ class ArbeitnowSearchProviderTests(unittest.TestCase):
             results[0]["metadata"]["company"],
             "Example Company",
         )
+        self.assertEqual(results[0]["company"], "Example Company")
+        self.assertEqual(results[0]["location"], "Remote")
+        self.assertTrue(results[0]["remote"])
 
     def test_empty_query_is_rejected_without_network_request(self):
         with patch(

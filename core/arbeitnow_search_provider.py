@@ -124,6 +124,9 @@ class ArbeitnowSearchProvider:
                 "source_type": "provider_opportunity",
                 "category": "employment",
                 "skills": tags if isinstance(tags, list) else [],
+                "company": job.get("company_name"),
+                "location": job.get("location"),
+                "remote": job.get("remote"),
                 "metadata": {
                     "company": job.get("company_name"),
                     "location": job.get("location"),
