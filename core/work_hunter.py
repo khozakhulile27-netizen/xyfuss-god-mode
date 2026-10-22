@@ -927,6 +927,10 @@ class WorkHunter:
                     "service_match",
                     {},
                 ),
+                "legitimacy_assessment": candidate.get(
+                    "legitimacy_assessment",
+                    {},
+                ),
                 **(
                     candidate.get("metadata")
                     if isinstance(

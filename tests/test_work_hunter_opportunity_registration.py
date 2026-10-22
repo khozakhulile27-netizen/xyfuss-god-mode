@@ -1004,6 +1004,19 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
 
             self.assertEqual(first_result["status"], "discovered")
 
+            persisted_opportunities = json.loads(
+                Path(opportunities_path).read_text(encoding="utf-8")
+            )
+            registered_opportunity = next(
+                item
+                for item in persisted_opportunities
+                if item["opportunity_id"] == first_result["opportunity_id"]
+            )
+            self.assertEqual(
+                registered_opportunity["metadata"]["legitimacy_assessment"],
+                candidate["legitimacy_assessment"],
+            )
+
             second_result = hunter.register_opportunity(
                 candidate["candidate_id"],
                 approval_id=approval_request["approval_id"],
