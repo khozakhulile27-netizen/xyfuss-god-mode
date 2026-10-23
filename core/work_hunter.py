@@ -139,6 +139,144 @@ class WorkHunter:
         return "work_" + digest
 
     # -------------------------------------------------
+    # DUPLICATE REVIEW
+    # -------------------------------------------------
+
+    @staticmethod
+    def _normalise_duplicate_text(value):
+        import re
+        from html import unescape
+
+        text = unescape(str(value or ""))
+        text = re.sub(r"<[^>]+>", " ", text)
+        return " ".join(text.strip().lower().split())
+
+    def _duplicate_similarity(self, first, second):
+        from difflib import SequenceMatcher
+
+        first_text = self._normalise_duplicate_text(first)
+        second_text = self._normalise_duplicate_text(second)
+
+        if not first_text or not second_text:
+            return 0.0
+
+        return SequenceMatcher(
+            None,
+            first_text,
+            second_text,
+        ).ratio()
+
+    def review_possible_duplicate(self, record):
+        if not isinstance(record, dict):
+            return {
+                "status": "not_checked",
+                "reason": "record_invalid",
+            }
+
+        metadata = (
+            record.get("metadata")
+            if isinstance(record.get("metadata"), dict)
+            else {}
+        )
+
+        company = self._normalise_duplicate_text(
+            metadata.get("company")
+        )
+
+        title = self._normalise_duplicate_text(
+            record.get("title")
+        )
+
+        description = self._normalise_duplicate_text(
+            record.get("description")
+        )
+
+        if not company or not title:
+            return {
+                "status": "not_checked",
+                "reason": "insufficient_identity_fields",
+            }
+
+        best_match = None
+        best_similarity = 0.0
+
+        for existing in self.candidates:
+            if not isinstance(existing, dict):
+                continue
+
+            if existing.get("candidate_id") == record.get(
+                "candidate_id"
+            ):
+                continue
+
+            existing_metadata = (
+                existing.get("metadata")
+                if isinstance(
+                    existing.get("metadata"),
+                    dict,
+                )
+                else {}
+            )
+
+            existing_company = self._normalise_duplicate_text(
+                existing_metadata.get("company")
+            )
+
+            if not existing_company or existing_company != company:
+                continue
+
+            existing_title = self._normalise_duplicate_text(
+                existing.get("title")
+            )
+
+            title_similarity = self._duplicate_similarity(
+                title,
+                existing_title,
+            )
+
+            description_similarity = self._duplicate_similarity(
+                description,
+                existing.get("description"),
+            )
+
+            similarity = (
+                (title_similarity * 0.4)
+                + (description_similarity * 0.6)
+            )
+
+            if similarity > best_similarity:
+                best_similarity = similarity
+                best_match = existing
+
+        if best_match is None:
+            return {
+                "status": "not_duplicate",
+                "similarity": 0.0,
+            }
+
+        if best_similarity >= 0.90:
+            return {
+                "status": "possible_duplicate",
+                "similarity": round(
+                    best_similarity,
+                    4,
+                ),
+                "matched_candidate_id": best_match.get(
+                    "candidate_id"
+                ),
+                "matched_url": best_match.get("url"),
+                "review_required": True,
+            }
+
+        return {
+            "status": "not_duplicate",
+            "similarity": round(
+                best_similarity,
+                4,
+            ),
+        }
+
+    # -------------------------------------------------
     # CANDIDATE VALIDATION
     # -------------------------------------------------
 
@@ -626,6 +764,14 @@ class WorkHunter:
 
             existing.update(record)
             record = existing
+
+        duplicate_review = self.review_possible_duplicate(
+            record
+        )
+        record["duplicate_review"] = duplicate_review
+
+        if duplicate_review.get("status") == "possible_duplicate":
+            record["next_action"] = "hold"
 
         self.last_candidate = record
         self.save()

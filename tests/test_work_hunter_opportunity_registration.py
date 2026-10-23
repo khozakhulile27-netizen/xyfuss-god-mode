@@ -1287,6 +1287,131 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
                     )
 
 
+    def test_similar_listings_are_flagged_without_removing_either(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            registry = WorkServiceRegistry(
+                file_path=os.path.join(temp_dir, "services.json")
+            )
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=WorkServiceMatcher(registry),
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                file_path=os.path.join(temp_dir, "candidates.json"),
+            )
+
+            description = (
+                "Mozilla seeks a senior data analyst to analyse telemetry "
+                "and browser engine data using SQL. The contractor will "
+                "investigate datasets, validate results, and document findings."
+            )
+
+            first = hunter.hunt_candidate({
+                "lane": "coding",
+                "title": "Contract Senior Data Analyst",
+                "source": "arbeitnow",
+                "url": "https://example.com/jobs/data-analyst",
+                "description": description,
+                "metadata": {"company": "Mozilla"},
+            })
+
+            second = hunter.hunt_candidate({
+                "lane": "coding",
+                "title": "Contract Senior Data Analyst",
+                "source": "arbeitnow",
+                "url": "https://example.co.uk/jobs/data-analyst",
+                "description": description + " ",
+                "metadata": {"company": "Mozilla"},
+            })
+
+            self.assertEqual(
+                second["duplicate_review"]["status"],
+                "possible_duplicate",
+            )
+            self.assertEqual(second["next_action"], "hold")
+            self.assertEqual(len(hunter.candidates), 2)
+            self.assertEqual(
+                {item["url"] for item in hunter.candidates},
+                {
+                    "https://example.com/jobs/data-analyst",
+                    "https://example.co.uk/jobs/data-analyst",
+                },
+            )
+
+
+
+    def test_duplicate_review_normalises_html_descriptions(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            registry = WorkServiceRegistry(
+                file_path=os.path.join(temp_dir, "services.json")
+            )
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=WorkServiceMatcher(registry),
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                file_path=os.path.join(temp_dir, "candidates.json"),
+            )
+
+            first = hunter.hunt_candidate({
+                "lane": "coding",
+                "title": "Senior Data Analyst",
+                "source": "arbeitnow",
+                "url": "https://example.com/jobs/analyst",
+                "description": (
+                    "<p>Analyse telemetry &amp; browser engine data "
+                    "using SQL.</p>"
+                ),
+                "metadata": {"company": "Mozilla"},
+            })
+
+            second = hunter.hunt_candidate({
+                "lane": "coding",
+                "title": "Senior Data Analyst",
+                "source": "arbeitnow",
+                "url": "https://example.co.uk/jobs/analyst",
+                "description": (
+                    "<div><p>Analyse telemetry & browser engine data "
+                    "using SQL.</p></div>"
+                ),
+                "metadata": {"company": "Mozilla"},
+            })
+
+            self.assertEqual(
+                second["duplicate_review"]["status"],
+                "possible_duplicate",
+            )
+            self.assertEqual(second["next_action"], "hold")
+            self.assertEqual(len(hunter.candidates), 2)
+
+
+    def test_duplicate_review_reports_unknown_when_company_is_missing(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            registry = WorkServiceRegistry(
+                file_path=os.path.join(temp_dir, "services.json")
+            )
+            hunter = WorkHunter(
+                work_service_registry=registry,
+                work_service_matcher=WorkServiceMatcher(registry),
+                legitimacy_assessor=OpportunityLegitimacyAssessor(),
+                file_path=os.path.join(temp_dir, "candidates.json"),
+            )
+
+            candidate = hunter.hunt_candidate({
+                "lane": "coding",
+                "title": "Data Analyst",
+                "source": "arbeitnow",
+                "url": "https://example.com/jobs/data-analyst",
+                "description": "Analyse and validate datasets.",
+            })
+
+            self.assertEqual(
+                candidate["duplicate_review"]["status"],
+                "not_checked",
+            )
+            self.assertEqual(
+                candidate["duplicate_review"]["reason"],
+                "insufficient_identity_fields",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
