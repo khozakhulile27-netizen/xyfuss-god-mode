@@ -1,6 +1,8 @@
 import re
 from datetime import datetime
 
+from core.work_opportunity_type_classifier import WorkOpportunityTypeClassifier
+
 
 class RequirementType:
     """Controlled vocabulary for client/job requirement categories."""
@@ -2000,10 +2002,46 @@ class WorkRequirementInvestigator:
         The returned specification distinguishes observed information from
         unknown information. Missing details are never silently invented.
         """
-        original_request = cls._text(request)
+        if isinstance(request, dict):
+            listing = request
+            parts = [
+                listing.get("title"),
+                listing.get("description"),
+                listing.get("content"),
+                listing.get("category"),
+            ]
+            skills = listing.get("skills", [])
+            if isinstance(skills, list):
+                parts.extend(skills)
+
+            listing_metadata = listing.get("metadata", {})
+            if isinstance(listing_metadata, dict):
+                parts.extend([
+                    listing_metadata.get("content"),
+                    listing_metadata.get("provider_description"),
+                ])
+
+            original_request = "\n".join(
+                cls._text(part) for part in parts if cls._text(part)
+            )
+        else:
+            original_request = cls._text(request)
+            listing = {
+                "description": original_request,
+                "category": (
+                    metadata.get("category", "")
+                    if isinstance(metadata, dict)
+                    else ""
+                ),
+            }
 
         if not original_request:
             raise ValueError("request is required.")
+
+        opportunity_classification = WorkOpportunityTypeClassifier.classify(
+            listing
+        )
+        opportunity_type = opportunity_classification["opportunity_type"]
 
         source = cls._text(source)
         url = cls._text(url)
@@ -2078,32 +2116,37 @@ class WorkRequirementInvestigator:
         unknowns = []
 
         if not tasks:
-            unknowns.append("Specific tasks to be performed are unclear.")
-
-        if not deliverables:
             unknowns.append(
-                "Required deliverables are not explicitly specified."
+                "Specific job responsibilities are unclear."
+                if opportunity_type == WorkOpportunityTypeClassifier.EMPLOYMENT
+                else "Specific tasks to be performed are unclear."
             )
 
-        if not output_formats:
-            unknowns.append(
-                "Required output format is not explicitly specified."
-            )
+        if opportunity_type != WorkOpportunityTypeClassifier.EMPLOYMENT:
+            if not deliverables:
+                unknowns.append(
+                    "Required deliverables are not explicitly specified."
+                )
 
-        if not deadlines:
-            unknowns.append(
-                "Deadline is not explicitly specified."
-            )
+            if not output_formats:
+                unknowns.append(
+                    "Required output format is not explicitly specified."
+                )
 
-        if not acceptance_criteria:
-            unknowns.append(
-                "Client acceptance criteria are not explicitly specified."
-            )
+            if not deadlines:
+                unknowns.append(
+                    "Deadline is not explicitly specified."
+                )
 
-        if not payment:
-            unknowns.append(
-                "Payment terms are not explicitly specified."
-            )
+            if not acceptance_criteria:
+                unknowns.append(
+                    "Client acceptance criteria are not explicitly specified."
+                )
+
+            if not payment:
+                unknowns.append(
+                    "Payment terms are not explicitly specified."
+                )
 
         if unknowns:
             investigation_status = "needs_clarification"
@@ -2114,6 +2157,9 @@ class WorkRequirementInvestigator:
 
         specification = {
             "contract_version": cls.VERSION,
+            "opportunity_type": opportunity_type,
+            "opportunity_type_confidence": opportunity_classification["confidence"],
+            "opportunity_type_evidence": opportunity_classification["evidence"],
             "investigation_status": investigation_status,
             "confidence": confidence,
             "original_request": original_request,

@@ -351,6 +351,38 @@ class TestWorkRequirementInvestigator(unittest.TestCase):
                     expected_dimension,
                 )
 
+    def test_employment_listing_does_not_require_freelance_scope_fields(self):
+        listing = {
+            "title": "Data Analyst",
+            "description": (
+                "We are hiring a full-time Data Analyst in Pretoria. "
+                "Responsibilities include analyzing datasets and maintaining "
+                "Excel reports. Applicants need Python and Excel skills."
+            ),
+            "category": "employment",
+            "skills": ["Python", "Excel"],
+        }
+
+        spec = WorkRequirementInvestigator.investigate(
+            request=listing,
+            source="test_web",
+        )
+
+        self.assertEqual(spec["opportunity_type"], "employment")
+        self.assertIn("Data Analyst", spec["original_request"])
+
+        irrelevant_unknowns = (
+            "Required deliverables are not explicitly specified.",
+            "Required output format is not explicitly specified.",
+            "Deadline is not explicitly specified.",
+            "Client acceptance criteria are not explicitly specified.",
+            "Payment terms are not explicitly specified.",
+        )
+
+        for unknown in irrelevant_unknowns:
+            with self.subTest(unknown=unknown):
+                self.assertNotIn(unknown, spec["unknowns"])
+
     def test_extracts_explicit_payment_term(self):
         fragment = ObservedFragment(
             fragment_id="real_job_payment_term",
