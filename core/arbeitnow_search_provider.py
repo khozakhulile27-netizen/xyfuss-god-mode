@@ -13,6 +13,13 @@ class ArbeitnowSearchProvider:
     ENDPOINT = "https://www.arbeitnow.com/api/job-board-api"
     MAX_RESPONSE_BYTES = 8_000_000
     DEFAULT_LIMIT = 20
+    ROLE_TERMS = {
+        "analyst", "developer", "architect", "engineer",
+        "scientist", "designer", "manager", "specialist",
+        "administrator", "technician", "consultant",
+        "accountant", "writer", "editor", "tester",
+        "researcher", "coordinator", "intern",
+    }
 
     def __init__(self, timeout=20, max_results=20):
         self.timeout = max(1, min(int(timeout), 30))
@@ -126,10 +133,25 @@ class ArbeitnowSearchProvider:
                         or contains_term(tags_text, term)
                     )
                 }
+                all_matched_terms = {
+                    term for term in terms
+                    if (
+                        contains_term(title_lower, term)
+                        or contains_term(tags_text, term)
+                        or contains_term(description_lower, term)
+                    )
+                }
 
-                # Count distinct query terms, not repeated occurrences
-                # of the same term in both title and tags.
-                if len(title_tag_terms) < 2:
+                query_role_terms = terms & self.ROLE_TERMS
+
+                # Require a title/tag anchor and at least two distinct
+                # matched terms. If the query specifies a job role,
+                # that role must appear in the title or tags.
+                if not title_tag_terms or len(all_matched_terms) < 2:
+                    continue
+                if query_role_terms and not (
+                    title_tag_terms & query_role_terms
+                ):
                     continue
 
             tags = job.get("tags")

@@ -225,5 +225,26 @@ class ArbeitnowSearchProviderTests(unittest.TestCase):
         self.assertTrue(results[0]["metadata"]["review_needed"])
 
 
+
+    def test_multiword_skill_match_in_description_is_retained_for_review(self):
+        jobs = [
+            {
+                "title": "Junior Software Developer",
+                "url": "https://example.com/python-developer",
+                "description": "Python is used for internal development.",
+                "tags": ["Software Development"],
+                "remote": True,
+            },
+        ]
+
+        results = self.search_with_jobs("Python developer", jobs)
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(
+            results[0]["metadata"]["query_match_score"],
+            3,
+        )
+        self.assertTrue(results[0]["metadata"]["review_needed"])
+
 if __name__ == "__main__":
     unittest.main()
