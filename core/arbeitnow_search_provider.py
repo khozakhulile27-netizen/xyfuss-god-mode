@@ -1,6 +1,7 @@
 """Read-only public job-feed provider for Xyfuss."""
 
 import json
+import re
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -95,24 +96,40 @@ class ArbeitnowSearchProvider:
             title_lower = title.lower()
             tags_text = " ".join(map(str, job.get("tags") or [])).lower()
 
+            description_lower = description.lower()
+
+            def contains_term(value, term):
+                return re.search(
+                    rf"\b{re.escape(term)}\b",
+                    value,
+                ) is not None
+
             score = 0
             for term in terms:
-                if term in title_lower:
+                if contains_term(title_lower, term):
                     score += 2
-                elif term in tags_text:
+                elif contains_term(tags_text, term):
                     score += 1
-                elif term in description.lower():
+                elif contains_term(description_lower, term):
                     score += 1
 
             if terms and score < 2:
-                continue
+                # Keep weak single-term matches for investigation, not approval.
+                if len(terms) != 1 or score < 1:
+                    continue
 
             if len(terms) >= 2:
-                title_term_count = sum(
-                    1 for term in terms
-                    if term in title_lower
-                )
-                if title_term_count < 2:
+                title_tag_terms = {
+                    term for term in terms
+                    if (
+                        contains_term(title_lower, term)
+                        or contains_term(tags_text, term)
+                    )
+                }
+
+                # Count distinct query terms, not repeated occurrences
+                # of the same term in both title and tags.
+                if len(title_tag_terms) < 2:
                     continue
 
             tags = job.get("tags")
@@ -135,6 +152,19 @@ class ArbeitnowSearchProvider:
                     "job_type": job.get("job_type"),
                     "tags": tags if isinstance(tags, list) else [],
                     "query_match_score": score,
+                    "review_needed": (
+                        score < 2
+                        or (
+                            len(terms) >= 2
+                            and sum(
+                                1 for term in terms
+                                if (
+                                    contains_term(title_lower, term)
+                                    or contains_term(tags_text, term)
+                                )
+                            ) < len(terms)
+                        )
+                    ),
                     "feed": "arbeitnow",
                 },
             })

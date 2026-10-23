@@ -168,5 +168,62 @@ class ArbeitnowSearchProviderTests(unittest.TestCase):
 
 
 
+    def test_description_only_skill_match_is_retained_for_review(self):
+        jobs = [
+            {
+                "title": "Junior Software Developer",
+                "url": "https://example.com/junior-developer",
+                "description": "Python is one of the technologies used by our team.",
+                "tags": ["Software Development"],
+                "remote": True,
+                "company_name": "Example Company",
+                "location": "Remote",
+            }
+        ]
+
+        results = self.search_with_jobs("Python", jobs)
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(
+            results[0]["metadata"]["query_match_score"],
+            1,
+        )
+        self.assertTrue(results[0]["metadata"]["review_needed"])
+
+
+    def test_skill_query_does_not_match_inside_a_longer_word(self):
+        jobs = [
+            {
+                "title": "Junior Software Developer",
+                "url": "https://example.com/developer",
+                "description": "Our team uses CPython for internal tooling.",
+                "tags": ["Software Development"],
+                "remote": True,
+            },
+        ]
+
+        results = self.search_with_jobs("Python", jobs)
+
+        self.assertEqual(results, [])
+
+
+    def test_relevant_multiword_query_can_match_title_and_description(self):
+        jobs = [
+            {
+                "title": "Junior Data Analyst",
+                "url": "https://example.com/junior-data-analyst",
+                "description": "Perform data cleaning and prepare datasets for reporting.",
+                "tags": ["Data Analysis"],
+                "remote": True,
+            },
+        ]
+
+        results = self.search_with_jobs("junior data cleaning", jobs)
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["metadata"]["query_match_score"], 5)
+        self.assertTrue(results[0]["metadata"]["review_needed"])
+
+
 if __name__ == "__main__":
     unittest.main()
