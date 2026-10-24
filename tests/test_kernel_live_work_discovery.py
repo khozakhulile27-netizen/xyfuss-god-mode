@@ -103,6 +103,7 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
             "next_action": "hold",
             "estimated_amount": 500,
             "currency": "ZAR",
+            "metadata": {"geographic_eligibility": "eligible"},
             "qualification": {
                 "qualified": True,
                 "reasons": ["Required skills identified"],
@@ -129,6 +130,7 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
         self.assertIn("Test Source", message)
         self.assertIn("Next action: hold", message)
         self.assertIn("500 ZAR", message)
+        self.assertIn("Geographic eligibility: eligible", message)
         self.assertIn("not proof of genuine", message.lower())
         self.assertIn("Qualification: qualified", message)
         self.assertIn("Legitimacy: review", message)

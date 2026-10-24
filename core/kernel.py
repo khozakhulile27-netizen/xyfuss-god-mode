@@ -4410,6 +4410,19 @@ class XyfussKernel:
                 candidate.get("currency", ""),
             )
 
+            metadata = candidate.get("metadata")
+            if not isinstance(metadata, dict):
+                metadata = {}
+
+            geographic_eligibility = metadata.get(
+                "geographic_eligibility", "unknown"
+            )
+            if geographic_eligibility not in (
+                "eligible", "ineligible", "unknown"
+            ):
+                geographic_eligibility = "unknown"
+            print("Geographic eligibility:", geographic_eligibility)
+
             qualification = candidate.get("qualification")
             if not isinstance(qualification, dict):
                 qualification = {}
