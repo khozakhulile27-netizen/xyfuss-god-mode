@@ -785,18 +785,21 @@ class WorkOpportunityDiscovery:
         return unknown
 
     @staticmethod
-    def _assess_geographic_eligibility(structured_data):
-        """Assess location eligibility using explicit source-published job data.
+    def _assess_geographic_eligibility(structured_data, description=""):
+        """Assess South African eligibility using explicit published evidence.
 
-        Remote work alone does not establish eligibility for South African
-        applicants. Missing or inconclusive location rules remain unknown.
+        Remote work or an office location alone does not establish eligibility.
+        Explicit South African permission takes precedence over inferred
+        restrictions; missing or inconclusive rules remain unknown.
         """
+        import re
+
         if not isinstance(structured_data, dict):
-            return "unknown"
+            structured_data = {}
 
         records = structured_data.get("records", [])
         if not isinstance(records, list):
-            return "unknown"
+            records = []
 
         for record in records:
             if not isinstance(record, dict):
@@ -811,7 +814,8 @@ class WorkOpportunityDiscovery:
                 continue
 
             if not any(
-                isinstance(item, str) and item.rsplit("/", 1)[-1] == "JobPosting"
+                isinstance(item, str)
+                and item.rsplit("/", 1)[-1] == "JobPosting"
                 for item in record_types
             ):
                 continue
@@ -835,6 +839,50 @@ class WorkOpportunityDiscovery:
                     and country_name.strip().casefold() == "south africa"
                 ):
                     return "eligible"
+
+        if not isinstance(description, str):
+            description = ""
+        text = re.sub(r"\s+", " ", description).strip().casefold()
+
+        south_africa_permission_patterns = (
+            r"applicants? based in south africa (?:are )?welcome",
+            r"south african applicants? (?:are )?(?:eligible|welcome)",
+            r"open to applicants? (?:based )?in south africa",
+            r"applicants? (?:may|can) be based in south africa",
+            r"remote from south africa",
+        )
+        has_south_africa_permission = any(
+            re.search(pattern, text)
+            for pattern in south_africa_permission_patterns
+        )
+
+        restriction_patterns = (
+            r"\b(?:within|in) the eu only\b",
+            r"\b(?:within|in) eu only\b",
+            r"\beu[- ]only\b",
+            r"\beu residents only\b",
+            r"\beu applicants only\b",
+            r"\brestricted to (?:the )?eu "
+            r"(?:residents|applicants) only\b",
+            r"\bremote(?:ly)? within the eu\b",
+            r"\bapplicants? must (?:be based|reside|live) in "
+            r"(?:germany or switzerland|switzerland or germany)\b",
+            r"\bmust (?:be based|reside|live) in "
+            r"(?:germany or switzerland|switzerland or germany)\b",
+            r"\bonly applicants? (?:based|residing|living) in "
+            r"(?:germany or switzerland|switzerland or germany)\b",
+        )
+        has_geographic_restriction = any(
+            re.search(pattern, text)
+            for pattern in restriction_patterns
+        )
+
+        if has_south_africa_permission and has_geographic_restriction:
+            return "unknown"
+        if has_geographic_restriction:
+            return "ineligible"
+        if has_south_africa_permission:
+            return "eligible"
 
         return "unknown"
 
@@ -2103,7 +2151,8 @@ class WorkOpportunityDiscovery:
         )
 
         geographic_eligibility = self._assess_geographic_eligibility(
-            structured_data
+            structured_data,
+            description=(text or provider_description),
         )
         if geographic_eligibility == "unknown" and isinstance(metadata, dict):
             existing_geography = metadata.get("geographic_eligibility")

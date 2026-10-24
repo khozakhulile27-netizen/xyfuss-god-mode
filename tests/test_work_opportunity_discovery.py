@@ -2646,3 +2646,52 @@ def test_other_applicant_locations_do_not_prove_south_african_eligibility():
     )
 
     assert result == "unknown"
+
+
+def test_geographic_eligibility_rejects_explicit_eu_only_remote_role():
+    result = WorkOpportunityDiscovery._assess_geographic_eligibility(
+        {},
+        description=(
+            "This role is available remotely within the EU only."
+        ),
+    )
+    assert result == "ineligible"
+
+
+def test_geographic_eligibility_rejects_explicit_country_restriction():
+    result = WorkOpportunityDiscovery._assess_geographic_eligibility(
+        {},
+        description=(
+            "Applicants must reside in Germany or Switzerland."
+        ),
+    )
+    assert result == "ineligible"
+
+
+def test_geographic_eligibility_stays_unknown_for_unrestricted_remote_role():
+    result = WorkOpportunityDiscovery._assess_geographic_eligibility(
+        {},
+        description="This is a fully remote software engineering role.",
+    )
+    assert result == "unknown"
+
+
+def test_geographic_eligibility_accepts_explicit_south_africa_description():
+    result = WorkOpportunityDiscovery._assess_geographic_eligibility(
+        {},
+        description=(
+            "Applicants based in South Africa are welcome to apply."
+        ),
+    )
+    assert result == "eligible"
+
+
+def test_geographic_eligibility_does_not_override_conflicting_restriction():
+    result = WorkOpportunityDiscovery._assess_geographic_eligibility(
+        {},
+        description=(
+            "South African applicants are welcome, but this role is "
+            "restricted to EU residents only."
+        ),
+    )
+    assert result == "unknown"
