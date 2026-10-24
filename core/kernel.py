@@ -4663,10 +4663,12 @@ class XyfussKernel:
 
     def discover_live_work_leads(self):
         """Search for public work leads and investigate accepted results."""
-        query = (
-            "remote freelance data cleaning Python data quality "
-            "spreadsheet jobs South Africa"
-        )
+        queries = [
+            "Python",
+            "data analyst",
+            "data cleaning",
+            "remote developer",
+        ]
 
         provider_name = (
             "searxng"
@@ -4679,8 +4681,8 @@ class XyfussKernel:
             f"using {provider_name}..."
         )
         try:
-            run = self.work_opportunity_discovery_coordinator.discover(
-                query,
+            run = self.work_opportunity_discovery_coordinator.discover_many(
+                queries,
                 provider=provider_name,
                 max_results=5,
             )

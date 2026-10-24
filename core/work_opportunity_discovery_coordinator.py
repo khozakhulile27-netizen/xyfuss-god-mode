@@ -62,6 +62,144 @@ class WorkOpportunityDiscoveryCoordinator:
 
         return selected
 
+    def discover_many(self, queries, **kwargs):
+        """Search several focused queries and investigate unique listings once."""
+        if isinstance(queries, str):
+            queries = [queries]
+
+        queries = [str(query or "").strip() for query in queries]
+        queries = [query for query in queries if query]
+
+        if not queries:
+            raise ValueError("at least one query is required.")
+
+        provider_name = kwargs.pop("provider", None)
+        selected_provider = self._select_search_provider(provider_name)
+        provider_label = provider_name or "default"
+
+        accepted = []
+        seen_keys = set()
+        failures = []
+        searched_count = 0
+        rejected_count = 0
+        successful_queries = 0
+
+        for query in queries:
+            try:
+                search_result = self.url_discovery.search(
+                    selected_provider,
+                    query,
+                    **kwargs,
+                )
+                successful_queries += 1
+            except Exception as exc:
+                failures.append({
+                    "stage": "search",
+                    "query": query,
+                    "error": str(exc),
+                })
+                continue
+
+            batch_accepted = search_result.get("accepted", [])
+            batch_rejected = search_result.get("rejected", [])
+
+            searched_count += search_result.get(
+                "accepted_count", len(batch_accepted)
+            ) + search_result.get(
+                "rejected_count", len(batch_rejected)
+            )
+            rejected_count += search_result.get(
+                "rejected_count", len(batch_rejected)
+            )
+
+            for opportunity in batch_accepted:
+                if not isinstance(opportunity, dict):
+                    rejected_count += 1
+                    failures.append({
+                        "stage": "deduplication",
+                        "query": query,
+                        "error": "Accepted listing was not a dictionary.",
+                    })
+                    continue
+
+                url = str(opportunity.get("url") or "").strip()
+                candidate_id = str(opportunity.get("candidate_id") or "").strip()
+                dedup_key = (
+                    ("id", candidate_id)
+                    if candidate_id
+                    else ("url", url.rstrip("/").lower())
+                )
+
+                if not url or dedup_key in seen_keys:
+                    rejected_count += 1
+                    continue
+
+                seen_keys.add(dedup_key)
+                accepted.append(opportunity)
+
+        investigations = []
+
+        for opportunity in accepted:
+            try:
+                result = self.work_discovery.discover_url(
+                    url=opportunity["url"],
+                    lane=(
+                        opportunity["lane"]
+                        if opportunity.get("lane") in
+                        self.work_discovery.work_hunter.VALID_LANES
+                        else None
+                    ),
+                    title=opportunity["title"],
+                    source_name=opportunity["source"],
+                    source_type=opportunity["source_type"],
+                    provider_description=opportunity.get("description", ""),
+                    category=opportunity.get("category"),
+                    skills=opportunity.get("skills", []),
+                    estimated_amount=opportunity.get("estimated_amount", 0),
+                    currency=opportunity.get("currency", "ZAR"),
+                    metadata=opportunity.get("metadata", {}),
+                )
+                investigations.append(result)
+            except (KeyError, TypeError, ValueError, RuntimeError) as exc:
+                failures.append({
+                    "stage": "investigation",
+                    "opportunity": opportunity,
+                    "error": str(exc),
+                })
+
+        if successful_queries == 0:
+            status = "failed"
+        elif failures:
+            status = "partial"
+        else:
+            status = "completed"
+
+        run = {
+            "status": status,
+            "queries": queries,
+            "provider": provider_label,
+            "successful_query_count": successful_queries,
+            "searched_count": searched_count,
+            "accepted_count": len(accepted),
+            "rejected_count": rejected_count,
+            "investigated_count": len(investigations),
+            "failure_count": len(failures),
+            "investigations": investigations,
+            "failures": failures,
+            "completed_at": datetime.now().isoformat(),
+        }
+
+        if status == "failed":
+            run["error"] = (
+                "All search queries failed."
+                if failures
+                else "No search queries completed successfully."
+            )
+
+        self.runs.append(run)
+        self.last_run = run
+        return run
+
     def discover(self, query, **kwargs):
         """
         Run the complete search-to-investigation pipeline.

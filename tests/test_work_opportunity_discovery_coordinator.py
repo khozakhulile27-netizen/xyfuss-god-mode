@@ -152,6 +152,78 @@ class WorkOpportunityDiscoveryCoordinatorTests(unittest.TestCase):
                 provider="missing",
             )
 
+    def test_discover_many_deduplicates_across_queries(self):
+        coordinator, searxng, _ = self.make_coordinator()
+        coordinator.work_discovery.work_hunter = type(
+            "FakeWorkHunter", (), {"VALID_LANES": set()}
+        )()
+        investigated = []
+
+        def discover_url(**kwargs):
+            investigated.append(kwargs["url"])
+            return {"url": kwargs["url"], "status": "investigated"}
+
+        coordinator.work_discovery.discover_url = discover_url
+
+        listing = {
+            "url": "https://example.com/opportunity",
+            "title": "Python data work",
+            "source": "test",
+            "source_type": "job_board",
+        }
+
+        def search(query, **kwargs):
+            searxng.queries.append((query, kwargs))
+            return [dict(listing)]
+
+        searxng.search = search
+
+        result = coordinator.discover_many(["python", "data"], max_results=5)
+
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["investigated_count"], 1)
+        self.assertEqual(investigated, ["https://example.com/opportunity"])
+        self.assertEqual(len(searxng.queries), 2)
+
+    def test_discover_many_continues_after_one_query_fails(self):
+        coordinator, searxng, _ = self.make_coordinator()
+        coordinator.work_discovery.work_hunter = type(
+            "FakeWorkHunter", (), {"VALID_LANES": set()}
+        )()
+        investigated = []
+
+        def discover_url(**kwargs):
+            investigated.append(kwargs["url"])
+            return {"url": kwargs["url"], "status": "investigated"}
+
+        coordinator.work_discovery.discover_url = discover_url
+
+        listing = {
+            "url": "https://example.com/python-work",
+            "title": "Python work",
+            "source": "test",
+            "source_type": "job_board",
+        }
+
+        def search(query, **kwargs):
+            searxng.queries.append((query, kwargs))
+            if query == "python":
+                raise RuntimeError("temporary search failure")
+            return [dict(listing)]
+
+        searxng.search = search
+
+        result = coordinator.discover_many(["python", "data"], max_results=5)
+
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["investigated_count"], 1)
+        self.assertEqual(investigated, ["https://example.com/python-work"])
+        self.assertTrue(
+            any("temporary search failure" in item.get("error", "")
+                for item in result["failures"])
+        )
+        self.assertEqual(len(searxng.queries), 2)
+
     def test_status_reports_registered_providers(self):
         coordinator, _, _ = self.make_coordinator()
 
