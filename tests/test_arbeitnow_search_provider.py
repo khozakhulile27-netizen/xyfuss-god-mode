@@ -246,5 +246,24 @@ class ArbeitnowSearchProviderTests(unittest.TestCase):
         )
         self.assertTrue(results[0]["metadata"]["review_needed"])
 
+    def test_data_validation_rejects_unrelated_description_mentions(self):
+        jobs = [
+            {
+                "title": "Data Scientist",
+                "url": "https://example.com/data-scientist",
+                "description": (
+                    "This role focuses on measurement and signal processing "
+                    "of data. A separate internal compliance team handles "
+                    "validation procedures."
+                ),
+                "tags": ["Measurement", "Signal Processing"],
+                "remote": False,
+            },
+        ]
+
+        results = self.search_with_jobs("data validation", jobs)
+
+        self.assertEqual(results, [])
+
 if __name__ == "__main__":
     unittest.main()

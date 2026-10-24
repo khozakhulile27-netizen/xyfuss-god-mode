@@ -143,16 +143,40 @@ class ArbeitnowSearchProvider:
                 }
 
                 query_role_terms = terms & self.ROLE_TERMS
+                anchored_role_terms = title_tag_terms & query_role_terms
+
+                # When no requested role anchors the listing, require
+                # description-only terms to relate to another query
+                # term in the same sentence.
+                if not anchored_role_terms:
+                    description_sentences = re.split(
+                        r"[.!?;\n]+",
+                        description_lower,
+                    )
+                    for term in terms - title_tag_terms:
+                        if not contains_term(description_lower, term):
+                            continue
+
+                        related_in_description = any(
+                            contains_term(sentence, term)
+                            and any(
+                                other != term
+                                and contains_term(sentence, other)
+                                for other in terms
+                            )
+                            for sentence in description_sentences
+                        )
+                        if not related_in_description:
+                            all_matched_terms.discard(term)
 
                 # Require a title/tag anchor and at least two distinct
                 # matched terms. If the query specifies a job role,
                 # that role must appear in the title or tags.
                 if not title_tag_terms or len(all_matched_terms) < 2:
                     continue
-                if query_role_terms and not (
-                    title_tag_terms & query_role_terms
-                ):
+                if query_role_terms and not anchored_role_terms:
                     continue
+
 
             tags = job.get("tags")
             matches.append({
