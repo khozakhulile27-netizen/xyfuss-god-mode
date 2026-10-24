@@ -98,6 +98,7 @@ def welcome():
 27. Discover Modules
 28. Module Blueprint
 29. Online Work
+30. Authentication
 
 """)
 
@@ -182,6 +183,33 @@ def online_work_menu():
 
         else:
             print("Invalid option. Choose a number from 1 to 15.")
+
+def authentication_menu():
+    """Expose the existing authentication commands."""
+    while True:
+        print("""
+===== XYFUSS AUTHENTICATION =====
+1. Authentication Status
+2. Log In
+3. Set Up Initial Identity
+4. Log Out
+5. Back to Main Menu
+""")
+        option = input("Choose authentication option: ").strip()
+
+        if option == "1":
+            kernel.command_center.execute("authentication status")
+        elif option == "2":
+            kernel.command_center.execute("authentication login")
+        elif option == "3":
+            kernel.command_center.execute("authentication setup")
+        elif option == "4":
+            kernel.command_center.execute("authentication logout")
+        elif option == "5":
+            break
+        else:
+            print("Invalid option. Choose a number from 1 to 5.")
+
 
 engine.start()
 
@@ -363,6 +391,9 @@ while True:
 
     elif choice == "29":
         online_work_menu()
+
+    elif choice == "30":
+        authentication_menu()
 
     elif choice == "23":
 
