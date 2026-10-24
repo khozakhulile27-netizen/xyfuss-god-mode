@@ -36,15 +36,20 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
             "investigations": [],
             "failures": [],
         }
-        self.kernel.work_opportunity_discovery_coordinator.discover.return_value = report
+        self.kernel.work_opportunity_discovery_coordinator.discover_many.return_value = report
 
         output = io.StringIO()
         with redirect_stdout(output):
             result = self.kernel.discover_live_work_leads()
 
         self.assertIs(result, report)
-        self.kernel.work_opportunity_discovery_coordinator.discover.assert_called_once_with(
-            "remote freelance data cleaning Python data quality spreadsheet jobs South Africa",
+        self.kernel.work_opportunity_discovery_coordinator.discover_many.assert_called_once_with(
+            [
+                "Python",
+                "data analyst",
+                "data cleaning",
+                "remote developer",
+            ],
             provider="arbeitnow",
             max_results=5,
         )
@@ -73,14 +78,18 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
             "investigations": [],
             "failures": [],
         }
-        self.kernel.work_opportunity_discovery_coordinator.discover.return_value = report
+        self.kernel.work_opportunity_discovery_coordinator.discover_many.return_value = report
 
         output = io.StringIO()
         with redirect_stdout(output):
             result = self.kernel.discover_live_work_leads()
 
         self.assertIs(result, report)
-        self.kernel.work_opportunity_discovery_coordinator.discover.assert_called_once()
+        self.kernel.work_opportunity_discovery_coordinator.discover_many.assert_called_once_with(
+            ["Python", "data analyst", "data cleaning", "remote developer"],
+            provider="searxng",
+            max_results=5,
+        )
         self.assertIn("Discovery status: completed", output.getvalue())
 
 
@@ -188,6 +197,13 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
                 "qualification": {
                     "qualified": True,
                     "reason": "Saved work evidence supports qualification.",
+                    "certificate_requirement": {
+                        "status": "not_required",
+                        "basis": "explicit_listing_statement",
+                        "evidence": [
+                            "No certificate is required for this work."
+                        ],
+                    },
                 },
                 "legitimacy_assessment": {
                     "status": "review",
@@ -226,6 +242,14 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
         self.assertIn("Data Quality Contract", message)
         self.assertIn("Qualification: qualified", message)
         self.assertIn("Qualification reason:", message)
+        self.assertIn("Certificate requirement: not_required", message)
+        self.assertIn(
+            "Certificate evidence basis: explicit_listing_statement", message
+        )
+        self.assertIn(
+            "Certificate evidence: No certificate is required for this work.",
+            message,
+        )
         self.assertIn("Legitimacy: review", message)
         self.assertIn("Risk level: medium", message)
         self.assertIn("Evidence assessment: supported", message)

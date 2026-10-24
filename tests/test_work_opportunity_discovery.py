@@ -2695,3 +2695,67 @@ def test_geographic_eligibility_does_not_override_conflicting_restriction():
         ),
     )
     assert result == "unknown"
+
+
+@pytest.mark.parametrize(
+    ("requirement_text", "expected_status"),
+    [
+        (
+            "No certificate or formal qualification is required; "
+            "practical data-entry skills are sufficient.",
+            "not_required",
+        ),
+        (
+            "Applicants must hold a valid professional certificate.",
+            "required",
+        ),
+        (
+            "A degree is not required, but applicants must hold a "
+            "professional certificate.",
+            "required",
+        ),
+        (
+            "The certificate is required, but a certificate is not required.",
+            "unknown",
+        ),
+        (
+            "Paid data-entry work. Practical skills are useful.",
+            "unknown",
+        ),
+    ],
+)
+def test_qualification_reports_certificate_requirement_status(
+    requirement_text,
+    expected_status,
+):
+    discovery = object.__new__(WorkOpportunityDiscovery)
+    specification = {
+        "requested_tasks": ["Data entry"],
+        "required_deliverables": [],
+        "output_format": [],
+        "payment_terms": [],
+        "workload": [],
+        "acceptance_criteria": [],
+        "deadline": None,
+        "client_instructions": [],
+        "unknowns": [],
+        "investigation_status": "sufficient_for_scope_review",
+        "requirements_by_dimension": {
+            "candidate_requirements": [
+                {
+                    "status": "OBSERVED",
+                    "statement": requirement_text,
+                }
+            ],
+        },
+        "original_request": requirement_text,
+    }
+
+    result = discovery.qualify_work_opportunity(
+        specification,
+        {"opportunity_type": "gig_microtask"},
+    )
+
+    assert result.get("certificate_requirement", {}).get("status") == (
+        expected_status
+    )

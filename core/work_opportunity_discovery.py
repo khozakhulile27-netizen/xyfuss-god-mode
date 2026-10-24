@@ -1419,6 +1419,84 @@ class WorkOpportunityDiscovery:
             "expired_indicator": expired,
         }
 
+    @staticmethod
+    def _assess_certificate_requirement(specification):
+        """Report certificate requirements only when listing evidence supports them."""
+        specification = specification if isinstance(specification, dict) else {}
+        dimensions = specification.get("requirements_by_dimension") or {}
+        if not isinstance(dimensions, dict):
+            dimensions = {}
+
+        requirements = dimensions.get("candidate_requirements") or []
+        statements = []
+
+        for requirement in requirements:
+            if not isinstance(requirement, dict):
+                continue
+            if str(requirement.get("status", "")).upper() != "OBSERVED":
+                continue
+            statement = str(requirement.get("statement") or "").strip()
+            if statement:
+                statements.append(statement)
+
+        original_request = str(specification.get("original_request") or "").strip()
+        if original_request:
+            statements.append(original_request)
+
+        text = " ".join(statements).lower()
+        normalized = " ".join(text.split())
+
+        not_required_phrases = (
+            "no certificate or formal qualification is required",
+            "no certificate or formal qualification required",
+            "no certificate is required",
+            "no certificate required",
+            "certificate is not required",
+            "certificate not required",
+            "without a certificate",
+            "without certificate",
+            "no certification required",
+            "certification is not required",
+        )
+        required_phrases = (
+            "must hold a valid professional certificate",
+            "must hold a professional certificate",
+            "certificate is required",
+            "certificate required",
+            "must hold a certificate",
+            "must have a certificate",
+            "must hold an applicable certificate",
+            "certification is required",
+            "certification required",
+            "must be certified",
+        )
+
+        says_not_required = any(
+            phrase in normalized for phrase in not_required_phrases
+        )
+        says_required = any(
+            phrase in normalized for phrase in required_phrases
+        )
+
+        if says_not_required and says_required:
+            status = "unknown"
+            basis = "conflicting_listing_statements"
+        elif says_not_required:
+            status = "not_required"
+            basis = "explicit_listing_statement"
+        elif says_required:
+            status = "required"
+            basis = "explicit_listing_statement"
+        else:
+            status = "unknown"
+            basis = "no_explicit_requirement_found"
+
+        return {
+            "status": status,
+            "basis": basis,
+            "evidence": statements,
+        }
+
     def qualify_work_opportunity(
         self,
         requirement_specification,
@@ -1529,6 +1607,10 @@ class WorkOpportunityDiscovery:
         )
         if not isinstance(requirements_by_dimension, dict):
             requirements_by_dimension = {}
+
+        certificate_requirement = self._assess_certificate_requirement(
+            specification
+        )
 
         employment_condition = (
             requirements_by_dimension.get("employment_condition") or []
@@ -1729,6 +1811,7 @@ class WorkOpportunityDiscovery:
         return {
             "qualified": qualified,
             "opportunity_type": opportunity_type,
+            "certificate_requirement": certificate_requirement,
             "reason": qualification_reason,
             "work_evidence": {
                 "observed": has_primary_signal,

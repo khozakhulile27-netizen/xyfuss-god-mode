@@ -4518,6 +4518,29 @@ class XyfussKernel:
             if qualification.get("reason"):
                 print("Qualification reason:", qualification["reason"])
 
+            certificate_requirement = qualification.get(
+                "certificate_requirement"
+            )
+            if not isinstance(certificate_requirement, dict):
+                certificate_requirement = {}
+
+            print(
+                "Certificate requirement:",
+                certificate_requirement.get("status", "unknown"),
+            )
+            print(
+                "Certificate evidence basis:",
+                certificate_requirement.get("basis", "not recorded"),
+            )
+
+            certificate_evidence = certificate_requirement.get(
+                "evidence", []
+            )
+            if isinstance(certificate_evidence, list):
+                for item in certificate_evidence:
+                    if isinstance(item, str) and item.strip():
+                        print("Certificate evidence:", item)
+
             legitimacy = candidate.get("legitimacy_assessment")
             if not isinstance(legitimacy, dict):
                 legitimacy = {}
