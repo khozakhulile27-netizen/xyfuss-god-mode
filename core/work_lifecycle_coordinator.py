@@ -247,6 +247,24 @@ class WorkLifecycleCoordinator:
                 "opportunity_id": opportunity_id,
             }
 
+        metadata = opportunity.get("metadata")
+        if not isinstance(metadata, dict):
+            metadata = {}
+
+        geographic_eligibility = str(
+            metadata.get("geographic_eligibility") or ""
+        ).strip().lower()
+
+        if geographic_eligibility != "eligible":
+            return {
+                "status": "not_executable",
+                "reason": (
+                    "Geographic eligibility must be explicitly confirmed before "
+                    "execution."
+                ),
+                "opportunity_id": opportunity_id,
+            }
+
         self._validate_service_match(opportunity)
 
         if not isinstance(inputs, dict):

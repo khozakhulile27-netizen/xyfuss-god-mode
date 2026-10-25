@@ -339,6 +339,20 @@ class WorkExecutionCoordinator:
                 "opportunity_id": opportunity_id,
             }
 
+        geographic_eligibility = str(
+            metadata.get("geographic_eligibility") or ""
+        ).strip().lower()
+
+        if geographic_eligibility != "eligible":
+            return {
+                "status": "not_executable",
+                "reason": (
+                    "Geographic eligibility must be explicitly confirmed "
+                    "before execution."
+                ),
+                "opportunity_id": opportunity_id,
+            }
+
         service_match = metadata.get("service_match")
 
         if not isinstance(service_match, dict):

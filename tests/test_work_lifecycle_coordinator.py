@@ -236,6 +236,7 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
             "opportunity_id": "opp_test_001",
             "status": "accepted",
             "metadata": {
+                "geographic_eligibility": "eligible",
                 "service_match": {
                     "match": True,
                     "service": "data_quality",
@@ -556,6 +557,110 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
             "opp_test_001",
         )
 
+
+    def test_ineligible_opportunity_cannot_start_execution(self):
+        self.opportunity["metadata"]["geographic_eligibility"] = "ineligible"
+
+        request = self.coordinator.request_execution(
+            opportunity_id="opp_test_001",
+            inputs={"input_path": "ineligible.csv"},
+        )
+        self.assertEqual(request["status"], "approval_required")
+
+        approval = self.approval_service.get("approval_test_001")
+        approval["status"] = "approved"
+        approval["approved"] = True
+
+        result = self.coordinator.execute_approved(
+            opportunity_id="opp_test_001",
+            approval_id="approval_test_001",
+            inputs={"input_path": "ineligible.csv"},
+        )
+
+        self.assertEqual(result["status"], "not_executable")
+        self.assertEqual(
+            result["reason"],
+            "Geographic eligibility must be explicitly confirmed before ""execution.",
+        )
+        self.assertEqual(self.opportunity["status"], "accepted")
+        self.assertEqual(self.opportunity_intelligence.status_updates, [])
+        self.assertEqual(self.execution_coordinator.calls, [])
+        self.assertEqual(self.approval_service.consumed, [])
+
+    def test_unknown_geographic_eligibility_cannot_start_execution(self):
+        self.opportunity["metadata"]["geographic_eligibility"] = "unknown"
+
+        request = self.coordinator.request_execution(
+            opportunity_id="opp_test_001",
+            inputs={"input_path": "unknown-geography.csv"},
+        )
+        self.assertEqual(request["status"], "approval_required")
+
+        approval = self.approval_service.get("approval_test_001")
+        approval["status"] = "approved"
+        approval["approved"] = True
+
+        result = self.coordinator.execute_approved(
+            opportunity_id="opp_test_001",
+            approval_id="approval_test_001",
+            inputs={"input_path": "unknown-geography.csv"},
+        )
+
+        self.assertEqual(result["status"], "not_executable")
+        self.assertEqual(self.opportunity["status"], "accepted")
+        self.assertEqual(self.opportunity_intelligence.status_updates, [])
+        self.assertEqual(self.execution_coordinator.calls, [])
+        self.assertEqual(self.approval_service.consumed, [])
+
+    def test_missing_geographic_eligibility_cannot_start_execution(self):
+        self.opportunity["metadata"].pop("geographic_eligibility", None)
+
+        request = self.coordinator.request_execution(
+            opportunity_id="opp_test_001",
+            inputs={"input_path": "missing-geography.csv"},
+        )
+        self.assertEqual(request["status"], "approval_required")
+
+        approval = self.approval_service.get("approval_test_001")
+        approval["status"] = "approved"
+        approval["approved"] = True
+
+        result = self.coordinator.execute_approved(
+            opportunity_id="opp_test_001",
+            approval_id="approval_test_001",
+            inputs={"input_path": "missing-geography.csv"},
+        )
+
+        self.assertEqual(result["status"], "not_executable")
+        self.assertEqual(self.opportunity["status"], "accepted")
+        self.assertEqual(self.opportunity_intelligence.status_updates, [])
+        self.assertEqual(self.execution_coordinator.calls, [])
+        self.assertEqual(self.approval_service.consumed, [])
+
+    def test_invalid_geographic_eligibility_cannot_start_execution(self):
+        self.opportunity["metadata"]["geographic_eligibility"] = "maybe"
+
+        request = self.coordinator.request_execution(
+            opportunity_id="opp_test_001",
+            inputs={"input_path": "invalid-geography.csv"},
+        )
+        self.assertEqual(request["status"], "approval_required")
+
+        approval = self.approval_service.get("approval_test_001")
+        approval["status"] = "approved"
+        approval["approved"] = True
+
+        result = self.coordinator.execute_approved(
+            opportunity_id="opp_test_001",
+            approval_id="approval_test_001",
+            inputs={"input_path": "invalid-geography.csv"},
+        )
+
+        self.assertEqual(result["status"], "not_executable")
+        self.assertEqual(self.opportunity["status"], "accepted")
+        self.assertEqual(self.opportunity_intelligence.status_updates, [])
+        self.assertEqual(self.execution_coordinator.calls, [])
+        self.assertEqual(self.approval_service.consumed, [])
 
     def test_pending_approval_cannot_start_execution(self):
         self.coordinator.request_execution(

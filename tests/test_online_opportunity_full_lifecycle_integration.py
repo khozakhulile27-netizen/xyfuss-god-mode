@@ -403,6 +403,8 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
                     if item.get("opportunity_id") == opportunity_id
                 )
 
+                stored["metadata"]["geographic_eligibility"] = "eligible"
+                opportunity_intelligence.save()
                 self.assertEqual(stored["status"], "discovered")
                 self.assertEqual(
                     stored["metadata"]["work_hunter_candidate_id"],

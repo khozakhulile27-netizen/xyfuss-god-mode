@@ -171,6 +171,7 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
             "opportunity_id": "opp_test_001",
             "status": "accepted",
             "metadata": {
+                "geographic_eligibility": "eligible",
                 "service_match": {
                     "match": True,
                     "service": "data_quality",
@@ -526,6 +527,45 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
             result["status"],
             "not_executable",
         )
+
+    def test_unknown_geographic_eligibility_blocks_direct_execution(self):
+        self.opportunity["metadata"]["geographic_eligibility"] = "unknown"
+
+        result = self.coordinator.execute(
+            self.opportunity,
+            approved=True,
+            input_path="example.csv",
+        )
+
+        self.assertEqual(result["status"], "not_executable")
+        self.assertIn("Geographic eligibility", result["reason"])
+        self.assertEqual(self.evidence_engine.records, [])
+
+    def test_ineligible_geography_blocks_direct_execution(self):
+        self.opportunity["metadata"]["geographic_eligibility"] = "ineligible"
+
+        result = self.coordinator.execute(
+            self.opportunity,
+            approved=True,
+            input_path="example.csv",
+        )
+
+        self.assertEqual(result["status"], "not_executable")
+        self.assertIn("Geographic eligibility", result["reason"])
+        self.assertEqual(self.evidence_engine.records, [])
+
+    def test_missing_geographic_eligibility_blocks_direct_execution(self):
+        self.opportunity["metadata"].pop("geographic_eligibility", None)
+
+        result = self.coordinator.execute(
+            self.opportunity,
+            approved=True,
+            input_path="example.csv",
+        )
+
+        self.assertEqual(result["status"], "not_executable")
+        self.assertIn("Geographic eligibility", result["reason"])
+        self.assertEqual(self.evidence_engine.records, [])
 
     def test_valid_approved_opportunity_executes(self):
         result = self.coordinator.execute(

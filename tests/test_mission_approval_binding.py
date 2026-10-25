@@ -161,6 +161,7 @@ class TestMissionApprovalBinding(unittest.TestCase):
             description="A synthetic opportunity used only for testing.",
             url="https://example.com/test-only",
             metadata={
+                "geographic_eligibility": "eligible",
                 "service_match": {
                     "match": True,
                     "service": "data_quality",

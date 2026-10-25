@@ -429,6 +429,7 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
                     if item.get("opportunity_id") == opportunity_id
                 )
 
+                stored["metadata"]["geographic_eligibility"] = "eligible"
                 self.assertEqual(stored["status"], "discovered")
                 stored["customer_id"] = "ONLINE-PAYMENT-CUSTOMER-001"
                 opportunity_intelligence.save()

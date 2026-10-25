@@ -206,6 +206,7 @@ class TestWorkEndToEndIntegration(unittest.TestCase):
                 "estimated_amount": 500,
                 "currency": "ZAR",
                 "metadata": {
+                    "geographic_eligibility": "eligible",
                     "work_hunter_lane": "xyfuss_capability",
                     "service_match": {
                         "match": True,
