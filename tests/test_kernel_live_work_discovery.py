@@ -152,6 +152,80 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
         self.assertIn("Compensation status — unknown_currency: 1", message)
         self.assertIn("Compensation status — unknown: 1", message)
 
+    def test_live_report_summarizes_assessment_state(self):
+        report = {
+            "status": "completed",
+            "searched_count": 3,
+            "accepted_count": 3,
+            "rejected_count": 0,
+            "investigated_count": 3,
+            "failure_count": 0,
+            "investigations": [
+                {
+                    "candidate": {
+                        "legitimacy_assessment": {
+                            "status": "review",
+                            "risk_level": "medium",
+                            "reasons": ["Payment terms need verification"],
+                        },
+                        "evidence_assessment": {"status": "supported"},
+                        "investigation_confidence": "MEDIUM",
+                        "unknown_requirements": ["Confirm delivery deadline"],
+                    }
+                },
+                {
+                    "candidate": {
+                        "legitimacy_assessment": {
+                            "status": "blocked",
+                            "risk_level": "high",
+                        },
+                        "evidence_assessment": {"status": "insufficient"},
+                        "investigation_confidence": "LOW",
+                        "unknown_requirements": [],
+                    }
+                },
+                {
+                    "candidate": {
+                        "legitimacy_assessment": {
+                            "status": "unknown",
+                            "risk_level": "unknown",
+                        },
+                        "evidence_assessment": {"status": "unknown"},
+                        "investigation_confidence": "unknown",
+                        "unknown_requirements": ["Confirm payment terms"],
+                    }
+                },
+            ],
+            "failures": [],
+        }
+
+        self.kernel.work_opportunity_discovery_coordinator.discover_many.return_value = report
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.kernel.discover_live_work_leads()
+
+        message = output.getvalue()
+
+        self.assertIn("Legitimacy — review: 1", message)
+        self.assertIn("Legitimacy — blocked: 1", message)
+        self.assertIn("Legitimacy — unknown: 1", message)
+
+        self.assertIn("Risk level — medium: 1", message)
+        self.assertIn("Risk level — high: 1", message)
+        self.assertIn("Risk level — unknown: 1", message)
+
+        self.assertIn("Evidence assessment — supported: 1", message)
+        self.assertIn("Evidence assessment — insufficient: 1", message)
+        self.assertIn("Evidence assessment — unknown: 1", message)
+
+        self.assertIn("Investigation confidence — MEDIUM: 1", message)
+        self.assertIn("Investigation confidence — LOW: 1", message)
+        self.assertIn("Investigation confidence — unknown: 1", message)
+
+        self.assertIn("Unknown requirements — with unknowns: 2", message)
+        self.assertIn("Unknown requirements — none recorded: 1", message)
+
     def test_live_report_counts_explicit_qualification_results(self):
         report = {
             "status": "completed",

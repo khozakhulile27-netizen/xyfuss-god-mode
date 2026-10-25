@@ -4817,6 +4817,111 @@ class XyfussKernel:
         for status, count in compensation_counts.items():
             print(f"Compensation status — {status}: {count}")
 
+        legitimacy_counts = {
+            "trusted": 0,
+            "review": 0,
+            "blocked": 0,
+            "unknown": 0,
+        }
+        risk_counts = {
+            "low": 0,
+            "medium": 0,
+            "high": 0,
+            "unknown": 0,
+        }
+        evidence_counts = {
+            "supported": 0,
+            "partially_supported": 0,
+            "insufficient": 0,
+            "unknown": 0,
+        }
+        confidence_counts = {
+            "HIGH": 0,
+            "MEDIUM": 0,
+            "LOW": 0,
+            "unknown": 0,
+        }
+        unknown_requirements_counts = {
+            "with unknowns": 0,
+            "none recorded": 0,
+        }
+
+        for item in investigations:
+            candidate = (
+                item.get("candidate")
+                if isinstance(item, dict)
+                else None
+            )
+            if not isinstance(candidate, dict):
+                candidate = item if isinstance(item, dict) else {}
+
+            legitimacy = candidate.get("legitimacy_assessment")
+            if not isinstance(legitimacy, dict):
+                legitimacy = {}
+
+            legitimacy_status = str(
+                legitimacy.get("status", "unknown")
+            ).strip().lower()
+            if legitimacy_status not in legitimacy_counts:
+                legitimacy_status = "unknown"
+            legitimacy_counts[legitimacy_status] += 1
+
+            risk_level = str(
+                legitimacy.get("risk_level", "unknown")
+            ).strip().lower()
+            if risk_level not in risk_counts:
+                risk_level = "unknown"
+            risk_counts[risk_level] += 1
+
+            evidence = candidate.get("evidence_assessment")
+            if not isinstance(evidence, dict):
+                evidence = {}
+
+            evidence_status = str(
+                evidence.get("status", "unknown")
+            ).strip().lower()
+            if evidence_status not in evidence_counts:
+                evidence_status = "unknown"
+            evidence_counts[evidence_status] += 1
+
+            confidence = candidate.get("investigation_confidence")
+            if isinstance(confidence, str) and confidence.strip():
+                confidence_status = confidence.strip().upper()
+                if confidence_status.lower() == "unknown":
+                    confidence_status = "unknown"
+            else:
+                confidence_status = "unknown"
+
+            if confidence_status not in confidence_counts:
+                confidence_status = "unknown"
+            confidence_counts[confidence_status] += 1
+
+            unknown_requirements = candidate.get("unknown_requirements")
+            has_unknowns = (
+                isinstance(unknown_requirements, (list, tuple))
+                and any(
+                    isinstance(requirement, str) and requirement.strip()
+                    for requirement in unknown_requirements
+                )
+            )
+            label = "with unknowns" if has_unknowns else "none recorded"
+            unknown_requirements_counts[label] += 1
+
+        for status, count in legitimacy_counts.items():
+            print(f"Legitimacy — {status}: {count}")
+
+        for status, count in risk_counts.items():
+            print(f"Risk level — {status}: {count}")
+
+        for status, count in evidence_counts.items():
+            print(f"Evidence assessment — {status}: {count}")
+
+        for status, count in confidence_counts.items():
+            print(f"Investigation confidence — {status}: {count}")
+
+        for status, count in unknown_requirements_counts.items():
+            print(f"Unknown requirements — {status}: {count}")
+
         for number, item in enumerate(run.get("investigations", []), start=1):
             print(f"\nInvestigation {number}:")
             if isinstance(item, dict):
