@@ -49,6 +49,8 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
                 "data analyst",
                 "data cleaning",
                 "remote developer",
+                "ecommerce",
+                "digital marketing",
             ],
             provider="arbeitnow",
             max_results=5,
@@ -86,7 +88,14 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
 
         self.assertIs(result, report)
         self.kernel.work_opportunity_discovery_coordinator.discover_many.assert_called_once_with(
-            ["Python", "data analyst", "data cleaning", "remote developer"],
+            [
+                "Python",
+                "data analyst",
+                "data cleaning",
+                "remote developer",
+                "ecommerce",
+                "digital marketing",
+            ],
             provider="searxng",
             max_results=5,
         )

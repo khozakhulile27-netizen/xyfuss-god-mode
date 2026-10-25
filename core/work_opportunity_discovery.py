@@ -858,6 +858,10 @@ class WorkOpportunityDiscovery:
 
         restriction_patterns = (
             r"\b(?:within|in) the eu only\b",
+            r"\b(?:within|in) the eea(?:/| or )uk only\b",
+            r"\b(?:eea/uk|eea or uk)[- ]only\b",
+            r"\b(?:eea|uk) applicants only\b",
+            r"\b(?:eea|uk) residents only\b",
             r"\b(?:within|in) eu only\b",
             r"\beu[- ]only\b",
             r"\beu residents only\b",

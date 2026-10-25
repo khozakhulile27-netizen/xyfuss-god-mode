@@ -2658,6 +2658,15 @@ def test_geographic_eligibility_rejects_explicit_eu_only_remote_role():
     assert result == "ineligible"
 
 
+def test_geographic_eligibility_rejects_eea_uk_only_role():
+    result = WorkOpportunityDiscovery._assess_geographic_eligibility(
+        {},
+        description="This remote role is available to applicants in the EEA/UK only.",
+    )
+
+    assert result == "ineligible"
+
+
 def test_geographic_eligibility_rejects_explicit_country_restriction():
     result = WorkOpportunityDiscovery._assess_geographic_eligibility(
         {},

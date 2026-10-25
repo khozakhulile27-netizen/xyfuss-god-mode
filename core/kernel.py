@@ -4704,6 +4704,8 @@ class XyfussKernel:
             "data analyst",
             "data cleaning",
             "remote developer",
+            "ecommerce",
+            "digital marketing",
         ]
 
         provider_name = (
