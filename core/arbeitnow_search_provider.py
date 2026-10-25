@@ -2,6 +2,7 @@
 
 import json
 import re
+import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -13,6 +14,7 @@ class ArbeitnowSearchProvider:
     ENDPOINT = "https://www.arbeitnow.com/api/job-board-api"
     MAX_RESPONSE_BYTES = 8_000_000
     DEFAULT_LIMIT = 20
+    CACHE_TTL_SECONDS = 300
     ROLE_TERMS = {
         "analyst", "developer", "architect", "engineer",
         "scientist", "designer", "manager", "specialist",
@@ -25,11 +27,30 @@ class ArbeitnowSearchProvider:
         self.timeout = max(1, min(int(timeout), 30))
         self.max_results = max(1, min(int(max_results), 50))
         self.last_status = "not_run"
+        self._jobs_cache = None
+        self._jobs_cache_expires_at = 0.0
+        self._jobs_cache_is_stale = False
 
-    def search(self, query, **kwargs):
-        query = str(query or "").strip()
-        if not query:
-            raise ValueError("query is required")
+    def _use_stale_cache(self):
+        """Return the last validated snapshot after a refresh failure."""
+        if self._jobs_cache is None:
+            return None
+
+        self._jobs_cache_is_stale = True
+        self._jobs_cache_expires_at = (
+            time.monotonic() + self.CACHE_TTL_SECONDS
+        )
+        self.last_status = "stale_cache"
+        return self._jobs_cache
+
+    def _load_jobs(self):
+        """Reuse a validated public-feed snapshot for a bounded period."""
+        now = time.monotonic()
+        if (
+            self._jobs_cache is not None
+            and now < self._jobs_cache_expires_at
+        ):
+            return self._jobs_cache
 
         request = Request(
             self.ENDPOINT,
@@ -40,22 +61,53 @@ class ArbeitnowSearchProvider:
             method="GET",
         )
 
+        raw = None
+        expected_length = None
         try:
             with urlopen(request, timeout=self.timeout) as response:
                 if response.status != 200:
+                    stale_jobs = self._use_stale_cache()
+                    if stale_jobs is not None:
+                        return stale_jobs
+                    self.last_status = "failed"
                     raise ValueError(
                         f"Arbeitnow returned HTTP {response.status}"
                     )
+                length_header = response.headers.get("Content-Length")
+                if (
+                    length_header is not None
+                    and str(length_header).strip().isdigit()
+                ):
+                    expected_length = int(length_header)
                 raw = response.read(self.MAX_RESPONSE_BYTES + 1)
-        except (HTTPError, URLError, TimeoutError, OSError) as exc:
+        except HTTPError as exc:
+            stale_jobs = self._use_stale_cache()
+            if stale_jobs is not None:
+                return stale_jobs
+            self.last_status = "failed"
+            raise ValueError(
+                f"Arbeitnow feed request failed: {type(exc).__name__}"
+            ) from exc
+        except (URLError, TimeoutError, OSError) as exc:
+            stale_jobs = self._use_stale_cache()
+            if stale_jobs is not None:
+                return stale_jobs
             self.last_status = "failed"
             raise ValueError(
                 f"Arbeitnow feed request failed: {type(exc).__name__}"
             ) from exc
 
+        if raw is None:
+            self.last_status = "failed"
+            raise ValueError("Arbeitnow feed request returned no response")
+
         if len(raw) > self.MAX_RESPONSE_BYTES:
             self.last_status = "response_too_large"
             raise ValueError("Arbeitnow response exceeded size limit")
+
+        if expected_length is not None and len(raw) != expected_length:
+            self.last_status = "incomplete_response"
+            raise ValueError("Arbeitnow response was incomplete")
 
         try:
             payload = json.loads(raw.decode("utf-8"))
@@ -63,10 +115,29 @@ class ArbeitnowSearchProvider:
             self.last_status = "invalid_response"
             raise ValueError("Arbeitnow returned invalid JSON") from exc
 
-        jobs = payload.get("data", []) if isinstance(payload, dict) else []
+        if not isinstance(payload, dict) or "data" not in payload:
+            self.last_status = "invalid_response"
+            raise ValueError("Arbeitnow response must contain a data field")
+
+        jobs = payload["data"]
         if not isinstance(jobs, list):
             self.last_status = "invalid_response"
             raise ValueError("Arbeitnow data field must be a list")
+
+        # Cache only after the complete response has been read and validated.
+        self._jobs_cache = jobs
+        self._jobs_cache_expires_at = (
+            time.monotonic() + self.CACHE_TTL_SECONDS
+        )
+        self._jobs_cache_is_stale = False
+        return jobs
+
+    def search(self, query, **kwargs):
+        query = str(query or "").strip()
+        if not query:
+            raise ValueError("query is required")
+
+        jobs = self._load_jobs()
 
         stopwords = {
             "remote", "freelance", "freelancer", "job", "jobs",
@@ -225,7 +296,9 @@ class ArbeitnowSearchProvider:
         except (TypeError, ValueError, OverflowError):
             limit = self.max_results
 
-        self.last_status = "success"
+        self.last_status = (
+            "stale_cache" if self._jobs_cache_is_stale else "success"
+        )
         return matches[:limit]
 
     def status(self):

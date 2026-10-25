@@ -1,4 +1,5 @@
 import json
+import time
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -264,6 +265,149 @@ class ArbeitnowSearchProviderTests(unittest.TestCase):
         results = self.search_with_jobs("data validation", jobs)
 
         self.assertEqual(results, [])
+
+
+    def test_network_failure_is_not_retried(self):
+        with patch(
+            "core.arbeitnow_search_provider.urlopen",
+            side_effect=OSError("connection reset"),
+        ) as mock_urlopen, patch(
+            "core.arbeitnow_search_provider.time.sleep",
+        ) as mock_sleep:
+            with self.assertRaisesRegex(
+                ValueError,
+                "Arbeitnow feed request failed: OSError",
+            ):
+                self.provider.search("Python")
+
+        self.assertEqual(mock_urlopen.call_count, 1)
+        mock_sleep.assert_not_called()
+        self.assertEqual(self.provider.status()["status"], "failed")
+
+    def test_cached_feed_is_reused_for_multiple_queries(self):
+        response = MagicMock()
+        response.status = 200
+        response.read.return_value = json.dumps({"data": []}).encode("utf-8")
+        response.__enter__.return_value = response
+        response.__exit__.return_value = False
+
+        with patch(
+            "core.arbeitnow_search_provider.urlopen",
+            return_value=response,
+        ) as mock_urlopen:
+            first = self.provider.search("Python")
+            second = self.provider.search("data analyst")
+
+        self.assertEqual(first, [])
+        self.assertEqual(second, [])
+        self.assertEqual(mock_urlopen.call_count, 1)
+
+    def test_failed_refresh_uses_stale_cache_without_repeated_requests(self):
+        self.provider.search("Python")
+        original_cache = self.provider._jobs_cache
+        self.assertIsNotNone(original_cache)
+
+        self.provider._jobs_cache_expires_at = 0.0
+
+        with patch(
+            "core.arbeitnow_search_provider.urlopen",
+            side_effect=OSError("temporary connection failure"),
+        ) as mock_urlopen:
+            results = self.provider.search("data analyst")
+
+        self.assertTrue(results)
+        self.assertEqual(mock_urlopen.call_count, 1)
+        self.assertIs(self.provider._jobs_cache, original_cache)
+        self.assertEqual(self.provider.status()["status"], "stale_cache")
+
+        with patch(
+            "core.arbeitnow_search_provider.urlopen",
+        ) as mock_urlopen:
+            cached_results = self.provider.search("data analyst")
+
+        self.assertEqual(cached_results, results)
+        mock_urlopen.assert_not_called()
+        self.assertEqual(self.provider.status()["status"], "stale_cache")
+
+    def test_successful_refresh_clears_stale_cache_status(self):
+        self.provider.search("Python")
+        self.provider._jobs_cache_expires_at = 0.0
+
+        with patch(
+            "core.arbeitnow_search_provider.urlopen",
+            side_effect=OSError("temporary connection failure"),
+        ):
+            self.provider.search("data analyst")
+
+        self.assertEqual(self.provider.status()["status"], "stale_cache")
+
+        fresh_jobs = [
+            {
+                "title": "Python Developer",
+                "url": "https://example.com/python-developer",
+                "description": "Python development role",
+                "company_name": "Example",
+                "location": "Remote",
+                "tags": ["Python"],
+                "remote": True,
+            }
+        ]
+        response = MagicMock()
+        response.status = 200
+        response.headers = {}
+        response.read.return_value = json.dumps(
+            {"data": fresh_jobs}
+        ).encode("utf-8")
+        response.__enter__.return_value = response
+        response.__exit__.return_value = False
+
+        self.provider._jobs_cache_expires_at = 0.0
+        with patch(
+            "core.arbeitnow_search_provider.urlopen",
+            return_value=response,
+        ) as mock_urlopen:
+            results = self.provider.search("Python")
+
+        mock_urlopen.assert_called_once()
+        self.assertEqual(self.provider._jobs_cache, fresh_jobs)
+        self.assertEqual(self.provider.status()["status"], "success")
+        self.assertTrue(results)
+
+    def test_incomplete_http_response_is_rejected_and_not_cached(self):
+        response = MagicMock()
+        response.status = 200
+        response.headers = {"Content-Length": "100"}
+        response.read.return_value = b'{"data": []}'
+        response.__enter__.return_value = response
+        response.__exit__.return_value = False
+
+        with patch(
+            "core.arbeitnow_search_provider.urlopen",
+            return_value=response,
+        ):
+            with self.assertRaisesRegex(ValueError, "response was incomplete"):
+                self.provider.search("Python")
+
+        self.assertIsNone(self.provider._jobs_cache)
+        self.assertEqual(self.provider.status()["status"], "incomplete_response")
+
+    def test_json_without_data_field_is_rejected_and_not_cached(self):
+        response = MagicMock()
+        response.status = 200
+        response.headers = {}
+        response.read.return_value = json.dumps({"unexpected": []}).encode("utf-8")
+        response.__enter__.return_value = response
+        response.__exit__.return_value = False
+
+        with patch(
+            "core.arbeitnow_search_provider.urlopen",
+            return_value=response,
+        ):
+            with self.assertRaisesRegex(ValueError, "must contain a data field"):
+                self.provider.search("Python")
+
+        self.assertIsNone(self.provider._jobs_cache)
+        self.assertEqual(self.provider.status()["status"], "invalid_response")
 
 if __name__ == "__main__":
     unittest.main()
