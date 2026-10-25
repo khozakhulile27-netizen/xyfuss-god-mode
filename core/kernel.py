@@ -4736,6 +4736,40 @@ class XyfussKernel:
         print("Investigations returned:", run.get("investigated_count", 0))
         print("Investigation failures:", run.get("failure_count", 0))
 
+        investigations = run.get("investigations", [])
+        qualified_count = 0
+        unqualified_count = 0
+        unresolved_count = 0
+
+        for item in investigations:
+            if not isinstance(item, dict):
+                unresolved_count += 1
+                continue
+
+            qualification = item.get("qualification")
+            candidate = item.get("candidate")
+
+            if not isinstance(qualification, dict) and isinstance(candidate, dict):
+                metadata = candidate.get("metadata")
+                if isinstance(metadata, dict):
+                    qualification = metadata.get("qualification")
+
+            if not isinstance(qualification, dict):
+                unresolved_count += 1
+                continue
+
+            qualified = qualification.get("qualified")
+            if qualified is True:
+                qualified_count += 1
+            elif qualified is False:
+                unqualified_count += 1
+            else:
+                unresolved_count += 1
+
+        print("Explicitly qualified:", qualified_count)
+        print("Explicitly unqualified:", unqualified_count)
+        print("Qualification unresolved:", unresolved_count)
+
         for number, item in enumerate(run.get("investigations", []), start=1):
             print(f"\nInvestigation {number}:")
             if isinstance(item, dict):

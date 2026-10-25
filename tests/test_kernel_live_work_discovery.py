@@ -102,6 +102,47 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
         self.assertIn("Discovery status: completed", output.getvalue())
 
 
+    def test_live_report_counts_explicit_qualification_results(self):
+        report = {
+            "status": "completed",
+            "searched_count": 3,
+            "accepted_count": 3,
+            "rejected_count": 0,
+            "investigated_count": 3,
+            "failure_count": 0,
+            "investigations": [
+                {
+                    "status": "candidate_created",
+                    "candidate": {
+                        "metadata": {
+                            "qualification": {"qualified": True}
+                        }
+                    },
+                },
+                {
+                    "status": "not_work_opportunity",
+                    "qualification": {"qualified": False},
+                },
+                {
+                    "status": "lane_unclassified",
+                    "candidate": {"metadata": {}},
+                },
+            ],
+            "failures": [],
+        }
+        self.kernel.work_opportunity_discovery_coordinator.discover_many.return_value = report
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            result = self.kernel.discover_live_work_leads()
+
+        message = output.getvalue()
+        self.assertIs(result, report)
+        self.assertIn("Explicitly qualified: 1", message)
+        self.assertIn("Explicitly unqualified: 1", message)
+        self.assertIn("Qualification unresolved: 1", message)
+        self.assertIn("No applications were submitted", message)
+
     def test_show_work_candidates_displays_saved_candidate_without_approval(self):
         candidate = {
             "candidate_id": "test-candidate-001",
