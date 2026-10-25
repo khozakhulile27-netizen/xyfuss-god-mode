@@ -4770,6 +4770,53 @@ class XyfussKernel:
         print("Explicitly unqualified:", unqualified_count)
         print("Qualification unresolved:", unresolved_count)
 
+        geography_counts = {
+            "eligible": 0,
+            "ineligible": 0,
+            "unknown": 0,
+        }
+        compensation_counts = {
+            "known": 0,
+            "unknown_currency": 0,
+            "unknown": 0,
+        }
+
+        for item in investigations:
+            if not isinstance(item, dict):
+                geography_counts["unknown"] += 1
+                compensation_counts["unknown"] += 1
+                continue
+
+            candidate = item.get("candidate")
+            metadata = (
+                candidate.get("metadata")
+                if isinstance(candidate, dict)
+                else item.get("metadata")
+            )
+            if not isinstance(metadata, dict):
+                metadata = {}
+
+            geography = metadata.get("geographic_eligibility", "unknown")
+            if geography not in geography_counts:
+                geography = "unknown"
+            geography_counts[geography] += 1
+
+            compensation = metadata.get("compensation")
+            status = (
+                compensation.get("status", "unknown")
+                if isinstance(compensation, dict)
+                else "unknown"
+            )
+            if status not in compensation_counts:
+                status = "unknown"
+            compensation_counts[status] += 1
+
+        for status, count in geography_counts.items():
+            print(f"Geographic eligibility — {status}: {count}")
+
+        for status, count in compensation_counts.items():
+            print(f"Compensation status — {status}: {count}")
+
         for number, item in enumerate(run.get("investigations", []), start=1):
             print(f"\nInvestigation {number}:")
             if isinstance(item, dict):

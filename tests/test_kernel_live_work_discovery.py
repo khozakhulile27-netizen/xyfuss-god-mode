@@ -102,6 +102,56 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
         self.assertIn("Discovery status: completed", output.getvalue())
 
 
+    def test_live_report_summarizes_geography_and_compensation(self):
+        report = {
+            "status": "completed",
+            "searched_count": 3,
+            "accepted_count": 3,
+            "rejected_count": 0,
+            "investigated_count": 3,
+            "failure_count": 0,
+            "investigations": [
+                {
+                    "candidate": {
+                        "metadata": {
+                            "geographic_eligibility": "eligible",
+                            "compensation": {"status": "known"},
+                        }
+                    }
+                },
+                {
+                    "candidate": {
+                        "metadata": {
+                            "geographic_eligibility": "ineligible",
+                            "compensation": {"status": "unknown_currency"},
+                        }
+                    }
+                },
+                {
+                    "candidate": {
+                        "metadata": {
+                            "geographic_eligibility": "unknown",
+                            "compensation": {"status": "unknown"},
+                        }
+                    }
+                },
+            ],
+            "failures": [],
+        }
+        self.kernel.work_opportunity_discovery_coordinator.discover_many.return_value = report
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.kernel.discover_live_work_leads()
+
+        message = output.getvalue()
+        self.assertIn("Geographic eligibility — eligible: 1", message)
+        self.assertIn("Geographic eligibility — ineligible: 1", message)
+        self.assertIn("Geographic eligibility — unknown: 1", message)
+        self.assertIn("Compensation status — known: 1", message)
+        self.assertIn("Compensation status — unknown_currency: 1", message)
+        self.assertIn("Compensation status — unknown: 1", message)
+
     def test_live_report_counts_explicit_qualification_results(self):
         report = {
             "status": "completed",
