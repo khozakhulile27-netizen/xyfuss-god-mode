@@ -1503,7 +1503,7 @@ def test_discover_url_normalizes_structured_job_posting_skills():
 
             assert candidate["service_match"]["match"] is True
             assert candidate["service_match"]["service"] == "data_quality"
-            assert candidate["next_action"] == "approval_required"
+            assert candidate["next_action"] == "hold"
 
         finally:
             server.shutdown()
@@ -1858,7 +1858,7 @@ def test_discover_url_derives_skills_from_natural_language_requirements():
                 == "web_data_extraction"
             )
 
-            assert candidate["next_action"] == "approval_required"
+            assert candidate["next_action"] == "hold"
 
         finally:
             server.shutdown()
