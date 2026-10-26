@@ -191,6 +191,8 @@ class WorkServiceMatcher:
                     "autonomy",
                     "approval_required"
                 ),
+                "competence_status": "unverified",
+                "competence_verified": False,
                 "match": (
                     bool(required_skills)
                     and coverage == 1.0

@@ -387,51 +387,62 @@ class SolutionMemory:
         minimum_similarity=0.25,
     ):
         """
-        Retrieve the strongest previous solution.
+        Retrieve a previous solution or relevant verified global knowledge.
 
-        Verified solutions are preferred.
+        Previous solutions retain priority. Global knowledge is returned
+        separately and is never represented as a previous solution.
         """
-
         matches = self.find_similar(
             problem,
             minimum_similarity=minimum_similarity,
             verified_only=False,
         )
 
-        if not matches:
+        if matches:
+            verified_matches = [
+                item for item in matches if item["verified"]
+            ]
+            best = verified_matches[0] if verified_matches else matches[0]
+
             return {
-                "found": False,
+                "found": True,
                 "problem": problem,
-                "match": None,
+                "match": best,
+                "match_type": "previous_solution",
+                "verified_match": bool(verified_matches),
                 "recommendation": (
-                    "No sufficiently similar verified "
-                    "solution was found."
+                    "A previous solution may be reusable. "
+                    "Verify it against the current system "
+                    "before applying it."
                 ),
             }
 
-        verified_matches = [
-            item
-            for item in matches
-            if item["verified"]
-        ]
+        knowledge_matches = self.find_verified_global_knowledge(problem)
 
-        best = (
-            verified_matches[0]
-            if verified_matches
-            else matches[0]
-        )
+        if knowledge_matches:
+            best = knowledge_matches[0]
+            return {
+                "found": True,
+                "problem": problem,
+                "match": best,
+                "match_type": "verified_global_knowledge",
+                "verified_match": True,
+                "recommendation": (
+                    "Relevant verified global knowledge was found. "
+                    "It is not a previous solution. Review its provenance "
+                    "and verify its applicability before using it."
+                ),
+            }
 
         return {
-            "found": True,
+            "found": False,
             "problem": problem,
-            "match": best,
-            "verified_match": bool(
-                verified_matches
-            ),
+            "match": None,
+            "match_type": None,
+            "verified_match": False,
             "recommendation": (
-                "A previous solution may be reusable. "
-                "Verify it against the current system "
-                "before applying it."
+                "No sufficiently similar verified solution or "
+                "verified global knowledge was found."
             ),
         }
 
@@ -462,6 +473,24 @@ class SolutionMemory:
                     "solution in memory yet."
                 ),
                 "source": None,
+            }
+
+        if result.get("match_type") == "verified_global_knowledge":
+            match = result["match"]
+            record = match["record"]
+            return {
+                "taught": True,
+                "problem": problem,
+                "match_type": "verified_global_knowledge",
+                "lesson": match["knowledge"],
+                "source": record.get("source"),
+                "source_record": record.get("id"),
+                "global_knowledge_id": match["global_knowledge_id"],
+                "verification": match.get("verification"),
+                "verified": True,
+                "confidence": match.get("confidence"),
+                "similarity": match["score"],
+                "recommendation": result["recommendation"],
             }
 
         match = result["match"]

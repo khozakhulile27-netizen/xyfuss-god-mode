@@ -642,7 +642,7 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
 
         message = output.getvalue()
         self.assertIn("Input compatibility: compatible", message)
-        self.assertIn("yes — skills and declared inputs match", message)
+        self.assertIn("potential match — declared skills and inputs align; competence not verified", message)
         self.kernel.work_service_matcher.match_opportunity.assert_called_once_with(
             candidate
         )
@@ -841,6 +841,60 @@ class TestKernelWorkDeliveryStatus(unittest.TestCase):
         )
         self.evidence_engine.create_record.assert_not_called()
         self.opportunity_intelligence.update_status.assert_not_called()
+
+
+
+class TestWorkCompensationFormatter(unittest.TestCase):
+    def setUp(self):
+        self.kernel = XyfussKernel.__new__(XyfussKernel)
+
+    def test_unknown_compensation_is_not_reported_as_zero(self):
+        result = self.kernel._format_work_compensation({
+            "estimated_amount": 0,
+            "metadata": {
+                "compensation": {
+                    "status": "unknown",
+                    "amount_min": None,
+                    "amount_max": None,
+                }
+            },
+        })
+        self.assertEqual(result, "Unknown / not disclosed")
+        self.assertNotIn("0 ZAR", result)
+
+    def test_known_compensation_displays_pay_range_and_currency(self):
+        result = self.kernel._format_work_compensation({
+            "metadata": {
+                "compensation": {
+                    "status": "known",
+                    "amount_min": 500,
+                    "amount_max": 1000,
+                    "currency": "ZAR",
+                }
+            }
+        })
+        self.assertEqual(result, "500–1000 ZAR")
+
+    def test_ambiguous_currency_is_not_presented_as_verified(self):
+        result = self.kernel._format_work_compensation({
+            "estimated_amount": 500,
+            "metadata": {
+                "compensation": {
+                    "status": "ambiguous_currency",
+                    "amount_min": 500,
+                    "amount_max": None,
+                }
+            }
+        })
+        self.assertEqual(result, "500 (currency ambiguous)")
+
+    def test_legacy_record_preserves_known_positive_amount(self):
+        result = self.kernel._format_work_compensation({
+            "estimated_amount": 500,
+            "currency": "ZAR",
+        })
+        self.assertEqual(result, "500 ZAR")
+
 
 if __name__ == "__main__":
     unittest.main()

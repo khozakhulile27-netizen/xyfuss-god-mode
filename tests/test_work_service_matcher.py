@@ -158,5 +158,40 @@ class TestWorkServiceMatcherOpportunityMatching(unittest.TestCase):
             result[0]["input_compatibility"]["compatible"]
         )
 
+
+
+class TestWorkServiceMatcherCompetenceEvidence(unittest.TestCase):
+    def test_declared_skill_match_does_not_claim_verified_competence(self):
+        class Registry:
+            def list(self):
+                return [{
+                    "name": "data_quality",
+                    "status": "available",
+                    "matching_skills": ["data_cleaning"],
+                    "inputs": ["CSV or JSON dataset"],
+                    "verification": [
+                        "validation",
+                        "quality scoring",
+                    ],
+                }]
+
+        matcher = WorkServiceMatcher(Registry())
+        opportunity = {
+            "skills": ["data_cleaning"],
+            "metadata": {
+                "requirement_specification": {
+                    "required_inputs": ["CSV or JSON dataset"],
+                }
+            },
+        }
+
+        result = matcher.match_opportunity(opportunity)
+
+        self.assertEqual(len(result), 1)
+        self.assertTrue(result[0]["match"])
+        self.assertEqual(result[0]["competence_status"], "unverified")
+        self.assertFalse(result[0]["competence_verified"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -2239,7 +2239,11 @@ class WorkOpportunityDiscovery:
 
         geographic_eligibility = self._assess_geographic_eligibility(
             structured_data,
-            description=(text or provider_description),
+            description="\n".join(
+                part
+                for part in (structured_job_description, text)
+                if isinstance(part, str) and part.strip()
+            )[:9000],
         )
         if geographic_eligibility == "unknown" and isinstance(metadata, dict):
             existing_geography = metadata.get("geographic_eligibility")
@@ -2329,27 +2333,7 @@ class WorkOpportunityDiscovery:
             },
         }
 
-        if lane == "unknown":
-            result = {
-                "status": "lane_unclassified",
-                "candidate": candidate,
-                "observation": {
-                    "retrieval": observation.get("retrieval", {}),
-                    "source": observation.get("source", {}),
-                },
-                "application_mode": application_mode,
-                "availability": availability,
-                "created_at": datetime.now().isoformat(),
-            }
-
-            self.discoveries.append(result)
-            self.last_discovery = result
-            return result
-
-        work_evidence = qualification.get(
-            "work_evidence",
-            {},
-        )
+        work_evidence = qualification.get("work_evidence", {})
         if not work_evidence.get("observed", False):
             result = {
                 "status": "not_work_opportunity",
@@ -2363,7 +2347,23 @@ class WorkOpportunityDiscovery:
                 "availability": availability,
                 "created_at": datetime.now().isoformat(),
             }
+            self.discoveries.append(result)
+            self.last_discovery = result
+            return result
 
+        if lane == "unknown":
+            result = {
+                "status": "lane_unclassified",
+                "candidate": candidate,
+                "qualification": qualification,
+                "observation": {
+                    "retrieval": observation.get("retrieval", {}),
+                    "source": observation.get("source", {}),
+                },
+                "application_mode": application_mode,
+                "availability": availability,
+                "created_at": datetime.now().isoformat(),
+            }
             self.discoveries.append(result)
             self.last_discovery = result
             return result

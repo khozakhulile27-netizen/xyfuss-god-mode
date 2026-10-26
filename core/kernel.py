@@ -4201,7 +4201,7 @@ class XyfussKernel:
                         "unconfirmed — requirement specification unavailable"
                     )
                 elif result.get("match") is True:
-                    match_label = "yes — skills and declared inputs match"
+                    match_label = "potential match — declared skills and inputs align; competence not verified"
                 else:
                     match_label = "no or incomplete"
 
@@ -4383,6 +4383,79 @@ class XyfussKernel:
             "unresolved. No candidate was changed, approved, or executed."
         )
 
+    def _format_work_compensation(self, record):
+        """Report compensation without presenting undisclosed pay as zero."""
+        if not isinstance(record, dict):
+            return "Unknown / not disclosed"
+
+        metadata = record.get("metadata")
+        if not isinstance(metadata, dict):
+            metadata = {}
+
+        compensation = metadata.get("compensation")
+        if not isinstance(compensation, dict):
+            compensation = {}
+
+        status = str(compensation.get("status", "")).strip().lower()
+
+        def positive_amount(value):
+            try:
+                number = float(value)
+                return number if number > 0 else None
+            except (TypeError, ValueError):
+                return None
+
+        low = positive_amount(compensation.get("amount_min"))
+        high = positive_amount(compensation.get("amount_max"))
+
+        if status == "unknown":
+            return "Unknown / not disclosed"
+
+        if status in {"ambiguous", "ambiguous_currency", "unknown_currency"}:
+            if low is None:
+                low = positive_amount(record.get("estimated_amount"))
+            amounts = ""
+            if low is not None:
+                amounts = f"{low:g}"
+                if high is not None and high != low:
+                    amounts += f"–{high:g}"
+                amounts += " "
+            label = (
+                "currency ambiguous"
+                if status in {"ambiguous", "ambiguous_currency"}
+                else "currency unknown"
+            )
+            return f"{amounts}({label})"
+
+        if status == "known":
+            if low is None:
+                low = positive_amount(record.get("estimated_amount"))
+            currency = str(
+                compensation.get("currency") or record.get("currency") or ""
+            ).strip().upper()
+            if low is None:
+                return "Unknown / not disclosed"
+            amounts = f"{low:g}"
+            if high is not None and high != low:
+                amounts += f"–{high:g}"
+            return (
+                f"{amounts} {currency}"
+                if currency
+                else f"{amounts} (currency not verified)"
+            )
+
+        # Preserve positive amounts in older records without compensation metadata.
+        legacy_amount = positive_amount(record.get("estimated_amount"))
+        if legacy_amount is None:
+            return "Unknown / not disclosed"
+
+        currency = str(record.get("currency") or "").strip().upper()
+        return (
+            f"{legacy_amount:g} {currency}"
+            if currency
+            else f"{legacy_amount:g} (currency not verified)"
+        )
+
     def show_work_candidates(self):
         """Display saved WorkHunter candidates without approving them."""
         candidates = getattr(self.work_hunter, "candidates", [])
@@ -4404,11 +4477,7 @@ class XyfussKernel:
             print("URL:", candidate.get("url", ""))
             print("Status:", candidate.get("status", "unknown"))
             print("Next action:", candidate.get("next_action", "hold"))
-            print(
-                "Estimated amount:",
-                candidate.get("estimated_amount", 0),
-                candidate.get("currency", ""),
-            )
+            print("Compensation:", self._format_work_compensation(candidate))
 
             metadata = candidate.get("metadata")
             if not isinstance(metadata, dict):
@@ -4522,11 +4591,7 @@ class XyfussKernel:
             print("Title:", candidate.get("title", "Untitled"))
             print("Source:", candidate.get("source", "unknown"))
             print("URL:", candidate.get("url", ""))
-            print(
-                "Estimated amount:",
-                candidate.get("estimated_amount", 0),
-                candidate.get("currency", ""),
-            )
+            print("Compensation:", self._format_work_compensation(candidate))
             print("Qualification: qualified")
             if qualification.get("reason"):
                 print("Qualification reason:", qualification["reason"])
@@ -4971,11 +5036,7 @@ class XyfussKernel:
                 "Source:",
                 opportunity.get("source", "")
             )
-            print(
-                "Amount:",
-                opportunity.get("estimated_amount", 0),
-                opportunity.get("currency", "")
-            )
+            print("Compensation:", self._format_work_compensation(opportunity))
 
     def show_work_results(self):
         """Review recorded execution evidence without changing work state."""

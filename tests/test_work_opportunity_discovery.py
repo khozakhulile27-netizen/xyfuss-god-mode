@@ -266,6 +266,42 @@ def run_test():
                 == "medium"
             )
 
+            original_classify = discovery.lane_classifier.classify
+            discovery.lane_classifier.classify = lambda opportunity: {
+                "lane": "unknown",
+                "confidence": "low",
+                "evidence": {},
+                "scores": {
+                    "coding": 0,
+                    "commerce": 0,
+                    "xyfuss_capability": 0,
+                },
+            }
+            try:
+                uncertain_lane_result = discovery.discover_url(
+                    url=url,
+                    title="Python Data Quality Contract",
+                    source_name="local_test_source",
+                    source_type="test_web",
+                    category="data",
+                    skills=[
+                        "data_cleaning",
+                        "data_validation",
+                        "data_quality",
+                        "data_analysis",
+                    ],
+                    estimated_amount=500,
+                    currency="ZAR",
+                )
+            finally:
+                discovery.lane_classifier.classify = original_classify
+
+            assert uncertain_lane_result["status"] == "lane_unclassified"
+            assert (
+                uncertain_lane_result["qualification"]["work_evidence"]["observed"]
+                is True
+            )
+
             print("PASS: URL -> Collector -> automatic lane classification -> WorkHunter")
             print("===== WORK OPPORTUNITY DISCOVERY TEST =====")
             print("Status:", result["status"])
@@ -985,7 +1021,7 @@ def test_discover_url_uses_json_ld_job_posting_for_requirements():
                         "@context": "https://schema.org",
                         "@type": "JobPosting",
                         "title": "Python Web Data Extraction Specialist",
-                        "description": "Build Python web scraping workflows for dynamic websites. Clean, validate, and deliver structured datasets in CSV or JSON.",
+                        "description": "Build Python web scraping workflows for dynamic websites. Clean, validate, and deliver structured datasets in CSV or JSON. Applicants based in South Africa are welcome.",
                         "employmentType": "CONTRACTOR",
                         "jobLocationType": "TELECOMMUTE",
                         "hiringOrganization": {
@@ -1125,6 +1161,7 @@ def test_discover_url_uses_json_ld_job_posting_for_requirements():
             assert result["status"] == "candidate_created"
 
             candidate = result["candidate"]
+            assert candidate["metadata"]["geographic_eligibility"] == "eligible"
             compensation = candidate["metadata"]["compensation"]
             assert compensation["status"] == "known"
             assert compensation["amount_min"] == 20.0
