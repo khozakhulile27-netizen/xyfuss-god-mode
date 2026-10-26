@@ -241,7 +241,7 @@ def test_search_to_workhunter_integration():
             assert result["status"] == "candidate_created"
             assert candidate["lane"] == "xyfuss_capability"
             assert candidate["service_match"]["match"] is True
-            assert candidate["next_action"] == "approval_required"
+            assert candidate["next_action"] == "hold"
 
             assert len(evidence_engine.records) == 1
             assert (

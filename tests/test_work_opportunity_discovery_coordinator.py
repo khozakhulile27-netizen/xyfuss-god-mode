@@ -479,7 +479,7 @@ class WorkOpportunityDiscoveryCoordinatorTests(unittest.TestCase):
 
                 self.assertEqual(
                     candidate["next_action"],
-                    "approval_required",
+                    "hold",
                 )
 
                 self.assertEqual(
@@ -719,7 +719,7 @@ class WorkOpportunityDiscoveryCoordinatorTests(unittest.TestCase):
                 )
                 self.assertEqual(
                     candidate["next_action"],
-                    "approval_required",
+                    "hold",
                 )
 
                 compensation = candidate["metadata"]["compensation"]
