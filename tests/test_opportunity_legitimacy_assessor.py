@@ -120,3 +120,37 @@ def test_verified_evidence_still_requires_separate_approval(
     assert result["confidence"] == "HIGH"
     assert "warning_signals" in result
     assert "required_checks" in result
+
+
+def test_rejected_evidence_overrides_verified_evidence(
+    assessor, valid_candidate
+):
+    valid_candidate["evidence"] = [
+        {"verification": "verified", "confidence": "HIGH"},
+        {"verification": "rejected", "confidence": "HIGH"},
+    ]
+
+    result = assessor.assess(valid_candidate)
+
+    assert result["status"] == "hold"
+    assert result["recommendation"] == "hold"
+    assert "rejected_verification" in result["warning_signals"]
+
+
+@pytest.mark.parametrize(
+    "availability",
+    ["CLOSED", "Expired", " expired "],
+)
+def test_closed_or_expired_status_is_case_and_space_insensitive(
+    assessor, valid_candidate, availability
+):
+    valid_candidate["metadata"]["availability_status"] = availability
+
+    result = assessor.assess(valid_candidate)
+
+    assert result["status"] == "hold"
+    assert result["recommendation"] == "hold"
+    assert any(
+        signal in result["warning_signals"]
+        for signal in ("opportunity_closed", "opportunity_expired")
+    )
