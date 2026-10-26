@@ -1,3 +1,5 @@
+import re
+
 class EvidenceEvaluator:
     """
     Evaluate execution evidence before a conclusion is accepted.
@@ -271,7 +273,48 @@ class EvidenceEvaluator:
             and "project_test_execution" in problem_categories
             and check_succeeded
         ):
-            addresses_problem = True
+            passing_phrases = (
+                "all tests passed",
+                "tests passed",
+                "test passed",
+            )
+            failure_phrases = (
+                "no tests passed",
+                "0 tests passed",
+                "no tests ran",
+                "no tests collected",
+                "collected 0 items",
+                "0 tests collected",
+                "interrupted",
+            )
+
+            has_positive_pass_count = bool(
+                re.search(r"\b[1-9][0-9]*\s+passed\b", evidence_text)
+            )
+            has_passing_phrase = any(
+                phrase in evidence_text
+                for phrase in passing_phrases
+            )
+            has_failure_phrase = any(
+                phrase in evidence_text
+                for phrase in failure_phrases
+            )
+            has_nonzero_failure_count = bool(
+                re.search(
+                    r"\b[1-9][0-9]*\s+(?:failed|failures|errors?)\b",
+                    evidence_text,
+                )
+            )
+            has_collection_error = bool(
+                re.search(r"(?m)^\s*(?:error|failed):", evidence_text)
+            )
+
+            addresses_problem = (
+                (has_positive_pass_count or has_passing_phrase)
+                and not has_failure_phrase
+                and not has_nonzero_failure_count
+                and not has_collection_error
+            )
 
         if (
             check_type == "source_reliability"

@@ -335,7 +335,14 @@ class WorkHunter:
 
         has_url = bool(url)
 
-        if has_source and has_url and evidence_count > 0:
+        verified_evidence_count = sum(
+            1
+            for item in evidence
+            if isinstance(item, dict)
+            and self._text(item.get("verification")).lower() == "verified"
+        )
+
+        if has_source and has_url and verified_evidence_count > 0:
             status = "supported"
         elif has_source and has_url:
             status = "partial"
@@ -345,6 +352,7 @@ class WorkHunter:
         return {
             "status": status,
             "evidence_count": evidence_count,
+            "verified_evidence_count": verified_evidence_count,
             "has_source": has_source,
             "has_url": has_url,
         }

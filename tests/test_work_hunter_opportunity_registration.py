@@ -1121,48 +1121,32 @@ class TestWorkHunterOpportunityRegistration(unittest.TestCase):
                 }
             )
 
-            self.assertTrue(
-                candidate["service_match"]["match"]
-            )
+            self.assertTrue(candidate["service_match"]["match"])
             self.assertEqual(
                 candidate["legitimacy_assessment"]["status"],
                 "review",
             )
             self.assertEqual(
-                candidate["next_action"],
-                "approval_required",
+                candidate["evidence_assessment"]["status"],
+                "partial",
             )
-
+            self.assertEqual(
+                candidate["evidence_assessment"]["verified_evidence_count"],
+                0,
+            )
+            self.assertEqual(candidate["next_action"], "hold")
 
             approval_request = hunter.request_candidate_promotion(
                 candidate["candidate_id"]
             )
-
             self.assertEqual(
                 approval_request["status"],
-                "approval_required",
+                "approval_not_required",
             )
-            self.assertTrue(approval_request["approval_id"])
-            self.assertTrue(approval_request["token"])
-
-            approval = approval_service.get(
-                approval_request["approval_id"]
-            )
-
-            self.assertIsNotNone(approval)
             self.assertEqual(
-                approval["scope"],
-                f"work_candidate:{candidate['candidate_id']}",
+                approval_request["reason"],
+                "candidate_not_ready_for_approval",
             )
-
-            response = approval_service.respond(
-                approval_request["token"],
-                "accept",
-            )
-
-            self.assertEqual(response["status"], "approved")
-            self.assertTrue(response["approved"])
-
 
     def test_temporally_unavailable_candidate_is_held(self):
         for availability in ("expired", "closed", "stale"):
