@@ -1169,6 +1169,36 @@ class WorkRequirementInvestigator:
             action_patterns,
         )
 
+        # Extract separate responsibilities from modern job-description
+        # sentences without treating a coordinated sentence as one task.
+        job_action_verbs = (
+            "identify|optimize|optimise|automate|measure|characterize|"
+            "characterise|implement|develop|build|create|design|"
+            "evaluate|assess|analyze|analyse|test|review|research|"
+            "monitor|improve|maintain|manage|prepare|organize|organise|"
+            "collect|extract|process|clean|validate|verify|report|"
+            "document|integrate|deploy|configure|debug|fix|write|"
+            "compile|classify|transcribe|enter|convert|populate|"
+            "fill|capture|reconcile|format"
+        )
+
+        job_responsibility_pattern = (
+            r"(?:^|[,;.!?]\s*|\band\s+)"
+            r"(?P<task>\b(?:" + job_action_verbs + r")\s+"
+            r"[^,.;!?]+?)"
+            r"(?=\s*(?:,\s*(?:and\s+)?|\s+and\s+)"
+            r"(?:" + job_action_verbs + r")\b|[,.;!?]|$)"
+        )
+
+        for match in re.finditer(
+            job_responsibility_pattern,
+            text,
+            flags=re.IGNORECASE,
+        ):
+            task = " ".join(match.group("task").split()).strip(" ,")
+            if len(task.split()) >= 2:
+                natural_tasks.append(task)
+
         # Handle explicit project-prefixed requests such as:
         # "Freelance project: build a Python data cleaning script."
         project_action_pattern = (

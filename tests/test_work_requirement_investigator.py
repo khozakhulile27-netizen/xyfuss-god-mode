@@ -536,5 +536,40 @@ class TestWorkRequirementInvestigator(unittest.TestCase):
                 confirmation_source=None,
             )
 
+    def test_extracts_individual_ai_job_responsibilities(self):
+        request = (
+            "Identify AI application opportunities, optimize content processes, "
+            "and automate data-based decisions."
+        )
+
+        tasks = WorkRequirementInvestigator._extract_tasks(request)
+        task_text = " ".join(tasks).lower()
+
+        for expected in (
+            "identify ai application opportunities",
+            "optimize content processes",
+            "automate data-based decisions",
+        ):
+            self.assertIn(expected, task_text)
+
+    def test_extracts_individual_llm_job_responsibilities(self):
+        request = (
+            "Measure low-precision computation effects on coding benchmarks, "
+            "implement post-training quantization, automate evaluations, "
+            "and characterize latency and memory usage."
+        )
+
+        tasks = WorkRequirementInvestigator._extract_tasks(request)
+        task_text = " ".join(tasks).lower()
+
+        for expected in (
+            "measure low-precision computation effects on coding benchmarks",
+            "implement post-training quantization",
+            "automate evaluations",
+            "characterize latency and memory usage",
+        ):
+            self.assertIn(expected, task_text)
+
+
 if __name__ == "__main__":
     unittest.main()
