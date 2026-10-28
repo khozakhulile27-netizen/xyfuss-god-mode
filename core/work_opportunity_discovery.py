@@ -343,6 +343,23 @@ class WorkOpportunityDiscovery:
         )
 
     @staticmethod
+    def _is_job_posting_type(record_type):
+        """Recognize short and fully qualified Schema.org JobPosting types."""
+        types = record_type if isinstance(record_type, list) else [record_type]
+
+        for item in types:
+            if not isinstance(item, str):
+                continue
+
+            normalized = item.strip().rstrip("/")
+            type_name = normalized.rsplit("/", 1)[-1].rsplit("#", 1)[-1]
+
+            if type_name == "JobPosting":
+                return True
+
+        return False
+
+    @staticmethod
     def _canonical_skills_from_structured_data(structured_data):
         """Normalize explicitly published JobPosting skills conservatively."""
         if not isinstance(structured_data, dict):
@@ -372,10 +389,9 @@ class WorkOpportunityDiscovery:
                 continue
 
             record_type = record.get("@type")
-            if isinstance(record_type, list):
-                is_job_posting = "JobPosting" in record_type
-            else:
-                is_job_posting = record_type == "JobPosting"
+            is_job_posting = WorkOpportunityDiscovery._is_job_posting_type(
+                record_type
+            )
 
             if not is_job_posting:
                 continue
@@ -475,10 +491,9 @@ class WorkOpportunityDiscovery:
                 continue
 
             record_type = record.get("@type")
-            if isinstance(record_type, list):
-                is_job_posting = "JobPosting" in record_type
-            else:
-                is_job_posting = record_type == "JobPosting"
+            is_job_posting = WorkOpportunityDiscovery._is_job_posting_type(
+                record_type
+            )
 
             if not is_job_posting:
                 continue
@@ -524,10 +539,9 @@ class WorkOpportunityDiscovery:
                 continue
 
             record_type = record.get("@type")
-            if isinstance(record_type, list):
-                is_job_posting = "JobPosting" in record_type
-            else:
-                is_job_posting = record_type == "JobPosting"
+            is_job_posting = WorkOpportunityDiscovery._is_job_posting_type(
+                record_type
+            )
 
             if not is_job_posting:
                 continue
@@ -813,11 +827,7 @@ class WorkOpportunityDiscovery:
             else:
                 continue
 
-            if not any(
-                isinstance(item, str)
-                and item.rsplit("/", 1)[-1] == "JobPosting"
-                for item in record_types
-            ):
+            if not WorkOpportunityDiscovery._is_job_posting_type(record_types):
                 continue
 
             requirements = record.get("applicantLocationRequirements", [])
@@ -912,10 +922,9 @@ class WorkOpportunityDiscovery:
                 continue
 
             record_type = record.get("@type")
-            if isinstance(record_type, list):
-                is_job_posting = "JobPosting" in record_type
-            else:
-                is_job_posting = record_type == "JobPosting"
+            is_job_posting = WorkOpportunityDiscovery._is_job_posting_type(
+                record_type
+            )
 
             if not is_job_posting:
                 continue

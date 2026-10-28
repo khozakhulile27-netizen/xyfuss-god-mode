@@ -2634,6 +2634,79 @@ def test_application_classifier_preserves_text_only_compatibility():
     assert result["direct_indicator"] is False
 
 
+@pytest.mark.parametrize(
+    "job_type",
+    [
+        "JobPosting",
+        "https://schema.org/JobPosting",
+        "http://schema.org/JobPosting",
+    ],
+)
+def test_structured_job_description_accepts_schema_jobposting_types(job_type):
+    result = WorkOpportunityDiscovery._structured_job_description(
+        {
+            "records": [
+                {
+                    "@type": job_type,
+                    "description": "Applicants based in South Africa are welcome.",
+                }
+            ]
+        }
+    )
+
+    assert "South Africa" in result
+
+
+@pytest.mark.parametrize(
+    "job_type",
+    [
+        "JobPosting",
+        "https://schema.org/JobPosting",
+        "http://schema.org/JobPosting",
+    ],
+)
+def test_structured_job_text_accepts_schema_jobposting_types(job_type):
+    result = WorkOpportunityDiscovery._structured_job_text(
+        {
+            "records": [
+                {
+                    "@type": job_type,
+                    "title": "Remote Data Analyst",
+                    "description": "Applicants based in South Africa are welcome.",
+                }
+            ]
+        }
+    )
+
+    assert "Remote Data Analyst" in result
+    assert "South Africa" in result
+
+
+@pytest.mark.parametrize(
+    "job_type",
+    [
+        "JobPosting",
+        "https://schema.org/JobPosting",
+        "https://schema.org/v1#JobPosting",
+    ],
+)
+def test_geographic_eligibility_accepts_supported_jobposting_types(job_type):
+    result = WorkOpportunityDiscovery._assess_geographic_eligibility(
+        {
+            "records": [
+                {
+                    "@type": job_type,
+                    "applicantLocationRequirements": [
+                        {"@type": "Country", "name": "South Africa"}
+                    ],
+                }
+            ]
+        }
+    )
+
+    assert result == "eligible"
+
+
 def test_geographic_eligibility_accepts_explicit_south_africa():
     result = WorkOpportunityDiscovery._assess_geographic_eligibility(
         {
