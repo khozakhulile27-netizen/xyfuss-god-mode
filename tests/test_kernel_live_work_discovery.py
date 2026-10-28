@@ -226,6 +226,43 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
         self.assertIn("Unknown requirements — with unknowns: 2", message)
         self.assertIn("Unknown requirements — none recorded: 1", message)
 
+    def test_live_report_normalizes_partial_evidence_status(self):
+        report = {
+            "status": "completed",
+            "searched_count": 1,
+            "accepted_count": 1,
+            "rejected_count": 0,
+            "investigated_count": 1,
+            "failure_count": 0,
+            "investigations": [
+                {
+                    "candidate": {
+                        "legitimacy_assessment": {
+                            "status": "review",
+                            "risk_level": "medium",
+                        },
+                        "evidence_assessment": {
+                            "status": "partial",
+                        },
+                        "investigation_confidence": "MEDIUM",
+                        "unknown_requirements": [],
+                    }
+                }
+            ],
+            "failures": [],
+        }
+
+        self.kernel.work_opportunity_discovery_coordinator.discover_many.return_value = report
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.kernel.discover_live_work_leads()
+
+        message = output.getvalue()
+
+        self.assertIn("Evidence assessment — partially_supported: 1", message)
+        self.assertNotIn("Evidence assessment — unknown: 1", message)
+
     def test_live_report_counts_explicit_qualification_results(self):
         report = {
             "status": "completed",

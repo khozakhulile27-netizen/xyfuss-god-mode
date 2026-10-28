@@ -4945,6 +4945,8 @@ class XyfussKernel:
             evidence_status = str(
                 evidence.get("status", "unknown")
             ).strip().lower()
+            if evidence_status == "partial":
+                evidence_status = "partially_supported"
             if evidence_status not in evidence_counts:
                 evidence_status = "unknown"
             evidence_counts[evidence_status] += 1
