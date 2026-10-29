@@ -2878,3 +2878,21 @@ def test_qualification_reports_certificate_requirement_status(
     assert result.get("certificate_requirement", {}).get("status") == (
         expected_status
     )
+
+
+def test_geographic_eligibility_keeps_conflicting_structured_restriction_unknown():
+    result = WorkOpportunityDiscovery._assess_geographic_eligibility(
+        {
+            "records": [
+                {
+                    "@type": "JobPosting",
+                    "applicantLocationRequirements": [
+                        {"@type": "Country", "name": "South Africa"}
+                    ],
+                }
+            ]
+        },
+        description="This role is restricted to EU residents only.",
+    )
+
+    assert result == "unknown"

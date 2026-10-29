@@ -815,6 +815,8 @@ class WorkOpportunityDiscovery:
         if not isinstance(records, list):
             records = []
 
+        has_structured_south_africa_permission = False
+
         for record in records:
             if not isinstance(record, dict):
                 continue
@@ -848,7 +850,7 @@ class WorkOpportunityDiscovery:
                     isinstance(country_name, str)
                     and country_name.strip().casefold() == "south africa"
                 ):
-                    return "eligible"
+                    has_structured_south_africa_permission = True
 
         if not isinstance(description, str):
             description = ""
@@ -864,6 +866,10 @@ class WorkOpportunityDiscovery:
         has_south_africa_permission = any(
             re.search(pattern, text)
             for pattern in south_africa_permission_patterns
+        )
+        has_south_africa_permission = (
+            has_south_africa_permission
+            or has_structured_south_africa_permission
         )
 
         restriction_patterns = (
