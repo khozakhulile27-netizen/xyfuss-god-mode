@@ -4,6 +4,8 @@ import getpass
 import json
 
 from core.service_registry import ServiceRegistry
+from core.lifestory_bridge import LifeStoryBridge
+from core.lifestory_production_service import LifeStoryProductionService
 from core.event_bus import EventBus
 from core.memory import Memory
 from core.project_tracker import ProjectTracker
@@ -105,6 +107,10 @@ class XyfussKernel:
         # -------------------------------------------------
 
         self.registry = ServiceRegistry()
+        self.registry.register("lifestory_bridge", LifeStoryBridge())
+        self.registry.register(
+            "lifestory_production", LifeStoryProductionService()
+        )
         print("✓ Service Registry")
 
         # -------------------------------------------------
