@@ -933,5 +933,36 @@ class TestWorkCompensationFormatter(unittest.TestCase):
         self.assertEqual(result, "500 ZAR")
 
 
+
+class TestOpportunityStatusReport(unittest.TestCase):
+    def setUp(self):
+        self.kernel = XyfussKernel.__new__(XyfussKernel)
+        self.kernel.work_hunter = Mock()
+        self.kernel.opportunity_intelligence = Mock()
+
+        self.kernel.work_hunter.status.return_value = {
+            "candidate_count": 223,
+            "mode": "discovery_and_matching_only",
+        }
+        self.kernel.opportunity_intelligence.status.return_value = {
+            "available": True,
+            "total": 0,
+            "by_status": {},
+        }
+
+    def test_displays_candidates_separately_from_registered_opportunities(self):
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            self.kernel.show_opportunity_status()
+
+        report = output.getvalue()
+        self.assertIn("223", report)
+        self.assertIn("candidate_count", report)
+        self.assertIn("'total': 0", report)
+        self.kernel.work_hunter.status.assert_called_once_with()
+        self.kernel.opportunity_intelligence.status.assert_called_once_with()
+
+
 if __name__ == "__main__":
     unittest.main()

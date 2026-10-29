@@ -5261,9 +5261,25 @@ class XyfussKernel:
             "\n===== XYFUSS OPPORTUNITY STATUS ====="
         )
 
+        print("\nRegistered opportunities:")
         print(
             self.opportunity_intelligence.status()
         )
+
+        work_hunter = getattr(
+            self,
+            "work_hunter",
+            None,
+        )
+        if work_hunter is not None:
+            status_method = getattr(
+                work_hunter,
+                "status",
+                None,
+            )
+            if callable(status_method):
+                print("\nSaved work candidates:")
+                print(status_method())
 
     def show_owner_report(self):
 
