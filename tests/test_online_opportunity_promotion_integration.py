@@ -259,12 +259,24 @@ class TestOnlineOpportunityPromotionIntegration(unittest.TestCase):
                     candidate["lane"],
                     "xyfuss_capability",
                 )
-                self.assertEqual(
-                    candidate["next_action"],
-                    "approval_required",
-                )
                 self.assertTrue(
                     candidate["service_match"]["match"]
+                )
+
+                self.assertFalse(
+                    any(
+                        isinstance(item, dict)
+                        and str(item.get("verification", "")).lower()
+                        == "verified"
+                        for item in candidate.get("evidence", [])
+                    ),
+                    "Collected webpage evidence must not be treated "
+                    "as independently verified.",
+                )
+
+                self.assertEqual(
+                    candidate["next_action"],
+                    "hold",
                 )
 
                 promotion = (
@@ -275,72 +287,7 @@ class TestOnlineOpportunityPromotionIntegration(unittest.TestCase):
 
                 self.assertEqual(
                     promotion["status"],
-                    "approval_required",
-                )
-                self.assertTrue(
-                    promotion["approval_id"]
-                )
-                self.assertTrue(
-                    promotion["token"]
-                )
-
-                decision = approval_service.respond(
-                    promotion["token"],
-                    "accept",
-                )
-
-                self.assertEqual(
-                    decision["status"],
-                    "approved",
-                )
-
-                registration = work_hunter.register_opportunity(
-                    candidate_id,
-                    approval_id=promotion["approval_id"],
-                )
-
-                self.assertEqual(
-                    registration["status"],
-                    "discovered",
-                )
-
-                opportunity_id = registration["opportunity_id"]
-
-                self.assertTrue(
-                    opportunity_intelligence.exists(
-                        opportunity_id
-                    )
-                )
-
-                stored = next(
-                    item
-                    for item in opportunity_intelligence.list_opportunities(
-                        status="discovered"
-                    )
-                    if item.get("opportunity_id")
-                    == opportunity_id
-                )
-
-                self.assertEqual(
-                    stored["opportunity_id"],
-                    opportunity_id,
-                )
-                self.assertEqual(
-                    stored["status"],
-                    "discovered",
-                )
-                self.assertEqual(
-                    stored["metadata"][
-                        "work_hunter_candidate_id"
-                    ],
-                    candidate_id,
-                )
-                self.assertEqual(
-                    stored["metadata"]["work_hunter_lane"],
-                    "xyfuss_capability",
-                )
-                self.assertTrue(
-                    stored["metadata"]["service_match"]["match"]
+                    "approval_not_required",
                 )
 
             finally:
