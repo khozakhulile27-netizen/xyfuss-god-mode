@@ -2,9 +2,12 @@ import ast
 import traceback
 import getpass
 import json
+from pathlib import Path
 
 from core.service_registry import ServiceRegistry
 from core.lifestory_bridge import LifeStoryBridge
+from core.gallery_discovery import GalleryDiscovery
+from core.lifestory_photo_import_service import LifeStoryPhotoImportService
 from core.lifestory_production_service import LifeStoryProductionService
 from core.event_bus import EventBus
 from core.memory import Memory
@@ -108,6 +111,10 @@ class XyfussKernel:
 
         self.registry = ServiceRegistry()
         self.registry.register("lifestory_bridge", LifeStoryBridge())
+        self.registry.register("gallery_discovery", GalleryDiscovery())
+        self.registry.register(
+            "lifestory_photo_import", LifeStoryPhotoImportService()
+        )
         self.registry.register(
             "lifestory_production", LifeStoryProductionService()
         )
@@ -1687,6 +1694,27 @@ class XyfussKernel:
             "work discover",
             self.discover_live_work_leads,
             "Search the live web for potential paid-work leads",
+            requires_authentication=True,
+        )
+
+        self.command_center.register(
+            "gallery discover",
+            self.discover_gallery_images,
+            "Discover images in shared storage without modifying them",
+            requires_authentication=True,
+        )
+
+        self.command_center.register(
+            "gallery select",
+            self.select_gallery_images,
+            "Select discovered gallery images for LifeStory",
+            requires_authentication=True,
+        )
+
+        self.command_center.register(
+            "gallery import",
+            self.import_gallery_photos,
+            "Import confirmed Gallery selections into LifeStory",
             requires_authentication=True,
         )
 
@@ -5018,6 +5046,152 @@ class XyfussKernel:
             "were accepted automatically."
         )
         return run
+
+    def discover_gallery_images(self):
+        """List shared-storage images using read-only discovery."""
+        service = self.registry.get("gallery_discovery")
+        report = service.discover()
+
+        print("\n===== PHONE GALLERY IMAGE DISCOVERY =====")
+        print("Mode:", report["mode"])
+        print("Status:", report["status"])
+        print("Images found:", len(report["images"]))
+        print("Folders scanned:", len(report["scanned_directories"]))
+
+        for index, item in enumerate(report["images"], start=1):
+            size_kb = item["size_bytes"] / 1024
+            print(f"\n[{index}] {item['name']} ({size_kb:.1f} KB)")
+            print("Path:", item["path"])
+
+        if report["truncated"]:
+            print("\nResult limit reached; more images may exist.")
+
+        for error in report["errors"]:
+            print("Warning:", error)
+
+    def select_gallery_images(self):
+        """Save selected Gallery image paths for LifeStory without copying files."""
+        service = self.registry.get("gallery_discovery")
+        report = service.discover()
+
+        print("\\n===== SELECT PHOTOS FOR LIFESTORY =====")
+
+        if not report["available"] or not report["images"]:
+            print("No accessible Gallery images were found.")
+            return
+
+        for index, item in enumerate(report["images"], start=1):
+            size_kb = item["size_bytes"] / 1024
+            print(f"[{index}] {item['name']} ({size_kb:.1f} KB)")
+
+        raw_selection = input(
+            "\\nEnter photo numbers separated by commas, or Q to cancel: "
+        ).strip()
+
+        if not raw_selection or raw_selection.lower() in {"q", "quit"}:
+            print("Photo selection cancelled.")
+            return
+
+        try:
+            numbers = [
+                int(value.strip())
+                for value in raw_selection.split(",")
+            ]
+        except ValueError:
+            print("Invalid selection. Enter numbers separated by commas.")
+            return
+
+        if (
+            not numbers
+            or len(numbers) != len(set(numbers))
+            or any(number < 1 or number > len(report["images"]) for number in numbers)
+        ):
+            print("Selection contains duplicate or invalid photo numbers.")
+            return
+
+        selected = [
+            report["images"][number - 1]
+            for number in numbers
+        ]
+
+        manifest = {
+            "version": 1,
+            "mode": "SELECTION_ONLY",
+            "originals_modified": False,
+            "images": selected,
+        }
+
+        manifest_path = Path("data/lifestory_selected_photos.json")
+        temporary_path = manifest_path.with_name(
+            manifest_path.name + ".tmp"
+        )
+
+        try:
+            manifest_path.parent.mkdir(parents=True, exist_ok=True)
+            temporary_path.write_text(
+                json.dumps(manifest, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+            temporary_path.replace(manifest_path)
+        except OSError as error:
+            if temporary_path.exists():
+                temporary_path.unlink()
+            print("Could not save the selection:", type(error).__name__)
+            return
+
+        print(f"\\nSelected {len(selected)} photo(s) for LifeStory.")
+        print("Saved selection:", manifest_path)
+        print("Original photos were not changed or copied.")
+
+    def import_gallery_photos(self):
+        """Import selected Gallery photos after a separate confirmation."""
+        manifest_path = Path("data/lifestory_selected_photos.json")
+
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError):
+            print("No valid saved photo selection was found.")
+            return
+
+        images = manifest.get("images", []) if isinstance(manifest, dict) else []
+        if not images:
+            print("No photos are selected for LifeStory.")
+            return
+
+        print("\\n===== IMPORT PHOTOS INTO LIFESTORY =====")
+        for image in images:
+            if isinstance(image, dict):
+                print("-", image.get("name", Path(image.get("path", "")).name))
+
+        print(f"Selected photos: {len(images)}")
+        print("Import mode: COPY ONLY")
+        print("Original Gallery photos will not be changed.")
+
+        confirmation = input(
+            "Type YES to copy these photos into LifeStory: "
+        ).strip()
+
+        if confirmation != "YES":
+            print("Photo import cancelled.")
+            return
+
+        service = self.registry.get("lifestory_photo_import")
+        result = service.import_selected_photos(
+            manifest_path=manifest_path,
+            confirmed=True,
+        )
+
+        if not result.get("ok"):
+            print("Photo import failed:", result.get("error", "Unknown error"))
+            return
+
+        details = result.get("result", {})
+        imported = details.get("imported", [])
+        skipped = details.get("skipped", [])
+
+        print(f"\\nImported: {len(imported)}")
+        print(f"Skipped: {len(skipped)}")
+        print("Original Gallery photos were not modified.")
 
     def show_opportunities(self):
 

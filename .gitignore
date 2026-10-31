@@ -30,3 +30,6 @@ data/orders.json
 # Local runtime approval and work-candidate records
 /data/approvals.json
 /data/work_candidates.json
+
+# Private LifeStory photo selections
+/data/lifestory_selected_photos.json
