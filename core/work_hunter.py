@@ -1083,6 +1083,10 @@ class WorkHunter:
                     "service_match",
                     {},
                 ),
+                "evidence_assessment": candidate.get(
+                    "evidence_assessment",
+                    {},
+                ),
                 "legitimacy_assessment": candidate.get(
                     "legitimacy_assessment",
                     {},
