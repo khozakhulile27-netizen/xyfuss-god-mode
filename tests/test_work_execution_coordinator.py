@@ -170,6 +170,8 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
         self.opportunity = {
             "opportunity_id": "opp_test_001",
             "status": "accepted",
+            "legitimacy_assessment": {"status": "pass"},
+            "evidence_assessment": {"status": "supported"},
             "metadata": {
                 "geographic_eligibility": "eligible",
                 "service_match": {
@@ -566,6 +568,119 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
         self.assertEqual(result["status"], "not_executable")
         self.assertIn("Geographic eligibility", result["reason"])
         self.assertEqual(self.evidence_engine.records, [])
+
+    def _assert_assessment_blocks_direct_execution(
+        self,
+        assessment_field,
+        assessment,
+        expected_status,
+    ):
+        opportunity = dict(self.opportunity)
+        if assessment is None:
+            opportunity.pop(assessment_field, None)
+        else:
+            opportunity[assessment_field] = assessment
+
+        approval_service = FakeApprovalService()
+        executor_calls = []
+
+        class TrackingExecutor:
+            def run(self, **inputs):
+                executor_calls.append(inputs)
+                return {"status": "COMPLETED", "inputs": inputs}
+
+        service_registry = FakeServiceRegistry()
+        service_registry.services["data_job_orchestrator"] = TrackingExecutor()
+
+        coordinator = WorkExecutionCoordinator(
+            work_service_registry=FakeWorkServiceRegistry(),
+            service_registry=service_registry,
+            evidence_engine=self.evidence_engine,
+            approval_service=approval_service,
+        )
+
+        result = coordinator.execute(
+            opportunity,
+            approved=True,
+            approval_id="approval_test_001",
+            input_path="example.csv",
+        )
+
+        self.assertEqual(result["status"], expected_status)
+        self.assertEqual(approval_service.consumed, [])
+        self.assertEqual(executor_calls, [])
+        self.assertIsNone(coordinator.last_execution)
+
+    def test_missing_legitimacy_assessment_blocks_execution(self):
+        self._assert_assessment_blocks_direct_execution(
+            "legitimacy_assessment",
+            None,
+            "hold",
+        )
+
+    def test_review_legitimacy_assessment_blocks_execution(self):
+        self._assert_assessment_blocks_direct_execution(
+            "legitimacy_assessment",
+            {"status": "review"},
+            "approval_required",
+        )
+
+    def test_missing_evidence_assessment_blocks_execution(self):
+        self._assert_assessment_blocks_direct_execution(
+            "evidence_assessment",
+            None,
+            "hold",
+        )
+
+    def test_unsupported_evidence_assessment_blocks_execution(self):
+        self._assert_assessment_blocks_direct_execution(
+            "evidence_assessment",
+            {"status": "unsupported"},
+            "approval_required",
+        )
+
+    def test_runtime_authorization_blocks_unpassed_assessments(self):
+        runtime_authorization = FakeRuntimeAuthorization()
+        coordinator = WorkExecutionCoordinator(
+            work_service_registry=FakeWorkServiceRegistry(),
+            service_registry=FakeServiceRegistry(),
+            evidence_engine=self.evidence_engine,
+            runtime_authorization=runtime_authorization,
+        )
+
+        invalid_opportunities = []
+        missing_legitimacy = dict(self.opportunity)
+        missing_legitimacy.pop("legitimacy_assessment")
+        invalid_opportunities.append(missing_legitimacy)
+
+        review_legitimacy = dict(self.opportunity)
+        review_legitimacy["legitimacy_assessment"] = {"status": "review"}
+        invalid_opportunities.append(review_legitimacy)
+
+        missing_evidence = dict(self.opportunity)
+        missing_evidence.pop("evidence_assessment")
+        invalid_opportunities.append(missing_evidence)
+
+        unsupported_evidence = dict(self.opportunity)
+        unsupported_evidence["evidence_assessment"] = {
+            "status": "unsupported"
+        }
+        invalid_opportunities.append(unsupported_evidence)
+
+        for opportunity in invalid_opportunities:
+            with self.subTest(opportunity=opportunity):
+                result = coordinator.authorize_runtime_execution(
+                    token="runtime-token",
+                    opportunity=opportunity,
+                    service="data_quality",
+                    executor="data_job_orchestrator",
+                    inputs={"input_path": "example.csv"},
+                )
+                self.assertFalse(result["authorized"])
+                self.assertIn("assessment", result["reason"].lower())
+
+        self.assertEqual(runtime_authorization.calls, [])
+        self.assertIsNone(coordinator.last_execution)
 
     def test_valid_approved_opportunity_executes(self):
         result = self.coordinator.execute(
