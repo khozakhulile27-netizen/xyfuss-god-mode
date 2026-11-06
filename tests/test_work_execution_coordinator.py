@@ -711,7 +711,12 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
                     inputs={"input_path": "example.csv"},
                 )
                 self.assertFalse(result["authorized"])
-                self.assertIn("assessment", result["reason"].lower())
+                self.assertTrue(
+                    any(
+                        term in result["reason"].lower()
+                        for term in ("legitimacy", "evidence")
+                    )
+                )
 
         self.assertEqual(runtime_authorization.calls, [])
         self.assertIsNone(coordinator.last_execution)
