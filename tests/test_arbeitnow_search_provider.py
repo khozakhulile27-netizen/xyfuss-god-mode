@@ -314,6 +314,7 @@ class ArbeitnowSearchProviderTests(unittest.TestCase):
                 "remote": True,
             }
         ]
+        # Seed the cache with a controlled response; never depend on the live feed.
         self.search_with_jobs("Python", initial_jobs)
         original_cache = self.provider._jobs_cache
         self.assertIsNotNone(original_cache)
@@ -352,6 +353,7 @@ class ArbeitnowSearchProviderTests(unittest.TestCase):
                 "remote": True,
             }
         ]
+        # Seed the cache with a controlled response; never depend on the live feed.
         self.search_with_jobs("Python", initial_jobs)
         self.provider._jobs_cache_expires_at = 0.0
 
