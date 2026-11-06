@@ -24,6 +24,7 @@ class WorkHunter:
         "commerce",
         "coding",
         "xyfuss_capability",
+        "bounty",
     }
 
     VALID_ACTIONS = {
@@ -295,7 +296,7 @@ class WorkHunter:
 
         if lane not in self.VALID_LANES:
             errors.append(
-                "lane must be commerce, coding, or xyfuss_capability"
+                "lane must be commerce, coding, xyfuss_capability, or bounty (discovery only)"
             )
 
         if not self._text(candidate.get("title")):
