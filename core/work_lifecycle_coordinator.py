@@ -31,6 +31,51 @@ class WorkLifecycleCoordinator:
         self.runtime_authorization = runtime_authorization
         self.memory = memory
 
+    @staticmethod
+    def _is_bounty_opportunity(opportunity):
+        """Identify bounty work from its preserved classification metadata."""
+        if not isinstance(opportunity, dict):
+            return False
+
+        metadata = opportunity.get("metadata")
+        if not isinstance(metadata, dict):
+            metadata = {}
+
+        classification = metadata.get("opportunity_type_classification")
+        if not isinstance(classification, dict):
+            classification = {}
+
+        opportunity_type = (
+            classification.get("opportunity_type")
+            or metadata.get("opportunity_type")
+            or opportunity.get("opportunity_type")
+        )
+        lane = metadata.get("work_hunter_lane") or opportunity.get("lane")
+
+        return (
+            str(opportunity_type or "").strip().lower() == "bounty"
+            or str(lane or "").strip().lower() == "bounty"
+        )
+
+    @staticmethod
+    def _bounty_execution_block(opportunity_id):
+        return {
+            "status": "not_executable",
+            "reason": (
+                "Bounty execution is disabled until a dedicated program-scope "
+                "verifier and bounty-specific executor are configured."
+            ),
+            "opportunity_id": opportunity_id,
+            "required_controls": [
+                "verified_program_identity",
+                "explicit_in_scope_targets",
+                "permitted_testing_methods",
+                "program_dates_and_disclosure_rules",
+                "dedicated_bounty_executor",
+                "human_execution_approval",
+            ],
+        }
+
     def request_execution(
         self,
         opportunity_id,
@@ -41,6 +86,11 @@ class WorkLifecycleCoordinator:
     ):
         """Create and notify a scoped approval request for an accepted opportunity."""
         opportunity = self._get_opportunity(opportunity_id)
+
+        if self._is_bounty_opportunity(opportunity):
+            blocked = self._bounty_execution_block(opportunity_id)
+            blocked["status"] = "blocked"
+            return blocked
 
         if opportunity.get("status") != "accepted":
             return {
@@ -91,6 +141,9 @@ class WorkLifecycleCoordinator:
         AUTO_EXECUTE and a bounded runtime authorization can be created.
         """
         opportunity = self._get_opportunity(opportunity_id)
+
+        if self._is_bounty_opportunity(opportunity):
+            return self._bounty_execution_block(opportunity_id)
 
         if opportunity.get("status") != "accepted":
             return {
@@ -239,6 +292,9 @@ class WorkLifecycleCoordinator:
     ):
         """Execute one specifically approved opportunity and verify its delivery."""
         opportunity = self._get_opportunity(opportunity_id)
+
+        if self._is_bounty_opportunity(opportunity):
+            return self._bounty_execution_block(opportunity_id)
 
         if opportunity.get("status") != "accepted":
             return {
