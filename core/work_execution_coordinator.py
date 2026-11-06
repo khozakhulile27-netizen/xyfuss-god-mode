@@ -35,6 +35,40 @@ class WorkExecutionCoordinator:
         self.runtime_authorization = runtime_authorization
         self.last_execution = None
 
+    @staticmethod
+    def _execution_assessment_gate(opportunity):
+        """Fail closed unless legitimacy and evidence assessments pass."""
+        legitimacy = opportunity.get("legitimacy_assessment")
+
+        if not isinstance(legitimacy, dict):
+            return {
+                "status": "hold",
+                "reason": "Legitimacy assessment is missing.",
+            }
+
+        if legitimacy.get("status") != "pass":
+            return {
+                "status": "approval_required",
+                "reason": "Opportunity legitimacy has not passed.",
+                "legitimacy_status": legitimacy.get("status"),
+            }
+
+        evidence = opportunity.get("evidence_assessment")
+
+        if not isinstance(evidence, dict):
+            return {
+                "status": "hold",
+                "reason": "Evidence assessment is missing.",
+            }
+
+        if evidence.get("status") != "supported":
+            return {
+                "status": "approval_required",
+                "reason": "Evidence is not sufficiently supported.",
+                "evidence_status": evidence.get("status"),
+            }
+
+        return None
 
     def authorize_runtime_execution(
         self,
@@ -79,6 +113,16 @@ class WorkExecutionCoordinator:
                     "Opportunity must have status "
                     "'accepted' before runtime execution."
                 ),
+                "opportunity_id": opportunity_id,
+            }
+
+        assessment_gate = self._execution_assessment_gate(opportunity)
+
+        if assessment_gate is not None:
+            return {
+                "authorized": False,
+                "status": assessment_gate["status"],
+                "reason": assessment_gate["reason"],
                 "opportunity_id": opportunity_id,
             }
 
@@ -317,6 +361,15 @@ class WorkExecutionCoordinator:
                     "Opportunity must have status "
                     "'accepted' or 'working' before execution."
                 ),
+                "opportunity_id": opportunity_id,
+            }
+
+        assessment_gate = self._execution_assessment_gate(opportunity)
+
+        if assessment_gate is not None:
+            return {
+                "status": assessment_gate["status"],
+                "reason": assessment_gate["reason"],
                 "opportunity_id": opportunity_id,
             }
 
