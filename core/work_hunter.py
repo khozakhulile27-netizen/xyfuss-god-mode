@@ -12,6 +12,7 @@ class WorkHunter:
     - commerce
     - coding
     - xyfuss_capability
+    - bounty (discovery and review only; execution is blocked)
 
     This first version is discovery/matching only.
     It does not apply for work, accept contracts, execute jobs,
@@ -24,6 +25,7 @@ class WorkHunter:
         "commerce",
         "coding",
         "xyfuss_capability",
+        "bounty",
     }
 
     VALID_ACTIONS = {
@@ -295,7 +297,7 @@ class WorkHunter:
 
         if lane not in self.VALID_LANES:
             errors.append(
-                "lane must be commerce, coding, or xyfuss_capability"
+                "lane must be commerce, coding, xyfuss_capability, or bounty (discovery only)"
             )
 
         if not self._text(candidate.get("title")):

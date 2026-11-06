@@ -6,6 +6,7 @@ class WorkOpportunityLaneClassifier:
     - commerce
     - coding
     - xyfuss_capability
+    - bounty (discovery only)
     - unknown
 
     This classifier:
@@ -23,6 +24,7 @@ class WorkOpportunityLaneClassifier:
         "commerce",
         "coding",
         "xyfuss_capability",
+        "bounty",
         "unknown",
     }
 
@@ -63,6 +65,14 @@ class WorkOpportunityLaneClassifier:
         "lead generation",
         "digital product",
         "sell products",
+    }
+
+    BOUNTY_TERMS = {
+        "bug bounty",
+        "security bounty",
+        "vulnerability bounty",
+        "responsible disclosure reward",
+        "reward for finding a vulnerability",
     }
 
     XYFUSS_CAPABILITY_TERMS = {
@@ -146,6 +156,31 @@ class WorkOpportunityLaneClassifier:
                 "lane": "unknown",
                 "confidence": "low",
                 "evidence": [],
+            }
+
+        bounty_matches = cls._matches(
+            text,
+            cls.BOUNTY_TERMS,
+        )
+        if bounty_matches:
+            return {
+                "lane": "bounty",
+                "confidence": (
+                    "medium" if len(bounty_matches) >= 2 else "low"
+                ),
+                "evidence": {
+                    "bounty": bounty_matches,
+                    "coding": [],
+                    "commerce": [],
+                    "xyfuss_capability": [],
+                },
+                "scores": {
+                    "bounty": len(bounty_matches),
+                    "coding": 0,
+                    "commerce": 0,
+                    "xyfuss_capability": 0,
+                },
+                "execution_enabled": False,
             }
 
         coding_matches = cls._matches(
