@@ -174,6 +174,8 @@ class WorkExecutionPolicy:
             return decision
 
         legitimacy = opportunity.get("legitimacy_assessment")
+        if not isinstance(legitimacy, dict):
+            legitimacy = metadata.get("legitimacy_assessment")
 
         if not isinstance(legitimacy, dict):
             decision = {
@@ -195,6 +197,8 @@ class WorkExecutionPolicy:
             return decision
 
         evidence = opportunity.get("evidence_assessment")
+        if not isinstance(evidence, dict):
+            evidence = metadata.get("evidence_assessment")
 
         if not isinstance(evidence, dict):
             decision = {
