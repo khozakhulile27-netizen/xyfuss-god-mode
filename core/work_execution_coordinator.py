@@ -38,7 +38,13 @@ class WorkExecutionCoordinator:
     @staticmethod
     def _execution_assessment_gate(opportunity):
         """Fail closed unless legitimacy and evidence assessments pass."""
+        metadata = opportunity.get("metadata")
+        if not isinstance(metadata, dict):
+            metadata = {}
+
         legitimacy = opportunity.get("legitimacy_assessment")
+        if not isinstance(legitimacy, dict):
+            legitimacy = metadata.get("legitimacy_assessment")
 
         if not isinstance(legitimacy, dict):
             return {
@@ -54,6 +60,8 @@ class WorkExecutionCoordinator:
             }
 
         evidence = opportunity.get("evidence_assessment")
+        if not isinstance(evidence, dict):
+            evidence = metadata.get("evidence_assessment")
 
         if not isinstance(evidence, dict):
             return {
