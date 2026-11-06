@@ -1073,6 +1073,14 @@ class WorkHunter:
                 [],
             ),
             metadata={
+                **(
+                    candidate.get("metadata")
+                    if isinstance(
+                        candidate.get("metadata"),
+                        dict,
+                    )
+                    else {}
+                ),
                 "work_hunter_candidate_id": candidate[
                     "candidate_id"
                 ],
@@ -1090,14 +1098,6 @@ class WorkHunter:
                 "legitimacy_assessment": candidate.get(
                     "legitimacy_assessment",
                     {},
-                ),
-                **(
-                    candidate.get("metadata")
-                    if isinstance(
-                        candidate.get("metadata"),
-                        dict,
-                    )
-                    else {}
                 ),
             },
             deadline=candidate.get(
