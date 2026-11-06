@@ -419,6 +419,40 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
             RuntimeAuthorization.STATUS_CONSUMED,
         )
 
+    def test_runtime_execution_blocks_unpassed_assessments(self):
+        runtime_authorization = FakeRuntimeAuthorization()
+        executor_calls = []
+
+        class TrackingExecutor:
+            def run(self, **inputs):
+                executor_calls.append(inputs)
+                return {"status": "COMPLETED", "inputs": inputs}
+
+        service_registry = FakeServiceRegistry()
+        service_registry.services["data_job_orchestrator"] = TrackingExecutor()
+        coordinator = WorkExecutionCoordinator(
+            work_service_registry=FakeWorkServiceRegistry(),
+            service_registry=service_registry,
+            evidence_engine=self.evidence_engine,
+            runtime_authorization=runtime_authorization,
+        )
+        opportunity = dict(self.opportunity)
+        opportunity["legitimacy_assessment"] = {"status": "review"}
+
+        result = coordinator.execute_runtime(
+            token="runtime-token",
+            opportunity=opportunity,
+            service="data_quality",
+            executor="data_job_orchestrator",
+            inputs={"input_path": "example.csv"},
+        )
+
+        self.assertEqual(result["status"], "authorization_required")
+        self.assertIn("legitimacy", result["reason"].lower())
+        self.assertEqual(runtime_authorization.calls, [])
+        self.assertEqual(executor_calls, [])
+        self.assertIsNone(coordinator.last_execution)
+
     def test_requires_approval(self):
         result = self.coordinator.execute(
             self.opportunity,
