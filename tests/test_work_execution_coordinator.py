@@ -721,6 +721,21 @@ class TestWorkExecutionCoordinator(unittest.TestCase):
         self.assertEqual(runtime_authorization.calls, [])
         self.assertIsNone(coordinator.last_execution)
 
+    def test_approved_execution_reads_assessments_from_metadata(self):
+        opportunity = dict(self.opportunity)
+        legitimacy = opportunity.pop("legitimacy_assessment")
+        evidence = opportunity.pop("evidence_assessment")
+        opportunity["metadata"]["legitimacy_assessment"] = legitimacy
+        opportunity["metadata"]["evidence_assessment"] = evidence
+
+        result = self.coordinator.execute(
+            opportunity,
+            approved=True,
+            input_path="example.csv",
+        )
+
+        self.assertEqual(result["status"], "completed")
+
     def test_valid_approved_opportunity_executes(self):
         result = self.coordinator.execute(
             self.opportunity,
