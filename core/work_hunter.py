@@ -12,6 +12,7 @@ class WorkHunter:
     - commerce
     - coding
     - xyfuss_capability
+    - bounty (discovery and review only; execution is blocked)
 
     This first version is discovery/matching only.
     It does not apply for work, accept contracts, execute jobs,
