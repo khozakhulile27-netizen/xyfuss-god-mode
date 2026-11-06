@@ -303,7 +303,19 @@ class ArbeitnowSearchProviderTests(unittest.TestCase):
         self.assertEqual(mock_urlopen.call_count, 1)
 
     def test_failed_refresh_uses_stale_cache_without_repeated_requests(self):
-        self.provider.search("Python")
+        initial_jobs = [
+            {
+                "title": "Python Data Analyst",
+                "url": "https://example.com/python-data-analyst",
+                "description": "Python data analyst role for data quality.",
+                "company_name": "Example",
+                "location": "Remote",
+                "tags": ["Python", "Data Analyst"],
+                "remote": True,
+            }
+        ]
+        # Seed the cache with a controlled response; never depend on the live feed.
+        self.search_with_jobs("Python", initial_jobs)
         original_cache = self.provider._jobs_cache
         self.assertIsNotNone(original_cache)
 
@@ -330,7 +342,19 @@ class ArbeitnowSearchProviderTests(unittest.TestCase):
         self.assertEqual(self.provider.status()["status"], "stale_cache")
 
     def test_successful_refresh_clears_stale_cache_status(self):
-        self.provider.search("Python")
+        initial_jobs = [
+            {
+                "title": "Python Developer",
+                "url": "https://example.com/initial-python-developer",
+                "description": "Python development role.",
+                "company_name": "Example",
+                "location": "Remote",
+                "tags": ["Python"],
+                "remote": True,
+            }
+        ]
+        # Seed the cache with a controlled response; never depend on the live feed.
+        self.search_with_jobs("Python", initial_jobs)
         self.provider._jobs_cache_expires_at = 0.0
 
         with patch(
