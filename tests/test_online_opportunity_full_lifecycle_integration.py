@@ -207,8 +207,8 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
                     Deliver a cleaned dataset and a data quality report.
                     Output format: CSV.
                     Acceptance criteria: all records must be valid.
-                    Currently accepting applications. Apply now to submit your proposal.
-                    Deadline: 30 October 2026.
+                    Currently accepting applications. Apply now.
+                    Deadline: 30 October 2099.
                     Payment: 500 ZAR.
                     </p>
                   </body>
@@ -350,6 +350,38 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
 
                 candidate = investigation["candidate"]
                 candidate_id = candidate["candidate_id"]
+
+                verification_record = evidence_engine.create_record(
+                    source="integration_test_owner_review",
+                    observation=(
+                        "Test fixture explicitly verifies the published "
+                        "work scope, deliverables, and application route."
+                    ),
+                    classification="observation",
+                    confidence="HIGH",
+                    verification="verified",
+                    supporting_evidence={
+                        "candidate_id": candidate_id,
+                        "url": candidate["url"],
+                        "reviewer": "test_owner",
+                    },
+                )
+                candidate["evidence"] = list(
+                    candidate.get("evidence") or []
+                ) + [
+                    {
+                        "id": verification_record.get("id"),
+                        "source": verification_record.get("source"),
+                        "observation": verification_record.get("observation"),
+                        "classification": verification_record.get("classification"),
+                        "confidence": verification_record.get("confidence"),
+                        "verification": verification_record.get("verification"),
+                        "supporting_evidence": verification_record.get(
+                            "supporting_evidence", {}
+                        ),
+                    }
+                ]
+                candidate = work_hunter.hunt_candidate(candidate)
 
                 self.assertEqual(
                     candidate["lane"],

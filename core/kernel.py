@@ -46,6 +46,7 @@ from core.impact_engine import ImpactEngine
 from core.revenue_tracker import RevenueTracker
 from core.learning_retriever import LearningRetriever
 from core.commerce_opportunity import CommerceOpportunityEngine
+from core.commerce_lane_contract import CommerceLaneContract
 from core.payment_profile import PaymentProfile
 from core.payment_gateway import PaymentGateway
 from core.order_store import OrderStore
@@ -508,6 +509,20 @@ class XyfussKernel:
         self.registry.register(
             "work_service_matcher",
             self.work_service_matcher
+        )
+
+        # -------------------------------------------------
+        # COMMERCE / SHARED WORK LANE CONTRACT
+        # -------------------------------------------------
+
+        self.commerce_lane_contract = CommerceLaneContract(
+            commerce_opportunity=self.commerce_opportunity,
+            work_service_matcher=self.work_service_matcher,
+        )
+
+        self.registry.register(
+            "commerce_lane_contract",
+            self.commerce_lane_contract
         )
 
         # -------------------------------------------------

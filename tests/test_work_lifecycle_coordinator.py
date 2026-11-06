@@ -285,6 +285,80 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
             work_service_registry=self.work_service_registry,
         )
 
+    def test_bounty_cannot_request_execution_approval(self):
+        self.opportunity["metadata"]["opportunity_type_classification"] = {
+            "opportunity_type": "bounty",
+            "confidence": "high",
+        }
+
+        result = self.coordinator.request_execution(
+            opportunity_id="opp_test_001",
+            inputs={"target": "unverified"},
+        )
+
+        self.assertEqual(result["status"], "blocked")
+        self.assertIn("dedicated program-scope verifier", result["reason"])
+        self.assertEqual(self.approval_service.approvals, {})
+        self.assertEqual(self.opportunity_intelligence.status_updates, [])
+
+    def test_bounty_cannot_execute_automatically(self):
+        self.opportunity["metadata"]["opportunity_type_classification"] = {
+            "opportunity_type": "bounty",
+            "confidence": "high",
+        }
+
+        class AllowingPolicy:
+            AUTO_EXECUTE = "AUTO_EXECUTE"
+
+            def decide(self, opportunity):
+                return {"decision": self.AUTO_EXECUTE}
+
+        class RuntimeAuthorization:
+            def __init__(self):
+                self.create_calls = []
+
+            def create(self, **kwargs):
+                self.create_calls.append(kwargs)
+                return {"token": "must-not-be-created"}
+
+        runtime_authorization = RuntimeAuthorization()
+        coordinator = WorkLifecycleCoordinator(
+            opportunity_intelligence=self.opportunity_intelligence,
+            approval_service=self.approval_service,
+            work_execution_coordinator=self.execution_coordinator,
+            work_delivery_verifier=self.delivery_verifier,
+            work_execution_policy=AllowingPolicy(),
+            runtime_authorization=runtime_authorization,
+        )
+
+        result = coordinator.execute_automatic(
+            opportunity_id="opp_test_001",
+            inputs={"target": "unverified"},
+        )
+
+        self.assertEqual(result["status"], "not_executable")
+        self.assertIn("bounty-specific executor", result["reason"])
+        self.assertEqual(runtime_authorization.create_calls, [])
+        self.assertEqual(self.execution_coordinator.calls, [])
+        self.assertEqual(self.opportunity_intelligence.status_updates, [])
+
+    def test_bounty_cannot_execute_with_generic_approval(self):
+        self.opportunity["metadata"]["opportunity_type_classification"] = {
+            "opportunity_type": "bounty",
+            "confidence": "high",
+        }
+
+        result = self.coordinator.execute_approved(
+            opportunity_id="opp_test_001",
+            approval_id="approval_test_001",
+            inputs={"target": "unverified"},
+        )
+
+        self.assertEqual(result["status"], "not_executable")
+        self.assertIn("program-scope verifier", result["reason"])
+        self.assertEqual(self.execution_coordinator.calls, [])
+        self.assertEqual(self.opportunity_intelligence.status_updates, [])
+
     def test_failed_client_requirements_block_delivery(self):
         self.client_requirement_verifier.status = "failed"
         self.client_requirement_verifier.verified = False
