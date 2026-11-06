@@ -383,7 +383,7 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
                         "Test fixture explicitly verifies the published "
                         "work scope, deliverables, and application route."
                     ),
-                    classification="verification",
+                    classification="observation",
                     confidence="HIGH",
                     verification="verified",
                     supporting_evidence={
