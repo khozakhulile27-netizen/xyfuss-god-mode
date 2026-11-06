@@ -1,6 +1,7 @@
 import os
 import tempfile
 import threading
+from datetime import datetime, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from core.evidence_engine import EvidenceEngine
@@ -650,7 +651,10 @@ def test_discover_url_does_not_treat_http_200_as_current_availability():
             "expired-job.html",
         )
 
-        page = """
+        date_posted = (datetime.now().date() - timedelta(days=2)).isoformat()
+        date_modified = (datetime.now().date() - timedelta(days=1)).isoformat()
+
+        page = f"""
         <html>
           <head>
             <script type="application/ld+json">
@@ -830,8 +834,8 @@ def test_discover_url_exposes_temporal_availability_metadata():
               "@type": "JobPosting",
               "title": "Python Data Quality Engineer",
               "description": "Clean and validate customer datasets.",
-              "datePosted": "2026-10-01",
-              "dateModified": "2026-10-05",
+              "datePosted": "{date_posted}",
+              "dateModified": "{date_modified}",
               "validThrough": "2099-11-30",
               "closingDate": "2099-11-30",
               "hiringOrganization": {
@@ -975,10 +979,10 @@ def test_discover_url_exposes_temporal_availability_metadata():
             assert metadata["freshness_status"] == "fresh"
             assert metadata["freshness_basis"] == "dateModified"
             assert metadata["date_posted"] == (
-                "2026-10-01T00:00:00"
+                f"{date_posted}T00:00:00"
             )
             assert metadata["date_modified"] == (
-                "2026-10-05T00:00:00"
+                f"{date_modified}T00:00:00"
             )
             assert metadata["valid_through"] == (
                 "2099-11-30T00:00:00"
