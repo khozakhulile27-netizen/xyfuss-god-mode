@@ -207,7 +207,7 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
                     Deliver a cleaned dataset and a data quality report.
                     Output format: CSV.
                     Acceptance criteria: all records must be valid.
-                    Currently accepting applications. Apply now to submit your proposal.
+                    Currently accepting applications. Apply now.
                     Deadline: 30 October 2099.
                     Payment: 500 ZAR.
                     </p>
