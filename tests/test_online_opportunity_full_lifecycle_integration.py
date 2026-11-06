@@ -436,6 +436,14 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
                 )
 
                 stored["metadata"]["geographic_eligibility"] = "eligible"
+                self.assertEqual(
+                    stored["metadata"]["legitimacy_assessment"]["status"],
+                    "pass",
+                )
+                self.assertEqual(
+                    stored["metadata"]["evidence_assessment"]["status"],
+                    "supported",
+                )
                 opportunity_intelligence.save()
                 self.assertEqual(stored["status"], "discovered")
                 self.assertEqual(

@@ -207,6 +207,8 @@ class TestWorkEndToEndIntegration(unittest.TestCase):
                 "currency": "ZAR",
                 "metadata": {
                     "geographic_eligibility": "eligible",
+                    "legitimacy_assessment": {"status": "pass"},
+                    "evidence_assessment": {"status": "supported"},
                     "work_hunter_lane": "xyfuss_capability",
                     "service_match": {
                         "match": True,

@@ -159,6 +159,8 @@ class TestCapabilityLanePilot(unittest.TestCase):
                 "status": "accepted",
                 "metadata": {
                     "lane": "xyfuss_capability",
+                    "legitimacy_assessment": {"status": "pass"},
+                    "evidence_assessment": {"status": "supported"},
                     "service_match": {
                         "match": True,
                         "service": "data_quality",
@@ -270,6 +272,8 @@ class TestCapabilityLanePilot(unittest.TestCase):
                 "status": "accepted",
                 "metadata": {
                     "lane": "xyfuss_capability",
+                    "legitimacy_assessment": {"status": "pass"},
+                    "evidence_assessment": {"status": "supported"},
                     "service_match": {
                         "match": True,
                         "service": "data_quality",
