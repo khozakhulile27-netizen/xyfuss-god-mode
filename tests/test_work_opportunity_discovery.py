@@ -651,10 +651,7 @@ def test_discover_url_does_not_treat_http_200_as_current_availability():
             "expired-job.html",
         )
 
-        date_posted = (datetime.now().date() - timedelta(days=2)).isoformat()
-        date_modified = (datetime.now().date() - timedelta(days=1)).isoformat()
-
-        page = f"""
+        page = """
         <html>
           <head>
             <script type="application/ld+json">
@@ -825,6 +822,9 @@ def test_discover_url_exposes_temporal_availability_metadata():
             "temporal-job.html",
         )
 
+        date_posted = (datetime.now().date() - timedelta(days=2)).isoformat()
+        date_modified = (datetime.now().date() - timedelta(days=1)).isoformat()
+
         page = """
         <html>
           <head>
@@ -854,6 +854,8 @@ def test_discover_url_exposes_temporal_availability_metadata():
           </body>
         </html>
         """
+        page = page.replace("{date_posted}", date_posted)
+        page = page.replace("{date_modified}", date_modified)
 
         with open(
             page_path,
