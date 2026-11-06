@@ -629,6 +629,24 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
                     )
                 )
 
+                audit_events = {
+                    event.get("event")
+                    for event in audit_log.events
+                    if isinstance(event, dict)
+                }
+                self.assertIn(
+                    "approval_request_created",
+                    audit_events,
+                )
+                self.assertIn(
+                    "approval_decision_recorded",
+                    audit_events,
+                )
+                self.assertIn(
+                    "approval_notification_sent",
+                    audit_events,
+                )
+
             finally:
                 server.shutdown()
                 server.server_close()
