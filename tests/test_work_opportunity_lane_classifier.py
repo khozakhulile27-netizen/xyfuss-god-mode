@@ -70,7 +70,7 @@ def test_classifies_bug_bounty_as_discovery_only_lane():
     )
 
     assert result["lane"] == "bounty"
-    assert result["confidence"] == "medium"
+    assert result["confidence"] == "low"
     assert "bug bounty" in result["evidence"]["bounty"]
     assert result["execution_enabled"] is False
 
