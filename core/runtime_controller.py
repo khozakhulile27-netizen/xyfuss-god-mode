@@ -498,11 +498,12 @@ class RuntimeController:
             selected_query = True
 
 
-        provider_name = (
-            "searxng"
-            if self.configuration.get("searxng_enabled")
-            else "arbeitnow"
-        )
+        if self.configuration.get("freelancer_enabled"):
+            provider_name = "freelancer"
+        elif self.configuration.get("searxng_enabled"):
+            provider_name = "searxng"
+        else:
+            provider_name = "arbeitnow"
 
         try:
             discovery = (
