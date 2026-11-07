@@ -1880,7 +1880,7 @@ class XyfussKernel:
 
     def show_private_cloud_nodes(self):
         """List locally observed private-cloud nodes."""
-        print("\\n===== XYFUSS PRIVATE CLOUD NODES =====")
+        print("\n===== XYFUSS PRIVATE CLOUD NODES =====")
         print(json.dumps(self.private_cloud_nodes.status(), indent=2))
 
     def register_private_cloud_local_node(self):
