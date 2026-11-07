@@ -2105,6 +2105,22 @@ class XyfussKernel:
                 ]
             },
             {
+                "name": "private_cloud_nodes",
+                "category": "infrastructure",
+                "description": (
+                    "Track locally observed self-hosted compute nodes and their "
+                    "resource inventory without remote enrollment or execution."
+                ),
+                "services": [
+                    "private_cloud_nodes"
+                ],
+                "capabilities": [
+                    "local_node_registration",
+                    "node_inventory",
+                    "node_status"
+                ]
+            },
+            {
                 "name": "private_cloud",
                 "category": "infrastructure",
                 "description": (
