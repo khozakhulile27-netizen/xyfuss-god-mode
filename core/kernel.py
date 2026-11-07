@@ -95,6 +95,7 @@ from core.web_data_extraction_executor import WebDataExtractionExecutor
 from core.project_understanding import ProjectUnderstandingEngine
 from core.repository_intelligence import RepositoryIntelligence
 from core.configuration import XyfussConfiguration
+from core.private_cloud import XyfussPrivateCloud
 from tasks.task_manager import TaskManager
 
 
@@ -112,6 +113,8 @@ class XyfussKernel:
         # -------------------------------------------------
 
         self.registry = ServiceRegistry()
+        self.private_cloud = XyfussPrivateCloud(root_path=".")
+        self.registry.register("private_cloud", self.private_cloud)
         self.registry.register("lifestory_bridge", LifeStoryBridge())
         self.registry.register("gallery_discovery", GalleryDiscovery())
         self.registry.register(
@@ -1290,6 +1293,18 @@ class XyfussKernel:
         # -------------------------------------------------
 
         self.command_center.register(
+            "cloud status",
+            self.show_private_cloud_status,
+            "Show Xyfuss local private-cloud status",
+        )
+
+        self.command_center.register(
+            "cloud inspect",
+            self.inspect_private_cloud_host,
+            "Inspect local compute, memory, storage, and network configuration",
+        )
+
+        self.command_center.register(
             "analyze",
             self.analyze,
             "Analyze Xyfuss system health"
@@ -1833,6 +1848,16 @@ class XyfussKernel:
             "\nAll core services started successfully."
         )
 
+    def show_private_cloud_status(self):
+        """Display the local-only Xyfuss private-cloud status."""
+        print("\\n===== XYFUSS PRIVATE CLOUD STATUS =====")
+        print(json.dumps(self.private_cloud.status(), indent=2))
+
+    def inspect_private_cloud_host(self):
+        """Display read-only host inventory; no external calls are made."""
+        print("\\n===== XYFUSS PRIVATE CLOUD HOST INVENTORY =====")
+        print(json.dumps(self.private_cloud.inspect_host(), indent=2))
+
     # -------------------------------------------------
     # BUILT-IN SCHEDULER JOBS
     # -------------------------------------------------
@@ -2051,6 +2076,22 @@ class XyfussKernel:
                 "capabilities": [
                     "notifications",
                     "alerts"
+                ]
+            },
+            {
+                "name": "private_cloud",
+                "category": "infrastructure",
+                "description": (
+                    "Inspect the local Xyfuss host and report private-cloud "
+                    "resource health without provisioning remote infrastructure."
+                ),
+                "services": [
+                    "private_cloud"
+                ],
+                "capabilities": [
+                    "local_host_inventory",
+                    "local_resource_health",
+                    "self_hosted_control_plane_foundation"
                 ]
             },
             {
