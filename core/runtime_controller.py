@@ -519,8 +519,20 @@ class RuntimeController:
                 approved_work.get("missions", [])
             )
 
+            discovery_status = (
+                discovery.get("status", "unknown")
+                if isinstance(discovery, dict)
+                else "unknown"
+            )
+            cycle_status = (
+                discovery_status
+                if discovery_status in {"partial", "failed"}
+                else "completed"
+            )
+
             result = {
-                "status": "completed",
+                "status": cycle_status,
+                "discovery_status": discovery_status,
                 "query": query,
                 "discovery": discovery,
                 "approval_requests": approval_requests,

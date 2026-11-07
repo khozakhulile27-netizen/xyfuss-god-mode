@@ -304,6 +304,38 @@ class TestRuntimeController(unittest.TestCase):
         self.assertEqual(result["status"], "completed")
         self.assertEqual(discovery.providers, ["freelancer"])
 
+    def test_cycle_propagates_partial_discovery_status(self):
+        controller, _, _, _ = build_controller(
+            [],
+            discovery_result={
+                "status": "partial",
+                "accepted_count": 2,
+                "investigated_count": 1,
+                "failure_count": 1,
+            },
+        )
+
+        result = controller.run_cycle("partial discovery test")
+
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["discovery_status"], "partial")
+
+    def test_cycle_does_not_report_failed_discovery_as_completed(self):
+        controller, _, _, _ = build_controller(
+            [],
+            discovery_result={
+                "status": "failed",
+                "accepted_count": 1,
+                "investigated_count": 0,
+                "failure_count": 1,
+            },
+        )
+
+        result = controller.run_cycle("failed discovery test")
+
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["discovery_status"], "failed")
+
     def test_cycle_selects_query_from_discovery_policy(self):
         candidates = []
         policy = FakeWorkDiscoveryPolicy()
