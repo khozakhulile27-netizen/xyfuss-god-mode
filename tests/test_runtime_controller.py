@@ -9,12 +9,14 @@ class FakeConfiguration:
         enabled=True,
         searxng_enabled=False,
         freelancer_enabled=False,
+        himalayas_enabled=False,
     ):
         self.settings = {
             "continuous_runtime_enabled": enabled,
             "runtime_cycle_interval_seconds": 300,
             "searxng_enabled": searxng_enabled,
             "freelancer_enabled": freelancer_enabled,
+            "himalayas_enabled": himalayas_enabled,
         }
 
     def get(self, key):
@@ -240,6 +242,7 @@ def build_controller(
     work_discovery_policy=None,
     searxng_enabled=False,
     freelancer_enabled=False,
+    himalayas_enabled=False,
 ):
     discovery = FakeDiscoveryCoordinator(
         result=discovery_result or {"accepted": []}
@@ -254,6 +257,7 @@ def build_controller(
         configuration=FakeConfiguration(
             searxng_enabled=searxng_enabled,
             freelancer_enabled=freelancer_enabled,
+            himalayas_enabled=himalayas_enabled,
         ),
         maintenance_monitor=FakeMaintenanceMonitor(),
         recovery_manager=FakeRecoveryManager(),
@@ -335,6 +339,15 @@ class TestRuntimeController(unittest.TestCase):
 
         self.assertEqual(result["status"], "failed")
         self.assertEqual(result["discovery_status"], "failed")
+
+    def test_cycle_uses_himalayas_when_no_authenticated_or_custom_provider_is_enabled(self):
+        controller, discovery, _, _ = build_controller(
+            [],
+            himalayas_enabled=True,
+        )
+        result = controller.run_cycle("provider selection test")
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(discovery.providers, ["himalayas"])
 
     def test_cycle_selects_query_from_discovery_policy(self):
         candidates = []
