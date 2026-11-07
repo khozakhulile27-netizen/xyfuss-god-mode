@@ -49,7 +49,7 @@ class TestWorkDiscoveryPolicy(unittest.TestCase):
         policy = WorkDiscoveryPolicy(registry)
         queries = policy.available_queries()
 
-        self.assertEqual(len(queries), 3)
+        self.assertEqual(len(queries), 5)
         self.assertTrue(any("web data extraction" in query for query in queries))
         self.assertTrue(any("structured data scraping" in query for query in queries))
         self.assertEqual(
