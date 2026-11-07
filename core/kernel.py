@@ -96,6 +96,7 @@ from core.project_understanding import ProjectUnderstandingEngine
 from core.repository_intelligence import RepositoryIntelligence
 from core.configuration import XyfussConfiguration
 from core.private_cloud import XyfussPrivateCloud
+from core.private_cloud_node import PrivateCloudNodeManager
 from tasks.task_manager import TaskManager
 
 
