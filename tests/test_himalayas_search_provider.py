@@ -240,6 +240,12 @@ class HimalayasSearchProviderTests(unittest.TestCase):
         ):
             provider.search("python")
 
+    def test_malformed_location_restrictions_remain_unknown(self):
+        self.assertEqual(
+            self.provider._country_eligibility([{"name": "Unknown"}], "ZA"),
+            "unknown",
+        )
+
     def test_empty_query_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "search query is required"):
             self.provider.search("  ")
