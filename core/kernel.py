@@ -307,16 +307,6 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
-        def show_private_cloud_nodes(self):
-        """List locally observed private-cloud nodes."""
-        print("\\n===== XYFUSS PRIVATE CLOUD NODES =====")
-        print(json.dumps(self.private_cloud_nodes.status(), indent=2))
-
-    def register_private_cloud_local_node(self):
-        """Refresh this machine in the local private-cloud node registry."""
-        node = self.private_cloud_nodes.register_local_node()
-        print(json.dumps(node, indent=2))
-
     # BUILT-IN SCHEDULER JOBS
         # -------------------------------------------------
 
@@ -1887,6 +1877,16 @@ class XyfussKernel:
     # -------------------------------------------------
     # BUILT-IN SCHEDULER JOBS
     # -------------------------------------------------
+
+    def show_private_cloud_nodes(self):
+        """List locally observed private-cloud nodes."""
+        print("\\n===== XYFUSS PRIVATE CLOUD NODES =====")
+        print(json.dumps(self.private_cloud_nodes.status(), indent=2))
+
+    def register_private_cloud_local_node(self):
+        """Refresh this machine in the local private-cloud node registry."""
+        node = self.private_cloud_nodes.register_local_node()
+        print(json.dumps(node, indent=2))
 
     def register_builtin_scheduler_jobs(self):
         """Register safe, read-only internal scheduler jobs."""
