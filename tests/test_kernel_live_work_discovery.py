@@ -8,15 +8,23 @@ from core.kernel import XyfussKernel
 
 
 class FakeConfiguration:
-    def __init__(self, searxng_enabled=False, freelancer_enabled=False):
+    def __init__(
+        self,
+        searxng_enabled=False,
+        freelancer_enabled=False,
+        himalayas_enabled=False,
+    ):
         self.searxng_enabled = searxng_enabled
         self.freelancer_enabled = freelancer_enabled
+        self.himalayas_enabled = himalayas_enabled
 
     def get(self, key, default=None):
         if key == "searxng_enabled":
             return self.searxng_enabled
         if key == "freelancer_enabled":
             return self.freelancer_enabled
+        if key == "himalayas_enabled":
+            return self.himalayas_enabled if self.himalayas_enabled is not None else default
         return default
 
 
@@ -179,6 +187,40 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
         self.assertEqual(
             self.kernel.work_opportunity_discovery_coordinator.discover_many.call_args.kwargs["provider"],
             "freelancer",
+        )
+
+    def test_himalayas_is_default_remote_jobs_provider_when_enabled(self):
+        self.kernel.configuration = FakeConfiguration(
+            himalayas_enabled=True
+        )
+        self.kernel.work_opportunity_discovery_coordinator.discover_many.return_value = {
+            "status": "completed",
+            "investigations": [],
+        }
+
+        with redirect_stdout(io.StringIO()):
+            self.kernel.discover_live_work_leads()
+
+        self.assertEqual(
+            self.kernel.work_opportunity_discovery_coordinator.discover_many.call_args.kwargs["provider"],
+            "himalayas",
+        )
+
+    def test_disabled_himalayas_falls_back_to_arbeitnow(self):
+        self.kernel.configuration = FakeConfiguration(
+            himalayas_enabled=False
+        )
+        self.kernel.work_opportunity_discovery_coordinator.discover_many.return_value = {
+            "status": "completed",
+            "investigations": [],
+        }
+
+        with redirect_stdout(io.StringIO()):
+            self.kernel.discover_live_work_leads()
+
+        self.assertEqual(
+            self.kernel.work_opportunity_discovery_coordinator.discover_many.call_args.kwargs["provider"],
+            "arbeitnow",
         )
 
     def test_enabled_search_returns_coordinator_report(self):
@@ -429,7 +471,10 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
             "next_action": "hold",
             "estimated_amount": 500,
             "currency": "ZAR",
-            "metadata": {"geographic_eligibility": "eligible"},
+            "metadata": {
+                "geographic_eligibility": "eligible",
+                "source_url": "https://himalayas.app",
+            },
             "qualification": {
                 "qualified": True,
                 "reasons": ["Required skills identified"],
@@ -457,6 +502,7 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
         self.assertIn("Next action: hold", message)
         self.assertIn("500 ZAR", message)
         self.assertIn("Geographic eligibility: eligible", message)
+        self.assertIn("Source site: https://himalayas.app", message)
         self.assertIn("not proof of genuine", message.lower())
         self.assertIn("Qualification: qualified", message)
         self.assertIn("Legitimacy: review", message)

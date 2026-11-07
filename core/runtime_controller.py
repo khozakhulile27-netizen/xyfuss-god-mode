@@ -502,6 +502,8 @@ class RuntimeController:
             provider_name = "freelancer"
         elif self.configuration.get("searxng_enabled"):
             provider_name = "searxng"
+        elif self.configuration.get("himalayas_enabled"):
+            provider_name = "himalayas"
         else:
             provider_name = "arbeitnow"
 
