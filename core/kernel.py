@@ -4541,6 +4541,10 @@ class XyfussKernel:
             if not isinstance(metadata, dict):
                 metadata = {}
 
+            source_url = metadata.get("source_url")
+            if source_url:
+                print("Source site:", source_url)
+
             geographic_eligibility = metadata.get(
                 "geographic_eligibility", "unknown"
             )
@@ -4649,6 +4653,9 @@ class XyfussKernel:
             print("Title:", candidate.get("title", "Untitled"))
             print("Source:", candidate.get("source", "unknown"))
             print("URL:", candidate.get("url", ""))
+            metadata = candidate.get("metadata")
+            if isinstance(metadata, dict) and metadata.get("source_url"):
+                print("Source site:", metadata["source_url"])
             print("Compensation:", self._format_work_compensation(candidate))
             print("Qualification: qualified")
             if qualification.get("reason"):
