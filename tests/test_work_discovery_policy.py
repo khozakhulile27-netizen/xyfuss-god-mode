@@ -36,6 +36,27 @@ class TestWorkDiscoveryPolicy(unittest.TestCase):
         self.assertEqual(result["query_index"], 0)
         self.assertGreater(result["query_count"], 0)
 
+    def test_includes_ai_coding_evaluation_queries_for_coding_service(self):
+        registry = FakeWorkServiceRegistry(
+            [
+                {
+                    "name": "coding_work",
+                    "status": "available",
+                },
+            ]
+        )
+
+        policy = WorkDiscoveryPolicy(registry)
+        queries = policy.available_queries()
+
+        self.assertEqual(len(queries), 5)
+        self.assertTrue(any("AI coding task creation" in query for query in queries))
+        self.assertTrue(any("grading rubric" in query for query in queries))
+        self.assertEqual(
+            policy.status()["production_services"],
+            ["coding_work"],
+        )
+
     def test_includes_queries_for_available_web_data_extraction_service(self):
         registry = FakeWorkServiceRegistry(
             [
