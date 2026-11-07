@@ -76,6 +76,7 @@ from core.work_opportunity_discovery_coordinator import WorkOpportunityDiscovery
 from core.searxng_search_provider import SearXNGSearchProvider
 from core.freelancer_search_provider import FreelancerSearchProvider
 from core.arbeitnow_search_provider import ArbeitnowSearchProvider
+from core.himalayas_search_provider import HimalayasSearchProvider
 from core.failure_analyzer import FailureAnalyzer
 from core.stability_manager import StabilityManager
 from core.recovery_manager import RecoveryManager
@@ -1119,6 +1120,9 @@ class XyfussKernel:
             self.configuration
         )
         self.arbeitnow_search_provider = ArbeitnowSearchProvider()
+        self.himalayas_search_provider = HimalayasSearchProvider(
+            self.configuration
+        )
 
         self.registry.register(
             "freelancer_search_provider",
@@ -1128,6 +1132,10 @@ class XyfussKernel:
             "arbeitnow_search_provider",
             self.arbeitnow_search_provider
         )
+        self.registry.register(
+            "himalayas_search_provider",
+            self.himalayas_search_provider
+        )
 
         self.work_opportunity_discovery_coordinator = (
             WorkOpportunityDiscoveryCoordinator(
@@ -1136,6 +1144,7 @@ class XyfussKernel:
                     "searxng": self.searxng_search_provider,
                     "freelancer": self.freelancer_search_provider,
                     "arbeitnow": self.arbeitnow_search_provider,
+                    "himalayas": self.himalayas_search_provider,
                 },
                 url_discovery=self.work_opportunity_url_discovery,
                 work_discovery=self.work_opportunity_discovery,
@@ -4841,6 +4850,8 @@ class XyfussKernel:
             provider_name = "freelancer"
         elif self.configuration.get("searxng_enabled", False):
             provider_name = "searxng"
+        elif self.configuration.get("himalayas_enabled", True):
+            provider_name = "himalayas"
         else:
             provider_name = "arbeitnow"
 
