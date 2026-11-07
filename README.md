@@ -1,26 +1,142 @@
+# Xyfuss God Mode
 
 **Founder:** Sidney Khoza
+**Repository:** [khozakhulile27-netizen/xyfuss-god-mode](https://github.com/khozakhulile27-netizen/xyfuss-god-mode)
 
-## Mission
-Build AI that helps humanity and helps businesses grow.
+Xyfuss is a Python-based personal engineering, intelligence, opportunity, data-quality, and business-workflow system. Its design principles are truth, evidence, safety, explainability, verified learning, and human authorization for consequential actions.
 
-## Vision
-Create safe, intelligent technology that improves healthcare, education, business, and robotics.
+> **Current scope:** Xyfuss has a working Python kernel and command interface, registered data-quality and work-opportunity components, and automated tests. It is still an evolving project—not a fully autonomous commercial service. Passing tests do not prove that a live opportunity is legitimate, geographically available, or payable.
 
-## Status
-🚧 Version 0.1.0 — Project Started
+## Requirements
 
-## Tech Stack
-- Python
-- FastAPI
-- React
+- Python 3.14 (the GitHub verification workflow currently tests Python 3.14)
 - Git
-- GitHub
+- Internet access for live public opportunity discovery
+- The packages listed in `requirements.txt`
 
-## Research Areas
+## Install
 
-- Artificial Intelligence
-- Robotics
-- Science
-- Healthcare
-- Business Intelligence
+From the repository directory:
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+For the test suite:
+
+```bash
+python -m pip install pytest
+python -m compileall -q core tests
+pytest -q
+```
+
+## Start Xyfuss
+
+The kernel command-line launcher is:
+
+```bash
+python xyfuss_kernel.py
+```
+
+At the `Xyfuss>` prompt, type:
+
+```text
+help
+```
+
+to list registered commands. Type `exit` to leave command mode.
+
+The older `xyfuss.py` file is a separate legacy menu entry point. Use `xyfuss_kernel.py` for the kernel command interface.
+
+## First-time local authentication
+
+Some commands—especially online-work discovery and review—require a local Xyfuss identity.
+
+1. Start Xyfuss with `python xyfuss_kernel.py`.
+2. At the prompt, run `authentication setup` and follow the prompts.
+3. Run `authentication login`.
+4. Run `authentication status` to confirm the local session.
+
+Authentication is local to this Xyfuss installation. It is not an employer, freelance-platform, bank, or payment-provider account.
+
+## Online work: what is currently available
+
+The online-work path is designed as a staged, evidence-led workflow:
+
+1. Discover public listings.
+2. Investigate listing details and requirements.
+3. Assess legitimacy and evidence.
+4. Match the work against registered Xyfuss capabilities.
+5. Review eligibility and unresolved questions.
+6. Prepare a mission for human review.
+7. Require the applicable approval and execution safeguards.
+8. Verify results and delivery evidence.
+9. Record verified payment information and learning.
+
+After logging in, start with:
+
+```text
+work discover
+work candidates
+work legitimacy
+work requirements
+work match
+work qualified
+opportunity status
+```
+
+The default discovery provider is the public Arbeitnow job-board feed when `searxng_enabled` is false. SearXNG can be selected through configuration when a working, reachable instance has been configured. The Freelancer provider is optional and disabled by default.
+
+Discovery results are **leads, not verified job offers**. Availability, South African eligibility, employer identity, payment terms, and current application status must be checked before a person accepts any work.
+
+The following commands are available for later stages:
+
+```text
+work mission prepare
+work approvals
+work mission execute
+work results
+work delivery status
+revenue
+revenue transactions
+verified learning
+```
+
+These commands do not remove the approval gates. A candidate or a passing automated test is not authorization to apply, contact an employer, accept a contract, spend money, or submit work. Keep automatic work execution and continuous runtime disabled unless a separately reviewed and explicitly authorized deployment requires otherwise.
+
+## Core capabilities
+
+- Kernel, service registry, command center, configuration, authentication, audit history, backup, stability, and recovery services
+- Project and repository understanding
+- Evidence collection and evaluation
+- CSV/JSON data profiling, cleaning, validation, reconciliation, anomaly analysis, and data-job orchestration
+- Work-opportunity discovery, requirement investigation, legitimacy assessment, capability matching, approval, execution, and delivery-verification components
+- Commerce, customer, opportunity, payment-profile, order, and revenue-tracking components
+- LifeStory integration and shared-gallery discovery/import components
+
+The available command list is the authoritative view of commands registered by the current kernel.
+
+## Verification
+
+GitHub Actions runs the Python verification workflow on pushes to `main` and `integration/**`, and on pull requests targeting `main`. The workflow:
+
+- installs `requirements.txt` and pytest,
+- compiles `core` and `tests`,
+- checks patch whitespace,
+- runs the complete pytest suite.
+
+Tests use controlled fixtures and simulations. They must not be interpreted as proof of live employer access, successful applications, real payments, or production readiness.
+
+## Safety and operating boundaries
+
+- Missing or unsupported legitimacy/evidence assessments must block work execution.
+- Human approval is required for consequential external, financial, legal, security-sensitive, or irreversible actions.
+- Never put passwords, API tokens, private keys, or payment credentials in source files or commits.
+- Use demo/test environments for payment integrations until separately reviewed.
+- Do not claim revenue until payment evidence is verified.
+- Preserve user data and existing project architecture when making changes.
+
+## Project principles
+
+See [XYFUSS_FOUNDATION.md](docs/XYFUSS_FOUNDATION.md) and [ROADMAP.md](ROADMAP.md) for the engineering constitution and longer-term roadmap.
