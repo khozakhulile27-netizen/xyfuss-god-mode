@@ -24,6 +24,11 @@ class WorkDiscoveryPolicy:
             "legitimate remote data analysis freelance work",
         ],
         "web_data_extraction": [
+            "legitimate remote web data extraction contract work",
+            "legitimate remote structured data scraping validation freelance work",
+            "legitimate remote JSON-LD product data extraction project",
+        ],
+        "web_data_extraction": [
             "legitimate remote web data extraction data cleaning freelance work",
             "legitimate remote web scraping data validation freelance work",
         ],
