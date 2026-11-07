@@ -224,6 +224,137 @@ class WorkOpportunityDiscoveryCoordinatorTests(unittest.TestCase):
         )
         self.assertEqual(len(searxng.queries), 2)
 
+    def test_discover_reports_partial_when_one_investigation_fails(self):
+        coordinator, searxng, _ = self.make_coordinator()
+        coordinator.work_discovery.work_hunter = type(
+            "FakeWorkHunter", (), {"VALID_LANES": set()}
+        )()
+
+        listings = [
+            {
+                "url": "https://example.com/broken",
+                "title": "Broken listing",
+                "source": "test",
+                "source_type": "job_board",
+            },
+            {
+                "url": "https://example.com/working",
+                "title": "Working listing",
+                "source": "test",
+                "source_type": "job_board",
+            },
+        ]
+        searxng.search = lambda query, **kwargs: listings
+
+        def investigate(**kwargs):
+            if kwargs["url"].endswith("/broken"):
+                raise RuntimeError("page collector failed")
+            return {"status": "candidate_created", "url": kwargs["url"]}
+
+        coordinator.work_discovery.discover_url = investigate
+
+        result = coordinator.discover("data quality")
+
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["investigated_count"], 1)
+        self.assertEqual(result["failure_count"], 1)
+        self.assertIn("page collector failed", result["failures"][0]["error"])
+        self.assertEqual(result["provider"], "default")
+
+    def test_discover_fails_when_every_accepted_listing_fails(self):
+        coordinator, searxng, _ = self.make_coordinator()
+        coordinator.work_discovery.work_hunter = type(
+            "FakeWorkHunter", (), {"VALID_LANES": set()}
+        )()
+        searxng.search = lambda query, **kwargs: [
+            {
+                "url": "https://example.com/broken",
+                "title": "Broken listing",
+                "source": "test",
+                "source_type": "job_board",
+            }
+        ]
+        coordinator.work_discovery.discover_url = lambda **kwargs: (
+            (_ for _ in ()).throw(RuntimeError("collector unavailable"))
+        )
+
+        result = coordinator.discover("data quality")
+
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["investigated_count"], 0)
+        self.assertEqual(result["failure_count"], 1)
+        self.assertIn("All accepted listings failed", result["error"])
+
+    def test_discover_many_deduplicates_same_url_with_different_ids(self):
+        coordinator, searxng, _ = self.make_coordinator()
+        coordinator.work_discovery.work_hunter = type(
+            "FakeWorkHunter", (), {"VALID_LANES": set()}
+        )()
+        investigated = []
+        coordinator.work_discovery.discover_url = lambda **kwargs: (
+            investigated.append(kwargs["url"]) or {"status": "investigated"}
+        )
+
+        def search(query, **kwargs):
+            return [{
+                "candidate_id": "listing-" + query,
+                "url": "https://example.com/shared-listing",
+                "title": "Shared listing",
+                "source": "test",
+                "source_type": "job_board",
+            }]
+
+        searxng.search = search
+        result = coordinator.discover_many(["python", "data"])
+
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["accepted_count"], 1)
+        self.assertEqual(result["rejected_count"], 1)
+        self.assertEqual(result["investigated_count"], 1)
+        self.assertEqual(
+            investigated,
+            ["https://example.com/shared-listing"],
+        )
+
+    def test_discover_many_preserves_case_sensitive_url_paths(self):
+        coordinator, searxng, _ = self.make_coordinator()
+        coordinator.work_discovery.work_hunter = type(
+            "FakeWorkHunter", (), {"VALID_LANES": set()}
+        )()
+        investigated = []
+        coordinator.work_discovery.discover_url = lambda **kwargs: (
+            investigated.append(kwargs["url"]) or {"status": "investigated"}
+        )
+
+        listings = [
+            {
+                "candidate_id": "upper",
+                "url": "https://example.com/Job",
+                "title": "Uppercase path listing",
+                "source": "test",
+                "source_type": "job_board",
+            },
+            {
+                "candidate_id": "lower",
+                "url": "https://example.com/job",
+                "title": "Lowercase path listing",
+                "source": "test",
+                "source_type": "job_board",
+            },
+        ]
+        searxng.search = lambda query, **kwargs: listings
+        result = coordinator.discover_many(["python"])
+
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["investigated_count"], 2)
+        self.assertEqual(
+            investigated,
+            [
+                "https://example.com/Job",
+                "https://example.com/job",
+            ],
+        )
+
     def test_status_reports_registered_providers(self):
         coordinator, _, _ = self.make_coordinator()
 
