@@ -1303,6 +1303,18 @@ class XyfussKernel:
         )
 
         self.command_center.register(
+            "cloud nodes",
+            self.show_private_cloud_nodes,
+            "List registered Xyfuss private-cloud compute nodes",
+        )
+
+        self.command_center.register(
+            "cloud node register local",
+            self.register_private_cloud_local_node,
+            "Register or refresh this machine as a local Xyfuss compute node",
+        )
+
+        self.command_center.register(
             "cloud inspect",
             self.inspect_private_cloud_host,
             "Inspect local compute, memory, storage, and network configuration",
