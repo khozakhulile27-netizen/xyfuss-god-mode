@@ -5,6 +5,10 @@ accepts work, changes opportunity records, or executes a job.
 """
 import json
 import sys
+from pathlib import Path
+
+# Make the repository root importable when this file is run as a script.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from core.himalayas_search_provider import HimalayasSearchProvider
 
