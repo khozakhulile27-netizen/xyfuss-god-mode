@@ -198,7 +198,12 @@ class TestCustomerAssistEndpoint(unittest.TestCase):
             )["name"],
             "Existing Customer",
         )
-        opportunity = self.opportunity_intelligence.list_opportunities()[0]
+        opportunities = self.opportunity_intelligence.list_opportunities()
+        opportunity = next(
+            item
+            for item in opportunities
+            if item["opportunity_id"] == body["result"]["opportunity_id"]
+        )
         self.assertEqual(opportunity["customer_id"], new_customer_id)
         self.assertEqual(opportunity["estimated_amount"], 0)
         self.assertEqual(opportunity["currency"], "ZAR")
