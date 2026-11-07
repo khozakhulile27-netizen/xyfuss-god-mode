@@ -5,7 +5,6 @@ agents, execute workloads, open listeners, or provision infrastructure.
 """
 from __future__ import annotations
 
-import platform
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Callable
