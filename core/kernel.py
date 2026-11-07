@@ -4822,11 +4822,12 @@ class XyfussKernel:
             "digital marketing",
         ]
 
-        provider_name = (
-            "searxng"
-            if self.configuration.get("searxng_enabled", False)
-            else "arbeitnow"
-        )
+        if self.configuration.get("freelancer_enabled", False):
+            provider_name = "freelancer"
+        elif self.configuration.get("searxng_enabled", False):
+            provider_name = "searxng"
+        else:
+            provider_name = "arbeitnow"
 
         print(
             "\nSearching and investigating potential paid-work leads "
