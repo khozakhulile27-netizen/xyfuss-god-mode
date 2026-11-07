@@ -2,6 +2,7 @@
 
 import json
 import time
+from copy import deepcopy
 from html import unescape
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlparse
@@ -286,7 +287,7 @@ class HimalayasSearchProvider(WorkOpportunitySearchProvider):
                 "country": country,
                 "cache": True,
             }
-            return [dict(item) for item in cached[1]]
+            return deepcopy(cached[1])
 
         payloads = []
         failures = []
@@ -343,7 +344,7 @@ class HimalayasSearchProvider(WorkOpportunitySearchProvider):
         }
         self._cache[cache_key] = (
             time.monotonic() + self.CACHE_TTL_SECONDS,
-            [dict(item) for item in results],
+            deepcopy(results),
         )
         return results
 
