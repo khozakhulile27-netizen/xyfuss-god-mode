@@ -169,6 +169,26 @@ class TestPrivateCloudHTTP(unittest.TestCase):
                     self._request("/work/discover", self.TOKEN, body, "POST")
                 self.assertEqual(caught.exception.code, 400)
 
+    def test_discovery_is_rate_limited_to_five_requests_per_minute(self):
+        body = json.dumps({"query": "Python data cleaning"}).encode()
+        for _ in range(5):
+            with self._request(
+                "/work/discover", token=self.TOKEN, data=body, method="POST"
+            ) as response:
+                self.assertEqual(response.status, 200)
+        with self.assertRaises(HTTPError) as caught:
+            self._request("/work/discover", self.TOKEN, body, "POST")
+        self.assertEqual(caught.exception.code, 429)
+        self.assertEqual(
+            len(self.kernel.work_opportunity_discovery_coordinator.calls), 5
+        )
+
+    def test_discovery_rejects_oversized_request_body(self):
+        body = b"x" * 4097
+        with self.assertRaises(HTTPError) as caught:
+            self._request("/work/discover", self.TOKEN, body, "POST")
+        self.assertEqual(caught.exception.code, 413)
+
     def test_remote_execution_is_explicitly_blocked(self):
         with self.assertRaises(HTTPError) as caught:
             self._request("/work/execute", self.TOKEN, b"{}", "POST")
