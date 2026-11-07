@@ -1,0 +1,25 @@
+name: Xyfuss live Himalayas read-only smoke test
+
+on:
+  push:
+    branches:
+      - integration/live-himalayas-smoke
+
+permissions:
+  contents: read
+
+jobs:
+  live-himalayas-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Test live public job feed (read-only)
+        run: python scripts/live_himalayas_smoke.py
