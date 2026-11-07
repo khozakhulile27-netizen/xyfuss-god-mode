@@ -1,6 +1,6 @@
 # Xyfuss God Mode
 
-**Founder:** Sidney Khoza  
+**Founder:** Sidney Khoza
 **Repository:** [khozakhulile27-netizen/xyfuss-god-mode](https://github.com/khozakhulile27-netizen/xyfuss-god-mode)
 
 Xyfuss is a Python-based personal engineering, intelligence, opportunity, data-quality, and business-workflow system. Its design principles are truth, evidence, safety, explainability, verified learning, and human authorization for consequential actions.
