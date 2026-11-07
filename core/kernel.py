@@ -96,6 +96,7 @@ from core.project_understanding import ProjectUnderstandingEngine
 from core.repository_intelligence import RepositoryIntelligence
 from core.configuration import XyfussConfiguration
 from core.private_cloud import XyfussPrivateCloud
+from core.private_cloud_node import PrivateCloudNodeManager
 from tasks.task_manager import TaskManager
 
 
@@ -115,6 +116,9 @@ class XyfussKernel:
         self.registry = ServiceRegistry()
         self.private_cloud = XyfussPrivateCloud(root_path=".")
         self.registry.register("private_cloud", self.private_cloud)
+        self.private_cloud_nodes = PrivateCloudNodeManager(self.private_cloud.inspect_host)
+        self.registry.register("private_cloud_nodes", self.private_cloud_nodes)
+        self.private_cloud_nodes.register_local_node()
         self.registry.register("lifestory_bridge", LifeStoryBridge())
         self.registry.register("gallery_discovery", GalleryDiscovery())
         self.registry.register(
@@ -303,7 +307,7 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
-        # BUILT-IN SCHEDULER JOBS
+    # BUILT-IN SCHEDULER JOBS
         # -------------------------------------------------
 
         self.register_builtin_scheduler_jobs()
@@ -1299,6 +1303,18 @@ class XyfussKernel:
         )
 
         self.command_center.register(
+            "cloud nodes",
+            self.show_private_cloud_nodes,
+            "List registered Xyfuss private-cloud compute nodes",
+        )
+
+        self.command_center.register(
+            "cloud node register local",
+            self.register_private_cloud_local_node,
+            "Register or refresh this machine as a local Xyfuss compute node",
+        )
+
+        self.command_center.register(
             "cloud inspect",
             self.inspect_private_cloud_host,
             "Inspect local compute, memory, storage, and network configuration",
@@ -1862,6 +1878,16 @@ class XyfussKernel:
     # BUILT-IN SCHEDULER JOBS
     # -------------------------------------------------
 
+    def show_private_cloud_nodes(self):
+        """List locally observed private-cloud nodes."""
+        print("\n===== XYFUSS PRIVATE CLOUD NODES =====")
+        print(json.dumps(self.private_cloud_nodes.status(), indent=2))
+
+    def register_private_cloud_local_node(self):
+        """Refresh this machine in the local private-cloud node registry."""
+        node = self.private_cloud_nodes.register_local_node()
+        print(json.dumps(node, indent=2))
+
     def register_builtin_scheduler_jobs(self):
         """Register safe, read-only internal scheduler jobs."""
 
@@ -2076,6 +2102,22 @@ class XyfussKernel:
                 "capabilities": [
                     "notifications",
                     "alerts"
+                ]
+            },
+            {
+                "name": "private_cloud_nodes",
+                "category": "infrastructure",
+                "description": (
+                    "Track locally observed self-hosted compute nodes and their "
+                    "resource inventory without remote enrollment or execution."
+                ),
+                "services": [
+                    "private_cloud_nodes"
+                ],
+                "capabilities": [
+                    "local_node_registration",
+                    "node_inventory",
+                    "node_status"
                 ]
             },
             {
