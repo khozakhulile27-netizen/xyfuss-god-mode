@@ -18,6 +18,27 @@ from typing import Any
 class _XyfussHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+    request_queue_size = 16
+
+    def __init__(self, *args, **kwargs):
+        self.request_semaphore = threading.BoundedSemaphore(8)
+        super().__init__(*args, **kwargs)
+
+    def process_request(self, request, client_address):
+        if not self.request_semaphore.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            self.request_semaphore.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.request_semaphore.release()
 
 
 def _work_status(kernel: Any) -> dict[str, Any]:
@@ -85,6 +106,10 @@ def create_private_cloud_http_server(
         MAX_BODY_BYTES = 4096
         DISCOVERY_LIMIT = 5
         DISCOVERY_WINDOW_SECONDS = 60
+
+        def setup(self) -> None:
+            super().setup()
+            self.connection.settimeout(5)
 
         def _send_json(self, payload: dict[str, Any], status: int = 200) -> None:
             body = json.dumps(payload, sort_keys=True, default=str).encode("utf-8")
