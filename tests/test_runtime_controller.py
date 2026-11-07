@@ -4,11 +4,17 @@ from core.runtime_controller import RuntimeController
 
 
 class FakeConfiguration:
-    def __init__(self, enabled=True, searxng_enabled=False):
+    def __init__(
+        self,
+        enabled=True,
+        searxng_enabled=False,
+        freelancer_enabled=False,
+    ):
         self.settings = {
             "continuous_runtime_enabled": enabled,
             "runtime_cycle_interval_seconds": 300,
             "searxng_enabled": searxng_enabled,
+            "freelancer_enabled": freelancer_enabled,
         }
 
     def get(self, key):
@@ -233,6 +239,7 @@ def build_controller(
     autonomous_work_mission_runner=None,
     work_discovery_policy=None,
     searxng_enabled=False,
+    freelancer_enabled=False,
 ):
     discovery = FakeDiscoveryCoordinator(
         result=discovery_result or {"accepted": []}
@@ -245,7 +252,8 @@ def build_controller(
 
     controller = RuntimeController(
         configuration=FakeConfiguration(
-            searxng_enabled=searxng_enabled
+            searxng_enabled=searxng_enabled,
+            freelancer_enabled=freelancer_enabled,
         ),
         maintenance_monitor=FakeMaintenanceMonitor(),
         recovery_manager=FakeRecoveryManager(),
@@ -276,6 +284,25 @@ class TestRuntimeController(unittest.TestCase):
         result = controller.run_cycle("provider selection test")
         self.assertEqual(result['status'], 'completed')
         self.assertEqual(discovery.providers, ['searxng'])
+
+    def test_cycle_uses_freelancer_when_enabled(self):
+        controller, discovery, _, _ = build_controller(
+            [],
+            freelancer_enabled=True,
+        )
+        result = controller.run_cycle("provider selection test")
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(discovery.providers, ["freelancer"])
+
+    def test_cycle_prefers_freelancer_when_both_providers_are_enabled(self):
+        controller, discovery, _, _ = build_controller(
+            [],
+            searxng_enabled=True,
+            freelancer_enabled=True,
+        )
+        result = controller.run_cycle("provider selection test")
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(discovery.providers, ["freelancer"])
 
     def test_cycle_selects_query_from_discovery_policy(self):
         candidates = []
