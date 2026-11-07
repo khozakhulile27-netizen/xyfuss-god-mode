@@ -86,9 +86,18 @@ work qualified
 opportunity status
 ```
 
-The default discovery provider is the public Arbeitnow job-board feed when `searxng_enabled` is false. SearXNG can be selected through configuration when a working, reachable instance has been configured. The Freelancer provider is optional and disabled by default.
+Manual and background discovery build search queries from Xyfuss's registered production work services. Provider selection is:
 
-Discovery results are **leads, not verified job offers**. Availability, South African eligibility, employer identity, payment terms, and current application status must be checked before a person accepts any work.
+1. Freelancer.com when `freelancer_enabled` is true.
+2. SearXNG when `searxng_enabled` is true.
+3. Himalayas when `himalayas_enabled` is true (enabled by default).
+4. Arbeitnow as the fallback.
+
+The public Himalayas remote-jobs API needs no API key. Xyfuss searches jobs restricted to South Africa and jobs marked worldwide, then records the listing's country and timezone restrictions. Its data is refreshed about once per day; see the [Himalayas Remote Jobs API documentation](https://himalayas.app/docs/remote-jobs-api). Xyfuss displays Himalayas as the source and retains a source-site link for attribution.
+
+Freelancer.com is optional and disabled by default. When enabled, its read-only project search reads an OAuth access token from the `XYFUSS_FREELANCER_ACCESS_TOKEN` environment variable. Keep that token outside the repository and configuration files. Never paste it into source code or commit it.
+
+Discovery results are **leads, not verified job offers**. A South Africa or worldwide filter is only a first eligibility check; Xyfuss still records the listing's own restrictions and unknowns. Confirm that the role is open, that the employer is genuine, that the work is eligible for your location, and that payment terms are clear before accepting any work.
 
 The following commands are available for later stages:
 
