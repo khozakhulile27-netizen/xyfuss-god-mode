@@ -68,8 +68,9 @@ class HimalayasSearchProvider(WorkOpportunitySearchProvider):
             str(item.get("alpha2") or "").strip().upper()
             for item in restrictions
             if isinstance(item, dict)
+            and str(item.get("alpha2") or "").strip()
         }
-        if not country:
+        if not country or not allowed:
             return "unknown"
         return "eligible" if country in allowed else "ineligible"
 
