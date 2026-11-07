@@ -146,6 +146,12 @@ class XyfussConfiguration:
         "freelancer_token_environment_variable": "XYFUSS_FREELANCER_ACCESS_TOKEN",
 
         # ---------------------------------------------
+        # PUBLIC REMOTE JOBS PROVIDER
+        # ---------------------------------------------
+        "himalayas_enabled": True,
+        "himalayas_country": "ZA",
+
+        # ---------------------------------------------
         # SHOPIFY COMMERCE CHANNEL
         # ---------------------------------------------
         "shopify_enabled": False,
@@ -654,6 +660,7 @@ class XyfussConfiguration:
             "generational_memory_enabled",
             "searxng_enabled",
             "freelancer_enabled",
+            "himalayas_enabled",
             "archive_evolution_milestones",
             "archive_architectural_decisions",
             "archive_learned_lessons",
@@ -672,6 +679,14 @@ class XyfussConfiguration:
                 errors.append(
                     f"{key} must be a boolean"
                 )
+
+        country = self.settings.get("himalayas_country")
+        if (
+            not isinstance(country, str)
+            or len(country.strip()) != 2
+            or not country.strip().isalpha()
+        ):
+            errors.append("himalayas_country must be a two-letter country code")
 
         # ---------------------------------------------
         # LOGGING
