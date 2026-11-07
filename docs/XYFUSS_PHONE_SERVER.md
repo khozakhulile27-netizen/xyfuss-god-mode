@@ -45,7 +45,9 @@ the HTTP interface. It does not construct a second, disconnected work engine.
 - `POST /work/discover`: authenticated call to the existing work discovery
   coordinator. Query length is capped at 160 characters; provider must already
   be registered; at most five discovery requests are accepted per minute.
-  Results are leads, not verified jobs or guaranteed payment.
+  Results are leads, not verified jobs or guaranteed payment. Request bodies
+  are capped at 4 KiB; discovery is limited to five requests per minute; the
+  server limits concurrent connections and applies a short socket timeout.
 - `POST /work/execute`: intentionally returns HTTP 423. Remote execution is
   not enabled until executor sandboxing, resource quotas, cancellation,
   replay-resistant approval binding, and remote audit/recovery controls are
