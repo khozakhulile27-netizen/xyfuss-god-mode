@@ -78,7 +78,8 @@ class WorkOpportunityDiscoveryCoordinator:
         provider_label = provider_name or "default"
 
         accepted = []
-        seen_keys = set()
+        seen_urls = set()
+        seen_candidate_ids = set()
         failures = []
         searched_count = 0
         rejected_count = 0
@@ -124,17 +125,20 @@ class WorkOpportunityDiscoveryCoordinator:
 
                 url = str(opportunity.get("url") or "").strip()
                 candidate_id = str(opportunity.get("candidate_id") or "").strip()
-                dedup_key = (
-                    ("id", candidate_id)
-                    if candidate_id
-                    else ("url", url.rstrip("/").lower())
-                )
-
-                if not url or dedup_key in seen_keys:
+                if (
+                    not url
+                    or url in seen_urls
+                    or (
+                        candidate_id
+                        and candidate_id in seen_candidate_ids
+                    )
+                ):
                     rejected_count += 1
                     continue
 
-                seen_keys.add(dedup_key)
+                seen_urls.add(url)
+                if candidate_id:
+                    seen_candidate_ids.add(candidate_id)
                 accepted.append(opportunity)
 
         investigations = []
@@ -287,7 +291,7 @@ class WorkOpportunityDiscoveryCoordinator:
 
                 investigations.append(result)
 
-            except (KeyError, TypeError, ValueError, RuntimeError) as exc:
+            except Exception as exc:
                 failures.append(
                     {
                         "opportunity": opportunity,
@@ -295,30 +299,38 @@ class WorkOpportunityDiscoveryCoordinator:
                     }
                 )
 
+        accepted_count = search_result.get(
+            "accepted_count",
+            len(accepted),
+        )
+        rejected_count = search_result.get(
+            "rejected_count",
+            0,
+        )
+
+        if failures:
+            status = "partial" if investigations else "failed"
+        else:
+            status = "completed"
+
         run = {
-            "status": "completed",
+            "status": status,
             "query": query,
-            "searched_count": search_result.get(
-                "accepted_count",
-                0,
-            ) + search_result.get(
-                "rejected_count",
-                0,
-            ),
-            "accepted_count": search_result.get(
-                "accepted_count",
-                0,
-            ),
-            "rejected_count": search_result.get(
-                "rejected_count",
-                0,
-            ),
+            "provider": provider_name or "default",
+            "searched_count": accepted_count + rejected_count,
+            "accepted_count": accepted_count,
+            "rejected_count": rejected_count,
             "investigated_count": len(investigations),
             "failure_count": len(failures),
             "investigations": investigations,
             "failures": failures,
             "completed_at": datetime.now().isoformat(),
         }
+
+        if status == "failed" and failures:
+            run["error"] = (
+                "All accepted listings failed investigation."
+            )
 
         self.runs.append(run)
         self.last_run = run
