@@ -163,6 +163,64 @@ class TestCustomerAssistEndpoint(unittest.TestCase):
             "Customer name or customer ID is required.",
         )
 
+    def test_non_object_json_payload_is_rejected(self):
+        status, body = self._request(["not", "an", "object"])
+
+        self.assertEqual(status, 400)
+        self.assertEqual(
+            body["error"],
+            "Request body must be a JSON object",
+        )
+
+    def test_public_customer_id_cannot_select_an_existing_customer(self):
+        existing = self.customer_intelligence.register_customer(
+            customer_id="CUS-EXISTING-PRIVATE",
+            name="Existing Customer",
+        )
+
+        status, body = self._request(
+            {
+                "request": "I need help cleaning a dataset.",
+                "customer_id": existing["customer_id"],
+                "customer_name": "New Public Customer",
+                "estimated_amount": 999999,
+                "currency": "USD",
+                "category": "owner_only",
+            }
+        )
+
+        self.assertEqual(status, 200)
+        new_customer_id = body["result"]["customer_id"]
+        self.assertNotEqual(new_customer_id, existing["customer_id"])
+        self.assertEqual(
+            self.customer_intelligence.get_customer(
+                existing["customer_id"]
+            )["name"],
+            "Existing Customer",
+        )
+        opportunities = self.opportunity_intelligence.list_opportunities()
+        opportunity = next(
+            item
+            for item in opportunities
+            if item["opportunity_id"] == body["result"]["opportunity_id"]
+        )
+        self.assertEqual(opportunity["customer_id"], new_customer_id)
+        self.assertEqual(opportunity["estimated_amount"], 0)
+        self.assertEqual(opportunity["currency"], "ZAR")
+        self.assertEqual(opportunity["category"], "customer_work")
+
+    def test_public_contact_fields_must_be_bounded_text(self):
+        status, body = self._request(
+            {
+                "request": "I need help cleaning a dataset.",
+                "customer_name": "Test Customer",
+                "email": 12345,
+            }
+        )
+
+        self.assertEqual(status, 400)
+        self.assertEqual(body["error"], "email must be text")
+
     def test_customer_work_request_is_received_for_owner_review(self):
         status, body = self._request(
             {
