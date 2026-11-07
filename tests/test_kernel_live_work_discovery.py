@@ -26,7 +26,66 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
         self.kernel.configuration = FakeConfiguration(
             searxng_enabled=False
         )
+        self.kernel.work_discovery_policy = Mock()
+        self.kernel.work_discovery_policy.available_queries.return_value = [
+            "Python",
+            "data analyst",
+            "data cleaning",
+            "remote developer",
+            "ecommerce",
+            "digital marketing",
+        ]
         self.kernel.work_opportunity_discovery_coordinator = Mock()
+
+    def test_manual_discovery_uses_queries_from_available_services(self):
+        self.kernel.work_discovery_policy.available_queries.return_value = [
+            "legitimate remote Python debugging freelance work",
+            "legitimate remote CSV data cleaning freelance work",
+        ]
+        self.kernel.work_opportunity_discovery_coordinator.discover_many.return_value = {
+            "status": "completed",
+            "investigations": [],
+        }
+
+        with redirect_stdout(io.StringIO()):
+            self.kernel.discover_live_work_leads()
+
+        self.kernel.work_opportunity_discovery_coordinator.discover_many.assert_called_once_with(
+            [
+                "legitimate remote Python debugging freelance work",
+                "legitimate remote CSV data cleaning freelance work",
+            ],
+            provider="arbeitnow",
+            max_results=5,
+        )
+
+    def test_manual_discovery_stops_when_no_supported_services_exist(self):
+        self.kernel.work_discovery_policy.available_queries.return_value = []
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            result = self.kernel.discover_live_work_leads()
+
+        self.assertIsNone(result)
+        self.kernel.work_opportunity_discovery_coordinator.discover_many.assert_not_called()
+        self.assertIn(
+            "No supported production work services are available",
+            output.getvalue(),
+        )
+
+    def test_manual_discovery_stops_when_policy_is_missing(self):
+        del self.kernel.work_discovery_policy
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            result = self.kernel.discover_live_work_leads()
+
+        self.assertIsNone(result)
+        self.kernel.work_opportunity_discovery_coordinator.discover_many.assert_not_called()
+        self.assertIn(
+            "capability-based discovery policy is not connected",
+            output.getvalue(),
+        )
 
     def test_disabled_searxng_uses_arbeitnow_fallback(self):
         report = {

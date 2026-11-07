@@ -4813,14 +4813,29 @@ class XyfussKernel:
 
     def discover_live_work_leads(self):
         """Search for public work leads and investigate accepted results."""
-        queries = [
-            "Python",
-            "data analyst",
-            "data cleaning",
-            "remote developer",
-            "ecommerce",
-            "digital marketing",
-        ]
+        policy = getattr(self, "work_discovery_policy", None)
+        if policy is None:
+            print(
+                "\nWork discovery is not ready: "
+                "the capability-based discovery policy is not connected."
+            )
+            print("No search was started.")
+            return None
+
+        try:
+            queries = policy.available_queries()
+        except Exception as exc:
+            print("Could not load supported work searches:", str(exc))
+            print("No search was started.")
+            return None
+
+        if not queries:
+            print(
+                "\nNo supported production work services are available."
+            )
+            print("Register and verify a work service before discovery.")
+            print("No search was started.")
+            return None
 
         if self.configuration.get("freelancer_enabled", False):
             provider_name = "freelancer"
