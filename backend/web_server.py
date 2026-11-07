@@ -1059,6 +1059,12 @@ footer {
             }, 400)
             return
 
+        if not isinstance(payload, dict):
+            self.send_json({
+                "error": "Request body must be a JSON object"
+            }, 400)
+            return
+
         request_text = payload.get("request")
 
         if not isinstance(request_text, str) or not request_text.strip():
@@ -1146,37 +1152,60 @@ footer {
                 }, 503)
                 return
 
-            skills = payload.get("skills", [])
+            customer_name = payload.get("customer_name", "")
+            company = payload.get("company", "")
+            email = payload.get("email", "")
+            phone = payload.get("phone", "")
 
+            for field_name, value, maximum in (
+                ("customer_name", customer_name, 160),
+                ("company", company, 160),
+                ("email", email, 254),
+                ("phone", phone, 40),
+            ):
+                if not isinstance(value, str):
+                    self.send_json({
+                        "error": f"{field_name} must be text"
+                    }, 400)
+                    return
+                if len(value.strip()) > maximum:
+                    self.send_json({
+                        "error": f"{field_name} is too long",
+                        "max_characters": maximum,
+                    }, 400)
+                    return
+
+            skills = payload.get("skills", [])
             if skills is None:
                 skills = []
-
             if not isinstance(skills, list):
                 self.send_json({
                     "error": "skills must be a list"
                 }, 400)
                 return
+            if len(skills) > 30 or any(
+                not isinstance(skill, str) or len(skill.strip()) > 80
+                for skill in skills
+            ):
+                self.send_json({
+                    "error": "skills must contain at most 30 text items of 80 characters each"
+                }, 400)
+                return
 
+            # Public callers cannot select an existing customer record or
+            # set internal quote, currency, or workflow classification data.
+            # Every public submission creates a fresh prospect identity.
             result = customer_work_service.submit_request(
                 request=request_text,
-                customer_id=payload.get("customer_id", ""),
-                customer_name=payload.get("customer_name", ""),
-                company=payload.get("company", ""),
-                email=payload.get("email", ""),
-                phone=payload.get("phone", ""),
-                estimated_amount=payload.get(
-                    "estimated_amount",
-                    0,
-                ),
-                currency=payload.get(
-                    "currency",
-                    "ZAR",
-                ),
-                category=payload.get(
-                    "category",
-                    "customer_work",
-                ),
-                skills=skills,
+                customer_id="",
+                customer_name=customer_name,
+                company=company,
+                email=email,
+                phone=phone,
+                estimated_amount=0,
+                currency="ZAR",
+                category="customer_work",
+                skills=[skill.strip() for skill in skills],
             )
 
             self.send_json({
