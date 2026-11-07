@@ -18,6 +18,8 @@ class WorkDiscoveryPolicy:
             "legitimate remote Python software development freelance work",
             "legitimate remote Python debugging bug fixing freelance work",
             "legitimate remote Python testing freelance work",
+            "legitimate remote AI coding task creation contract work",
+            "legitimate remote AI code evaluation test design and grading rubric freelance work",
         ],
         "data_quality": [
             "legitimate remote data cleaning validation freelance work",
