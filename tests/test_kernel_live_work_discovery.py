@@ -8,12 +8,15 @@ from core.kernel import XyfussKernel
 
 
 class FakeConfiguration:
-    def __init__(self, searxng_enabled=False):
+    def __init__(self, searxng_enabled=False, freelancer_enabled=False):
         self.searxng_enabled = searxng_enabled
+        self.freelancer_enabled = freelancer_enabled
 
     def get(self, key, default=None):
         if key == "searxng_enabled":
             return self.searxng_enabled
+        if key == "freelancer_enabled":
+            return self.freelancer_enabled
         return default
 
 
@@ -64,6 +67,59 @@ class TestKernelLiveWorkDiscovery(unittest.TestCase):
         self.assertIn(
             "no jobs were accepted automatically",
             message,
+        )
+
+    def test_enabled_freelancer_provider_is_selected(self):
+        self.kernel.configuration = FakeConfiguration(
+            freelancer_enabled=True
+        )
+        report = {
+            "status": "completed",
+            "searched_count": 1,
+            "accepted_count": 1,
+            "rejected_count": 0,
+            "investigated_count": 1,
+            "failure_count": 0,
+            "investigations": [],
+            "failures": [],
+        }
+        self.kernel.work_opportunity_discovery_coordinator.discover_many.return_value = report
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            result = self.kernel.discover_live_work_leads()
+
+        self.assertIs(result, report)
+        self.kernel.work_opportunity_discovery_coordinator.discover_many.assert_called_once_with(
+            [
+                "Python",
+                "data analyst",
+                "data cleaning",
+                "remote developer",
+                "ecommerce",
+                "digital marketing",
+            ],
+            provider="freelancer",
+            max_results=5,
+        )
+        self.assertIn("using freelancer", output.getvalue().lower())
+
+    def test_freelancer_provider_takes_precedence_when_both_are_enabled(self):
+        self.kernel.configuration = FakeConfiguration(
+            searxng_enabled=True,
+            freelancer_enabled=True,
+        )
+        self.kernel.work_opportunity_discovery_coordinator.discover_many.return_value = {
+            "status": "completed",
+            "investigations": [],
+        }
+
+        with redirect_stdout(io.StringIO()):
+            self.kernel.discover_live_work_leads()
+
+        self.assertEqual(
+            self.kernel.work_opportunity_discovery_coordinator.discover_many.call_args.kwargs["provider"],
+            "freelancer",
         )
 
     def test_enabled_search_returns_coordinator_report(self):
