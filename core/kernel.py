@@ -116,6 +116,9 @@ class XyfussKernel:
         self.registry = ServiceRegistry()
         self.private_cloud = XyfussPrivateCloud(root_path=".")
         self.registry.register("private_cloud", self.private_cloud)
+        self.private_cloud_nodes = PrivateCloudNodeManager(self.private_cloud.inspect_host)
+        self.registry.register("private_cloud_nodes", self.private_cloud_nodes)
+        self.private_cloud_nodes.register_local_node()
         self.registry.register("lifestory_bridge", LifeStoryBridge())
         self.registry.register("gallery_discovery", GalleryDiscovery())
         self.registry.register(
