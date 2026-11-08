@@ -47,6 +47,7 @@ from core.revenue_tracker import RevenueTracker
 from core.learning_retriever import LearningRetriever
 from core.commerce_opportunity import CommerceOpportunityEngine
 from core.commerce_lane_contract import CommerceLaneContract
+from core.shopify_commerce_channel import ShopifyCommerceChannel
 from core.payment_profile import PaymentProfile
 from core.payment_gateway import PaymentGateway
 from core.order_store import OrderStore
@@ -446,6 +447,16 @@ class XyfussKernel:
         self.registry.register(
             "commerce_opportunity",
             self.commerce_opportunity
+        )
+
+        # -------------------------------------------------
+        # SHOPIFY READ-ONLY COMMERCE CHANNEL
+        # -------------------------------------------------
+
+        self.shopify_commerce_channel = ShopifyCommerceChannel()
+        self.registry.register(
+            "shopify_commerce_channel",
+            self.shopify_commerce_channel
         )
 
         # -------------------------------------------------
