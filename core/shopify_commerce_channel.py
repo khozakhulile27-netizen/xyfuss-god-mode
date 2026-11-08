@@ -16,7 +16,7 @@ class ShopifyCommerceChannel:
     DEFAULT_TIMEOUT_SECONDS = 15
     MAX_PAGE_SIZE = 50
     SHOP_DOMAIN_PATTERN = re.compile(
-        r"^[a-zA-Z0-9][a-zA-Z0-9-]*\\.myshopify\\.com$"
+        r"^[a-zA-Z0-9][a-zA-Z0-9-]*\.myshopify\.com$"
     )
 
     def __init__(
@@ -38,6 +38,8 @@ class ShopifyCommerceChannel:
                 "XYFUSS_SHOPIFY_API_VERSION", self.DEFAULT_API_VERSION
             )
         ).strip()
+        if not re.fullmatch(r"\\d{4}-\\d{2}", self.api_version):
+            raise ValueError("Shopify API version must use YYYY-MM format.")
         self.timeout = timeout
         self._opener = opener or urlopen
 
