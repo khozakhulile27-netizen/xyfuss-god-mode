@@ -38,7 +38,7 @@ class ShopifyCommerceChannel:
                 "XYFUSS_SHOPIFY_API_VERSION", self.DEFAULT_API_VERSION
             )
         ).strip()
-        if not re.fullmatch(r"\\d{4}-\\d{2}", self.api_version):
+        if not re.fullmatch(r"\d{4}-\d{2}", self.api_version):
             raise ValueError("Shopify API version must use YYYY-MM format.")
         self.timeout = timeout
         self._opener = opener or urlopen
