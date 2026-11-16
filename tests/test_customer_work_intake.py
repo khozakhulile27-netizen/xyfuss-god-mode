@@ -180,6 +180,9 @@ class TestCustomerWorkIntake(unittest.TestCase):
             record["metadata"]["customer_work_request"],
             "Clean and validate my customer CSV.",
         )
+        self.assertFalse(
+            record["metadata"]["customer_delivery_authorization"]["authorized"]
+        )
 
         self.assertEqual(
             len(self.notifications.items),
@@ -227,6 +230,24 @@ class TestCustomerWorkIntake(unittest.TestCase):
         )
 
         self.assertEqual(len(self.notifications.items), 1)
+
+    def test_explicit_customer_delivery_consent_is_order_scoped(self):
+        result = self.intake.submit_request(
+            request="Prepare and email my completed spreadsheet.",
+            customer_name="Consent Test Customer",
+            email="consent@example.test",
+            authorize_email_delivery=True,
+        )
+        opportunity = next(
+            item
+            for item in self.opportunity_intelligence.list_opportunities()
+            if item.get("opportunity_id") == result["opportunity_id"]
+        )
+        consent = opportunity["metadata"]["customer_delivery_authorization"]
+        self.assertIs(consent["authorized"], True)
+        self.assertEqual(consent["opportunity_id"], result["opportunity_id"])
+        self.assertEqual(consent["recipient_email"], "consent@example.test")
+        self.assertTrue(consent["authorized_at"])
 
     def test_existing_customer_can_submit_request(self):
         customer = (

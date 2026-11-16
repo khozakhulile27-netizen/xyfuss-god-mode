@@ -212,7 +212,7 @@ class TestCapabilityLanePilot(unittest.TestCase):
                 [
                     {
                         "opportunity_id": "opp_capability_pilot_001",
-                        "status": "delivered",
+                        "status": "verified_ready_for_delivery",
                     }
                 ],
             )
@@ -357,7 +357,7 @@ class TestCapabilityLanePilot(unittest.TestCase):
                 [
                     {
                         "opportunity_id": "opp_capability_pilot_xlsx_001",
-                        "status": "delivered",
+                        "status": "verified_ready_for_delivery",
                     }
                 ],
             )

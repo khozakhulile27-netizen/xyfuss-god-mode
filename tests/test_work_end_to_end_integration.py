@@ -327,7 +327,7 @@ class TestWorkEndToEndIntegration(unittest.TestCase):
                 inputs=inputs,
             )
 
-            self.assertEqual(result["status"], "delivered")
+            self.assertEqual(result["status"], "verified_ready_for_delivery")
             self.assertEqual(
                 result["execution"]["status"],
                 "completed",
@@ -352,7 +352,7 @@ class TestWorkEndToEndIntegration(unittest.TestCase):
                 for item in opportunity_intelligence.list_opportunities()
                 if item.get("opportunity_id") == opportunity_id
             )
-            self.assertEqual(final_opportunity["status"], "delivered")
+            self.assertEqual(final_opportunity["status"], "verified_ready_for_delivery")
 
             learning = result["learning"]
 

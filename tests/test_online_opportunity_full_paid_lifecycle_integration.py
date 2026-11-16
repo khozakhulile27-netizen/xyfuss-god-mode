@@ -596,7 +596,7 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
                     inputs=inputs,
                 )
 
-                self.assertEqual(result["status"], "delivered")
+                self.assertEqual(result["status"], "verified_ready_for_delivery")
                 self.assertEqual(
                     result["execution"]["status"],
                     "completed",
@@ -624,7 +624,7 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
 
                 self.assertEqual(
                     final_opportunity["status"],
-                    "delivered",
+                    "verified_ready_for_delivery",
                 )
 
                 order_store = OrderStore(

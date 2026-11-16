@@ -20,6 +20,7 @@ class WorkLifecycleCoordinator:
         work_execution_policy=None,
         runtime_authorization=None,
         memory=None,
+        client_delivery_service=None,
     ):
         self.opportunity_intelligence = opportunity_intelligence
         self.approval_service = approval_service
@@ -30,6 +31,7 @@ class WorkLifecycleCoordinator:
         self.work_execution_policy = work_execution_policy
         self.runtime_authorization = runtime_authorization
         self.memory = memory
+        self.client_delivery_service = client_delivery_service
 
     @staticmethod
     def _is_bounty_opportunity(opportunity):
@@ -273,19 +275,12 @@ class WorkLifecycleCoordinator:
             execution,
         )
 
-        learning = self.record_verified_outcome(
+        return self._complete_customer_delivery(
             opportunity,
+            execution,
             verification,
+            policy_decision=decision,
         )
-
-        return {
-            "status": "delivered",
-            "opportunity_id": opportunity_id,
-            "execution": execution,
-            "verification": verification,
-            "learning": learning,
-            "policy_decision": decision,
-        }
 
     def execute_approved(
         self, opportunity_id, approval_id, inputs=None, mission_id=None
@@ -464,16 +459,97 @@ class WorkLifecycleCoordinator:
             execution,
         )
 
-        learning = self.record_verified_outcome(
+        return self._complete_customer_delivery(
             opportunity,
+            execution,
             verification,
         )
 
-        return {
-            "status": "delivered",
+    def _complete_customer_delivery(
+        self, opportunity, execution, verification, policy_decision=None
+    ):
+        """Separate verified work from actual customer transmission.
+
+        Without an explicitly configured delivery service and order-scoped
+        customer consent, the work remains ready for delivery and is never
+        described as having been sent to the customer.
+        """
+        opportunity_id = opportunity.get("opportunity_id")
+        opportunity["status"] = "verified_ready_for_delivery"
+        base = {
             "opportunity_id": opportunity_id,
             "execution": execution,
             "verification": verification,
+        }
+        if policy_decision is not None:
+            base["policy_decision"] = policy_decision
+
+        if self.client_delivery_service is None:
+            return {
+                **base,
+                "status": "verified_ready_for_delivery",
+                "reason": (
+                    "Work passed verification, but no client delivery service "
+                    "is configured. No customer email was sent."
+                ),
+                "learning": self.record_verified_outcome(
+                    opportunity, verification
+                ),
+            }
+
+        delivery = self.client_delivery_service.send_verified_deliverables(
+            opportunity,
+            verification,
+        )
+        delivery_status = delivery.get("status")
+        if delivery_status != "sent":
+            return {
+                **base,
+                "status": delivery_status or "delivery_failed",
+                "delivery": delivery,
+                "learning": self.record_verified_outcome(
+                    opportunity, verification
+                ),
+            }
+
+        opportunity_metadata = opportunity.setdefault("metadata", {})
+        opportunity_metadata["customer_delivery_result"] = {
+            "status": "sent",
+            "recipient": delivery.get("recipient"),
+            "attachment_count": delivery.get("attachment_count"),
+            "attachments": delivery.get("attachments", []),
+            "delivery_confirmation": delivery.get("delivery_confirmation"),
+        }
+        save_opportunities = getattr(
+            self.opportunity_intelligence, "save", None
+        )
+        if callable(save_opportunities):
+            save_opportunities()
+        current_opportunity = next(
+            (
+                item
+                for item in self.opportunity_intelligence.list_opportunities()
+                if item.get("opportunity_id") == opportunity_id
+            ),
+            opportunity,
+        )
+        if current_opportunity.get("status") == "verified_ready_for_delivery":
+            self.opportunity_intelligence.update_status(
+                opportunity_id,
+                "delivered",
+            )
+            opportunity["status"] = "delivered"
+        else:
+            # Preserve an already-recorded payment state; delivery is recorded
+            # independently in customer_delivery_result metadata.
+            opportunity["status"] = current_opportunity.get(
+                "status", "verified_ready_for_delivery"
+            )
+        learning = self.record_verified_outcome(opportunity, verification)
+        return {
+            **base,
+            "status": "sent_to_customer",
+            "delivery": delivery,
             "learning": learning,
         }
 
@@ -549,19 +625,25 @@ class WorkLifecycleCoordinator:
                 "opportunity_id": opportunity.get("opportunity_id"),
             }
 
-        if opportunity.get("status") != "delivered":
+        if opportunity.get("status") not in (
+            "verified_ready_for_delivery",
+            "delivered",
+            "paid",
+        ):
             return {
                 "status": "learning_not_recorded",
-                "reason": "Opportunity is not in delivered state.",
+                "reason": "Opportunity has not passed delivery verification.",
                 "opportunity_id": opportunity.get("opportunity_id"),
             }
 
         opportunity_id = opportunity.get("opportunity_id")
         service = verification.get("service")
 
+        outcome_status = opportunity.get("status")
         lesson = (
             f"Verified work outcome for opportunity {opportunity_id}: "
-            f"service {service} completed delivery successfully."
+            f"service {service} passed delivery verification. "
+            f"Customer transmission status: {outcome_status}."
         )
 
         record = self.memory.record_lesson(
@@ -573,7 +655,7 @@ class WorkLifecycleCoordinator:
                 "deliverables": verification.get("deliverables", []),
                 "verification": verification.get("verification", []),
                 "summary": verification.get("summary"),
-                "outcome_status": "delivered",
+                "outcome_status": outcome_status,
             },
             confidence="high",
             verified=True,

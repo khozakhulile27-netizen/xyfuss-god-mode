@@ -193,9 +193,9 @@ class FakeWorkDeliveryVerifier:
         )
         self.opportunity_intelligence.update_status(
             opportunity["opportunity_id"],
-            "delivered",
+            "verified_ready_for_delivery",
         )
-        opportunity["status"] = "delivered"
+        opportunity["status"] = "verified_ready_for_delivery"
         return {
             "status": "verified",
             "verified": True,
@@ -205,6 +205,26 @@ class FakeWorkDeliveryVerifier:
             "verification": ["validation", "quality scoring"],
             "summary": "Verified data quality delivery.",
         }
+
+
+class FakeClientDeliveryService:
+    def __init__(self, result=None):
+        self.calls = []
+        self.result = result or {
+            "status": "sent",
+            "opportunity_id": "opp_test_001",
+            "recipient": "customer@example.com",
+            "attachment_count": 1,
+            "attachments": ["result.csv"],
+            "delivery_confirmation": "smtp_server_accepted_message_not_mailbox_receipt",
+        }
+
+    def send_verified_deliverables(self, opportunity, verification):
+        self.calls.append({
+            "opportunity_id": opportunity.get("opportunity_id"),
+            "verification": verification,
+        })
+        return dict(self.result)
 
 
 class FakeMemory:
@@ -582,6 +602,7 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
             work_execution_policy=AllowingPolicy(),
             runtime_authorization=runtime_authorization,
             memory=memory,
+            client_delivery_service=FakeClientDeliveryService(),
         )
 
         result = coordinator.execute_automatic(
@@ -589,10 +610,10 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
             inputs={"input_path": "automatic.csv"},
         )
 
-        self.assertEqual(result["status"], "delivered")
+        self.assertEqual(result["status"], "sent_to_customer")
         self.assertEqual(
             self.opportunity_intelligence.status_updates,
-            ["working", "delivered"],
+            ["working", "verified_ready_for_delivery", "delivered"],
         )
         self.assertEqual(len(runtime_authorization.create_calls), 1)
         self.assertEqual(
@@ -796,10 +817,10 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
             inputs={"input_path": "approved.csv"},
         )
 
-        self.assertEqual(result["status"], "delivered")
+        self.assertEqual(result["status"], "verified_ready_for_delivery")
         self.assertEqual(
             self.opportunity_intelligence.status_updates,
-            ["working", "delivered"],
+            ["working", "verified_ready_for_delivery"],
         )
         self.assertEqual(
             self.execution_coordinator.calls[0]["inputs"],

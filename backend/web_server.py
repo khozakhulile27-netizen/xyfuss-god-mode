@@ -666,6 +666,13 @@ footer {
         <input id="customerCompany"
             type="text"
             placeholder="Company (optional)">
+
+        <label class="small" style="display:block; margin-top:12px;">
+            <input id="authorizeEmailDelivery"
+                type="checkbox">
+            I authorise Xyfuss to email completed work to the email address above.
+            This does not authorise Xyfuss to accept paid work or make payments for me.
+        </label>
     </div>
 
     <div class="buttons" style="justify-content:flex-start;">
@@ -1175,6 +1182,16 @@ footer {
                     }, 400)
                     return
 
+            authorize_email_delivery = payload.get(
+                "authorize_email_delivery",
+                False,
+            )
+            if not isinstance(authorize_email_delivery, bool):
+                self.send_json({
+                    "error": "authorize_email_delivery must be true or false"
+                }, 400)
+                return
+
             skills = payload.get("skills", [])
             if skills is None:
                 skills = []
@@ -1206,6 +1223,7 @@ footer {
                 currency="ZAR",
                 category="customer_work",
                 skills=[skill.strip() for skill in skills],
+                authorize_email_delivery=authorize_email_delivery,
             )
 
             self.send_json({

@@ -229,7 +229,7 @@ class TestMissionApprovalBinding(unittest.TestCase):
 
         self.assertEqual(
             original_result.get("status"),
-            "delivered",
+            "verified_ready_for_delivery",
             "Mission A should still be able to use its own approval.",
         )
         self.assertEqual(

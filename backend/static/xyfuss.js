@@ -52,6 +52,9 @@ async function sendCustomerRequest() {
             document.getElementById("customerPhone").value.trim();
         payload.company =
             document.getElementById("customerCompany").value.trim();
+        payload.authorize_email_delivery = Boolean(
+            document.getElementById("authorizeEmailDelivery")?.checked
+        );
 
         if (!payload.customer_name) {
             result.textContent = "Please enter your name for a work request.";
