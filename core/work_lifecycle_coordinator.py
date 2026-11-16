@@ -521,6 +521,10 @@ class WorkLifecycleCoordinator:
             "attachments": delivery.get("attachments", []),
             "delivery_confirmation": delivery.get("delivery_confirmation"),
         }
+        self.opportunity_intelligence.update_status(
+            opportunity_id,
+            "delivered",
+        )
         learning = self.record_verified_outcome(opportunity, verification)
         return {
             **base,
