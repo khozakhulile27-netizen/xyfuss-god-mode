@@ -327,7 +327,7 @@ class TestWorkEndToEndIntegration(unittest.TestCase):
                 inputs=inputs,
             )
 
-            self.assertEqual(result["status"], "delivered")
+            self.assertEqual(result["status"], "verified_ready_for_delivery")
             self.assertEqual(
                 result["execution"]["status"],
                 "completed",
