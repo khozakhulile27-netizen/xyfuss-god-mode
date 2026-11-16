@@ -475,6 +475,7 @@ class WorkLifecycleCoordinator:
         described as having been sent to the customer.
         """
         opportunity_id = opportunity.get("opportunity_id")
+        opportunity["status"] = "verified_ready_for_delivery"
         base = {
             "opportunity_id": opportunity_id,
             "execution": execution,
@@ -524,6 +525,7 @@ class WorkLifecycleCoordinator:
             opportunity_id,
             "delivered",
         )
+        opportunity["status"] = "delivered"
         learning = self.record_verified_outcome(opportunity, verification)
         return {
             **base,
