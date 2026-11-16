@@ -507,10 +507,9 @@ class WorkLifecycleCoordinator:
                 **base,
                 "status": delivery_status or "delivery_failed",
                 "delivery": delivery,
-                "learning": {
-                    "status": "learning_not_recorded",
-                    "reason": "Customer delivery has not been confirmed.",
-                },
+                "learning": self.record_verified_outcome(
+                    opportunity, verification
+                ),
             }
 
         opportunity_metadata = opportunity.setdefault("metadata", {})
