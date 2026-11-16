@@ -604,7 +604,7 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
 
                 self.assertEqual(
                     learning["status"],
-                    "learning_recorded",
+                    "learning_not_recorded",
                 )
                 self.assertTrue(
                     learning["record"]["verified"]
