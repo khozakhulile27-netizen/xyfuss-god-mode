@@ -613,7 +613,7 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
         self.assertEqual(result["status"], "sent_to_customer")
         self.assertEqual(
             self.opportunity_intelligence.status_updates,
-            ["working", "delivered"],
+            ["working", "verified_ready_for_delivery", "delivered"],
         )
         self.assertEqual(len(runtime_authorization.create_calls), 1)
         self.assertEqual(
@@ -820,7 +820,7 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
         self.assertEqual(result["status"], "verified_ready_for_delivery")
         self.assertEqual(
             self.opportunity_intelligence.status_updates,
-            ["working", "delivered"],
+            ["working", "verified_ready_for_delivery"],
         )
         self.assertEqual(
             self.execution_coordinator.calls[0]["inputs"],
