@@ -520,6 +520,11 @@ class WorkLifecycleCoordinator:
             "attachments": delivery.get("attachments", []),
             "delivery_confirmation": delivery.get("delivery_confirmation"),
         }
+        save_opportunities = getattr(
+            self.opportunity_intelligence, "save", None
+        )
+        if callable(save_opportunities):
+            save_opportunities()
         current_opportunity = next(
             (
                 item
