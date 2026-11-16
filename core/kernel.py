@@ -67,6 +67,7 @@ from core.work_discovery_policy import WorkDiscoveryPolicy
 from core.runtime_authorization import RuntimeAuthorization
 from core.runtime_path_policy import RuntimePathPolicy
 from core.work_delivery_verifier import WorkDeliveryVerifier
+from core.client_delivery_service import ClientDeliveryService
 from core.client_requirement_verifier import ClientRequirementVerifier
 from core.work_lifecycle_coordinator import WorkLifecycleCoordinator
 from core.work_opportunity_discovery import WorkOpportunityDiscovery
@@ -989,6 +990,13 @@ class XyfussKernel:
             self.work_delivery_verifier
         )
 
+        # Customer delivery remains disabled until explicit consent and SMTP/output policy are configured.
+        self.client_delivery_service = ClientDeliveryService()
+        self.registry.register(
+            "client_delivery_service",
+            self.client_delivery_service
+        )
+
         # -------------------------------------------------
         # CLIENT REQUIREMENT VERIFIER
         # -------------------------------------------------
@@ -1011,6 +1019,7 @@ class XyfussKernel:
             work_execution_policy=self.work_execution_policy,
             runtime_authorization=self.runtime_authorization,
             memory=self.memory,
+            client_delivery_service=self.client_delivery_service,
         )
         self.registry.register(
             "work_lifecycle_coordinator",
