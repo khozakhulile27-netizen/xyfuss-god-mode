@@ -11,7 +11,7 @@ class CustomerWorkIntake:
     payments.
     """
 
-    VERSION = "1.1"
+    VERSION = "1.2"
 
     def __init__(
         self,
@@ -70,6 +70,7 @@ class CustomerWorkIntake:
         currency="ZAR",
         category="customer_work",
         skills=None,
+        authorize_email_delivery=False,
     ):
         request = self._text(request)
 
@@ -193,6 +194,14 @@ class CustomerWorkIntake:
 
         if email:
             metadata["customer_email"] = email
+
+        # Consent is never inferred from providing an email address.
+        metadata["customer_delivery_authorization"] = {
+            "authorized": authorize_email_delivery is True and bool(email),
+            "opportunity_id": opportunity_id,
+            "authorized_at": now if authorize_email_delivery is True and email else "",
+            "recipient_email": email if authorize_email_delivery is True and email else "",
+        }
 
         if phone:
             metadata["customer_phone"] = phone
