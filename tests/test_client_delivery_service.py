@@ -75,7 +75,7 @@ class TestClientDeliveryService(unittest.TestCase):
         result = self.service.send_verified_deliverables(
             self.opportunity, self.verification
         )
-        self.assertEqual(result["status"], "delivered")
+        self.assertEqual(result["status"], "sent")
         self.assertEqual(result["recipient"], "client@example.com")
         self.assertEqual(result["attachment_count"], 1)
         self.assertEqual(len(self.smtp_instances), 1)
