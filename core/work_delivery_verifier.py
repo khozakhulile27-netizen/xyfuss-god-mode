@@ -234,7 +234,7 @@ class WorkDeliveryVerifier:
         if self.opportunity_intelligence is not None:
             self.opportunity_intelligence.update_status(
                 opportunity_id,
-                "delivered",
+                "verified_ready_for_delivery",
             )
 
         return verification
