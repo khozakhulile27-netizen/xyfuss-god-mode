@@ -193,9 +193,9 @@ class FakeWorkDeliveryVerifier:
         )
         self.opportunity_intelligence.update_status(
             opportunity["opportunity_id"],
-            "delivered",
+            "verified_ready_for_delivery",
         )
-        opportunity["status"] = "delivered"
+        opportunity["status"] = "verified_ready_for_delivery"
         return {
             "status": "verified",
             "verified": True,
