@@ -21,7 +21,7 @@ class OpportunityIntelligence:
         "qualified": {"accepted", "rejected"},
         "accepted": {"working", "delivered", "rejected"},
         "working": {"verified_ready_for_delivery", "delivered", "rejected"},
-        "verified_ready_for_delivery": {"delivered", "rejected"},
+        "verified_ready_for_delivery": {"delivered", "paid", "rejected"},
         "delivered": {"paid"},
         "paid": set(),
         "rejected": set(),
