@@ -520,11 +520,26 @@ class WorkLifecycleCoordinator:
             "attachments": delivery.get("attachments", []),
             "delivery_confirmation": delivery.get("delivery_confirmation"),
         }
-        self.opportunity_intelligence.update_status(
-            opportunity_id,
-            "delivered",
+        current_opportunity = next(
+            (
+                item
+                for item in self.opportunity_intelligence.list_opportunities()
+                if item.get("opportunity_id") == opportunity_id
+            ),
+            opportunity,
         )
-        opportunity["status"] = "delivered"
+        if current_opportunity.get("status") == "verified_ready_for_delivery":
+            self.opportunity_intelligence.update_status(
+                opportunity_id,
+                "delivered",
+            )
+            opportunity["status"] = "delivered"
+        else:
+            # Preserve an already-recorded payment state; delivery is recorded
+            # independently in customer_delivery_result metadata.
+            opportunity["status"] = current_opportunity.get(
+                "status", "verified_ready_for_delivery"
+            )
         learning = self.record_verified_outcome(opportunity, verification)
         return {
             **base,
@@ -608,6 +623,7 @@ class WorkLifecycleCoordinator:
         if opportunity.get("status") not in (
             "verified_ready_for_delivery",
             "delivered",
+            "paid",
         ):
             return {
                 "status": "learning_not_recorded",
