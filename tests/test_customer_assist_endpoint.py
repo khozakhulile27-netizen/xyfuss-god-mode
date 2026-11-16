@@ -209,6 +209,39 @@ class TestCustomerAssistEndpoint(unittest.TestCase):
         self.assertEqual(opportunity["currency"], "ZAR")
         self.assertEqual(opportunity["category"], "customer_work")
 
+    def test_customer_can_explicitly_authorise_delivery_email(self):
+        status, body = self._request(
+            {
+                "request": "Prepare a cleaned CSV and email it to me.",
+                "customer_name": "Consent Customer",
+                "email": "consent@example.com",
+                "authorize_email_delivery": True,
+            }
+        )
+        self.assertEqual(status, 200)
+        opportunity = next(
+            item for item in self.opportunity_intelligence.list_opportunities()
+            if item["opportunity_id"] == body["result"]["opportunity_id"]
+        )
+        consent = opportunity["metadata"]["customer_delivery_authorization"]
+        self.assertIs(consent["authorized"], True)
+        self.assertEqual(consent["recipient_email"], "consent@example.com")
+        self.assertEqual(consent["opportunity_id"], opportunity["opportunity_id"])
+
+    def test_customer_delivery_consent_must_be_boolean(self):
+        status, body = self._request(
+            {
+                "request": "Prepare a cleaned CSV.",
+                "customer_name": "Invalid Consent Customer",
+                "authorize_email_delivery": "yes",
+            }
+        )
+        self.assertEqual(status, 400)
+        self.assertEqual(
+            body["error"],
+            "authorize_email_delivery must be true or false",
+        )
+
     def test_public_contact_fields_must_be_bounded_text(self):
         status, body = self._request(
             {
@@ -246,6 +279,13 @@ class TestCustomerAssistEndpoint(unittest.TestCase):
             "awaiting_owner_review",
         )
         self.assertTrue(result["requires_owner_approval"])
+        opportunity = next(
+            item for item in self.opportunity_intelligence.list_opportunities()
+            if item["opportunity_id"] == result["opportunity_id"]
+        )
+        self.assertFalse(
+            opportunity["metadata"]["customer_delivery_authorization"]["authorized"]
+        )
         self.assertIn("customer_id", result)
         self.assertIn("opportunity_id", result)
 
