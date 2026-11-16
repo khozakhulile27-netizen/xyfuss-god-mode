@@ -209,9 +209,10 @@ class ClientDeliveryService:
             }
 
         return {
-            "status": "delivered",
+            "status": "sent",
             "opportunity_id": opportunity_id,
             "recipient": recipient,
+            "delivery_confirmation": "smtp_server_accepted_message_not_mailbox_receipt",
             "attachment_count": len(paths),
             "attachments": [path.name for _, path in paths],
         }
