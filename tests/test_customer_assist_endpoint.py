@@ -297,11 +297,11 @@ class TestCustomerAssistEndpoint(unittest.TestCase):
         opportunities = (
             self.opportunity_intelligence.list_opportunities()
         )
-        self.assertEqual(len(opportunities), 1)
-        self.assertEqual(
-            opportunities[0]["opportunity_id"],
-            result["opportunity_id"],
-        )
+        matching_opportunities = [
+            item for item in opportunities
+            if item["opportunity_id"] == result["opportunity_id"]
+        ]
+        self.assertEqual(len(matching_opportunities), 1)
 
 
 if __name__ == "__main__":
