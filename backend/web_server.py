@@ -666,6 +666,13 @@ footer {
         <input id="customerCompany"
             type="text"
             placeholder="Company (optional)">
+
+        <label class="small" style="display:block; margin-top:12px;">
+            <input id="authorizeEmailDelivery"
+                type="checkbox">
+            I authorise Xyfuss to email completed work to the email address above.
+            This does not authorise Xyfuss to accept paid work or make payments for me.
+        </label>
     </div>
 
     <div class="buttons" style="justify-content:flex-start;">
