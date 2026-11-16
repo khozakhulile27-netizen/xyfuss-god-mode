@@ -362,7 +362,7 @@ class TestWorkDeliveryVerifier(unittest.TestCase):
         self.assertEqual(self.opportunity_intelligence.updates, [])
         self.assertEqual(self.evidence_engine.records, [])
 
-    def test_successful_delivery_is_verified_and_marked_delivered(self):
+    def test_successful_delivery_is_verified_and_marked_ready_for_customer_delivery(self):
         result = self.verifier.verify(
             opportunity=self.opportunity,
             execution=self.execution,
@@ -383,7 +383,7 @@ class TestWorkDeliveryVerifier(unittest.TestCase):
             [
                 {
                     "opportunity_id": "opp_delivery_001",
-                    "status": "delivered",
+                    "status": "verified_ready_for_delivery",
                 }
             ],
         )
@@ -474,7 +474,7 @@ class TestWorkDeliveryVerifier(unittest.TestCase):
             [
                 {
                     "opportunity_id": "opp_web_extract_001",
-                    "status": "delivered",
+                    "status": "verified_ready_for_delivery",
                 }
             ],
         )
@@ -484,7 +484,7 @@ class TestWorkDeliveryVerifier(unittest.TestCase):
             "verified",
         )
 
-    def test_coding_verified_result_is_delivered(self):
+    def test_coding_verified_result_is_ready_for_customer_delivery(self):
         verifier = WorkDeliveryVerifier(
             work_service_registry=FakeCodingWorkServiceRegistry(),
             evidence_engine=self.evidence_engine,
@@ -538,7 +538,7 @@ class TestWorkDeliveryVerifier(unittest.TestCase):
             [
                 {
                     "opportunity_id": "opp_coding_001",
-                    "status": "delivered",
+                    "status": "verified_ready_for_delivery",
                 }
             ],
         )
