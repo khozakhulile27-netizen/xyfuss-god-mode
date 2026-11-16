@@ -491,10 +491,9 @@ class WorkLifecycleCoordinator:
                     "Work passed verification, but no client delivery service "
                     "is configured. No customer email was sent."
                 ),
-                "learning": {
-                    "status": "learning_not_recorded",
-                    "reason": "Customer delivery has not been confirmed.",
-                },
+                "learning": self.record_verified_outcome(
+                    opportunity, verification
+                ),
             }
 
         delivery = self.client_delivery_service.send_verified_deliverables(
@@ -605,19 +604,24 @@ class WorkLifecycleCoordinator:
                 "opportunity_id": opportunity.get("opportunity_id"),
             }
 
-        if opportunity.get("status") != "delivered":
+        if opportunity.get("status") not in (
+            "verified_ready_for_delivery",
+            "delivered",
+        ):
             return {
                 "status": "learning_not_recorded",
-                "reason": "Opportunity is not in delivered state.",
+                "reason": "Opportunity has not passed delivery verification.",
                 "opportunity_id": opportunity.get("opportunity_id"),
             }
 
         opportunity_id = opportunity.get("opportunity_id")
         service = verification.get("service")
 
+        outcome_status = opportunity.get("status")
         lesson = (
             f"Verified work outcome for opportunity {opportunity_id}: "
-            f"service {service} completed delivery successfully."
+            f"service {service} passed delivery verification. "
+            f"Customer transmission status: {outcome_status}."
         )
 
         record = self.memory.record_lesson(
@@ -629,7 +633,7 @@ class WorkLifecycleCoordinator:
                 "deliverables": verification.get("deliverables", []),
                 "verification": verification.get("verification", []),
                 "summary": verification.get("summary"),
-                "outcome_status": "delivered",
+                "outcome_status": outcome_status,
             },
             confidence="high",
             verified=True,
