@@ -207,6 +207,26 @@ class FakeWorkDeliveryVerifier:
         }
 
 
+class FakeClientDeliveryService:
+    def __init__(self, result=None):
+        self.calls = []
+        self.result = result or {
+            "status": "sent",
+            "opportunity_id": "opp_test_001",
+            "recipient": "customer@example.com",
+            "attachment_count": 1,
+            "attachments": ["result.csv"],
+            "delivery_confirmation": "smtp_server_accepted_message_not_mailbox_receipt",
+        }
+
+    def send_verified_deliverables(self, opportunity, verification):
+        self.calls.append({
+            "opportunity_id": opportunity.get("opportunity_id"),
+            "verification": verification,
+        })
+        return dict(self.result)
+
+
 class FakeMemory:
     def __init__(self):
         self.lessons = []
@@ -582,6 +602,7 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
             work_execution_policy=AllowingPolicy(),
             runtime_authorization=runtime_authorization,
             memory=memory,
+            client_delivery_service=FakeClientDeliveryService(),
         )
 
         result = coordinator.execute_automatic(
@@ -589,7 +610,7 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
             inputs={"input_path": "automatic.csv"},
         )
 
-        self.assertEqual(result["status"], "delivered")
+        self.assertEqual(result["status"], "sent_to_customer")
         self.assertEqual(
             self.opportunity_intelligence.status_updates,
             ["working", "delivered"],
@@ -796,7 +817,7 @@ class TestWorkLifecycleCoordinator(unittest.TestCase):
             inputs={"input_path": "approved.csv"},
         )
 
-        self.assertEqual(result["status"], "delivered")
+        self.assertEqual(result["status"], "verified_ready_for_delivery")
         self.assertEqual(
             self.opportunity_intelligence.status_updates,
             ["working", "delivered"],
