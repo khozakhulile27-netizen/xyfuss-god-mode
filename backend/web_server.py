@@ -958,6 +958,47 @@ footer {
                 "detail": str(exc),
             }, 400)
 
+    def _handle_paystack_webhook(self):
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self.send_json({"error": "Invalid Content-Length"}, 400)
+            return
+        if length <= 0:
+            self.send_json({"error": "Webhook body is required"}, 400)
+            return
+        if length > MAX_REQUEST_BODY_BYTES:
+            self.send_json({
+                "error": "Webhook body is too large",
+                "max_bytes": MAX_REQUEST_BODY_BYTES,
+            }, 413)
+            return
+
+        payload = self.rfile.read(length)
+        signature = self.headers.get("x-paystack-signature")
+        if not signature:
+            self.send_json({"error": "x-paystack-signature header is required"}, 400)
+            return
+        try:
+            gateway = WEB_KERNEL.get_service("paystack_payment_gateway")
+            if gateway is None:
+                self.send_json({
+                    "error": "Paystack payment gateway service unavailable"
+                }, 503)
+                return
+            result = gateway.process_webhook(payload=payload, signature=signature)
+            self.send_json({
+                "status": "ok",
+                "operation": "paystack_webhook",
+                "result": result,
+            })
+        except Exception as exc:
+            print("[Xyfuss Paystack] Webhook rejected:", exc)
+            self.send_json({
+                "error": "Paystack webhook rejected",
+                "detail": str(exc),
+            }, 400)
+
     def _handle_copilot_execute(self):
         """Execute an existing Xyfuss capability through the Copilot Bridge."""
         try:
@@ -1519,6 +1560,10 @@ h1 {{
 
         if self.path == "/stripe/webhook":
             self._handle_stripe_webhook()
+            return
+
+        if self.path == "/paystack/webhook":
+            self._handle_paystack_webhook()
             return
 
         if self.path == "/customer/assist":
