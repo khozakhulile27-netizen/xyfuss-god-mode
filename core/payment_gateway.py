@@ -116,7 +116,11 @@ class PaymentGateway:
             "provider": provider,
             "created_at": datetime.now().isoformat(),
         }
-        if provider == "paystack":
+        if provider == "paystack" or (
+            provider == "stripe"
+            and self.secret_key
+            and self.secret_key.startswith("sk_test_")
+        ):
             order["payment_mode"] = "test"
 
         if self.audit_log is not None:
