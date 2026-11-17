@@ -49,6 +49,8 @@ from core.commerce_opportunity import CommerceOpportunityEngine
 from core.commerce_lane_contract import CommerceLaneContract
 from core.payment_profile import PaymentProfile
 from core.payment_gateway import PaymentGateway
+from core.paystack_payment_provider import PaystackPaymentProvider
+from core.paystack_payment_gateway import PaystackPaymentGateway
 from core.order_store import OrderStore
 from core.opportunity_intelligence import OpportunityIntelligence
 from core.customer_intelligence import CustomerIntelligence
@@ -487,6 +489,23 @@ class XyfussKernel:
         self.registry.register(
             "payment_gateway",
             self.payment_gateway
+        )
+
+        # -------------------------------------------------
+        # PAYSTACK TEST GATEWAY
+        # -------------------------------------------------
+
+        self.paystack_payment_provider = PaystackPaymentProvider()
+        self.paystack_payment_gateway = PaystackPaymentGateway(
+            provider=self.paystack_payment_provider,
+            order_store=self.order_store,
+            payment_gateway=self.payment_gateway,
+        )
+        self.registry.register(
+            "paystack_payment_provider", self.paystack_payment_provider
+        )
+        self.registry.register(
+            "paystack_payment_gateway", self.paystack_payment_gateway
         )
 
         # -------------------------------------------------
