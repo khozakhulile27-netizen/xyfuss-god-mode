@@ -30,7 +30,11 @@ class TestPaystackPaymentGateway(unittest.TestCase):
                 "order_reference_matches": True, "test_mode_matches": True,
             },
         }
-        self.payment_gateway = PaymentGateway(order_store=self.order_store)
+        self.event_bus = Mock()
+        self.payment_gateway = PaymentGateway(
+            order_store=self.order_store,
+            event_bus=self.event_bus,
+        )
         self.payment_gateway.revenue_tracker = Mock()
         self.gateway = PaystackPaymentGateway(
             provider=self.provider, order_store=self.order_store,
@@ -111,6 +115,15 @@ class TestPaystackPaymentGateway(unittest.TestCase):
         self.assertEqual(result["order"]["payment_verification_source"], "paystack_webhook")
         self.assertEqual(result["order"]["payment_mode"], "test")
         self.payment_gateway.revenue_tracker.record_payment.assert_not_called()
+        self.event_bus.publish.assert_called_once()
+        self.assertEqual(
+            self.event_bus.publish.call_args.args[0],
+            "payment_test_verified",
+        )
+        self.assertNotEqual(
+            self.event_bus.publish.call_args.args[0],
+            "payment_verified",
+        )
         stored = self.order_store.get(self.order["order_id"])
         self.assertEqual(stored["status"], "paid")
         self.assertFalse(self.payment_gateway.can_start_work(stored))
