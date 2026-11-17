@@ -82,6 +82,8 @@ class PaystackPaymentGateway:
                 "reference": reference, "order_id": order_id,
                 "payment_verified": False, "work_authorized": False,
             }
+        if order.get("status") not in {"created", "pending"}:
+            raise ValueError("Xyfuss order is not in a payable state.")
 
         existing = self.order_store.find_by_transaction_id(reference)
         if existing is not None:
