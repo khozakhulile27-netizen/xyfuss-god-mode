@@ -505,7 +505,11 @@ class PaymentGateway:
 
         order["revenue_recorded"] = False
 
-        if record_revenue and self.revenue_tracker is not None:
+        if (
+            record_revenue
+            and order.get("payment_mode") != "test"
+            and self.revenue_tracker is not None
+        ):
             try:
                 revenue_result = self.revenue_tracker.record_payment(
                     transaction_id=transaction_id,
