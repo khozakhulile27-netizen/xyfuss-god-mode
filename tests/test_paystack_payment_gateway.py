@@ -142,6 +142,12 @@ class TestPaystackPaymentGateway(unittest.TestCase):
         self.assertEqual(stored["status"], "pending")
         self.assertNotIn("transaction_id", stored)
 
+    def test_cancelled_order_cannot_be_confirmed(self):
+        self.order_store.update(self.order["order_id"], {"status": "cancelled"})
+        with self.assertRaisesRegex(ValueError, "not in a payable state"):
+            self.gateway.process_webhook(self._payload(), "sig")
+        self.provider.verify_transaction.assert_not_called()
+
     def test_already_paid_order_cannot_be_confirmed_again(self):
         self.order_store.update(
             self.order["order_id"],
