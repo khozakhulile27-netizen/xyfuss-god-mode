@@ -118,7 +118,6 @@ class PaymentGateway:
         }
         if provider == "paystack":
             order["payment_mode"] = "test"
-        }
 
         if self.audit_log is not None:
             self.audit_log.record(
