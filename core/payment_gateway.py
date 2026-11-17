@@ -552,17 +552,24 @@ class PaymentGateway:
             )
 
         if self.audit_log is not None:
+            audit_message = (
+                "Test payment verified"
+                if order.get("payment_mode") == "test"
+                else "Full payment verified"
+            )
             self.audit_log.record(
-                "Full payment verified",
+                audit_message,
                 category="finance",
                 data=order,
             )
 
         if self.event_bus is not None:
-            self.event_bus.publish(
-                "payment_verified",
-                order,
+            event_name = (
+                "payment_test_verified"
+                if order.get("payment_mode") == "test"
+                else "payment_verified"
             )
+            self.event_bus.publish(event_name, order)
 
         if self.notifications is not None:
             if order.get("payment_mode") == "test":
