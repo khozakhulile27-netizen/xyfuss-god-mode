@@ -1,5 +1,6 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import math
 import os
 from html import escape
 import sys
@@ -958,6 +959,117 @@ footer {
                 "detail": str(exc),
             }, 400)
 
+    def _handle_paystack_test_checkout(self):
+        """Create an operator-authenticated Paystack test checkout."""
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self.send_json({"error": "Invalid Content-Length"}, 400)
+            return
+
+        if length <= 0:
+            self.send_json({"error": "Request body is required"}, 400)
+            return
+        if length > MAX_REQUEST_BODY_BYTES:
+            self.send_json({
+                "error": "Request body is too large",
+                "max_bytes": MAX_REQUEST_BODY_BYTES,
+            }, 413)
+            return
+
+        try:
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self.send_json({"error": "Request body must contain valid JSON"}, 400)
+            return
+        if not isinstance(payload, dict):
+            self.send_json({"error": "Request body must be a JSON object"}, 400)
+            return
+
+        title = str(payload.get("title") or "").strip()
+        email = str(payload.get("email") or "").strip()
+        if not title or len(title) > 160:
+            self.send_json({"error": "A title of 1 to 160 characters is required"}, 400)
+            return
+        if not email or len(email) > 254 or "@" not in email:
+            self.send_json({"error": "A valid customer email is required"}, 400)
+            return
+
+        try:
+            amount = float(payload.get("amount"))
+        except (TypeError, ValueError):
+            self.send_json({"error": "Amount must be numeric"}, 400)
+            return
+        if not math.isfinite(amount) or amount <= 0:
+            self.send_json({"error": "Amount must be a positive finite number"}, 400)
+            return
+
+        callback_url = payload.get("callback_url")
+        if callback_url is not None and not isinstance(callback_url, str):
+            self.send_json({"error": "Callback URL must be a string"}, 400)
+            return
+
+        try:
+            kernel = WEB_KERNEL
+            payment_gateway = kernel.get_service("payment_gateway")
+            provider = kernel.get_service("paystack_payment_provider")
+            order_store = kernel.get_service("order_store")
+
+            if payment_gateway is None or provider is None or order_store is None:
+                self.send_json({"error": "Paystack checkout services unavailable"}, 503)
+                return
+
+            provider_status = provider.status()
+            if (
+                provider_status.get("provider") != "paystack"
+                or provider_status.get("mode") != "test"
+                or provider_status.get("configured") is not True
+                or provider_status.get("live_mode_enabled") is not False
+            ):
+                self.send_json({
+                    "error": "Paystack test mode is not configured",
+                    "mode": "test",
+                    "live_mode_enabled": False,
+                }, 503)
+                return
+
+            order = payment_gateway.create_order(
+                title=title,
+                amount=amount,
+                metadata={"checkout_channel": "authenticated_test_endpoint"},
+                provider="paystack",
+            )
+            checkout = provider.initialize_transaction(
+                order=order,
+                email=email,
+                callback_url=callback_url,
+            )
+            order_store.update(
+                order["order_id"],
+                {
+                    "status": "pending",
+                    "checkout_reference": checkout["reference"],
+                },
+            )
+
+            self.send_json({
+                "status": "ok",
+                "operation": "paystack_test_checkout",
+                "mode": "test",
+                "order_id": order["order_id"],
+                "reference": checkout["reference"],
+                "authorization_url": checkout["authorization_url"],
+                "payment_verified": False,
+                "work_authorized": False,
+                "notice": "Test checkout only. No real revenue or work authorization.",
+            }, 201)
+        except Exception as exc:
+            print("[Xyfuss Paystack] Test checkout initialization failed:", exc)
+            self.send_json({
+                "error": "Paystack test checkout could not be initialized",
+                "detail": str(exc),
+            }, 400)
+
     def _handle_paystack_webhook(self):
         try:
             length = int(self.headers.get("Content-Length", "0"))
@@ -1560,6 +1672,19 @@ h1 {{
 
         if self.path == "/stripe/webhook":
             self._handle_stripe_webhook()
+            return
+
+        if self.path == "/paystack/test-checkout":
+            allowed, retry_after = self._check_rate_limit(API_RATE_LIMIT)
+            if not allowed:
+                self.send_json({
+                    "error": "Too many checkout requests",
+                    "retry_after_seconds": retry_after,
+                }, 429, {"Retry-After": str(retry_after)})
+                return
+            if not self._authenticate_http_session():
+                return
+            self._handle_paystack_test_checkout()
             return
 
         if self.path == "/paystack/webhook":
