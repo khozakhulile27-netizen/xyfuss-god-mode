@@ -5,6 +5,7 @@ import argparse
 import os
 import secrets
 
+from core.cloud_heartbeat import CloudHeartbeat
 from core.kernel import XyfussKernel
 from core.private_cloud_http import create_private_cloud_http_server
 
@@ -34,6 +35,11 @@ def main() -> int:
         api_token=token,
         kernel=kernel,
     )
+    heartbeat = CloudHeartbeat.from_environment()
+    if heartbeat is not None:
+        heartbeat.start()
+        print("XYFUSS CLOUD presence reporting enabled (heartbeat only).")
+
     print(f"Xyfuss authenticated local API: http://{args.host}:{server.server_port}")
     print("Read-only endpoints: /health, /status, /work/status, /work/services")
     print("POST /work/discover runs the existing bounded work-discovery pipeline.")
@@ -44,6 +50,8 @@ def main() -> int:
     except KeyboardInterrupt:
         print("\\nStopping Xyfuss phone API.")
     finally:
+        if heartbeat is not None:
+            heartbeat.stop()
         server.server_close()
     return 0
 
