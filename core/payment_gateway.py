@@ -66,7 +66,12 @@ class PaymentGateway:
         amount,
         customer_reference=None,
         metadata=None,
+        provider="stripe",
     ):
+        provider = str(provider or "").strip().lower()
+        if provider not in {"stripe", "paystack"}:
+            raise ValueError("Unsupported payment provider.")
+
         title = str(title).strip()
 
         if not title:
@@ -108,9 +113,15 @@ class PaymentGateway:
                 if isinstance(metadata, dict)
                 else {}
             ),
-            "provider": self.provider,
+            "provider": provider,
             "created_at": datetime.now().isoformat(),
         }
+        if provider == "paystack" or (
+            provider == "stripe"
+            and self.secret_key
+            and self.secret_key.startswith("sk_test_")
+        ):
+            order["payment_mode"] = "test"
 
         if self.audit_log is not None:
             self.audit_log.record(
@@ -144,6 +155,9 @@ class PaymentGateway:
         success_url,
         cancel_url,
     ):
+        if order.get("provider", self.provider) != "stripe":
+            raise ValueError("Stripe checkout requires a Stripe order.")
+
         if not self.secret_key:
             raise RuntimeError(
                 "Stripe secret key is not configured."
@@ -348,6 +362,8 @@ class PaymentGateway:
             raise ValueError(
                 f"Xyfuss order not found: {order_id}"
             )
+        if order.get("provider", self.provider) != "stripe":
+            raise ValueError("Stripe payment cannot confirm a non-Stripe order.")
 
         # -------------------------------------------------
         # VERIFY PAYMENT AGAINST ORIGINAL ORDER
@@ -438,6 +454,9 @@ class PaymentGateway:
         transaction_id,
         evidence=None,
         _verification_token=None,
+        provider=None,
+        record_revenue=True,
+        payment_mode=None,
     ):
         if _verification_token is not _PROVIDER_VERIFICATION_TOKEN:
             raise RuntimeError(
@@ -453,10 +472,18 @@ class PaymentGateway:
                 "Verified transaction ID is required."
             )
 
+        provider = str(provider or self.provider).strip().lower()
+        if provider not in {"stripe", "paystack"}:
+            raise ValueError("Unsupported verified payment provider.")
+        if order.get("provider", self.provider) != provider:
+            raise ValueError("Verified payment provider does not match the order.")
+
         order["status"] = "paid"
         order["transaction_id"] = transaction_id
         order["payment_provider_verified"] = True
-        order["payment_verification_source"] = f"{self.provider}_webhook"
+        order["payment_verification_source"] = f"{provider}_webhook"
+        if payment_mode is not None:
+            order["payment_mode"] = str(payment_mode)
         order["paid_at"] = datetime.now().isoformat()
         order["evidence"] = (
             evidence
@@ -478,7 +505,11 @@ class PaymentGateway:
 
         order["revenue_recorded"] = False
 
-        if self.revenue_tracker is not None:
+        if (
+            record_revenue
+            and order.get("payment_mode") != "test"
+            and self.revenue_tracker is not None
+        ):
             try:
                 revenue_result = self.revenue_tracker.record_payment(
                     transaction_id=transaction_id,
@@ -511,7 +542,7 @@ class PaymentGateway:
                         "xyfuss_order_id": order.get(
                             "order_id"
                         ),
-                        "payment_provider": self.provider,
+                        "payment_provider": provider,
                         "payment_confirmation": True,
                     },
                     record_type="real",
@@ -529,27 +560,43 @@ class PaymentGateway:
             )
 
         if self.audit_log is not None:
+            audit_message = (
+                "Test payment verified"
+                if order.get("payment_mode") == "test"
+                else "Full payment verified"
+            )
             self.audit_log.record(
-                "Full payment verified",
+                audit_message,
                 category="finance",
                 data=order,
             )
 
         if self.event_bus is not None:
-            self.event_bus.publish(
-                "payment_verified",
-                order,
+            event_name = (
+                "payment_test_verified"
+                if order.get("payment_mode") == "test"
+                else "payment_verified"
             )
+            self.event_bus.publish(event_name, order)
 
         if self.notifications is not None:
-            self.notifications.notify(
-                "Full payment verified",
-                (
-                    f"Payment verified for "
-                    f"{order.get('title', '')}. "
-                    "Xyfuss may now begin the work."
-                ),
-            )
+            if order.get("payment_mode") == "test":
+                self.notifications.notify(
+                    "Test payment verified",
+                    (
+                        f"Test payment verified for {order.get('title', '')}. "
+                        "No revenue was recorded and no work was authorized."
+                    ),
+                )
+            else:
+                self.notifications.notify(
+                    "Full payment verified",
+                    (
+                        f"Payment verified for "
+                        f"{order.get('title', '')}. "
+                        "Xyfuss may now begin the work."
+                    ),
+                )
 
         return order
 
@@ -558,12 +605,12 @@ class PaymentGateway:
     # -------------------------------------------------
 
     def can_start_work(self, order):
+        provider = str(order.get("provider", self.provider)).lower()
         return (
-            order.get("payment_requirement")
-            == "full_payment"
-            and order.get("status")
-            == "paid"
+            provider in {"stripe", "paystack"}
+            and order.get("payment_mode") != "test"
+            and order.get("payment_requirement") == "full_payment"
+            and order.get("status") == "paid"
             and order.get("payment_provider_verified") is True
-            and order.get("payment_verification_source")
-            == f"{self.provider}_webhook"
+            and order.get("payment_verification_source") == f"{provider}_webhook"
         )

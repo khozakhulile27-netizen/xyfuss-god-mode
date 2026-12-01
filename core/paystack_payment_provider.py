@@ -107,6 +107,8 @@ class PaystackPaymentProvider:
 
         if not isinstance(order, dict) or not order.get("order_id"):
             raise ValueError("A stored Xyfuss order is required.")
+        if order.get("provider") != "paystack" or order.get("payment_mode") != "test":
+            raise ValueError("Paystack test checkout requires a Paystack test order.")
 
         if order.get("payment_requirement") != "full_payment":
             raise ValueError("Xyfuss requires full payment before work.")
@@ -218,6 +220,8 @@ class PaystackPaymentProvider:
 
         if not isinstance(order, dict) or not order.get("order_id"):
             raise ValueError("A stored Xyfuss order is required.")
+        if order.get("provider") != "paystack" or order.get("payment_mode") != "test":
+            raise ValueError("Paystack verification requires a Paystack test order.")
 
         if order.get("payment_requirement") != "full_payment":
             raise ValueError("Xyfuss requires full payment before work.")
@@ -257,6 +261,10 @@ class PaystackPaymentProvider:
                 and str(
                     data["metadata"].get("xyfuss_order_id", "")
                 ) == str(order["order_id"])
+            ),
+            "test_mode_matches": (
+                isinstance(data.get("metadata"), dict)
+                and data["metadata"].get("xyfuss_mode") == "test"
             ),
         }
 

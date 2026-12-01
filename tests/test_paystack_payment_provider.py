@@ -19,6 +19,8 @@ class TestPaystackPaymentProvider(unittest.TestCase):
             "currency": "ZAR",
             "payment_requirement": "full_payment",
             "status": "created",
+            "provider": "paystack",
+            "payment_mode": "test",
         }
 
     def test_status_reports_test_mode_only(self):
@@ -142,6 +144,7 @@ class TestPaystackPaymentProvider(unittest.TestCase):
                 "currency": "ZAR",
                 "metadata": {
                     "xyfuss_order_id": self.order["order_id"],
+                    "xyfuss_mode": "test",
                 },
             },
         }
@@ -169,6 +172,7 @@ class TestPaystackPaymentProvider(unittest.TestCase):
                 "currency": "ZAR",
                 "metadata": {
                     "xyfuss_order_id": self.order["order_id"],
+                    "xyfuss_mode": "test",
                 },
             },
         }
@@ -196,6 +200,7 @@ class TestPaystackPaymentProvider(unittest.TestCase):
                 "currency": "USD",
                 "metadata": {
                     "xyfuss_order_id": "DIFFERENT-ORDER",
+                    "xyfuss_mode": "live",
                 },
             },
         }
@@ -224,6 +229,7 @@ class TestPaystackPaymentProvider(unittest.TestCase):
                 "currency": "ZAR",
                 "metadata": {
                     "xyfuss_order_id": self.order["order_id"],
+                    "xyfuss_mode": "test",
                 },
             },
         }

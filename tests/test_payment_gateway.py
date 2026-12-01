@@ -136,6 +136,45 @@ class TestPaymentGateway(unittest.TestCase):
         self.assertEqual(stored["status"], "paid")
         self.assertEqual(stored["transaction_id"], "pi_test_001")
 
+    def test_stripe_test_payment_never_records_real_revenue_or_authorizes_work(self):
+        from unittest.mock import Mock, patch
+
+        self.gateway.secret_key = "sk_test_unit_test_secret"
+        revenue = Mock()
+        self.gateway.revenue_tracker = revenue
+        order = self.gateway.create_order(
+            title="Stripe test-mode order",
+            amount=100.00,
+        )
+        self.assertEqual(order["payment_mode"], "test")
+
+        event = {
+            "id": "evt_stripe_test_mode",
+            "type": "checkout.session.completed",
+            "data": {
+                "object": {
+                    "id": "cs_test_mode",
+                    "payment_intent": "pi_test_mode",
+                    "payment_status": "paid",
+                    "metadata": {"xyfuss_order_id": order["order_id"]},
+                    "amount_total": 10000,
+                    "currency": "zar",
+                }
+            },
+        }
+        with patch.object(self.gateway, "verify_webhook", return_value=event):
+            result = self.gateway.process_webhook(
+                payload=b"controlled test fixture",
+                signature="controlled-test-signature",
+            )
+
+        revenue.record_payment.assert_not_called()
+        self.assertFalse(result["revenue_recorded"])
+        self.assertFalse(result["work_authorized"])
+        stored = self.order_store.get(order["order_id"])
+        self.assertEqual(stored["status"], "paid")
+        self.assertFalse(self.gateway.can_start_work(stored))
+
     def test_empty_transaction_id_is_rejected(self):
 
         order = self.gateway.create_order(
