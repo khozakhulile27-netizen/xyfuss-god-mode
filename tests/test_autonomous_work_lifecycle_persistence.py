@@ -113,3 +113,46 @@ def test_retry_is_bounded_and_persistent(tmp_path):
     assert result["status"] == "retry_ready"
     assert result["mission"]["attempt_count"] == 1
     assert AutonomousWorkOrchestrator(str(path), max_attempts=1).get_mission(mission["mission_id"])["state"] == "EXECUTING"
+
+def test_unverified_payment_receipt_is_rejected_without_mutation(tmp_path):
+    orchestrator = AutonomousWorkOrchestrator(str(tmp_path / "missions.json"))
+    mission = orchestrator.create_mission("opp-unverified-payment", "coding")
+
+    with pytest.raises(ValueError, match="Payment evidence must be verified"):
+        orchestrator.record_payment(
+            mission["mission_id"],
+            "received",
+            actual_amount=100,
+            currency="ZAR",
+            source="claimed provider",
+            transaction_id="unverified-tx",
+            evidence={"verified": False, "receipt": "untrusted"},
+        )
+
+    stored = orchestrator.get_mission(mission["mission_id"])
+    assert stored["state"] == "DISCOVERED"
+    assert stored["payment"]["status"] == "expected"
+    assert stored["payment"]["actual_amount"] is None
+    assert stored["payment"].get("transaction_id") is None
+
+
+def test_illegal_payment_transition_does_not_mutate_payment_record(tmp_path):
+    orchestrator = AutonomousWorkOrchestrator(str(tmp_path / "missions.json"))
+    mission = orchestrator.create_mission("opp-illegal-payment-transition", "coding")
+
+    with pytest.raises(ValueError, match="cannot be recorded from mission state DISCOVERED"):
+        orchestrator.record_payment(
+            mission["mission_id"],
+            "received",
+            actual_amount=100,
+            currency="ZAR",
+            source="provider",
+            transaction_id="tx-100",
+            evidence={"verified": True, "provider_receipt": "receipt-100"},
+        )
+
+    stored = orchestrator.get_mission(mission["mission_id"])
+    assert stored["state"] == "DISCOVERED"
+    assert stored["payment"]["status"] == "expected"
+    assert stored["payment"]["actual_amount"] is None
+    assert stored["payment"].get("transaction_id") is None
