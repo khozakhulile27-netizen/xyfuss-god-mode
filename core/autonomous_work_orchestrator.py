@@ -232,6 +232,8 @@ class AutonomousWorkOrchestrator:
                 raise ValueError(f"Illegal mission transition: {old_state} -> {new_state}")
             if new_state == "DELIVERED" and not self._has_delivery_evidence(mission, evidence):
                 raise ValueError("Verified delivery evidence is required before DELIVERED.")
+            if new_state == "RECONCILING" and not self._has_payment_confirmation(mission, evidence):
+                raise ValueError("Verified payment and reconciliation evidence are required before RECONCILING.")
             if new_state == "COMPLETED" and not self._has_payment_confirmation(mission, evidence):
                 raise ValueError("Confirmed payment evidence is required before COMPLETED.")
             if new_state == "LEARNED" and not mission.get("learning_evidence"):
@@ -264,22 +266,52 @@ class AutonomousWorkOrchestrator:
         payment = mission.get("payment")
         if not isinstance(payment, dict) or payment.get("status") != "received":
             return False
-        candidate = evidence if isinstance(evidence, dict) else payment
-        return bool(candidate.get("evidence")) and candidate.get("verified") is True
+        if not payment.get("transaction_id") or payment.get("actual_amount") is None:
+            return False
+        if not payment.get("currency") or not payment.get("source"):
+            return False
+        recorded = payment.get("evidence")
+        if not isinstance(recorded, list):
+            return False
+        has_verified_receipt = any(
+            isinstance(item, dict)
+            and isinstance(item.get("record"), dict)
+            and item["record"].get("verified") is True
+            and any(
+                item["record"].get(key)
+                for key in ("receipt", "provider_receipt", "transaction_id", "evidence")
+            )
+            for item in recorded
+        )
+        candidate = evidence if isinstance(evidence, dict) else {}
+        return (
+            has_verified_receipt
+            and candidate.get("verified") is True
+            and bool(candidate.get("evidence"))
+        )
 
     def record_payment(self, mission_id, status, *, expected_amount=None, actual_amount=None, currency=None, source=None, due_at=None, received_at=None, evidence=None, transaction_id=None):
         """Track quoted or evidenced payments; never assert receipt without proof."""
         status = str(status or "").strip().lower()
         if status not in self.PAYMENT_STATUSES:
             raise ValueError("Unsupported payment status.")
-        if status == "received" and not evidence:
-            raise ValueError("Payment evidence is required to record receipt.")
-        if status == "received" and (actual_amount is None or not currency or not source or not transaction_id):
-            raise ValueError("Received payment requires actual amount, currency, source, and transaction_id.")
+        if status == "received":
+            if (
+                not isinstance(evidence, dict)
+                or evidence.get("verified") is not True
+                or not any(evidence.get(key) for key in ("receipt", "provider_receipt", "transaction_id", "evidence"))
+            ):
+                raise ValueError("Verified payment evidence is required to record receipt.")
+            if actual_amount is None or not currency or not source or not transaction_id:
+                raise ValueError("Received payment requires actual amount, currency, source, and transaction_id.")
         with self._lock:
             mission = self.get_mission(mission_id)
             if mission is None:
                 raise ValueError("Mission not found.")
+            state_for = {"due": "PAYMENT_DUE", "pending": "PAYMENT_PENDING", "received": "PAYMENT_RECEIVED", "failed": "PAYMENT_FAILED", "disputed": "PAYMENT_DISPUTED"}
+            desired = state_for.get(status)
+            if desired and desired != mission["state"] and desired not in self.TRANSITIONS[mission["state"]]:
+                raise ValueError(f"Payment status {status} cannot be recorded from mission state {mission['state']}.")
             payment = mission.setdefault("payment", {})
             payment.update({"status": status})
             for key, value in (("expected_amount", expected_amount), ("actual_amount", actual_amount), ("currency", currency), ("source", source), ("due_at", due_at), ("received_at", received_at), ("transaction_id", transaction_id)):
@@ -287,12 +319,8 @@ class AutonomousWorkOrchestrator:
                     payment[key] = value
             if evidence:
                 payment.setdefault("evidence", []).append({"at": self._now(), "record": evidence})
-            state_for = {"due": "PAYMENT_DUE", "pending": "PAYMENT_PENDING", "received": "PAYMENT_RECEIVED", "failed": "PAYMENT_FAILED", "disputed": "PAYMENT_DISPUTED"}
-            desired = state_for.get(status)
             mission["updated_at"] = self._now()
             if desired and desired != mission["state"]:
-                if desired not in self.TRANSITIONS[mission["state"]]:
-                    raise ValueError(f"Payment status {status} cannot be recorded from mission state {mission['state']}.")
                 old_state = mission["state"]
                 mission["state"] = desired
                 mission.setdefault("history", []).append({"state": desired, "at": mission["updated_at"]})
