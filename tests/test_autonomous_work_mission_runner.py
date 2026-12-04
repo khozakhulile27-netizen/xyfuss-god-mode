@@ -863,8 +863,12 @@ class _FakeWorkLifecycleCoordinator:
             }
         )
         return {
-            "status": "delivered",
+            "status": "verified_ready_for_delivery",
             "opportunity_id": opportunity_id,
+            "verification": {
+                "verified": True,
+                "deliverables": {"test_output": "test-only-output.txt"},
+            },
         }
 
 
@@ -1004,7 +1008,7 @@ class TestAuthorizedMissionExecution(unittest.TestCase):
 
         self.assertEqual(
             result["status"],
-            "delivered",
+            "verified_ready_for_delivery",
         )
         self.assertEqual(
             result["opportunity_id"],
@@ -1030,7 +1034,7 @@ class TestAuthorizedMissionExecution(unittest.TestCase):
         )
         self.assertEqual(
             stored_mission["state"],
-            "AUTHORIZED",
+            "DELIVERED",
         )
 
     def _create_authorized_mission(self, accepted):
