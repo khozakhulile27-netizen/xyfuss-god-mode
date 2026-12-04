@@ -1108,3 +1108,102 @@ class TestAuthorizedMissionExecution(unittest.TestCase):
             opportunity["status"],
         )
         self.assertEqual(self.lifecycle.calls, [])
+
+def test_execute_authorized_mission_updates_orchestrator_from_verified_delivery(tmp_path):
+    from core.autonomous_work_orchestrator import AutonomousWorkOrchestrator
+
+    opportunity = {"opportunity_id": "opp-execution-link", "status": "accepted"}
+    mission_store = AutonomousWorkOrchestrator(str(tmp_path / "missions.json"))
+    mission = mission_store.create_mission("opp-execution-link", "coding")
+    for state in (
+        "INVESTIGATING", "QUALIFIED", "MISSION_PREPARED",
+        "APPROVAL_PENDING", "AUTHORIZED",
+    ):
+        mission_store.transition(mission["mission_id"], state)
+
+    class OpportunityStore:
+        def list_opportunities(self):
+            return [opportunity]
+
+    class ApprovalStore:
+        def get(self, approval_id):
+            return {
+                "approval_id": approval_id,
+                "metadata": {"mission_id": mission["mission_id"]},
+            }
+
+        def validate(self, approval_id, action, opportunity_id=""):
+            assert action == "execute_work"
+            assert opportunity_id == "opp-execution-link"
+            return {"valid": True}
+
+    class Lifecycle:
+        def execute_approved(self, **kwargs):
+            assert kwargs["mission_id"] == mission["mission_id"]
+            return {
+                "status": "verified_ready_for_delivery",
+                "verification": {
+                    "verified": True,
+                    "deliverables": {"report": "report.json"},
+                },
+            }
+
+    runner = AutonomousWorkMissionRunner(
+        orchestrator=mission_store,
+        opportunity_intelligence=OpportunityStore(),
+        approval_service=ApprovalStore(),
+        work_lifecycle_coordinator=Lifecycle(),
+    )
+    result = runner.execute_authorized_mission(
+        mission["mission_id"],
+        inputs={},
+        approval_id="execution-approval",
+    )
+
+    assert result["status"] == "verified_ready_for_delivery"
+    assert result["mission"]["state"] == "DELIVERED"
+    assert result["mission"]["evidence"][-1]["record"]["verified"] is True
+
+
+def test_execution_approval_scope_mismatch_does_not_start_mission(tmp_path):
+    from core.autonomous_work_orchestrator import AutonomousWorkOrchestrator
+
+    opportunity = {"opportunity_id": "opp-scope-check", "status": "accepted"}
+    mission_store = AutonomousWorkOrchestrator(str(tmp_path / "missions.json"))
+    mission = mission_store.create_mission("opp-scope-check", "coding")
+    for state in (
+        "INVESTIGATING", "QUALIFIED", "MISSION_PREPARED",
+        "APPROVAL_PENDING", "AUTHORIZED",
+    ):
+        mission_store.transition(mission["mission_id"], state)
+
+    class OpportunityStore:
+        def list_opportunities(self):
+            return [opportunity]
+
+    class ApprovalStore:
+        def get(self, approval_id):
+            return {"approval_id": approval_id, "metadata": {"mission_id": "another-mission"}}
+
+        def validate(self, approval_id, action, opportunity_id=""):
+            return {"valid": True}
+
+    class Lifecycle:
+        def execute_approved(self, **kwargs):
+            raise AssertionError("Lifecycle must not run for a mismatched approval.")
+
+    runner = AutonomousWorkMissionRunner(
+        orchestrator=mission_store,
+        opportunity_intelligence=OpportunityStore(),
+        approval_service=ApprovalStore(),
+        work_lifecycle_coordinator=Lifecycle(),
+    )
+    result = runner.execute_authorized_mission(
+        mission["mission_id"],
+        inputs={},
+        approval_id="wrong-scope-approval",
+    )
+
+    assert result["status"] == "approval_required"
+    assert result["reason"] == "execution_approval_mission_scope_mismatch"
+    assert mission_store.get_mission(mission["mission_id"])["state"] == "AUTHORIZED"
