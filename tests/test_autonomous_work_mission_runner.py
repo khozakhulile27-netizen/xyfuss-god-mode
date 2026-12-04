@@ -983,10 +983,23 @@ class TestAuthorizedMissionExecution(unittest.TestCase):
             next_action="execute mission",
         )
 
+        execution_approval = self.approval_service.create_request(
+            action="execute_work",
+            scope=f"Execute opportunity {opportunity['opportunity_id']}",
+            reason="Test-only approval for the synthetic execution fixture.",
+            opportunity_id=opportunity["opportunity_id"],
+            metadata={
+                "mission_id": mission["mission_id"],
+                "inputs": {"input_path": "accepted.csv"},
+            },
+        )
+        self.approval_service.respond(execution_approval["token"], "accept")
+        execution_approval_id = execution_approval["approval_id"]
+
         result = self.runner.execute_authorized_mission(
             mission["mission_id"],
             inputs={"input_path": "accepted.csv"},
-            approval_id="fake-execution-approval-001",
+            approval_id=execution_approval_id,
         )
 
         self.assertEqual(
@@ -1003,7 +1016,7 @@ class TestAuthorizedMissionExecution(unittest.TestCase):
                 {
                     "action": "execute_approved",
                     "opportunity_id": opportunity["opportunity_id"],
-                    "approval_id": "fake-execution-approval-001",
+                    "approval_id": execution_approval_id,
                     "inputs": {
                         "input_path": "accepted.csv",
                     },
