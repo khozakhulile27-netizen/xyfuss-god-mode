@@ -97,6 +97,7 @@ class FakeDeliveryVerifier:
             "verified": True,
             "status": "verified",
             "test_only": True,
+            "deliverables": {"test_output": "test-only-output.txt"},
         }
 
 
