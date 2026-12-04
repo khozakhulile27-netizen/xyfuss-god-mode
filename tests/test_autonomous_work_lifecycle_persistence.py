@@ -33,13 +33,11 @@ def test_delivery_and_completion_require_evidence(tmp_path):
         orchestrator.transition(mission["mission_id"], "DELIVERED")
 
     orchestrator.transition(
-        mission["mission_id"],
-        "DELIVERED",
+        mission["mission_id"], "DELIVERED",
         evidence={"verified": True, "deliverables": ["report"]},
     )
     orchestrator.record_customer_acceptance(
-        mission["mission_id"],
-        accepted=True,
+        mission["mission_id"], accepted=True,
         evidence={"customer_confirmation_id": "accept-1"},
     )
     orchestrator.record_payment(
