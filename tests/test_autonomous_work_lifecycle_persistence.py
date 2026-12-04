@@ -1,0 +1,71 @@
+import json
+import tempfile
+from pathlib import Path
+
+import pytest
+
+from core.autonomous_work_orchestrator import AutonomousWorkOrchestrator
+
+
+def test_create_mission_is_idempotent_by_opportunity(tmp_path):
+    orchestrator = AutonomousWorkOrchestrator(str(tmp_path / "missions.json"))
+    first = orchestrator.create_mission("opp-1", "xyfuss_capability")
+    second = orchestrator.create_mission("opp-1", "xyfuss_capability")
+    assert first["mission_id"] == second["mission_id"]
+    assert len(orchestrator.missions) == 1
+
+
+def test_delivery_and_completion_require_evidence(tmp_path):
+    orchestrator = AutonomousWorkOrchestrator(str(tmp_path / "missions.json"))
+    mission = orchestrator.create_mission("opp-2", "coding")
+    for state in ("INVESTIGATING", "QUALIFIED", "MISSION_PREPARED", "APPROVAL_PENDING", "AUTHORIZED", "EXECUTING", "VERIFYING"):
+        orchestrator.transition(mission["mission_id"], state)
+    with pytest.raises(ValueError, match="delivery evidence"):
+        orchestrator.transition(mission["mission_id"], "DELIVERED")
+    orchestrator.transition(mission["mission_id"], "DELIVERED", evidence={"verified": True, "deliverables": ["report"]})
+    orchestrator.record_customer_acceptance(mission["mission_id"], accepted=True, evidence={"customer_confirmation_id": "accept-1"})
+    orchestrator.record_payment(mission["mission_id"], "pending", expected_amount=125, currency="USD", source="contract")
+    with pytest.raises(ValueError, match="evidence"):
+        orchestrator.record_payment(mission["mission_id"], "received", actual_amount=125, currency="USD", source="provider", transaction_id="tx-1")
+    orchestrator.record_payment(mission["mission_id"], "received", actual_amount=125, currency="USD", source="provider", transaction_id="tx-1", evidence={"provider_receipt": "receipt-1"})
+    with pytest.raises(ValueError, match="Confirmed payment evidence"):
+        orchestrator.transition(mission["mission_id"], "RECONCILING")
+
+
+def test_payment_confirmation_then_completion_and_learning(tmp_path):
+    orchestrator = AutonomousWorkOrchestrator(str(tmp_path / "missions.json"))
+    mission = orchestrator.create_mission("opp-3", "coding")
+    for state in ("INVESTIGATING", "QUALIFIED", "MISSION_PREPARED", "APPROVAL_PENDING", "AUTHORIZED", "EXECUTING", "VERIFYING"):
+        orchestrator.transition(mission["mission_id"], state)
+    orchestrator.transition(mission["mission_id"], "DELIVERED", evidence={"verified": True, "deliverables": ["artifact"]})
+    orchestrator.record_customer_acceptance(mission["mission_id"], accepted=True, evidence="acceptance id")
+    orchestrator.record_payment(mission["mission_id"], "received", expected_amount=50, actual_amount=50, currency="ZAR", source="payment provider", transaction_id="txn-50", evidence={"receipt": "proof"})
+    orchestrator.transition(mission["mission_id"], "RECONCILING")
+    orchestrator.transition(mission["mission_id"], "COMPLETED", evidence={"verified": True, "evidence": "reconciled payment txn-50"})
+    orchestrator.record_learning(mission["mission_id"], {"lesson": "outcome verified"})
+    assert orchestrator.get_mission(mission["mission_id"])["state"] == "LEARNED"
+
+
+def test_restart_recovers_inflight_mission_for_inspection(tmp_path):
+    path = tmp_path / "missions.json"
+    orchestrator = AutonomousWorkOrchestrator(str(path))
+    mission = orchestrator.create_mission("opp-4", "coding")
+    for state in ("INVESTIGATING", "QUALIFIED", "MISSION_PREPARED", "APPROVAL_PENDING", "AUTHORIZED", "EXECUTING"):
+        orchestrator.transition(mission["mission_id"], state)
+    restored = AutonomousWorkOrchestrator(str(path))
+    recovered = restored.get_mission(mission["mission_id"])
+    assert recovered["state"] == "RECOVERING"
+    assert restored.recover_interrupted(mission["mission_id"])["status"] == "inspection_required"
+
+
+def test_retry_is_bounded_and_persistent(tmp_path):
+    path = tmp_path / "missions.json"
+    orchestrator = AutonomousWorkOrchestrator(str(path), max_attempts=1)
+    mission = orchestrator.create_mission("opp-5", "coding")
+    for state in ("INVESTIGATING", "QUALIFIED", "MISSION_PREPARED", "APPROVAL_PENDING", "AUTHORIZED", "EXECUTING"):
+        orchestrator.transition(mission["mission_id"], state)
+    restored = AutonomousWorkOrchestrator(str(path), max_attempts=1)
+    result = restored.recover_interrupted(mission["mission_id"], retry=True)
+    assert result["status"] == "retry_ready"
+    assert result["mission"]["attempt_count"] == 1
+    assert AutonomousWorkOrchestrator(str(path), max_attempts=1).get_mission(mission["mission_id"])["state"] == "EXECUTING"
