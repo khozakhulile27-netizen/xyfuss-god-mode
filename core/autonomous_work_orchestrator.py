@@ -233,7 +233,7 @@ class AutonomousWorkOrchestrator:
             if new_state == "DELIVERED" and not self._has_delivery_evidence(mission, evidence):
                 raise ValueError("Verified delivery evidence is required before DELIVERED.")
             if new_state == "RECONCILING" and not self._has_payment_confirmation(mission, evidence):
-                raise ValueError("Verified payment and reconciliation evidence are required before RECONCILING.")
+                raise ValueError("Confirmed payment evidence and reconciliation evidence are required before RECONCILING.")
             if new_state == "COMPLETED" and not self._has_payment_confirmation(mission, evidence):
                 raise ValueError("Confirmed payment evidence is required before COMPLETED.")
             if new_state == "LEARNED" and not mission.get("learning_evidence"):
@@ -301,7 +301,7 @@ class AutonomousWorkOrchestrator:
                 or evidence.get("verified") is not True
                 or not any(evidence.get(key) for key in ("receipt", "provider_receipt", "transaction_id", "evidence"))
             ):
-                raise ValueError("Verified payment evidence is required to record receipt.")
+                raise ValueError("Payment evidence must be verified to record receipt.")
             if actual_amount is None or not currency or not source or not transaction_id:
                 raise ValueError("Received payment requires actual amount, currency, source, and transaction_id.")
         with self._lock:
