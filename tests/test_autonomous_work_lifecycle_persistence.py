@@ -1,10 +1,21 @@
-import json
-import tempfile
-from pathlib import Path
-
 import pytest
 
 from core.autonomous_work_orchestrator import AutonomousWorkOrchestrator
+
+
+def _advance_to_verification(orchestrator, opportunity_id):
+    mission = orchestrator.create_mission(opportunity_id, "coding")
+    for state in (
+        "INVESTIGATING",
+        "QUALIFIED",
+        "MISSION_PREPARED",
+        "APPROVAL_PENDING",
+        "AUTHORIZED",
+        "EXECUTING",
+        "VERIFYING",
+    ):
+        orchestrator.transition(mission["mission_id"], state)
+    return mission
 
 
 def test_create_mission_is_idempotent_by_opportunity(tmp_path):
@@ -17,31 +28,66 @@ def test_create_mission_is_idempotent_by_opportunity(tmp_path):
 
 def test_delivery_and_completion_require_evidence(tmp_path):
     orchestrator = AutonomousWorkOrchestrator(str(tmp_path / "missions.json"))
-    mission = orchestrator.create_mission("opp-2", "coding")
-    for state in ("INVESTIGATING", "QUALIFIED", "MISSION_PREPARED", "APPROVAL_PENDING", "AUTHORIZED", "EXECUTING", "VERIFYING"):
-        orchestrator.transition(mission["mission_id"], state)
+    mission = _advance_to_verification(orchestrator, "opp-2")
     with pytest.raises(ValueError, match="delivery evidence"):
         orchestrator.transition(mission["mission_id"], "DELIVERED")
-    orchestrator.transition(mission["mission_id"], "DELIVERED", evidence={"verified": True, "deliverables": ["report"]})
-    orchestrator.record_customer_acceptance(mission["mission_id"], accepted=True, evidence={"customer_confirmation_id": "accept-1"})
-    orchestrator.record_payment(mission["mission_id"], "pending", expected_amount=125, currency="USD", source="contract")
-    with pytest.raises(ValueError, match="evidence"):
-        orchestrator.record_payment(mission["mission_id"], "received", actual_amount=125, currency="USD", source="provider", transaction_id="tx-1")
-    orchestrator.record_payment(mission["mission_id"], "received", actual_amount=125, currency="USD", source="provider", transaction_id="tx-1", evidence={"provider_receipt": "receipt-1"})
+
+    orchestrator.transition(
+        mission["mission_id"],
+        "DELIVERED",
+        evidence={"verified": True, "deliverables": ["report"]},
+    )
+    orchestrator.record_customer_acceptance(
+        mission["mission_id"],
+        accepted=True,
+        evidence={"customer_confirmation_id": "accept-1"},
+    )
+    orchestrator.record_payment(
+        mission["mission_id"], "pending", expected_amount=125,
+        currency="USD", source="contract",
+    )
+    with pytest.raises(ValueError, match="Payment evidence"):
+        orchestrator.record_payment(
+            mission["mission_id"], "received", actual_amount=125,
+            currency="USD", source="provider", transaction_id="tx-1",
+        )
+    orchestrator.record_payment(
+        mission["mission_id"], "received", actual_amount=125,
+        currency="USD", source="provider", transaction_id="tx-1",
+        evidence={"verified": True, "provider_receipt": "receipt-1"},
+    )
     with pytest.raises(ValueError, match="Confirmed payment evidence"):
         orchestrator.transition(mission["mission_id"], "RECONCILING")
+    orchestrator.transition(
+        mission["mission_id"], "RECONCILING",
+        evidence={"verified": True, "evidence": "provider receipt tx-1"},
+    )
 
 
 def test_payment_confirmation_then_completion_and_learning(tmp_path):
     orchestrator = AutonomousWorkOrchestrator(str(tmp_path / "missions.json"))
-    mission = orchestrator.create_mission("opp-3", "coding")
-    for state in ("INVESTIGATING", "QUALIFIED", "MISSION_PREPARED", "APPROVAL_PENDING", "AUTHORIZED", "EXECUTING", "VERIFYING"):
-        orchestrator.transition(mission["mission_id"], state)
-    orchestrator.transition(mission["mission_id"], "DELIVERED", evidence={"verified": True, "deliverables": ["artifact"]})
-    orchestrator.record_customer_acceptance(mission["mission_id"], accepted=True, evidence="acceptance id")
-    orchestrator.record_payment(mission["mission_id"], "received", expected_amount=50, actual_amount=50, currency="ZAR", source="payment provider", transaction_id="txn-50", evidence={"receipt": "proof"})
-    orchestrator.transition(mission["mission_id"], "RECONCILING")
-    orchestrator.transition(mission["mission_id"], "COMPLETED", evidence={"verified": True, "evidence": "reconciled payment txn-50"})
+    mission = _advance_to_verification(orchestrator, "opp-3")
+    orchestrator.transition(
+        mission["mission_id"], "DELIVERED",
+        evidence={"verified": True, "deliverables": ["artifact"]},
+    )
+    orchestrator.record_customer_acceptance(
+        mission["mission_id"], accepted=True, evidence="acceptance id",
+    )
+    orchestrator.record_payment(
+        mission["mission_id"], "received", expected_amount=50,
+        actual_amount=50, currency="ZAR", source="payment provider",
+        transaction_id="txn-50",
+        evidence={"verified": True, "receipt": "proof"},
+    )
+    orchestrator.transition(
+        mission["mission_id"], "RECONCILING",
+        evidence={"verified": True, "evidence": "reconciled payment txn-50"},
+    )
+    orchestrator.transition(
+        mission["mission_id"], "COMPLETED",
+        evidence={"verified": True, "evidence": "reconciliation complete"},
+    )
     orchestrator.record_learning(mission["mission_id"], {"lesson": "outcome verified"})
     assert orchestrator.get_mission(mission["mission_id"])["state"] == "LEARNED"
 
