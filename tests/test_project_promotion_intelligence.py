@@ -62,6 +62,37 @@ class TestProjectPromotionIntelligence(unittest.TestCase):
         self.assertFalse(draft["sent"])
         self.assertFalse(draft["scheduled"])
 
+
+    def test_discovery_scores_public_candidates_without_work_or_lead_mutation(self):
+        class FakeProvider:
+            def search(self, query):
+                return [{
+                    "title": "Python automation for engineering teams",
+                    "description": "Developer tools and data quality workflows",
+                    "source": "public-search",
+                    "source_type": "search_engine",
+                    "url": "https://example.org/team",
+                }]
+
+        class FakeURLDiscovery:
+            def search(self, provider, query):
+                return {"accepted": provider.search(query), "rejected": []}
+
+        result = self.engine.discover_candidates(
+            FakeProvider(), FakeURLDiscovery(),
+            ["open source Python engineering teams"],
+        )
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["candidate_count"], 1)
+        self.assertFalse(result["external_contact_performed"])
+        self.assertFalse(result["records_mutated"])
+        self.assertFalse(result["publishing_performed"])
+        self.assertFalse(result["assessments"][0]["outreach"]["sent"])
+
+    def test_discovery_requires_queries(self):
+        with self.assertRaises(ValueError):
+            self.engine.discover_candidates(object(), object(), [])
+
     def test_low_match_does_not_generate_draft(self):
         candidate = {
             "title": "Gardening tips",
