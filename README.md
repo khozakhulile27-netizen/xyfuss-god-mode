@@ -217,9 +217,10 @@ I will review the request and discuss scope, pricing, and timelines before accep
 
 ### Contact
 
-- **GitHub:** https://github.com/khozakhulile27-netizen
+- **Facebook:** https://www.facebook.com/share/1FKgkg9QjE/
 - **LinkedIn:** https://www.linkedin.com/in/khulilekhoza
 - **WhatsApp:** +27 66 404 6662
+- **GitHub:** https://github.com/khozakhulile27-netizen
 - **GitHub Sponsors:** https://github.com/sponsors/khozakhulile27-netizen
 
 TikTok is intentionally omitted for now.
