@@ -160,3 +160,55 @@ class ProjectPromotionIntelligence:
             "sent": False,
             "scheduled": False,
         }
+
+
+    def discover_candidates(self, provider, url_discovery, queries):
+        """Search public pages and score prospects without entering the work pipeline."""
+        if provider is None or url_discovery is None:
+            raise ValueError("provider and url_discovery are required.")
+        if isinstance(queries, str):
+            queries = [queries]
+        queries = [self._text(query) for query in (queries or [])]
+        queries = [query for query in queries if query]
+        if not queries:
+            raise ValueError("at least one search query is required.")
+
+        assessments = []
+        failures = []
+        seen_urls = set()
+        for query in queries:
+            try:
+                batch = url_discovery.search(provider, query)
+            except Exception as exc:
+                failures.append({"query": query, "stage": "search", "error": str(exc)})
+                continue
+            for candidate in batch.get("accepted", []):
+                if not isinstance(candidate, dict):
+                    continue
+                url = self._text(candidate.get("url"))
+                if url in seen_urls:
+                    continue
+                seen_urls.add(url)
+                assessment = self.evaluate_candidate(candidate)
+                assessments.append({
+                    "candidate": candidate,
+                    "assessment": assessment,
+                    "outreach": self.prepare_outreach_draft(candidate, assessment),
+                })
+
+        assessments.sort(
+            key=lambda item: item["assessment"].get("score", 0),
+            reverse=True,
+        )
+        return {
+            "status": "partial" if failures and assessments else ("failed" if failures else "completed"),
+            "queries": queries,
+            "candidate_count": len(assessments),
+            "review_count": sum(item["assessment"].get("status") in {"review", "strong_match"} for item in assessments),
+            "draft_count": sum(item["outreach"].get("status") == "draft" for item in assessments),
+            "assessments": assessments,
+            "failures": failures,
+            "external_contact_performed": False,
+            "records_mutated": False,
+            "publishing_performed": False,
+        }
