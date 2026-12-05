@@ -54,6 +54,7 @@ from core.opportunity_intelligence import OpportunityIntelligence
 from core.customer_intelligence import CustomerIntelligence
 from core.customer_work_intake import CustomerWorkIntake
 from core.lead_generation import LeadGenerationEngine
+from core.project_promotion_intelligence import ProjectPromotionIntelligence
 from core.owner_report import OwnerReport
 from core.capability_registry import CapabilityRegistry
 from core.work_service_registry import WorkServiceRegistry
@@ -1170,6 +1171,33 @@ class XyfussKernel:
         self.registry.register(
             "work_opportunity_discovery_coordinator",
             self.work_opportunity_discovery_coordinator
+        )
+
+        # -------------------------------------------------
+        # PROJECT PROMOTION INTELLIGENCE (READ-ONLY)
+        # -------------------------------------------------
+        self.project_promotion_intelligence = ProjectPromotionIntelligence({
+            "name": "Xyfuss God Mode",
+            "description": (
+                "Python engineering intelligence, workflow automation, "
+                "software development, data quality and evidence-based tools."
+            ),
+            "keywords": [
+                "Python", "automation", "data quality",
+                "software development", "engineering intelligence",
+            ],
+            "capabilities": [
+                "workflow automation", "developer tools",
+                "software engineering", "data validation",
+            ],
+            "target_audience": [
+                "developers", "engineering teams",
+                "open source maintainers", "software teams",
+            ],
+        })
+        self.registry.register(
+            "project_promotion_intelligence",
+            self.project_promotion_intelligence,
         )
 
         # -------------------------------------------------
