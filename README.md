@@ -185,3 +185,40 @@ Project scope, timelines, and pricing are agreed upon before work begins.
 **Creator:** Sidney Khoza
 
 **GitHub:** https://github.com/khozakhulile27-netizen
+
+---
+
+## Services & Contact
+
+Looking for help with a technical project? I welcome serious project enquiries and collaboration.
+
+### Services
+
+- Python development and debugging
+- Excel and CSV data cleaning
+- Data validation and analysis
+- Workflow automation
+- Software development
+- AI and video-generation solutions
+- Logo and digital design
+
+### Request a Project
+
+To discuss a project, open a GitHub issue in this repository and include:
+
+1. A short description of the problem.
+2. What you need built or fixed.
+3. Your expected deadline.
+4. Your budget or proposed payment.
+
+Please do not share passwords, API keys, or private information in public issues.
+
+I will review the request and discuss scope, pricing, and timelines before accepting any work.
+
+### Contact
+
+GitHub: https://github.com/khozakhulile27-netizen
+
+GitHub Sponsors: https://github.com/sponsors/khozakhulile27-netizen
+
+**Independent Developer | Founder of Xyfuss**
