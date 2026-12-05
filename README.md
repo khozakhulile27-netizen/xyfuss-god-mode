@@ -149,3 +149,39 @@ Tests use controlled fixtures and simulations. They must not be interpreted as p
 ## Project principles
 
 See [XYFUSS_FOUNDATION.md](docs/XYFUSS_FOUNDATION.md) and [ROADMAP.md](ROADMAP.md) for the engineering constitution and longer-term roadmap.
+---
+
+## Support Xyfuss & Work With Me
+
+Xyfuss God Mode is an independently developed engineering intelligence project.
+
+Your support helps fund continued development, testing, documentation, and improvements.
+
+### Support the Project
+
+If you believe in the vision, you can support development through GitHub Sponsors:
+
+https://github.com/sponsors/khozakhulile27-netizen
+
+### Work With Me
+
+I am available for project-based work involving:
+
+- Python development and debugging
+- Excel and CSV data cleaning and validation
+- Workflow automation
+- Software development and technical problem-solving
+- AI and video-generation projects
+- Logo and digital design
+
+Project scope, timelines, and pricing are agreed upon before work begins.
+
+### Projects
+
+- Xyfuss God Mode — Engineering intelligence and automation
+- LifeStory AI — AI-powered video creation
+- PHANERION — Clothing and lifestyle brand
+
+**Creator:** Sidney Khoza
+
+**GitHub:** https://github.com/khozakhulile27-netizen
