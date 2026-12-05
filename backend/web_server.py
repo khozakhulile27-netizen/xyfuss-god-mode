@@ -732,6 +732,24 @@ footer {
         </div>
     </div>
 
+    <div class="dashboard-section" id="projectPromotionPanel">
+        <h3>Project Promotion Intelligence</h3>
+        <p class="small">
+            Search public developer and engineering pages for possible Xyfuss users.
+            Results and outreach drafts are for your review only.
+        </p>
+        <input id="promotionQuery" type="text" maxlength="300"
+            value="open source Python developer tools engineering teams"
+            placeholder="Describe the developers or teams you want to reach">
+        <div class="buttons" style="justify-content:flex-start;">
+            <button class="primary" onclick="discoverProjectProspects()">Find Prospects</button>
+        </div>
+        <div id="promotionSummary" class="result" aria-live="polite">
+            No prospect search has been run in this session.
+        </div>
+        <div id="promotionResults"></div>
+    </div>
+
     <div class="buttons" style="justify-content:flex-start;">
         <button class="secondary" onclick="loadDashboard()">Refresh Dashboard</button>
         <button class="secondary" onclick="logout()">Logout</button>
@@ -861,6 +879,24 @@ footer {
             }
 
             self.send_json(dashboard)
+            return
+
+        if self.path == "/api/project-promotion/status":
+            if not self._authenticate_http_session():
+                return
+
+            service = WEB_KERNEL.get_service("project_promotion_intelligence")
+            if service is None:
+                self.send_json({"error": "Project promotion service unavailable"}, 503)
+                return
+
+            self.send_json({
+                "status": "ok",
+                "project": service.project_profile.get("name", "Project"),
+                "mode": "read_only_review",
+                "sending_enabled": False,
+                "publishing_enabled": False,
+            })
             return
 
         if self.path == "/copilot/status":
@@ -1515,6 +1551,87 @@ h1 {{
             )
             self.end_headers()
             self.wfile.write(body)
+            return
+
+        if self.path == "/api/project-promotion/discover":
+            allowed, retry_after = self._check_rate_limit(API_RATE_LIMIT)
+            if not allowed:
+                self.send_json(
+                    {"error": "Too many prospect discovery requests",
+                     "retry_after_seconds": retry_after},
+                    429,
+                    {"Retry-After": str(retry_after)},
+                )
+                return
+
+            if not self._authenticate_http_session():
+                return
+
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                self.send_json({"error": "Invalid Content-Length"}, 400)
+                return
+
+            if length <= 0:
+                self.send_json({"error": "Request body is required"}, 400)
+                return
+            if length > MAX_REQUEST_BODY_BYTES:
+                self.send_json({"error": "Request body is too large"}, 413)
+                return
+
+            try:
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                self.send_json({"error": "Request body must contain valid JSON"}, 400)
+                return
+            if not isinstance(payload, dict):
+                self.send_json({"error": "Request body must be a JSON object"}, 400)
+                return
+
+            query = payload.get("query")
+            if not isinstance(query, str) or not query.strip():
+                self.send_json({"error": "query is required"}, 400)
+                return
+            query = query.strip()
+            if len(query) > 300:
+                self.send_json({"error": "query is too long", "max_characters": 300}, 400)
+                return
+
+            service = WEB_KERNEL.get_service("project_promotion_intelligence")
+            provider = WEB_KERNEL.get_service("searxng_search_provider")
+            url_discovery = WEB_KERNEL.get_service("work_opportunity_url_discovery")
+            if service is None or provider is None or url_discovery is None:
+                self.send_json({"error": "Project promotion discovery services unavailable"}, 503)
+                return
+
+            try:
+                result = service.discover_candidates(
+                    provider=provider,
+                    url_discovery=url_discovery,
+                    queries=[query],
+                    max_results=10,
+                )
+            except Exception as exc:
+                self.send_json({
+                    "status": "unavailable",
+                    "error": str(exc),
+                    "hint": "Check that the configured SearXNG provider is enabled and reachable.",
+                }, 503)
+                return
+
+            self.send_json({
+                "status": result.get("status", "unknown"),
+                "project": service.project_profile.get("name", "Project"),
+                "candidate_count": result.get("candidate_count", 0),
+                "review_count": result.get("review_count", 0),
+                "draft_count": result.get("draft_count", 0),
+                "assessments": result.get("assessments", []),
+                "failures": result.get("failures", []),
+                "external_contact_performed": False,
+                "records_mutated": False,
+                "publishing_performed": False,
+            })
             return
 
         if self.path == "/stripe/webhook":

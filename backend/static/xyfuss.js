@@ -202,6 +202,125 @@ async function loadDashboard() {
     }
 }
 
+async function discoverProjectProspects() {
+    const queryInput = document.getElementById("promotionQuery");
+    const summary = document.getElementById("promotionSummary");
+    const results = document.getElementById("promotionResults");
+
+    if (!sessionId) {
+        summary.textContent = "Please sign in again to use project promotion.";
+        showLogin();
+        return;
+    }
+
+    const query = queryInput.value.trim();
+    if (!query) {
+        summary.textContent = "Enter a search description first.";
+        return;
+    }
+    if (query.length > 300) {
+        summary.textContent = "Keep the search description under 300 characters.";
+        return;
+    }
+
+    summary.textContent = "Searching public pages and assessing relevance...";
+    results.replaceChildren();
+
+    try {
+        const response = await fetch("/api/project-promotion/discover", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-Xyfuss-Session": sessionId
+            },
+            body: JSON.stringify({query})
+        });
+        const data = await response.json();
+
+        if (response.status === 401) {
+            sessionStorage.removeItem("xyfuss_session");
+            sessionId = null;
+            summary.textContent = "Your session expired. Please sign in again.";
+            showLogin();
+            return;
+        }
+        if (!response.ok) {
+            summary.textContent = data.error ||
+                "Prospect discovery is unavailable. Check the SearXNG configuration.";
+            return;
+        }
+
+        summary.textContent =
+            "Search " + data.status + " · " +
+            data.candidate_count + " candidates · " +
+            data.review_count + " for review · " +
+            data.draft_count + " draft(s).\n" +
+            "No messages sent. No posts published. No work or lead records changed.";
+
+        for (const item of (data.assessments || [])) {
+            const candidate = item.candidate || {};
+            const assessment = item.assessment || {};
+            const outreach = item.outreach || {};
+            const card = document.createElement("article");
+            card.className = "metric";
+            card.style.marginTop = "12px";
+
+            const heading = document.createElement("h4");
+            heading.textContent = candidate.title || "Untitled public page";
+            card.appendChild(heading);
+
+            const score = document.createElement("p");
+            score.className = "small";
+            score.textContent =
+                "Match: " + (assessment.score ?? 0) + "/100 · " +
+                (assessment.status || "unassessed") +
+                " · Source: " + (candidate.source || "unknown");
+            card.appendChild(score);
+
+            const description = document.createElement("p");
+            description.textContent = candidate.description || "No description supplied by the search source.";
+            card.appendChild(description);
+
+            const candidateUrl = assessment.candidate_url || candidate.url || "";
+            try {
+                const parsed = new URL(candidateUrl);
+                if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+                    const link = document.createElement("a");
+                    link.href = parsed.href;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                    link.textContent = "Open public source";
+                    card.appendChild(link);
+                }
+            } catch (error) {
+                // Invalid links are not rendered as clickable elements.
+            }
+
+            if (outreach.status === "draft" && outreach.draft) {
+                const draftTitle = document.createElement("h5");
+                draftTitle.textContent = "Outreach draft — review before use";
+                card.appendChild(draftTitle);
+
+                const draft = document.createElement("pre");
+                draft.textContent = outreach.draft;
+                draft.style.whiteSpace = "pre-wrap";
+                draft.style.overflowWrap = "anywhere";
+                card.appendChild(draft);
+            }
+
+            results.appendChild(card);
+        }
+
+        if (!(data.assessments || []).length) {
+            const empty = document.createElement("p");
+            empty.textContent = "No candidates were returned. Try a more specific query or check the search provider.";
+            results.appendChild(empty);
+        }
+    } catch (error) {
+        summary.textContent = "Unable to connect to Xyfuss project promotion.";
+    }
+}
+
 async function logout() {
     try {
         if (sessionId) {
