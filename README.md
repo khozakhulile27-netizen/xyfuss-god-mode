@@ -204,7 +204,7 @@ Looking for help with a technical project? I welcome serious project enquiries a
 
 ### Request a Project
 
-To discuss a project, open a GitHub issue in this repository and include:
+To discuss a project, [open the Project Enquiry form](https://github.com/khozakhulile27-netizen/xyfuss-god-mode/issues/new?template=project-enquiry.md) and include:
 
 1. A short description of the problem.
 2. What you need built or fixed.
