@@ -172,7 +172,7 @@ class TestCopilotExecuteEndpoint(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(body["status"], "ok")
         self.assertEqual(body["operation"], "copilot_execute")
-        self.assertEqual(body["result"]["status"], "SUCCESS")
+        self.assertEqual(body["result"]["status"], "COMPLETED")
         self.assertEqual(
             body["result"]["capability_name"],
             "work_discovery",
@@ -190,6 +190,50 @@ class TestCopilotExecuteEndpoint(unittest.TestCase):
         )
 
         self.authentication.logout()
+
+    def test_copilot_execute_work_discovery_reports_failed_status(self):
+        authenticated = self.authentication.login(
+            "endpoint-test-user",
+            "endpoint-test-password-123",
+        )
+        self.assertTrue(authenticated)
+
+        session_id = self.authentication.session_id
+        coordinator = self.kernel.get_service(
+            "work_opportunity_discovery_coordinator"
+        )
+        expected = {
+            "status": "failed",
+            "query": "python data cleaning paid work",
+            "accepted": 0,
+            "failures": 1,
+        }
+
+        with patch.object(
+            coordinator,
+            "discover",
+            return_value=expected,
+        ):
+            status, body = self._request(
+                "POST",
+                "/copilot/execute",
+                {
+                    "capability": "work_discovery",
+                    "action": "discover",
+                    "query": "python data cleaning paid work",
+                },
+                headers={
+                    "X-Xyfuss-Session": session_id,
+                },
+            )
+
+        self.assertEqual(status, 200)
+        self.assertEqual(body["status"], "ok")
+        self.assertEqual(body["result"]["status"], "FAILED")
+        self.assertEqual(body["result"]["result"], expected)
+
+        self.authentication.logout()
+
 
     def test_copilot_execute_coding_work_plan_is_non_mutating(self):
         authenticated = self.authentication.login(
