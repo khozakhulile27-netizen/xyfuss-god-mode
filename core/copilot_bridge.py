@@ -1281,16 +1281,23 @@ class CopilotBridge:
                 "message": str(error),
             }
 
+        executor_status = (
+            str(result.get("status") or "UNKNOWN").strip().upper()
+            if isinstance(result, dict)
+            else "UNKNOWN"
+        )
+
         return {
-            "status": "SUCCESS",
+            "status": executor_status,
             "capability_name": "coding_work",
             "action": action,
             "service": "coding_work_executor",
             "result": result,
             "execution_allowed": False,
             "message": (
-                "Coding plan requested. Any project modification remains "
-                "blocked pending the separate explicit approval workflow."
+                "Coding work status is reported from the controlled executor. "
+                "This Copilot action is planning-only; project modification "
+                "remains unavailable through this route."
             ),
         }
 
