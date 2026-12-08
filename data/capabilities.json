@@ -525,6 +525,26 @@
         "updated": "2026-10-16T17:28:46.556284",
         "metadata": {}
     },
+    "coding_work": {
+        "name": "coding_work",
+        "category": "development",
+        "description": "Prepare coding problem-solving plans through the controlled runtime-workspace executor. Planning only; code changes require a separate explicit approval workflow.",
+        "commands": [],
+        "services": [
+            "coding_work_executor"
+        ],
+        "capabilities": [
+            "coding_work",
+            "plan"
+        ],
+        "status": "available",
+        "created": "2026-12-08T00:00:00",
+        "updated": "2026-12-08T00:00:00",
+        "metadata": {
+            "mutating_actions_enabled": false,
+            "approval_required_for_changes": true
+        }
+    },
     "work_discovery": {
         "name": "work_discovery",
         "category": "business",
