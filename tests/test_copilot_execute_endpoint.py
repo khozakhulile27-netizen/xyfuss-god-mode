@@ -228,7 +228,7 @@ class TestCopilotExecuteEndpoint(unittest.TestCase):
 
         self.assertEqual(status, 200)
         self.assertEqual(body["status"], "ok")
-        self.assertEqual(body["result"]["status"], "SUCCESS")
+        self.assertEqual(body["result"]["status"], "APPROVAL_REQUIRED")
         self.assertEqual(body["result"]["capability_name"], "coding_work")
         self.assertFalse(body["result"]["execution_allowed"])
         self.assertEqual(body["result"]["result"], expected)
@@ -236,6 +236,48 @@ class TestCopilotExecuteEndpoint(unittest.TestCase):
             problem="Find why the example test fails.",
             project_path="data/runtime_workspace/example",
         )
+
+        self.authentication.logout()
+
+    def test_copilot_execute_coding_work_reports_blocked_executor_status(self):
+        authenticated = self.authentication.login(
+            "endpoint-test-user",
+            "endpoint-test-password-123",
+        )
+        self.assertTrue(authenticated)
+
+        session_id = self.authentication.session_id
+        executor = self.kernel.get_service("coding_work_executor")
+        expected = {
+            "status": "BLOCKED",
+            "execution": False,
+            "reason": "No verified repair plan.",
+        }
+
+        with patch.object(
+            executor,
+            "run",
+            return_value=expected,
+        ):
+            status, body = self._request(
+                "POST",
+                "/copilot/execute",
+                {
+                    "capability": "coding_work",
+                    "action": "plan",
+                    "problem": "Investigate a failing test.",
+                    "project_path": "data/runtime_workspace/example",
+                },
+                headers={
+                    "X-Xyfuss-Session": session_id,
+                },
+            )
+
+        self.assertEqual(status, 200)
+        self.assertEqual(body["status"], "ok")
+        self.assertEqual(body["result"]["status"], "BLOCKED")
+        self.assertFalse(body["result"]["execution_allowed"])
+        self.assertEqual(body["result"]["result"], expected)
 
         self.authentication.logout()
 
