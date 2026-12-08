@@ -1362,8 +1362,14 @@ class CopilotBridge:
             **discovery_kwargs
         )
 
+        discovery_status = (
+            str(result.get("status") or "UNKNOWN").strip().upper()
+            if isinstance(result, dict)
+            else "UNKNOWN"
+        )
+
         return {
-            "status": "SUCCESS",
+            "status": discovery_status,
             "capability_name": "work_discovery",
             "action": action,
             "service": "work_opportunity_discovery_coordinator",
