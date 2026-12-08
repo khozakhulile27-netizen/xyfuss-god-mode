@@ -191,6 +191,54 @@ class TestCopilotExecuteEndpoint(unittest.TestCase):
 
         self.authentication.logout()
 
+    def test_copilot_execute_coding_work_plan_is_non_mutating(self):
+        authenticated = self.authentication.login(
+            "endpoint-test-user",
+            "endpoint-test-password-123",
+        )
+        self.assertTrue(authenticated)
+
+        session_id = self.authentication.session_id
+        executor = self.kernel.get_service("coding_work_executor")
+        expected = {
+            "status": "APPROVAL_REQUIRED",
+            "execution": False,
+            "problem_solver": {"status": "SUCCESS"},
+        }
+
+        with patch.object(
+            executor,
+            "run",
+            return_value=expected,
+        ) as mocked_run:
+            status, body = self._request(
+                "POST",
+                "/copilot/execute",
+                {
+                    "capability": "coding_work",
+                    "action": "plan",
+                    "problem": "Find why the example test fails.",
+                    "project_path": "data/runtime_workspace/example",
+                    "approval": {"approved": True},
+                },
+                headers={
+                    "X-Xyfuss-Session": session_id,
+                },
+            )
+
+        self.assertEqual(status, 200)
+        self.assertEqual(body["status"], "ok")
+        self.assertEqual(body["result"]["status"], "SUCCESS")
+        self.assertEqual(body["result"]["capability_name"], "coding_work")
+        self.assertFalse(body["result"]["execution_allowed"])
+        self.assertEqual(body["result"]["result"], expected)
+        mocked_run.assert_called_once_with(
+            problem="Find why the example test fails.",
+            project_path="data/runtime_workspace/example",
+        )
+
+        self.authentication.logout()
+
     def test_copilot_execute_runtime_controller(self):
         authenticated = self.authentication.login(
             "endpoint-test-user",
