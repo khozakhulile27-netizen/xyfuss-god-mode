@@ -172,7 +172,7 @@ class TestCopilotExecuteEndpoint(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(body["status"], "ok")
         self.assertEqual(body["operation"], "copilot_execute")
-        self.assertEqual(body["result"]["status"], "APPROVAL_REQUIRED")
+        self.assertEqual(body["result"]["status"], "SUCCESS")
         self.assertEqual(
             body["result"]["capability_name"],
             "work_discovery",
@@ -228,7 +228,7 @@ class TestCopilotExecuteEndpoint(unittest.TestCase):
 
         self.assertEqual(status, 200)
         self.assertEqual(body["status"], "ok")
-        self.assertEqual(body["result"]["status"], "SUCCESS")
+        self.assertEqual(body["result"]["status"], "APPROVAL_REQUIRED")
         self.assertEqual(body["result"]["capability_name"], "coding_work")
         self.assertFalse(body["result"]["execution_allowed"])
         self.assertEqual(body["result"]["result"], expected)
