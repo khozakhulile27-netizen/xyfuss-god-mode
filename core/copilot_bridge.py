@@ -1221,6 +1221,79 @@ class CopilotBridge:
             "investigation": result,
         }
 
+    def _execute_coding_work(self, capability, action="plan", **kwargs):
+        """
+        Prepare a coding-work plan through the existing controlled executor.
+
+        This adapter deliberately exposes planning only. It never forwards
+        caller-supplied approval data, so this entry point cannot modify a
+        project. A separate, verified approval workflow is required before
+        any repair can be executed.
+        """
+        action = str(action or "plan").strip().lower()
+
+        if action != "plan":
+            return {
+                "status": "UNSUPPORTED_ACTION",
+                "capability_name": "coding_work",
+                "action": action,
+                "message": "Only non-mutating coding plan preparation is enabled.",
+            }
+
+        problem = str(kwargs.get("problem") or "").strip()
+        project_path = kwargs.get("project_path")
+
+        if not problem:
+            return {
+                "status": "INVALID_REQUEST",
+                "capability_name": "coding_work",
+                "action": action,
+                "message": "A coding problem is required.",
+            }
+
+        if not project_path or not str(project_path).strip():
+            return {
+                "status": "INVALID_REQUEST",
+                "capability_name": "coding_work",
+                "action": action,
+                "message": "A runtime-workspace project_path is required.",
+            }
+
+        executor = self.service_registry.get("coding_work_executor")
+        if executor is None:
+            return {
+                "status": "SERVICE_UNAVAILABLE",
+                "capability_name": "coding_work",
+                "action": action,
+                "service": "coding_work_executor",
+            }
+
+        try:
+            result = executor.run(
+                problem=problem,
+                project_path=project_path,
+            )
+        except (TypeError, ValueError) as error:
+            return {
+                "status": "INVALID_REQUEST",
+                "capability_name": "coding_work",
+                "action": action,
+                "message": str(error),
+            }
+
+        return {
+            "status": "SUCCESS",
+            "capability_name": "coding_work",
+            "action": action,
+            "service": "coding_work_executor",
+            "result": result,
+            "execution_allowed": False,
+            "message": (
+                "Coding plan requested. Any project modification remains "
+                "blocked pending the separate explicit approval workflow."
+            ),
+        }
+
     def _execute_work_discovery(
         self,
         capability,
@@ -1958,6 +2031,12 @@ class CopilotBridge:
 
         if name == "opportunity_intelligence":
             return self._execute_opportunity_intelligence(
+                capability,
+                **kwargs
+            )
+
+        if name == "coding_work":
+            return self._execute_coding_work(
                 capability,
                 **kwargs
             )
