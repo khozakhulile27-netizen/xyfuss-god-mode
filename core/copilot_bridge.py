@@ -1874,16 +1874,34 @@ class CopilotBridge:
                     cancel_url=cancel_url,
                 )
 
+            operation_status = {
+                "status": "STATUS_RETRIEVED",
+                "create_order": "ORDER_CREATED",
+                "create_checkout": "CHECKOUT_CREATED",
+            }[action]
+
+            message = {
+                "status": (
+                    "Payment gateway status retrieved. "
+                    "This does not indicate that a payment was received."
+                ),
+                "create_order": (
+                    "Order created. No payment has been confirmed."
+                ),
+                "create_checkout": (
+                    "Checkout session created. Payment remains unconfirmed "
+                    "until a valid provider webhook verifies it."
+                ),
+            }[action]
+
             return {
                 "status": "SUCCESS",
+                "operation_status": operation_status,
                 "capability_name": "payment_management",
                 "action": action,
                 "service": "payment_gateway",
                 "result": result,
-                "message": (
-                    "Payment-management operation executed through "
-                    "the existing PaymentGateway service."
-                ),
+                "message": message,
             }
 
         except (ValueError, RuntimeError, TypeError) as exc:
