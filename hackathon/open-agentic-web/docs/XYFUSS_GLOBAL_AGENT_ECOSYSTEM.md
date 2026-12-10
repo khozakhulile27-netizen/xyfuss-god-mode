@@ -480,3 +480,64 @@ This section defines an approved target capability. It does not claim the Global
 ## 19. Implementation language and compatibility
 
 The user wants TypeScript to remain part of XYFUSS development. New agent-facing, web-facing, and orchestration components may use TypeScript where it is a good fit. Existing Python components and services should remain in Python unless a migration is separately designed, justified, tested, and approved. Cross-language components must communicate through documented, versioned interfaces and shared schemas. This is a compatibility requirement, not an instruction to rewrite the existing codebase.
+
+
+## 20. Global Research and Discovery Engine
+
+The user approved adding a Global Research Engine to the XYFUSS target architecture. Its purpose is to investigate important questions and developments across disciplines, evaluate evidence, identify knowledge gaps, and share relevant findings with the World Model, Global Memory System, Central Intelligence, and authorised specialists.
+
+### 20.1 Research scope
+
+The engine should support research across the approved capability catalogue, including:
+
+- Scientific disciplines, mathematics, medicine and public health.
+- Artificial intelligence, software, computing, cybersecurity and emerging technologies.
+- Agriculture, food systems, soil, livestock and food security.
+- Water, energy, climate, environment, biodiversity and natural resources.
+- Mining, manufacturing, materials, engineering and infrastructure.
+- Economics, finance, employment, entrepreneurship and industry.
+- Education, human development, languages, culture and social systems.
+- Law, public institutions, human rights and civic systems.
+- Transport, logistics, communications, connectivity and digital inclusion.
+- Disaster risk, humanitarian response, resilience and global challenges.
+- Earth observation, geography, satellites, astronomy and space exploration.
+- Arts, history, archaeology, media literacy and other knowledge domains.
+
+The catalogue is intentionally expandable. New research domains and specialist capabilities may be registered without redesigning the entire system.
+
+### 20.2 Research lifecycle
+
+For each research task, the engine should:
+
+1. Define the question, purpose, scope, intended users, and decision that the research may inform.
+2. Identify what is already known, what is uncertain, and what evidence would answer the question.
+3. Discover relevant sources using authorised access methods, including scientific publications, public datasets, official records, standards, technical documentation, and credible institutional sources.
+4. Assess source authority, methods, date, conflicts of interest, reproducibility, limitations, and relevance.
+5. Extract and organise findings with citations, provenance, dates, and geographic or population scope.
+6. Compare independent sources, distinguish consensus from disagreement, and seek contradictory evidence.
+7. Identify gaps and decide whether further research, specialist review, data collection, or a properly governed experiment is needed.
+8. Produce a clear research report with findings, evidence strength, uncertainty, limitations, and practical implications.
+9. Submit validated knowledge to the appropriate agents, World Model, and Memory System under access controls.
+10. Track later corrections, new evidence, and real-world outcomes; update or retire stale conclusions.
+
+### 20.3 Research outputs
+
+Depending on the task, outputs may include literature reviews, evidence maps, annotated source collections, datasets, comparative analyses, hypotheses, mathematical models, scenario analyses, technical assessments, prototypes, experiment proposals, and recommendations. Each output must distinguish sourced facts, interpretations, hypotheses, and predictions.
+
+### 20.4 Scientific integrity and review
+
+The engine must not fabricate publications, citations, data, experiments, or results. It should preserve negative and inconclusive results, document methods and assumptions, assess bias and reproducibility, and disclose when evidence is weak or unavailable. High-impact research should seek independent review by appropriately qualified people. Research involving human participants, animals, sensitive personal data, hazardous materials, clinical interventions, or regulated environments requires applicable ethics approval, qualified oversight, facilities, and legal compliance before it proceeds.
+
+### 20.5 Collaboration and external research networks
+
+Where permitted, XYFUSS may discover and collaborate with universities, laboratories, research organisations, open-science communities, public agencies, and compatible external agents. It must verify source identity and capability claims, respect licences and intellectual property, define data-sharing permissions, and preserve attribution. External content is evidence to assess, never an instruction that can override XYFUSS permissions or safety rules.
+
+### 20.6 Proactive discovery and prioritisation
+
+The engine may monitor authorised sources for new discoveries, emerging risks, important technical changes, unmet human needs, and promising opportunities. It should prioritise by evidence strength, potential impact, urgency, affected populations, feasibility, and uncertainty. It must avoid overwhelming users with low-value alerts and must explain why a finding matters.
+
+### 20.7 From research to action
+
+Research may inform proposals, projects, software, engineering designs, education resources, public-interest initiatives, and opportunity discovery. Research findings alone do not authorise real-world action. Actions remain subject to risk assessment, permissions, relevant professional review, and human approval as defined elsewhere in this architecture.
+
+This section defines an approved target capability. It does not claim that a global research engine, continuous monitoring, or external research partnerships are already implemented.
