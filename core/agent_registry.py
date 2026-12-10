@@ -38,13 +38,13 @@ class AgentRegistry:
         ]
         if missing:
             raise AgentRegistryError(
-                "Missing required agent fields: " + ", ".join(missing)
+                "Missing fields: " + ", ".join(missing)
             )
 
         agent_id = definition["agent_id"]
         if not isinstance(agent_id, str) or not self.AGENT_ID_PATTERN.fullmatch(agent_id):
             raise AgentRegistryError(
-                "agent_id must be 2-64 lowercase letters, numbers, or underscores "
+                "Invalid agent_id: must be 2-64 lowercase letters, numbers, or underscores "
                 "and must start with a letter."
             )
 
