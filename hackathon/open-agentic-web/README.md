@@ -32,8 +32,10 @@ Use Cloudflare Pages with Git integration:
 - Repository: `khozakhulile27-netizen/xyfuss-god-mode`
 - Production branch: `hackathon/open-agentic-web`
 - Root directory: `hackathon/open-agentic-web`
-- Build command: `npm install --no-audit --no-fund && npm run build`
+- Build command: `bash build.sh`
 - Build output directory: `.`
+
+The build script downloads the pinned upstream runtime and runs the official network builder before compiling TypeScript. The generated `runtime/` and `dist/` folders are build outputs.
 
 The `_headers` file enables public cross-origin reads of the manifest, network, discovery, and bridge artifacts. Confirm the actual response headers and public runtime before using the URL in Devpost. GitHub Pages does not provide a configurable custom-header file; Cloudflare Pages reads `_headers`.
 
