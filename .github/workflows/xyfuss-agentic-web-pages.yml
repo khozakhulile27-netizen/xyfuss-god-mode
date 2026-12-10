@@ -22,12 +22,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install TypeScript
+      - name: Build network, runtime, and TypeScript app
         working-directory: hackathon/open-agentic-web
-        run: npm install --no-audit --no-fund
-      - name: Compile TypeScript
-        working-directory: hackathon/open-agentic-web
-        run: npm run build
+        run: bash build.sh
       - name: Run action and network tests
         working-directory: hackathon/open-agentic-web
         run: npm test
