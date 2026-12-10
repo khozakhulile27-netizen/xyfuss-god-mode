@@ -18,18 +18,18 @@ function assessListing(args) {
   const lower = text.toLowerCase();
   const flags = [];
   const checks = [
-    [/\\b(upfront|registration|training|application) fee\\b|pay (to|for) (apply|register|start)/, "The text mentions an upfront or application-related fee. Verify independently and do not pay to access a job."],
-    [/\\b(guaranteed|instant) (income|earnings|profit)\\b/, "The text promises guaranteed or instant earnings. Treat this as an unverified claim."],
-    [/\\b(crypto|bitcoin|wallet address|gift card)\\b/, "The text mentions cryptocurrency or gift cards. Confirm why this is required; do not transfer funds."],
-    [/\\b(password|one-time pin|otp|verification code)\\b/, "The text requests or mentions account credentials or verification codes. Never share passwords or OTPs."],
-    [/\\b(no experience required|earn.{0,20}per day)\\b/, "The listing uses broad earning or eligibility claims. Ask for a written scope, employer identity, and payment terms."]
+    [/\b(upfront|registration|training|application) fee\b|pay (to|for) (apply|register|start)/, "The text mentions an upfront or application-related fee. Verify independently and do not pay to access a job."],
+    [/\b(guaranteed|instant) (income|earnings|profit)\b/, "The text promises guaranteed or instant earnings. Treat this as an unverified claim."],
+    [/\b(crypto|bitcoin|wallet address|gift card)\b/, "The text mentions cryptocurrency or gift cards. Confirm why this is required; do not transfer funds."],
+    [/\b(password|one-time pin|otp|verification code)\b/, "The text requests or mentions account credentials or verification codes. Never share passwords or OTPs."],
+    [/\b(no experience required|earn.{0,20}per day)\b/, "The listing uses broad earning or eligibility claims. Ask for a written scope, employer identity, and payment terms."]
   ];
   for (const [pattern, message] of checks) if (pattern.test(lower)) flags.push(message);
   const missing = [];
-  if (!/https?:\\/\\//.test(text)) missing.push("A source URL that leads to the original listing.");
-  if (!/\\b(company|employer|client|organisation|organization)\\b/i.test(text)) missing.push("A verifiable employer or client name.");
-  if (!/\\b(pay|payment|paid|rate|salary|budget|fee)\\b/i.test(text)) missing.push("Written compensation, payment timing, and payment method.");
-  if (!/\\b(deadline|due|hours|week|month|date)\\b/i.test(text)) missing.push("A clear deadline, schedule, or expected time commitment.");
+  if (!/https?:\/\//.test(text)) missing.push("A source URL that leads to the original listing.");
+  if (!/\b(company|employer|client|organisation|organization)\b/i.test(text)) missing.push("A verifiable employer or client name.");
+  if (!/\b(pay|payment|paid|rate|salary|budget|fee)\b/i.test(text)) missing.push("Written compensation, payment timing, and payment method.");
+  if (!/\b(deadline|due|hours|week|month|date)\b/i.test(text)) missing.push("A clear deadline, schedule, or expected time commitment.");
   return {
     ok: true,
     assessment_type: "Preliminary text screening only",
