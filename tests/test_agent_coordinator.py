@@ -37,16 +37,29 @@ def make_message():
     }
 
 
+def make_response(agent_id="education", task_id="task-001"):
+    return {
+        "task_id": task_id,
+        "agent_id": agent_id,
+        "status": "completed",
+        "summary": "A beginner learning pathway is available.",
+        "findings": [{"claim": "Start with safety fundamentals", "evidence": []}],
+        "limitations": [],
+        "risk_flags": [],
+        "recommended_next_step": "Review the pathway.",
+        "requires_human_approval": False,
+        "created_at": "2026-12-10T00:00:00Z",
+    }
+
+
 def test_dispatch_calls_only_the_registered_recipient_handler():
     coordinator = AgentCoordinator(make_registry())
     received = []
-    coordinator.register_handler("education", lambda message: received.append(message) or {
-        "status": "completed"
-    })
+    coordinator.register_handler("education", lambda message: received.append(message) or make_response())
 
     result = coordinator.dispatch(make_message())
 
-    assert result == {"status": "completed"}
+    assert result["status"] == "completed"
     assert len(received) == 1
     assert received[0]["recipient_agent"] == "education"
 
@@ -55,7 +68,7 @@ def test_unknown_agent_cannot_register_a_handler():
     coordinator = AgentCoordinator(make_registry())
 
     with pytest.raises(AgentCoordinatorError, match="Unknown agent"):
-        coordinator.register_handler("cash", lambda message: {})
+        coordinator.register_handler("cash", lambda message: make_response())
 
 
 def test_non_callable_handler_is_rejected():
@@ -67,16 +80,16 @@ def test_non_callable_handler_is_rejected():
 
 def test_duplicate_handler_registration_is_rejected():
     coordinator = AgentCoordinator(make_registry())
-    coordinator.register_handler("education", lambda message: {})
+    coordinator.register_handler("education", lambda message: make_response())
 
     with pytest.raises(AgentCoordinatorError, match="already registered"):
-        coordinator.register_handler("education", lambda message: {})
+        coordinator.register_handler("education", lambda message: make_response())
 
 
 def test_invalid_message_is_rejected_before_handler_runs():
     coordinator = AgentCoordinator(make_registry())
     called = []
-    coordinator.register_handler("education", lambda message: called.append(True) or {})
+    coordinator.register_handler("education", lambda message: called.append(True) or make_response())
     message = make_message()
     message["schema_version"] = "99"
 
@@ -105,17 +118,33 @@ def test_handler_failure_is_wrapped_as_coordinator_error():
         coordinator.dispatch(make_message())
 
 
-def test_handler_must_return_a_dictionary():
+def test_invalid_handler_response_is_rejected():
     coordinator = AgentCoordinator(make_registry())
-    coordinator.register_handler("education", lambda message: "done")
+    coordinator.register_handler("education", lambda message: {"status": "completed"})
 
-    with pytest.raises(AgentCoordinatorError, match="must return a dictionary"):
+    with pytest.raises(AgentCoordinatorError, match="Agent response rejected"):
+        coordinator.dispatch(make_message())
+
+
+def test_response_for_wrong_task_is_rejected():
+    coordinator = AgentCoordinator(make_registry())
+    coordinator.register_handler("education", lambda message: make_response(task_id="other-task"))
+
+    with pytest.raises(AgentCoordinatorError, match="task_id does not match"):
+        coordinator.dispatch(make_message())
+
+
+def test_response_from_wrong_agent_is_rejected():
+    coordinator = AgentCoordinator(make_registry())
+    coordinator.register_handler("education", lambda message: make_response(agent_id="talent"))
+
+    with pytest.raises(AgentCoordinatorError, match="agent_id does not match"):
         coordinator.dispatch(make_message())
 
 
 def test_handler_can_be_unregistered_without_removing_agent():
     coordinator = AgentCoordinator(make_registry())
-    coordinator.register_handler("education", lambda message: {})
+    coordinator.register_handler("education", lambda message: make_response())
     assert coordinator.has_handler("education")
 
     assert coordinator.unregister_handler("education") is True
