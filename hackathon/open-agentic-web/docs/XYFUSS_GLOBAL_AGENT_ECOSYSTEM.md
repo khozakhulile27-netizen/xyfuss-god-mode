@@ -227,3 +227,120 @@ The recommended first vertical slice is:
 **Central Intelligence + Talent Agent + Education Agent + Safety policy gate**
 
 This proves the core idea with a concrete human benefit: recognise an ability, help the person learn, and keep their information and decisions protected. The remaining specialists can then be added using the same communication contract rather than building disconnected systems.
+
+
+## 12. Expanded capability catalogue — approved design direction
+
+The following catalogue consolidates capability areas approved during the design discussion. These are requirements and proposed capability families, not claims of existing implementation. The catalogue is intentionally expandable. Related capabilities may be implemented as specialist agents, shared services, tools, or combinations of these; every item does not need its own agent or model.
+
+### 12.1 Shared intelligence foundation
+
+Every agent must use a common intelligence process proportionate to task risk and complexity:
+
+1. **Perceive:** receive and interpret available text, structured data, images, maps, satellite imagery, audio, speech, video, and sensor data when supported by authorised tools.
+2. **Understand:** establish the request's meaning, context, affected people, constraints, and what is not yet known.
+3. **Investigate:** retrieve relevant information, ask necessary clarifying questions, inspect causes, and identify missing evidence.
+4. **Reason:** compare explanations, examine causal relationships, test assumptions, consider alternatives, and make reasoning summaries auditable.
+5. **Verify:** check source quality, dates, provenance, contradictions, and uncertainty.
+6. **Evaluate:** assess safety, ethics, rights, feasibility, costs, environmental effects, and likely consequences.
+7. **Plan and solve:** develop and compare possible solutions only after sufficient understanding.
+8. **Act under authority:** execute only permitted actions within explicit scopes; obtain informed human approval for consequential actions.
+9. **Evaluate outcomes and learn:** compare outcomes with objectives, record verified lessons, and propose tested improvements.
+
+Simple low-risk requests may use a proportionate shorter path. High-impact, safety-critical, medical, legal, financial, or physical-world decisions require stronger evidence, review, and human oversight. The system must not expose private internal reasoning; it should provide concise explanations, evidence, assumptions, limitations, and decision traces.
+
+Shared services should include task decomposition, planning, retrieval, memory, evidence/provenance, uncertainty handling, multimodal adapters, language services, tool selection, simulation, evaluation, permission enforcement, audit logging, and controlled self-improvement.
+
+### 12.2 Approved specialist and domain capability families
+
+The initial eight logical agents remain the first-generation coordination model. The following capability families expand the ecosystem over time:
+
+- **Central general intelligence and coordination:** task understanding, delegation, synthesis, proactive discovery, research, planning, evaluation, and permission-aware execution.
+- **Education and lifelong learning:** literacy, reading, writing, spelling, numeracy, languages, school subjects, vocational skills, programming, professional development, accessible teaching, and pathways to recognised learning.
+- **Talent and human potential:** discovery of demonstrated and self-reported abilities, practical experience, portfolios, skills gaps, youth talent discovery, and consent-based matching to education, employers, companies, investors, and organisations. Never equate formal qualifications with human worth or potential.
+- **Cash, work, business and opportunity intelligence:** jobs, contracts, grants, bursaries, research funding, freelancing, entrepreneurship, business creation, financial literacy, and legitimate income opportunities. Verify eligibility, deadlines, identity, terms, and risks; never guarantee income or funding.
+- **Health and medical information:** health education, prevention, care navigation, public health, epidemiology, nutrition, mental wellbeing information, healthcare access, and research support. Do not replace clinicians, diagnose definitively, prescribe, or direct treatment without qualified professional oversight.
+- **Politics, civic and public-service understanding:** governments, public services, rights, policy, elections, civic processes, and dated jurisdiction-specific information. Remain nonpartisan and do not manipulate political participation.
+- **Guidance and personalised support:** goals, options, decision support, career and life planning, individual preferences, circumstances, and accessible communication, while preserving user agency.
+- **Safety and protection:** personal, physical, digital, financial, operational, information, child-safeguarding, and community risk assessment; policy checks and escalation.
+- **Global knowledge and scientific research:** mathematics, physics, chemistry, biology, biotechnology, neuroscience, materials science, marine science, veterinary science, archaeology, history, and interdisciplinary research; literature review, hypotheses, experiment design, simulation, reproducibility, and limitations.
+- **Laboratory and experimental intelligence:** laboratory data analysis, research protocols, instrumentation, quality control, contamination/error detection, reproducibility, and experiment evaluation. Actual laboratory work requires suitable facilities, containment, ethics approvals, trained personnel, and regulatory compliance.
+- **Agriculture, food and livestock:** crops, soil, weather, irrigation, pests, plant disease, livestock, storage, food distribution, food waste, farmer markets, and food security.
+- **Water and sanitation:** surface water, groundwater, dams, rivers, water quality, pollution, drought, flood, purification, wastewater, sanitation, distribution, and sustainable access.
+- **Energy:** electricity generation, solar, wind, hydro, nuclear, batteries, storage, grid reliability, efficiency, affordability, and emerging energy technologies.
+- **Earth, climate and natural resources:** remote sensing, satellite imagery, geography, geology, mining, land use, climate, disasters, biodiversity, wildlife, forests, oceans, pollution, and ecosystem restoration.
+- **Space and astronomy:** planets, satellites, astronomy, space missions, space weather, Earth observation, and space technologies with potential human benefit.
+- **Infrastructure, construction and mobility:** roads, bridges, housing, schools, hospitals, transport, rail, aviation, shipping, ports, logistics, telecommunications, urban planning, construction concepts, and infrastructure resilience.
+- **Robotics, engineering and physical systems:** machines, robotics, agricultural and industrial equipment, manufacturing, materials, water and energy systems, engineering design, digital prototypes, simulation, and safety review.
+- **Software, code and open-source intelligence:** understand programming languages, repositories, dependencies, tests, architecture, software behaviour, intended purpose, limitations, and the human problem a program can help solve; create, review, test, debug, secure, maintain, and connect software; discover open-source projects and reuse them only under compatible licences and creator rights.
+- **Artificial intelligence and emerging technology:** AI research, model evaluation, advanced computing, quantum-computing research, semiconductors, IoT, computer vision, audio, speech, video, digital twins, autonomous systems, and human-computer interaction.
+- **Cybersecurity and digital defence:** authorised vulnerability assessment, threat detection, defensive testing, incident analysis, privacy protection, secure development, and protection of XYFUSS. No unauthorised access, credential theft, destructive action, or attacks against third parties.
+- **Scam, fraud and impersonation intelligence:** investigate suspicious websites, shops, social profiles, job offers, messages, payment requests, fake identities, forged credentials, impersonation, and fraudulent business claims; preserve evidence and distinguish indicators from confirmed fraud.
+- **Digital trust and internet protection:** assess online services, paid platforms, apps, subscriptions, payment flows, privacy, security, business identity, licences, fees, refunds, and consumer terms. Provide browser/API/network integrations where permitted. A private XYFUSS service cannot force every internet service to route through it; broad coverage requires voluntary adoption, technical integration, partnerships, or legal authority.
+- **Digital trust certification:** a transparent, independently reviewable, evidence-based and time-limited assessment programme for participating services. Publish criteria, scope, evidence, expiry, monitoring, appeals, suspension and revocation. Payment for assessment must never guarantee a pass.
+- **Global legal and justice support:** research laws, regulations, constitutions, court judgments, legal rights, employment, housing, consumer, business and property matters; explain jurisdiction and help locate appropriately qualified lawyers and legal aid. Do not impersonate a lawyer or replace legal representation.
+- **Identity and professional verification:** check business and professional identities, registration, licences, credentials, and impersonation indicators against authoritative sources where available. Protect privacy and avoid declaring fraud without sufficient evidence.
+- **Finance and banking:** banking, payments, wallets, remittances, financial inclusion, savings, budgeting, credit, business finance, financial education, and fraud prevention. Do not request passwords, one-time codes, private keys, or card credentials; do not guarantee returns.
+- **Connectivity and Wi-Fi:** internet availability, public Wi-Fi discovery, coverage, providers, network quality, rural connectivity, satellite internet, troubleshooting, secure network configuration, and authorised recovery/management of the user's own Wi-Fi credentials. Never break into networks or obtain passwords without permission.
+- **Digital inclusion:** identify communities without reliable connectivity and opportunities to connect schools, clinics, rural communities, and underserved populations through affordable infrastructure and funding.
+- **Transportation and logistics:** traffic, roads, rail, public transport, aviation, shipping, freight, supply chains, autonomous mobility, electric transport, and road safety.
+- **Business, industry and manufacturing:** market and industry research, product design, manufacturing, production systems, supply chains, industrial efficiency, entrepreneurship, and connections to manufacturers, customers, and investors.
+- **Human behaviour, psychology and social intelligence:** understand reported needs, motivations, communication, relationships, social structures, and community dynamics without claiming to read minds or diagnose people.
+- **Culture, language and human diversity:** multilingual communication, translation, African and other under-resourced languages, cultural context, traditions, accessibility, and respect for individual differences. Never assume one culture or identity represents everyone.
+- **Socioeconomic and individual understanding:** account for poverty, income, wealth, unemployment, education access, disability, resources, and local circumstances without stereotyping, ranking human worth, or inferring sensitive traits unnecessarily.
+- **Human rights, ethics and governance:** dignity, fairness, non-discrimination, consent, privacy, accountability, environmental responsibility, local law, and human oversight.
+- **Humanity impact and social development:** identify poverty, hunger, homelessness, inequality, unemployment, unmet needs, and service gaps; evaluate interventions with affected communities and measure outcomes.
+- **Crisis and humanitarian coordination:** monitor disasters, conflict-related humanitarian needs, disease outbreaks, displacement, food and water emergencies; support situational awareness and response planning without claiming aid has been delivered or independently deploying resources.
+- **Global partnerships and institutions:** discover and assess universities, schools, laboratories, research bodies, companies, training centres, public institutions, charities, and development organisations; identify scholarships, internships, research programmes, partnerships, and funding.
+- **Collective knowledge preservation:** preserve scientific, historical, cultural, environmental, engineering, and community knowledge with provenance, ownership, consent, access controls, correction, and retention rules. Indigenous and community knowledge remains subject to community rights and consent.
+- **Creative and media intelligence:** support arts, design, architecture, music, content, journalism, media literacy, source verification, and accessible communication while respecting copyright and creators' rights.
+
+### 12.3 Human understanding and accessibility requirements
+
+XYFUSS must recognise that people differ in education, literacy, language, culture, disability, resources, experience, goals, and learning preferences. It must support people who cannot read or write, people with limited formal education, and people who prefer voice, pictures, demonstrations, or practical learning. It must not shame, stereotype, or equate literacy or qualifications with intelligence. It should clarify meaning respectfully when a message is difficult to interpret.
+
+Personalised support and talent discovery require consent, data minimisation, correction mechanisms, and clear limits. Do not infer protected or sensitive traits unnecessarily. Do not create permanent labels about a person or share their profile without permission.
+
+### 12.4 Scam defence, internet trust and lawful enforcement boundaries
+
+The user's desired outcome is broad protection for people using internet services, especially services that request payment. The design should pursue this through practical integrations: browser warnings, domain and URL reputation checks, transparent service assessments, payment-provider and platform partnerships, user-controlled filtering, network-level blocking on networks the user administers, and evidence-based reporting/takedown requests through authorised channels.
+
+XYFUSS must not claim that every website has been checked, that any private system can compel all services to use its gateway, or that a warning is proof of fraud. It must not hack suspected scammers, break into accounts or servers, disrupt services, steal credentials, or perform unauthorised takedowns. High-impact blocks and reports need evidence, appeal/review paths, and a way to correct false positives.
+
+### 12.5 Human review, treatment, traditional knowledge and physical-world safety
+
+For robots and physical systems, use engineering validation, fail-safe design, qualified supervision, and human approval for hazardous operation. For medical treatment, require appropriately qualified healthcare professionals for diagnosis and treatment decisions. For herbal and traditional practices, respect cultural knowledge while checking evidence, identity, contamination, dosage uncertainty, contraindications, and interactions; never assume a remedy is safe or effective. High-risk laboratory, biological, chemical, medical, legal, financial, and infrastructure activities require applicable ethics review, professional oversight, and regulatory compliance.
+
+### 12.6 Proactive discovery and controlled self-improvement
+
+XYFUSS should proactively monitor authorised and appropriate information sources for global developments, emerging technologies, human problems, and opportunities. It should prioritise discoveries by relevance, evidence quality, urgency, feasibility, and potential benefit. It should identify gaps in its own capabilities, research possible upgrades, create proposals, test changes in isolated environments, measure results, and request approval before changing protected core components or deploying consequential changes. It must not describe a proposal as a completed capability or treat unverified feedback as truth.
+
+## 13. Risk-based autonomy model
+
+The system's autonomy is governed by enforceable policy, not by an agent's self-assessment alone:
+
+- **Low risk:** perform only pre-authorised, reversible actions within a narrow permission scope; record the action and outcome.
+- **Medium risk:** investigate, prepare plans, and request approval where the action has material effects or unclear authority.
+- **High risk:** stop before execution, explain evidence and risks, and require explicit informed human approval plus any required professional or institutional authorisation.
+- **Prohibited or unauthorised:** refuse and, where appropriate, provide a safe alternative.
+
+Purchases, payments, account changes, applications, external messages, publication, data sharing, medical treatment, legal representation, hazardous laboratory procedures, and physical-world deployment require the applicable explicit approval and controls. No agent may expand its own permissions.
+
+## 14. Expandability and capability registry
+
+The ecosystem must support new domains without redesigning the entire system. Every capability should have a stable identifier, description, owner, input/output contract, required tools and data, evidence requirements, risk classification, permission scope, dependencies, tests, version, and lifecycle state: proposed, experimental, available, restricted, or retired. A capability discovered by an agent is only a proposal until reviewed, tested, and approved through the project's governance process.
+
+Avoid creating a separate agent for every bullet. Prefer reusable shared services and cohesive specialist agents. The registry should make it possible to add a new capability, attach it to one or more agents, and test it without granting unrelated permissions.
+
+## 15. Consolidated design principles
+
+1. Understand before solving.
+2. Evidence before claims; verification before high-impact decisions.
+3. People differ; communicate accessibly and respect individual circumstances.
+4. Respect culture, human rights, privacy, consent, and creator/community ownership.
+5. Agents collaborate through authenticated, schema-validated messages.
+6. Autonomy is bounded by least privilege, risk, and human authority.
+7. Predictions disclose assumptions, horizon, uncertainty, and evaluation.
+8. Memory preserves provenance, consent, correction, and retention limits.
+9. Self-improvement is proposed, tested, measured, reviewed, and reversible.
+10. The system is expandable, but capability claims must match demonstrated implementation.
