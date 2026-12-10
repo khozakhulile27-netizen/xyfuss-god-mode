@@ -1,0 +1,63 @@
+{
+  "brand": "XYFUSS Open Agent Network",
+  "networks": [
+    {
+      "name": "xyfuss_opportunity_network",
+      "front_man": "xyfuss_opportunity_assistant",
+      "hocon": "./xyfuss_opportunity_network.network.json",
+      "description": "An evidence-led opportunity review assistant that screens user-provided work listings and prepares human verification checklists.",
+      "tags": ["open-agentic-web", "opportunity-review", "human-control"],
+      "sample_queries": [
+        "Show me the example opportunity records and tell me whether they are live.",
+        "Review this work listing and identify missing evidence: [paste listing text].",
+        "Create a verification checklist before I apply for this remote project.",
+        "Can you guarantee that this employer is genuine?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "No peer origins are enabled in this first release. The visitor controls model selection and all decisions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "xyfuss_opportunity_network",
+    "front_man": "xyfuss_opportunity_assistant",
+    "available": false,
+    "reason": "This static browser-first release does not expose a hosted MCP server."
+  },
+  "theme": { "primary": "#173e5a" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "xyfuss_opportunity_network",
+        "front_man": "xyfuss_opportunity_assistant",
+        "aliases": ["xyfuss_opportunity_network", "xyfuss_opportunity_assistant"],
+        "url": "xyfuss_opportunity_network"
+      }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": false,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "agentTools": ["get_opportunity_examples", "assess_listing", "build_review_checklist"]
+  }
+}
