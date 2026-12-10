@@ -68,7 +68,8 @@ class AgentMessageValidator:
             if agent_registry is not None and not agent_registry.exists(value):
                 raise AgentMessageError(f"Unknown {field}: {value}")
 
-        if message["message_type"] not in cls.MESSAGE_TYPES:
+        message_type = message["message_type"]
+        if not isinstance(message_type, str) or message_type not in cls.MESSAGE_TYPES:
             raise AgentMessageError("Unsupported message_type.")
 
         created_at = message["created_at"]
