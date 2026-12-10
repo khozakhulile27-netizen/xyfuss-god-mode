@@ -24,7 +24,7 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "No peer origins are enabled in this first release. The visitor controls model selection and all decisions."
+    "note": "No outbound peer origins are enabled in this release. The public read-only bridge can be called by other agent sites; the visitor controls model selection and all decisions."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
@@ -58,6 +58,7 @@
   "actions": {
     "version": 1,
     "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
     "agentTools": ["get_opportunity_examples", "assess_listing", "build_review_checklist"]
   }
 }
