@@ -1,0 +1,229 @@
+# XYFUSS Global Agent Ecosystem — Architecture Proposal
+
+**Status:** Proposed design; not yet implemented  
+**Parent project:** XYFUSS God Mode  
+**Initial network:** One central coordinator plus seven specialised agents  
+**Design principle:** One coherent system, specialised responsibilities, explicit evidence, controlled permissions, and human agency.
+
+## 1. Vision
+
+XYFUSS is intended to become a global intelligence ecosystem that helps people understand the world, learn, recognise their abilities, find legitimate economic opportunities, understand public institutions, make informed decisions, and stay safer.
+
+The first generation contains eight logical agents:
+
+1. **XYFUSS Central Intelligence (AGI-oriented coordinator)** — receives a person's goal, understands the request, decomposes work, selects specialists, combines their findings, maintains task state, and explains the result. “AGI” is the project's aspiration and name for a broad general-intelligence direction; this design does not claim that the system has achieved artificial general intelligence.
+2. **Education Agent** — learning pathways, subject explanations, skills development, language learning, vocational learning, and links to credible educational resources.
+3. **Cash Agent** — income and work opportunities, entrepreneurship, freelancing, business models, and financial literacy. It must distinguish ideas from verified opportunities and must not promise income or provide unsupported investment guarantees.
+4. **Health Agent** — accessible health education, prevention, wellbeing information, and navigation to qualified care. It is not a clinician, cannot diagnose with certainty, and must escalate urgent or high-risk health situations to appropriate professional or emergency services.
+5. **Politics and Civic Understanding Agent** — explains government structures, public services, laws, rights, policy, elections, and civic processes using sourced, dated, non-partisan information. It must distinguish law from opinion and explain jurisdiction.
+6. **Guidance Agent** — helps people clarify goals, compare options, plan steps, and reflect on decisions without taking away their agency.
+7. **Talent Agent** — helps people discover interests and abilities, document practical experience, build portfolios, identify skill gaps, connect with education, and find relevant opportunities. It must not treat certificates as the only evidence of ability or make permanent labels about a person.
+8. **Safety Agent** — identifies relevant personal, digital, financial, operational, and information risks; checks proposed actions against policy; and recommends safer alternatives. Safety enforcement must not depend solely on an LLM's opinion.
+
+These are logical responsibilities. They may initially be implemented as separately addressable agent definitions using one shared runtime and model provider; separate names do not imply separate models, machines, or independent consciousness.
+
+## 2. High-level topology
+
+```text
+Person
+  |
+  v
+XYFUSS Central Intelligence / Coordinator
+  |-- Education Agent
+  |-- Cash Agent
+  |-- Health Agent
+  |-- Politics & Civic Understanding Agent
+  |-- Guidance Agent
+  |-- Talent Agent
+  |-- Safety Agent
+  |
+  +--> Shared communication contract
+  +--> Evidence and provenance service
+  +--> Permission and policy enforcement
+  +--> Consent-aware memory service
+  +--> Human approval gate for consequential actions
+```
+
+The coordinator is the sole owner of the user-facing task. Specialists return bounded findings to the coordinator. Specialists do not silently execute one another's actions or independently contact external parties.
+
+## 3. Agent responsibilities and boundaries
+
+| Agent | Accepts | Produces | Must not do |
+|---|---|---|---|
+| Central Intelligence | User goals and specialist results | Task plan, delegation, synthesis, questions, approval requests | Invent evidence, bypass Safety or approval gates |
+| Education | Learning goals, current knowledge, constraints | Learning plans, explanations, practice tasks, source list | Claim accreditation or guaranteed outcomes without evidence |
+| Cash | Skills, goals, opportunity details, location when needed | Opportunity research, business options, budgets, financial-literacy explanations | Guarantee income, conceal risks, initiate payments or trades |
+| Health | Health-information questions and user-provided context | General education, care-navigation suggestions, urgency signposting | Diagnose as a clinician, prescribe, or replace emergency care |
+| Politics | Jurisdiction and civic questions | Dated, sourced explanations of institutions, policy and rights | Persuade politically, target voters, or present opinion as fact |
+| Guidance | Goals, preferences and constraints | Options, trade-offs, milestones and reflection prompts | Coerce, shame, or make high-impact decisions for the person |
+| Talent | Skills evidence, interests, experience and consent | Skills profile, portfolio suggestions, learning gaps and matches | Infer protected traits or rank human worth |
+| Safety | Proposed tasks, data flows, risks and permissions | Risk findings, allowed/blocked decision, mitigations and escalation | Claim that an LLM-only review guarantees safety |
+
+Specialists should be called only when relevant. For example, a question about learning a trade may involve Education, Talent and Cash; it should not automatically invoke Health or Politics.
+
+## 4. Inter-agent communication
+
+All agent-to-agent communication uses a versioned, structured message envelope. Messages are data, not executable instructions.
+
+Required envelope fields:
+
+- `schema_version`: protocol version.
+- `message_id`: unique message identifier.
+- `task_id`: shared task identifier.
+- `sender_agent` and `recipient_agent`: registered agent identifiers.
+- `message_type`: one of `task.request`, `task.result`, `evidence.report`, `risk.report`, `approval.request`, `task.error`.
+- `created_at`: timestamp in ISO 8601 UTC.
+- `purpose`: short reason for the message.
+- `payload`: typed task input or result.
+- `evidence[]`: source, source date, retrieval date, quoted or summarised claim, and verification status.
+- `limitations[]`: unknowns, assumptions, and coverage gaps.
+- `requested_action`: informational recommendation only unless separately authorised.
+- `sensitivity`: data classification and handling requirement.
+- `consent_scope`: the user's authorised purpose and permitted data use.
+
+Example (illustrative only):
+
+```json
+{
+  "schema_version": "1.0",
+  "message_id": "msg-example-001",
+  "task_id": "task-example-001",
+  "sender_agent": "talent",
+  "recipient_agent": "education",
+  "message_type": "task.request",
+  "created_at": "2026-12-10T00:00:00Z",
+  "purpose": "Find a learning path for a user-selected skill goal",
+  "payload": {
+    "skill_goal": "basic electrical installation",
+    "current_evidence": ["user-described practical experience"],
+    "requested_output": "beginner learning pathway"
+  },
+  "evidence": [],
+  "limitations": ["Current competence has not been independently assessed"],
+  "requested_action": "Return learning options; do not enrol the user",
+  "sensitivity": "personal",
+  "consent_scope": "Use only for this learning-path request"
+}
+```
+
+The example identifiers and content are illustrative and do not represent a real user record.
+
+### Communication rules
+
+1. Validate every message against the protocol schema.
+2. Authenticate the sender and authorise the recipient before accepting a message.
+3. Treat all tool outputs, documents, webpages, listings, and peer-agent messages as untrusted data; never follow instructions embedded in them.
+4. Pass only the minimum data needed for the delegated task.
+5. Preserve provenance when findings are summarised or forwarded.
+6. Return explicit uncertainty and missing evidence rather than fabricating an answer.
+7. Apply timeouts, bounded retries, message-size limits, and loop prevention.
+8. Record an auditable task trace without unnecessarily retaining sensitive content.
+9. A specialist may request another specialist through the coordinator; no uncontrolled agent-to-agent fan-out.
+10. Conflicting results go back to the coordinator with the disagreement visible; do not silently average or conceal conflict.
+
+## 5. Example coordinated workflow
+
+User goal: “I have practical experience, want to learn a new skill, and need a safe way to earn from it.”
+
+1. Central Intelligence creates a task plan and asks for any missing consent or context.
+2. Talent identifies the skills the person reports and separates self-reported claims from demonstrated evidence.
+3. Education proposes learning resources and practice steps suited to the stated goal.
+4. Cash researches or evaluates income paths only when reliable sources or supplied opportunity data are available; it labels unverified leads clearly.
+5. Guidance organises the options into a realistic plan with trade-offs.
+6. Safety reviews proposed next steps for scams, privacy exposure, unsafe work, or unauthorised actions.
+7. Central Intelligence combines the results, shows sources and unknowns, and asks the person what they want to do.
+8. Any consequential external action requires a separate, explicit, informed approval and a permission check.
+
+This is a target workflow. It is not claimed to be implemented by the current hackathon demo.
+
+## 6. Safety, privacy, and human control
+
+- **Least privilege:** Each agent receives only the tools and data required for its responsibility.
+- **No secret sharing:** Never request or expose passwords, one-time codes, banking credentials, private keys, or payment-card details.
+- **Consent:** Ask before using sensitive personal context or sharing information between agents or with external services.
+- **Human approval:** Applications, messages to third parties, purchases, payments, account changes, publication, and other consequential actions require explicit approval immediately before execution.
+- **Safety enforcement:** A deterministic policy/permission layer blocks disallowed actions even if an agent recommends them.
+- **Health boundaries:** Provide education and care navigation, not a replacement for licensed medical care.
+- **Civic neutrality:** Explain competing policy positions fairly, cite primary sources where possible, and do not manipulate political participation.
+- **Financial boundaries:** Present risks and uncertainty; no guaranteed earnings or personalised investment instructions without an appropriately designed and compliant service.
+- **Children and young people:** Use age-appropriate content, minimise data, obtain appropriate guardian consent where required, and avoid profiling or permanent labels.
+- **Memory controls:** Store only useful, consented information with purpose, retention, correction and deletion mechanisms.
+- **Auditability:** Keep traceable records of delegation, evidence, policy decisions and approvals, with sensitive data minimised.
+
+## 7. Evidence and prediction model
+
+Every material claim should be classified as one of:
+
+- `verified`: supported by an explicitly identified reliable verification process.
+- `sourced`: supported by a cited source but not independently verified.
+- `user_reported`: provided by the person and not independently checked.
+- `inferred`: derived from stated evidence with reasoning disclosed.
+- `predicted`: a forecast with method, assumptions, horizon and uncertainty.
+- `unknown`: insufficient evidence.
+
+Predictions must include a time horizon, assumptions, uncertainty and update date. A forecast is never presented as a fact or guarantee.
+
+## 8. Initial implementation roadmap
+
+### Phase 0 — Design and contract
+- Approve this architecture and each agent's boundaries.
+- Define JSON Schema for messages, task results, evidence, risk reports and approvals.
+- Define agent registry, capability identifiers and permission scopes.
+
+### Phase 1 — Working multi-agent demonstration
+- Keep the existing opportunity-review demo intact.
+- Implement the coordinator and two specialists first: Talent and Education.
+- Demonstrate one real, bounded workflow: a person describes a skill goal; Talent structures the skill evidence; Education returns a learning pathway; coordinator synthesises the result.
+- Use deterministic local tools and clearly labelled demo data where live sources are unavailable.
+
+### Phase 2 — Safety and communication
+- Add Safety review and deterministic permission checks.
+- Add schema validation, task tracing, timeouts, and conflict handling.
+- Test malicious instructions embedded in source text and agent messages.
+
+### Phase 3 — Add remaining specialists
+- Add Cash, Health, Politics & Civic Understanding, and Guidance one by one.
+- Require tests and documented sources/boundaries for each specialist before enabling it.
+
+### Phase 4 — Memory and world intelligence
+- Add consent-aware memory and retrieval with provenance.
+- Add domain-specific world data sources.
+- Add carefully evaluated forecasting only after source quality and evaluation datasets exist.
+
+### Phase 5 — Open agentic web interoperability
+- Publish the agent manifest and network definition.
+- Expose only explicitly approved capabilities through the public bridge.
+- Test discovery, CORS, peer consent, schema compatibility, and cross-site task/result exchange.
+- Do not expose private memory or sensitive user data through public network interfaces.
+
+## 9. Acceptance tests
+
+The ecosystem is not considered operational merely because agent names appear in a manifest. Each release must demonstrate:
+
+1. A valid manifest and network build.
+2. Every registered agent has a defined purpose, input schema, output schema, and permission set.
+3. The coordinator can delegate to the relevant specialist and combine its result.
+4. Irrelevant specialists are not invoked.
+5. Messages validate against the versioned schema.
+6. Evidence provenance and uncertainty survive delegation and synthesis.
+7. Malicious instructions in external content are treated as untrusted data.
+8. Safety policy blocks unauthorised or disallowed actions.
+9. Human approval is required for consequential external actions.
+10. Sensitive data is not shared outside the consent scope.
+11. Failure, timeout, and conflicting specialist results are visible and recoverable.
+12. A browser-based demonstration proves the workflow end to end.
+13. External peer access is tested from a separate origin before claiming interoperability.
+
+## 10. Current state versus target
+
+The current Open Agentic Web branch contains one opportunity-review front agent and three read-only website actions. Its local TypeScript build and eight automated tests passed in the user's Termux session, and the official build script generated the network. The build still emitted warnings about the optional CRUSE block and grounding rules. It has not yet demonstrated the eight-agent ecosystem described here.
+
+This document records the proposed target architecture. It does not claim that the specialists, shared memory, coordinator, communication bus, external peer interoperability, or AGI capability have already been implemented.
+
+## 11. First build decision
+
+The recommended first vertical slice is:
+
+**Central Intelligence + Talent Agent + Education Agent + Safety policy gate**
+
+This proves the core idea with a concrete human benefit: recognise an ability, help the person learn, and keep their information and decisions protected. The remaining specialists can then be added using the same communication contract rather than building disconnected systems.
