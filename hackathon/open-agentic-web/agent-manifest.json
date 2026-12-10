@@ -6,7 +6,11 @@
       "front_man": "xyfuss_opportunity_assistant",
       "hocon": "./xyfuss_opportunity_network.network.json",
       "description": "An evidence-led opportunity review assistant that screens user-provided work listings and prepares human verification checklists.",
-      "tags": ["open-agentic-web", "opportunity-review", "human-control"],
+      "tags": [
+        "open-agentic-web",
+        "opportunity-review",
+        "human-control"
+      ],
       "sample_queries": [
         "Show me the example opportunity records and tell me whether they are live.",
         "Review this work listing and identify missing evidence: [paste listing text].",
@@ -33,19 +37,26 @@
     "available": false,
     "reason": "This static browser-first release does not expose a hosted MCP server."
   },
-  "theme": { "primary": "#173e5a" },
+  "theme": {
+    "primary": "#173e5a"
+  },
   "linking": {
     "protocol": "nsdeploy-link/v1",
     "exports": [
       {
         "network": "xyfuss_opportunity_network",
         "front_man": "xyfuss_opportunity_assistant",
-        "aliases": ["xyfuss_opportunity_network", "xyfuss_opportunity_assistant"],
+        "aliases": [
+          "xyfuss_opportunity_network",
+          "xyfuss_opportunity_assistant"
+        ],
         "url": "xyfuss_opportunity_network"
       }
     ],
     "imports": [],
-    "link_updates": { "mode": "browser-local" }
+    "link_updates": {
+      "mode": "browser-local"
+    }
   },
   "deployment": {
     "mode": "static",
@@ -59,6 +70,10 @@
     "version": 1,
     "module": "./site-actions.js",
     "bridge": "./bridge/action-bridge.html",
-    "agentTools": ["get_opportunity_examples", "assess_listing", "build_review_checklist"]
+    "agentTools": [
+      "get_opportunity_examples",
+      "assess_listing",
+      "build_review_checklist"
+    ]
   }
 }
