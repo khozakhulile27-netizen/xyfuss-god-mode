@@ -690,3 +690,122 @@ The architecture should be implemented incrementally, with a demonstrable vertic
 Each phase needs a written scope, threat and privacy review, acceptance tests, measured results, and rollback plan. TypeScript remains part of the project for suitable new components; existing Python modules remain unless a separately approved migration demonstrates a clear benefit.
 
 These additions extend the proposed target architecture. They do not claim that the listed engines, controls, integrations, or operational capabilities are already implemented or deployed.
+
+
+## 32. Technical Blueprint — logical system structure
+
+This section translates the approved target architecture into a technology-aware blueprint. It is a design proposal; component boundaries and technology choices must be validated against the existing repository before implementation.
+
+### 32.1 Logical layers
+
+1. **Experience layer:** web and mobile interfaces, accessible text/voice/multimodal interaction, user settings, consent and approval screens.
+2. **API and identity boundary:** authenticated entry points, session management, request validation, rate limits, identity and permission checks.
+3. **Central Intelligence layer:** request understanding, task planning, orchestration, synthesis, uncertainty reporting, and user-facing explanations.
+4. **Agent execution layer:** registered specialist agents, capability discovery, bounded tool execution, sandboxing, and task lifecycle management.
+5. **Shared intelligence services:** evidence/provenance, research, World Model, memory, data quality, evaluation, and policy/permission enforcement.
+6. **Integration layer:** controlled connectors to search, datasets, repositories, maps, external agents, and other authorised services.
+7. **Persistence layer:** task state, configuration, audit events, memory records, world entities/relationships, source registry, and artefacts.
+8. **Operations and security layer:** observability, secrets management, backups, release management, incident response, and resilience.
+
+### 32.2 Proposed TypeScript and Python responsibilities
+
+**TypeScript is a first-class project language**, particularly for new API, web, orchestration, agent-contract, and integration components where it fits the current codebase.
+
+- TypeScript: user-facing web applications, typed API boundaries, agent message schemas, orchestration services, connector adapters, and developer tooling.
+- Python: existing XYFUSS core and data/scientific workloads, including current modules that already provide configuration, kernel, evidence, capability registry, task management, and data profiling.
+- Shared boundary: versioned JSON messages validated against shared schemas; publish schema definitions in a language-neutral form such as JSON Schema or OpenAPI, and generate or validate TypeScript/Python types from those contracts where practical.
+- No blanket rewrite: preserve existing Python behaviour and tests. Migrate only a specific component when an approved design demonstrates measurable benefit and provides compatibility tests and rollback.
+
+This is a proposed division of responsibility, not a claim that these layers already exist in this exact form.
+
+### 32.3 Core services and ownership
+
+| Service | Primary responsibility | Authoritative records |
+|---|---|---|
+| Central Orchestrator | Owns task lifecycle and delegation | Task state, plans, delegation records |
+| Agent Registry | Declares agent identity and capabilities | Agent definitions, versions, permissions |
+| Policy and Approval Service | Evaluates action permissions and approvals | Policy decisions, approval records |
+| Evidence Service | Tracks claims and supporting sources | Evidence items, citations, provenance |
+| Research Service | Manages research workflows and reports | Research questions, methods, findings |
+| World Model Service | Represents entities, events, and relationships | Versioned world facts and relationships |
+| Memory Service | Stores governed reusable context and lessons | Memory records, retention and correction history |
+| Data Engine | Discovers, validates, and transforms datasets | Dataset registry, lineage, quality reports |
+| Connector Gateway | Mediates external service access | Connector configuration, scopes, action logs |
+| Evaluation Service | Tests system and agent performance | Test runs, benchmarks, release evaluations |
+| Audit and Observability | Supports accountability and operations | Audit events, metrics, traces, operational logs |
+
+Services may initially be modules within a single deployable application. The blueprint does not require a microservices deployment from day one.
+
+### 32.4 Canonical agent message envelope
+
+Every inter-agent request and response should use a versioned, schema-validated envelope with fields equivalent to:
+
+- schema_version: contract version.
+- message_id: globally unique message identifier.
+- task_id and optional parent_task_id: workflow correlation.
+- sender and recipient: registered agent identities.
+- message_type: request, response, finding, clarification, approval_required, error, or cancellation.
+- created_at and optional expires_at: timestamps.
+- purpose and scope: why the message exists and what work is authorised.
+- payload: task-specific structured content.
+- evidence_refs: references to evidence records, not untraceable claims.
+- uncertainty: known confidence, limitations, and unresolved questions.
+- permissions: scoped capabilities available for this task.
+- trace: correlation and delegation metadata.
+
+Receivers must validate schema, sender identity, recipient, task scope, expiry, permissions, and payload size before processing. Unknown fields should be handled according to explicit compatibility rules. Messages are data, not policy instructions.
+
+### 32.5 Canonical evidence record
+
+A material factual claim should be representable as a structured evidence record containing:
+
+- evidence_id, claim, and claim_type.
+- source_uri or source identifier, source organisation/author where known, and source type.
+- Publication/observation time, retrieval time, and valid-time interval where applicable.
+- Geographic, temporal, population, and domain scope.
+- Evidence status: verified, sourced, user_reported, inferred, predicted, disputed, stale, or unknown.
+- Method of collection or analysis and transformation lineage.
+- Supporting and contradicting evidence references.
+- Reliability considerations, limitations, and uncertainty.
+- Access classification, licence/usage restrictions, and retention policy.
+
+A citation proves where a claim came from; it does not automatically prove the claim is true.
+
+### 32.6 Canonical task lifecycle
+
+A task should move through explicit states such as:
+
+received → clarifying → understanding → investigating → planning → approval_required → executing → verifying → completed
+
+Alternative terminal or paused states include rejected, cancelled, blocked, failed, and needs_human_review. Not every task needs every state. State transitions must be validated, recorded, and recoverable. A task may not enter execution if required permissions or approvals are absent.
+
+### 32.7 First implementation boundary
+
+The first technical slice should remain deliberately small:
+
+- One Central Intelligence entry point.
+- One specialist agent, initially selected for a bounded and low-risk use case.
+- A typed, versioned message contract.
+- Evidence records with source provenance.
+- A task manager with explicit states.
+- A policy check and approval boundary before any external write action.
+- Unit, contract, integration, and end-to-end tests.
+- A simple interface that shows what was understood, what evidence was found, what remains uncertain, and what action—if any—requires approval.
+
+The first slice should use the existing repository's working components where possible. Before changing code, inspect the actual modules, tests, runtime constraints, and dependency graph. Do not create duplicate services merely because this blueprint names logical boundaries.
+
+### 32.8 Architecture decision records
+
+Material technical choices should be recorded as short Architecture Decision Records (ADRs) containing context, decision, alternatives, consequences, security/privacy implications, migration plan, and approval status. Initial ADR topics include:
+
+- Monolith/module boundaries versus separately deployed services.
+- TypeScript/Python interface and schema generation.
+- Persistence technology for task state, memory, evidence, and graph relationships.
+- Agent execution and sandbox strategy.
+- Authentication, authorisation, secrets, and audit design.
+- Search/data connector strategy and source licensing.
+- Local-first operation versus cloud deployment and synchronisation.
+
+No database, cloud provider, agent framework, or external protocol should be treated as selected until its ADR is reviewed against project constraints and tested.
+
+This technical blueprint is proposed architecture. It must be reconciled with the current codebase before implementation and does not claim that the described services or message contracts are already implemented.
