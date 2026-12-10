@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "xyfuss_opportunity_network",
+  "front_man": "xyfuss_opportunity_assistant",
+  "available": false,
+  "reason": "This static browser-first release does not expose a hosted MCP server."
+}
