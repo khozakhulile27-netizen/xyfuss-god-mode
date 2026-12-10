@@ -24,5 +24,5 @@ test("network instructions disclose the demo limitations", async () => {
   const network = await readJson("xyfuss_opportunity_network.network.json");
   const instructions = network.tools.find(agent => agent.name === "xyfuss_opportunity_assistant").instructions;
   assert.match(instructions, /synthetic and not live paid work/i);
-  assert.match(instructions, /Never submit an application/i);
+  assert.match(instructions, /Never take an external action/i);
 });
