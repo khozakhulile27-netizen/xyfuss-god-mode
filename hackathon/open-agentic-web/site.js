@@ -1,13 +1,11 @@
-const RUNTIME_BASE = "https://cdn.jsdelivr.net/gh/cognizant-ai-labs/agentic-web@7d99d6361743812963d071c65705a151e1e09293/skills/agentify-website/runtime/";
-
 async function startAgent() {
   const status = document.querySelector("#assistant-status");
   const siteBase = new URL("./", import.meta.url).href;
   try {
-    const { boot } = await import(RUNTIME_BASE + "index.js");
+    const { boot } = await import("./runtime/index.js");
     const result = await boot("#agent-app", {
       originUrl: siteBase,
-      sandboxWorkerUrl: RUNTIME_BASE + "sandbox-worker.js"
+      sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href
     });
     if (status) {
       status.textContent = "Browser agent runtime loaded. Choose an AI provider and key in AI model settings to start a conversation.";
