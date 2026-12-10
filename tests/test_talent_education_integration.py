@@ -43,8 +43,10 @@ def test_talent_and_education_work_through_the_agent_coordinator():
     assert talent_result["agent_id"] == "talent"
     assert talent_result["status"] == "completed"
 
+    # The coordinator is not yet registered as a specialist identity, so this
+    # test uses an existing registered agent as the sender.
     education_result = coordinator.dispatch(envelope(
-        "central_intelligence",
+        "guidance",
         "education",
         "msg-education-001",
         {"learning_goal": "basic food safety"},
