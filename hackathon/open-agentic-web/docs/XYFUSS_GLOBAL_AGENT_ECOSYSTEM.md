@@ -376,3 +376,66 @@ Central Intelligence must be able to perform appropriate work directly, even whe
 Central Intelligence remains accountable for the final user-facing synthesis. Delegation does not transfer responsibility for evidence quality, uncertainty disclosure, safety checks, or permission enforcement. It must not invent expertise it does not have: when knowledge, tools, or evidence are insufficient, it must say so and seek appropriate specialist input or human review.
 
 This section defines an approved target requirement. It does not claim these capabilities are already implemented.
+
+
+## 17. XYFUSS World Model — evolving representation of the world
+
+The user approved a World Model as a core capability of Central Intelligence. The World Model is an evolving, evidence-linked representation that helps XYFUSS understand entities, events, systems, conditions, and relationships—not merely store isolated facts.
+
+### 17.1 What it represents
+
+The World Model may represent, where reliable and lawfully available:
+
+- People as relevant public or consented entities, organisations, communities, institutions, countries, regions, and cities.
+- Geography and the natural world: land, oceans, rivers, dams, groundwater, climate, weather, ecosystems, biodiversity, and natural hazards.
+- Human systems: education, healthcare, government, law, economies, finance, employment, agriculture, industry, energy, water, transport, housing, communications, and infrastructure.
+- Science and technology: discoveries, research, software, machines, robotics, satellites, space systems, and emerging technologies.
+- Events and changes: disasters, policy changes, research findings, market changes, infrastructure developments, conflicts, and humanitarian needs.
+- Resources, needs, risks, opportunities, capabilities, constraints, and dependencies.
+- Relationships among entities and systems, including ownership, location, supply, service, influence, dependency, collaboration, and potential impact.
+
+### 17.2 Relationships and system understanding
+
+The model should connect facts and entities into a structured knowledge graph or equivalent representation. It should help Central Intelligence ask:
+
+- What is connected to this entity, place, event, resource, or problem?
+- What depends on it, and what does it depend on?
+- Which communities or systems may be affected by a change?
+- What evidence supports each relationship?
+- Which effects are observed, inferred, hypothesised, or predicted?
+
+Relationships must not be treated as causal merely because two things are connected or occur together. Causal claims require appropriate evidence and must disclose uncertainty.
+
+### 17.3 Evidence, provenance, and time
+
+Every material claim or relationship should retain, where available:
+
+- Source and source type, publication or observation date, retrieval date, and geographic scope.
+- Evidence status: verified, sourced, user-reported, inferred, predicted, disputed, stale, or unknown.
+- Confidence and known limitations, with a clear distinction between source reliability and model confidence.
+- Valid time (when the claim applies in the world) and record time (when XYFUSS learned or stored it).
+- Links to supporting and contradicting evidence, and a history of corrections or updates.
+
+The World Model must support conflicting reports without silently choosing one. Time-sensitive information must be checked for freshness before it is used for consequential decisions.
+
+### 17.4 Multiple scales and perspectives
+
+The World Model should support local, regional, national, continental, and global views, as well as connections between them. It should represent that people and communities have different circumstances, languages, cultures, resources, needs, and perspectives. It must not treat a national or global average as proof of an individual's situation, or stereotype a community.
+
+Geospatial and satellite-derived observations must include their date, resolution, coverage, processing limitations, and appropriate uncertainty. Sensitive personal location data must not be exposed or retained without a valid purpose and appropriate consent.
+
+### 17.5 How agents use it
+
+Central Intelligence owns coordination of the shared World Model. Specialists may contribute domain-specific observations and query relevant portions according to their permissions. Contributions must be validated, attributed, and reconciled; no specialist may silently overwrite another agent's evidence. Central Intelligence uses the model to build context, identify dependencies, compare scenarios, and determine which specialists or human experts should investigate further.
+
+### 17.6 Change detection, scenarios, and learning
+
+The World Model should track meaningful changes over time, identify emerging patterns and possible risks or opportunities, and support scenario analysis. It must distinguish observed changes from interpretations and forecasts. Predictions must state assumptions, geographic scope, time horizon, confidence or uncertainty, and conditions that would change the assessment. Outcomes should be compared with earlier predictions to evaluate and improve reliability.
+
+### 17.7 Governance and boundaries
+
+The World Model is not an omniscient or perfectly current copy of reality. It will always have gaps, delays, measurement errors, contested information, and areas where evidence is unavailable. XYFUSS must make those limits visible.
+
+Collection and use must follow lawful access, privacy, consent, data minimisation, retention, correction, and deletion requirements. Private personal information must not become globally shared knowledge simply because one agent encountered it. Access is purpose-limited and permission-controlled.
+
+This section defines an approved target architecture. It does not claim a World Model or global knowledge graph is currently implemented.
