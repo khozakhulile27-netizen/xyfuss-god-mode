@@ -541,3 +541,152 @@ The engine may monitor authorised sources for new discoveries, emerging risks, i
 Research may inform proposals, projects, software, engineering designs, education resources, public-interest initiatives, and opportunity discovery. Research findings alone do not authorise real-world action. Actions remain subject to risk assessment, permissions, relevant professional review, and human approval as defined elsewhere in this architecture.
 
 This section defines an approved target capability. It does not claim that a global research engine, continuous monitoring, or external research partnerships are already implemented.
+
+
+## 21. Global Data Engine
+
+The Global Data Engine is the governed data acquisition, quality, integration, and distribution layer supporting Central Intelligence, the World Model, research, and specialist agents.
+
+- Discover public, licensed, partner-provided, and user-authorised datasets and APIs.
+- Maintain a source registry containing owner, licence, terms, access method, geographic and temporal coverage, update frequency, quality notes, and permitted uses.
+- Ingest structured, semi-structured, and unstructured data, including text, tables, geospatial data, imagery, audio, video, sensor feeds, and scientific measurements where technically and legally supported.
+- Validate schemas, units, formats, timestamps, geographic references, provenance, completeness, duplicates, anomalies, and quality.
+- Preserve original source records and transformation lineage; make transformations reproducible.
+- Normalise and connect data without erasing local context, source differences, or uncertainty.
+- Detect stale feeds, broken integrations, schema changes, suspicious records, and conflicting observations.
+- Apply access controls, privacy filters, retention rules, data minimisation, and licence restrictions before sharing.
+- Publish versioned, documented interfaces and datasets for authorised consumers.
+- Never imply that a dataset is complete or globally representative without evidence.
+
+## 22. Agent Runtime, Orchestration, and Interoperability
+
+The agent runtime should provide a reliable execution environment for logical agents while keeping their identities, responsibilities, tools, and permissions explicit.
+
+- Use a versioned agent and capability registry with declared purpose, inputs, outputs, dependencies, model/tool requirements, limitations, owner, and permission scope.
+- Use typed, versioned message contracts and validated payloads; reject malformed, oversized, unauthorised, or out-of-scope messages.
+- Support task decomposition, delegation, dependency tracking, retries, timeouts, cancellation, prioritisation, and resumable workflows.
+- Track task IDs, parent-child relationships, status, deadlines, resource use, and decision summaries.
+- Require specialists to return evidence, source references, uncertainty, and limitations—not unsupported conclusions alone.
+- Route disagreements and unresolved questions to Central Intelligence for reconciliation or human review.
+- Treat external agents and tool outputs as untrusted until identity, capability, provenance, and permissions are checked.
+- Use sandboxing and least privilege for tools and code execution.
+- Prevent circular delegation, runaway agent loops, uncontrolled spawning, and unbounded resource consumption.
+- Support graceful degradation when a model, agent, API, network, or data source is unavailable.
+
+## 23. Security, Privacy, and Trust Architecture
+
+Security is a foundation shared by every service, not a single agent's responsibility.
+
+- Authenticate users, services, agents, devices, and external integrations; authorise every sensitive operation.
+- Enforce least privilege, scoped tokens, short-lived credentials where feasible, and separation of duties.
+- Store secrets in an appropriate secrets manager; never hard-code credentials or expose them in logs, prompts, repositories, or client-side bundles.
+- Encrypt sensitive data in transit and at rest where supported; manage keys and rotation securely.
+- Protect against prompt injection, malicious files, data exfiltration, tool misuse, supply-chain compromise, replay, spoofing, and unauthorised privilege escalation.
+- Treat retrieved web pages, documents, emails, code, datasets, and agent messages as untrusted content; data must never override system policy or permissions.
+- Use secure development practices, dependency review, vulnerability scanning, code review, signed releases where feasible, and responsible disclosure.
+- Keep tamper-evident audit records for consequential actions, permission changes, and access to sensitive data, with retention limits.
+- Provide incident detection, containment, recovery, notification, and post-incident learning procedures.
+- Minimise personal data, separate identity from analytical records where possible, and support consent, access, correction, export, and deletion workflows.
+- Do not build covert surveillance, unrestricted profiling, or unauthorised access capabilities.
+
+## 24. Evaluation, Testing, and Evidence Quality
+
+XYFUSS must measure whether capabilities work, not infer success from demonstrations or fluent answers.
+
+- Establish unit, integration, contract, end-to-end, security, privacy, accessibility, performance, and regression tests.
+- Maintain representative test datasets, edge cases, adversarial examples, and documented evaluation procedures.
+- Evaluate factual accuracy, citation validity, source freshness, reasoning quality, uncertainty calibration, task completion, fairness, robustness, and safety.
+- Measure agent delegation quality, specialist agreement/disagreement handling, tool reliability, latency, cost, and failure recovery.
+- Test for hallucinated sources, false scam accusations, harmful recommendations, privacy leakage, bias, prompt injection, and unsafe tool calls.
+- Use human evaluation for high-impact or subjective outcomes; record evaluator criteria and disagreements.
+- Maintain versioned benchmarks and compare releases against prior baselines.
+- Require passing acceptance criteria before promotion; roll back when release quality or safety regresses.
+- Publish capability status honestly as proposed, in development, tested, deployed, or retired.
+
+## 25. Human Interface, Accessibility, and Multilingual Access
+
+XYFUSS should be usable by people with different devices, connectivity, literacy, languages, disabilities, and levels of technical experience.
+
+- Provide clear web and mobile experiences, with responsive layouts and low-bandwidth modes.
+- Support text, voice, images, audio, and other modalities where available and consented to.
+- Offer plain-language explanations, step-by-step guidance, examples, read-aloud support, and accessible error messages.
+- Design for screen readers, keyboard navigation, captions, contrast, scalable text, and relevant accessibility standards.
+- Support multilingual interaction and culturally aware translation, preserving uncertainty and context rather than flattening meaning.
+- Allow users to review what the system understood, correct misunderstandings, and choose how much detail they receive.
+- Clearly distinguish suggestions, drafts, completed actions, and actions awaiting approval.
+- Avoid assuming that device type, spelling, literacy, disability, income, education, language, or location determines intelligence or ability.
+
+## 26. Deployment, Operations, and Resilience
+
+The target system should be deployable in stages, from a small local installation to distributed services, without requiring every capability to run at once.
+
+- Keep components modular, observable, replaceable, and independently testable.
+- Support local-first or offline-tolerant workflows where practical, with explicit synchronisation and conflict handling.
+- Provide deployment profiles for constrained devices, ordinary servers, and optional cloud or accelerated compute.
+- Use health checks, metrics, structured logs, tracing, alerts, service-level objectives, and operational dashboards.
+- Track resource consumption, storage growth, model usage, API quotas, and operating costs.
+- Provide backups, restore tests, disaster recovery plans, data migration, and documented recovery objectives.
+- Use staged releases, feature flags, canary testing where appropriate, rollback procedures, and change records.
+- Avoid single points of failure for critical functions where practical; define degraded operating modes.
+- Make external dependencies visible and provide alternatives when services are unavailable.
+- Never represent a planned deployment, backup, or recovery test as completed until it has actually been verified.
+
+## 27. Integration and Extension Framework
+
+XYFUSS should integrate with useful external systems through documented, permissioned connectors rather than tightly coupling its core to one provider.
+
+- Provide connector contracts for APIs, databases, file stores, search, maps, messaging, calendars, code hosting, payment status, and other approved services.
+- Declare each connector's scopes, data accessed, actions possible, rate limits, costs, retention, and failure modes.
+- Separate read-only access from write or transaction permissions.
+- Require explicit user approval for payments, financial transactions, publication, submissions, contacting people, account changes, or other consequential external actions unless a narrowly scoped prior authorisation explicitly covers them.
+- Use idempotency, confirmation, audit trails, and recovery handling for permitted write operations.
+- Respect platform terms, API policies, copyright, licences, and data protection law.
+- Keep provider-specific integrations replaceable and avoid making one vendor a mandatory dependency.
+
+## 28. Governance, Accountability, and Change Management
+
+- Maintain a capability register and a clear distinction between design intent, implemented code, tested behaviour, and deployed service.
+- Assign owners and review dates to critical capabilities, policies, datasets, and integrations.
+- Record material design decisions, rationale summaries, alternatives, risks, and approval status.
+- Use risk classification to determine required verification, review, and approval.
+- Require human approval for high-impact or irreversible actions and for changes to protected core policies, security boundaries, or production infrastructure.
+- Provide a route to challenge, appeal, correct, and investigate consequential system outputs.
+- Review fairness, accessibility, privacy, safety, and community impact throughout the lifecycle.
+- Keep an incident register and a process for reporting vulnerabilities and harms.
+- Retire unsafe, obsolete, unsupported, or unmaintainable capabilities with migration plans.
+
+## 29. Project and Delivery Intelligence
+
+A shared project-delivery capability should turn approved ideas into manageable work without confusing plans with completed outcomes.
+
+- Convert goals into scope, deliverables, milestones, dependencies, owners, budgets, risks, and measurable acceptance criteria.
+- Prepare technical designs, prototypes, funding proposals, partner plans, and implementation options.
+- Track decisions, blockers, changes, evidence, expenditure, and outcomes.
+- Compare actual progress with plans and explain delays or changed assumptions.
+- Require approval before commitments, purchases, contracts, hiring, public promises, or deployment.
+- Evaluate completed projects against their intended human, technical, and economic impact.
+
+## 30. Approved design authority and limits of delegation
+
+The user has delegated broad design discretion to the assistant to identify and add useful architecture capabilities, safeguards, interfaces, and implementation considerations to this proposal. This delegation applies to architecture drafting and recommendations within the XYFUSS project.
+
+It is not blanket authorisation to spend money, create accounts, accept terms, publish or submit on the user's behalf, contact third parties, access private systems, change credentials, deploy production services, alter protected repositories or branches beyond the requested document edits, or perform other external or irreversible actions. Such actions require specific permission at the time, and may also require confirmation of scope and consequences.
+
+The assistant should explain material design decisions and trade-offs, preserve the user's ownership and final decision authority, and distinguish proposed design from implemented and verified capability. Broad design discretion does not override safety, law, privacy, platform rules, or technical limitations.
+
+## 31. Architecture-to-implementation discipline
+
+The architecture should be implemented incrementally, with a demonstrable vertical slice before broad expansion.
+
+1. Establish repository conventions, threat model, typed contracts, configuration, test harness, and build pipeline.
+2. Implement a minimal Central Intelligence workflow with one specialist, evidence records, and a human approval boundary.
+3. Add persistent task state and governed memory with provenance and user controls.
+4. Add the World Model and data ingestion for a narrow, well-defined domain.
+5. Add research and source evaluation for that domain.
+6. Add monitoring, observability, evaluation benchmarks, security testing, and recovery.
+7. Expand to more specialists and domains only after the previous slice meets acceptance criteria.
+8. Validate external interoperability and deployment separately; do not infer them from local tests.
+
+Each phase needs a written scope, threat and privacy review, acceptance tests, measured results, and rollback plan. TypeScript remains part of the project for suitable new components; existing Python modules remain unless a separately approved migration demonstrates a clear benefit.
+
+These additions extend the proposed target architecture. They do not claim that the listed engines, controls, integrations, or operational capabilities are already implemented or deployed.
