@@ -439,3 +439,44 @@ The World Model is not an omniscient or perfectly current copy of reality. It wi
 Collection and use must follow lawful access, privacy, consent, data minimisation, retention, correction, and deletion requirements. Private personal information must not become globally shared knowledge simply because one agent encountered it. Access is purpose-limited and permission-controlled.
 
 This section defines an approved target architecture. It does not claim a World Model or global knowledge graph is currently implemented.
+
+
+## 18. XYFUSS Global Memory System — cumulative, governed learning
+
+The user approved a Global Memory System so XYFUSS can build on prior discoveries and work rather than repeatedly starting from zero. The system should preserve useful knowledge over time while keeping provenance, privacy, consent, and correction central.
+
+### 18.1 Memory categories
+
+- **Knowledge memory:** sourced facts, concepts, research findings, and validated explanations.
+- **World-state memory:** time-stamped observations and changes represented in the World Model.
+- **Task and project memory:** goals, plans, progress, decisions, dependencies, and completed work.
+- **Decision memory:** options considered, decision summaries, evidence used, approvals, and known trade-offs.
+- **Experience memory:** outcomes, failures, mistakes, corrections, and lessons learned.
+- **Capability memory:** tested procedures, tools, agent capabilities, limitations, and evaluation results.
+- **User-controlled personal context:** only information needed for an agreed purpose, collected and retained with appropriate consent and controls.
+
+### 18.2 Memory records and provenance
+
+Each important memory should carry an identifier, category, concise content, source or origin, creation and observation dates, last-verified date where relevant, applicable scope, evidence status, confidence or uncertainty, access classification, retention rule, and links to supporting records. The system should preserve contradictory evidence and correction history rather than silently rewriting the past.
+
+### 18.3 Retrieval and use
+
+Agents should retrieve only memories relevant to the current task and only within their permissions. Central Intelligence should assess relevance, freshness, source quality, and possible conflicts before relying on retrieved memories. Memories are evidence and context—not unquestionable truth. High-impact decisions require current verification where appropriate.
+
+### 18.4 Learning from outcomes
+
+After tasks, XYFUSS should compare intended outcomes with observed results, record verified lessons, identify failed assumptions, and update confidence in methods or predictions. User feedback should be distinguished from independently verified outcomes. The system must not generalise one person's experience into a universal rule without evidence.
+
+### 18.5 Privacy, user control, and governance
+
+Memory must follow purpose limitation, data minimisation, least-privilege access, consent, security, retention limits, and applicable law. Users should be able to inspect relevant stored personal information, correct it, request deletion, and understand how it is used. Sensitive personal data must not be placed in shared agent or global knowledge stores merely because it is available to one agent. Deletion and retention policies must account for backups and derived records.
+
+### 18.6 Reliability and resilience
+
+The memory service should support versioning, backups, integrity checks, access logs, recovery, and migration. It should detect stale, duplicated, unsupported, or conflicting records and flag them for review. Memory failures must not cause agents to fabricate recollections; agents should disclose when context is unavailable.
+
+This section defines an approved target capability. It does not claim the Global Memory System is already implemented.
+
+## 19. Implementation language and compatibility
+
+The user wants TypeScript to remain part of XYFUSS development. New agent-facing, web-facing, and orchestration components may use TypeScript where it is a good fit. Existing Python components and services should remain in Python unless a migration is separately designed, justified, tested, and approved. Cross-language components must communicate through documented, versioned interfaces and shared schemas. This is a compatibility requirement, not an instruction to rewrite the existing codebase.
