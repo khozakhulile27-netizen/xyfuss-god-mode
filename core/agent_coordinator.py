@@ -5,18 +5,25 @@ boundary. Runtime authorisation and human approval remain separate controls.
 """
 
 from core.agent_message import AgentMessageValidator
+from core.agent_response import AgentResponseError, AgentResponseValidator
 
 
 class AgentCoordinatorError(RuntimeError):
-    """Raised when an agent message cannot be dispatched safely."""
+    """Raised when an agent message or response cannot be handled safely."""
 
 
 class AgentCoordinator:
-    def __init__(self, agent_registry, message_validator=AgentMessageValidator):
+    def __init__(
+        self,
+        agent_registry,
+        message_validator=AgentMessageValidator,
+        response_validator=AgentResponseValidator,
+    ):
         if agent_registry is None:
             raise ValueError("agent_registry is required.")
         self.agent_registry = agent_registry
         self.message_validator = message_validator
+        self.response_validator = response_validator
         self._handlers = {}
 
     def register_handler(self, agent_id, handler):
@@ -40,7 +47,7 @@ class AgentCoordinator:
         return isinstance(agent_id, str) and agent_id.lower() in self._handlers
 
     def dispatch(self, message):
-        """Validate and synchronously dispatch one message to its recipient."""
+        """Validate, dispatch, and validate the recipient's structured response."""
         try:
             validated = self.message_validator.validate(
                 message,
@@ -63,8 +70,14 @@ class AgentCoordinator:
                 f"Agent handler failed for {recipient}: {exc}"
             ) from exc
 
-        if not isinstance(result, dict):
-            raise AgentCoordinatorError(
-                f"Agent handler for {recipient} must return a dictionary."
-            )
+        try:
+            result = self.response_validator.validate(result)
+        except (TypeError, ValueError) as exc:
+            raise AgentCoordinatorError(f"Agent response rejected: {exc}") from exc
+
+        if result["task_id"] != validated["task_id"]:
+            raise AgentCoordinatorError("Agent response task_id does not match request.")
+        if result["agent_id"] != recipient:
+            raise AgentCoordinatorError("Agent response agent_id does not match recipient.")
+
         return result
