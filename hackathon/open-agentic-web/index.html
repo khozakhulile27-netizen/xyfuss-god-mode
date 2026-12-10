@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="XYFUSS helps people review work opportunities with evidence-led checks and human control.">
+  <meta name="theme-color" content="#101827">
+  <title>XYFUSS · Open Agent Network</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="XYFUSS home"><span class="brand-mark">X</span><span>XYFUSS</span></a>
+    <nav aria-label="Main navigation">
+      <a href="#opportunities">Opportunities</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#assistant">AI assistant</a>
+    </nav>
+    <span class="status-pill"><span class="status-dot"></span> Human-controlled AI</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">OPEN AGENTIC WEB · SOUTH AFRICA</p>
+        <h1>Find the signal.<br><span>Verify the opportunity.</span></h1>
+        <p class="hero-lede">XYFUSS is an evidence-led opportunity review network. It helps people examine work listings, identify missing proof, and prepare safer next steps — with people making the decisions.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#assistant">Talk to the agent <span aria-hidden="true">↗</span></a>
+          <a class="button button-secondary" href="#opportunities">Explore the demo</a>
+        </div>
+        <p class="microcopy">Demo data is clearly labelled. XYFUSS does not guarantee that a listing is genuine, available, or payable.</p>
+      </div>
+      <div class="hero-panel" aria-label="Network overview">
+        <div class="panel-top"><span>NETWORK STATUS</span><span class="live-indicator">● LOCAL DEMO</span></div>
+        <div class="network-visual">
+          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+          <div class="core-node"><span>XY</span><small>NETWORK</small></div>
+          <div class="satellite sat-a"><b>01</b><span>Discover</span></div>
+          <div class="satellite sat-b"><b>02</b><span>Evidence</span></div>
+          <div class="satellite sat-c"><b>03</b><span>Review</span></div>
+        </div>
+        <div class="panel-foot"><span>3 specialist capabilities</span><span>Human approval required</span></div>
+      </div>
+    </section>
+
+    <section id="opportunities" class="section">
+      <div class="section-heading">
+        <div><p class="eyebrow">OPPORTUNITY EXPLORER</p><h2>Start with evidence.</h2></div>
+        <p>These are synthetic examples for demonstrating the review workflow, not live vacancies.</p>
+      </div>
+      <div class="opportunity-grid" id="opportunity-grid" aria-live="polite"></div>
+    </section>
+
+    <section id="how-it-works" class="section process-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">THE XYFUSS METHOD</p><h2>Clarity before commitment.</h2></div>
+        <p>Each step separates what is known, what is missing, and what a person should verify independently.</p>
+      </div>
+      <div class="process-grid">
+        <article class="process-card"><span>01</span><h3>Discover</h3><p>Collect a listing or inspect a sample opportunity without assuming it is legitimate.</p></article>
+        <article class="process-card"><span>02</span><h3>Investigate</h3><p>Identify claims, requirements, payment terms, and evidence that still needs checking.</p></article>
+        <article class="process-card"><span>03</span><h3>Review</h3><p>Prepare a checklist and let the person decide whether and how to proceed.</p></article>
+      </div>
+    </section>
+
+    <section class="assistant-section" id="assistant">
+      <div class="assistant-intro">
+        <p class="eyebrow">BROWSER-BASED AGENT NETWORK</p>
+        <h2>Ask XYFUSS.</h2>
+        <p>Use the assistant to review a listing, understand missing evidence, or prepare a practical verification checklist.</p>
+        <ul>
+          <li>Agent network is published as public JSON.</li>
+          <li>Agent execution happens in your browser.</li>
+          <li>You choose the model provider and supply your own key.</li>
+          <li>External actions are not taken automatically.</li>
+        </ul>
+        <p id="assistant-status" class="assistant-status" role="status">Loading the browser agent runtime…</p>
+      </div>
+      <div class="assistant-shell">
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-tools">
+            <div data-ns-slot="agents"></div>
+            <details class="assistant-settings"><summary>⚙ AI model settings</summary><div data-ns-slot="settings"></div></details>
+          </div>
+          <div data-ns-slot="chat"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer><span>XYFUSS · Independent project by Sidney Khoza</span><span>Open agent network · Human control first</span></footer>
+</body>
+</html>
