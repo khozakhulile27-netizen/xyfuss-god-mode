@@ -1,0 +1,22 @@
+/*
+  Access-Control-Allow-Origin: *
+  X-Content-Type-Options: nosniff
+
+/agent-manifest.json
+  Content-Type: application/json; charset=utf-8
+
+/*.network.json
+  Content-Type: application/json; charset=utf-8
+
+/links.json
+  Content-Type: application/json; charset=utf-8
+
+/agent-mcp.json
+  Content-Type: application/json; charset=utf-8
+
+/.well-known/*
+  Access-Control-Allow-Origin: *
+  Content-Type: application/json; charset=utf-8
+
+/bridge/*
+  Access-Control-Allow-Origin: *
