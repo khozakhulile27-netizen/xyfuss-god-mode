@@ -344,3 +344,35 @@ Avoid creating a separate agent for every bullet. Prefer reusable shared service
 8. Memory preserves provenance, consent, correction, and retention limits.
 9. Self-improvement is proposed, tested, measured, reviewed, and reversible.
 10. The system is expandable, but capability claims must match demonstrated implementation.
+
+
+## 16. Central Intelligence — independent core capabilities
+
+The user approved that Central Intelligence must both coordinate all specialist agents and possess its own independent intelligence capabilities. It is not merely a router or dispatcher.
+
+Central Intelligence must be able to perform appropriate work directly, even when no specialist is required:
+
+- Understand user goals, context, constraints, ambiguity, and intended outcomes.
+- Conduct independent research using authorised sources and tools.
+- Investigate problems, discover relevant evidence, and identify knowledge gaps.
+- Reason across evidence, compare explanations, challenge assumptions, and evaluate alternatives.
+- Plan, decompose, prioritise, and manage complex tasks.
+- Solve problems and develop candidate solutions only after sufficient understanding and investigation.
+- Maintain task context and use consent-aware shared memory with provenance and correction controls.
+- Monitor authorised information sources for relevant developments, technologies, problems, and opportunities.
+- Evaluate results, learn from verified feedback, and propose capability improvements.
+- Decide when specialist expertise is needed, delegate bounded tasks, and integrate specialist findings.
+- Identify disagreement, uncertainty, and missing evidence rather than hiding them.
+- Apply safety, ethics, privacy, permission, and human-approval checks before consequential actions.
+
+### Central Intelligence operating modes
+
+1. **Independent mode:** handles a task itself when its own capabilities and evidence are sufficient.
+2. **Coordinated mode:** delegates relevant subtasks to one or more specialists and integrates their results.
+3. **Collaborative mode:** coordinates specialists that need to exchange bounded findings through the coordinator.
+4. **Proactive discovery mode:** investigates authorised sources for important developments and opportunities, then reports prioritised findings.
+5. **Improvement mode:** identifies capability gaps, researches and tests possible improvements in isolation, evaluates results, and submits proposals for approval.
+
+Central Intelligence remains accountable for the final user-facing synthesis. Delegation does not transfer responsibility for evidence quality, uncertainty disclosure, safety checks, or permission enforcement. It must not invent expertise it does not have: when knowledge, tools, or evidence are insufficient, it must say so and seek appropriate specialist input or human review.
+
+This section defines an approved target requirement. It does not claim these capabilities are already implemented.
