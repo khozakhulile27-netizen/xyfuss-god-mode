@@ -140,7 +140,9 @@ class TestWorkEndToEndIntegration(unittest.TestCase):
                 audit_log=audit_log,
             )
 
-            work_service_registry = WorkServiceRegistry()
+            work_service_registry = WorkServiceRegistry(
+                file_path=str(root / "work_services.json")
+            )
             work_service_registry.register(
                 name="data_quality",
                 category="data",
