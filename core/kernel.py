@@ -111,7 +111,7 @@ from core.education_agent import EducationAgent
 
 class XyfussKernel:
 
-    def __init__(self):
+    def __init__(self, authentication_path=None):
 
         print("\n===================================")
         print("     STARTING XYFUSS KERNEL")
@@ -198,6 +198,7 @@ class XyfussKernel:
         # AUTHENTICATION
         # -------------------------------------------------
         self.authentication = AuthenticationService(
+            file_path=authentication_path,
             audit_log=self.audit_log
         )
 
