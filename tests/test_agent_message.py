@@ -84,3 +84,35 @@ def test_registry_can_be_used_to_reject_unknown_agents():
 
     with pytest.raises(AgentMessageError, match="Unknown recipient_agent"):
         AgentMessageValidator.validate(message, agent_registry=registry)
+
+
+
+def test_explicit_trusted_coordinator_sender_is_accepted():
+    message = valid_message()
+    message["sender_agent"] = "central_intelligence"
+
+    validated = AgentMessageValidator.validate(
+        message,
+        trusted_sender_ids=("central_intelligence",),
+    )
+
+    assert validated["sender_agent"] == "central_intelligence"
+
+
+def test_unconfigured_coordinator_sender_is_rejected_by_registry():
+    registry = AgentRegistry()
+    for agent_id in ("talent", "education"):
+        registry.register({
+            "agent_id": agent_id,
+            "name": agent_id.title(),
+            "description": "Test agent",
+            "input_schema": {"type": "object"},
+            "output_schema": {"type": "object"},
+            "permissions": [],
+        })
+
+    message = valid_message()
+    message["sender_agent"] = "central_intelligence"
+
+    with pytest.raises(AgentMessageError, match="Unknown sender_agent"):
+        AgentMessageValidator.validate(message, agent_registry=registry)
