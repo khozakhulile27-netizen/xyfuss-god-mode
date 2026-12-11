@@ -42,8 +42,20 @@ class AgentMessageValidator:
     AGENT_ID_PATTERN = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
 
     @classmethod
-    def validate(cls, message, agent_registry=None):
-        """Validate an envelope and return a shallow copy of its top-level data."""
+    def validate(cls, message, agent_registry=None, trusted_sender_ids=()):
+        """Validate an envelope; trusted sender IDs are explicit coordinator identities.
+
+        This is identity-contract validation, not cryptographic authentication.
+        """
+        if isinstance(trusted_sender_ids, str):
+            raise AgentMessageError("trusted_sender_ids must be an iterable of agent IDs.")
+        try:
+            trusted_senders = {
+                item for item in trusted_sender_ids
+                if isinstance(item, str) and cls.AGENT_ID_PATTERN.fullmatch(item)
+            }
+        except TypeError as exc:
+            raise AgentMessageError("trusted_sender_ids must be iterable.") from exc
         if not isinstance(message, dict):
             raise AgentMessageError("Message must be a dictionary.")
 
@@ -65,8 +77,11 @@ class AgentMessageValidator:
             value = message[field]
             if not isinstance(value, str) or not cls.AGENT_ID_PATTERN.fullmatch(value):
                 raise AgentMessageError(f"{field} must be a valid lowercase agent ID.")
-            if agent_registry is not None and not agent_registry.exists(value):
-                raise AgentMessageError(f"Unknown {field}: {value}")
+            if agent_registry is not None:
+                known_agent = agent_registry.exists(value)
+                trusted_sender = field == "sender_agent" and value in trusted_senders
+                if not known_agent and not trusted_sender:
+                    raise AgentMessageError(f"Unknown {field}: {value}")
 
         message_type = message["message_type"]
         if not isinstance(message_type, str) or message_type not in cls.MESSAGE_TYPES:
