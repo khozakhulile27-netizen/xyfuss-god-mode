@@ -18,12 +18,14 @@ class AgentCoordinator:
         agent_registry,
         message_validator=AgentMessageValidator,
         response_validator=AgentResponseValidator,
+        trusted_sender_ids=(),
     ):
         if agent_registry is None:
             raise ValueError("agent_registry is required.")
         self.agent_registry = agent_registry
         self.message_validator = message_validator
         self.response_validator = response_validator
+        self.trusted_sender_ids = tuple(trusted_sender_ids)
         self._handlers = {}
 
     def register_handler(self, agent_id, handler):
@@ -52,6 +54,7 @@ class AgentCoordinator:
             validated = self.message_validator.validate(
                 message,
                 agent_registry=self.agent_registry,
+                trusted_sender_ids=self.trusted_sender_ids,
             )
         except (TypeError, ValueError) as exc:
             raise AgentCoordinatorError(f"Message rejected: {exc}") from exc
