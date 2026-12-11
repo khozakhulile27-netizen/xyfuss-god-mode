@@ -3,6 +3,8 @@ import traceback
 import getpass
 import json
 from pathlib import Path
+from datetime import datetime, timezone
+from uuid import uuid4
 
 from core.service_registry import ServiceRegistry
 from core.lifestory_bridge import LifeStoryBridge
@@ -100,6 +102,10 @@ from core.configuration import XyfussConfiguration
 from core.private_cloud import XyfussPrivateCloud
 from core.private_cloud_node import PrivateCloudNodeManager
 from tasks.task_manager import TaskManager
+from core.agent_catalog import build_default_agent_registry
+from core.agent_coordinator import AgentCoordinator
+from core.talent_agent import TalentAgent
+from core.education_agent import EducationAgent
 
 
 
@@ -1897,9 +1903,69 @@ class XyfussKernel:
             "Show Xyfuss owner revenue and opportunity report"
         )
 
+        # -------------------------------------------------
+        # SPECIALIST AGENTS / CENTRAL INTELLIGENCE DISPATCH
+        # -------------------------------------------------
+
+        # The catalogue contains thirteen specialist identities. Only the
+        # implemented Talent and Education handlers are activated at this stage.
+        self.agent_registry = build_default_agent_registry()
+        self.agent_coordinator = AgentCoordinator(
+            self.agent_registry,
+            trusted_sender_ids=("central_intelligence",),
+        )
+        self.talent_agent = TalentAgent()
+        self.education_agent = EducationAgent()
+        self.agent_coordinator.register_handler(
+            self.talent_agent.agent_id,
+            self.talent_agent.handle,
+        )
+        self.agent_coordinator.register_handler(
+            self.education_agent.agent_id,
+            self.education_agent.handle,
+        )
+        self.registry.register("agent_registry", self.agent_registry)
+        self.registry.register("agent_coordinator", self.agent_coordinator)
+
         print(
             "\nAll core services started successfully."
         )
+
+    def delegate_agent_task(
+        self,
+        recipient_agent,
+        task_id,
+        purpose,
+        payload,
+        requested_action,
+        consent_scope,
+        evidence=None,
+        limitations=None,
+        sensitivity="personal",
+    ):
+        """Delegate one bounded task to an activated specialist handler.
+
+        Central Intelligence is the fixed sender. Only registered specialists
+        with an attached handler can receive tasks. This is in-process routing,
+        not an autonomous planner or an authentication/permission boundary.
+        """
+        message = {
+            "schema_version": "1.0",
+            "message_id": "ci-" + uuid4().hex,
+            "task_id": task_id,
+            "sender_agent": "central_intelligence",
+            "recipient_agent": recipient_agent,
+            "message_type": "task.request",
+            "created_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "purpose": purpose,
+            "payload": payload,
+            "evidence": [] if evidence is None else evidence,
+            "limitations": [] if limitations is None else limitations,
+            "requested_action": requested_action,
+            "sensitivity": sensitivity,
+            "consent_scope": consent_scope,
+        }
+        return self.agent_coordinator.dispatch(message)
 
     def show_private_cloud_status(self):
         """Display the local-only Xyfuss private-cloud status."""
