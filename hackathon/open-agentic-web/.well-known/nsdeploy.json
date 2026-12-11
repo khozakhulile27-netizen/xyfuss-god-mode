@@ -1,11 +1,18 @@
 {
   "protocol": "nsdeploy-link/v1",
-  "exports": [{
-    "network": "xyfuss_opportunity_network",
-    "front_man": "xyfuss_opportunity_assistant",
-    "aliases": ["xyfuss_opportunity_network", "xyfuss_opportunity_assistant"],
-    "url": "xyfuss_opportunity_network"
-  }],
+  "exports": [
+    {
+      "network": "xyfuss_opportunity_network",
+      "front_man": "xyfuss_opportunity_assistant",
+      "aliases": [
+        "xyfuss_opportunity_network",
+        "xyfuss_opportunity_assistant"
+      ],
+      "url": "xyfuss_opportunity_network"
+    }
+  ],
   "imports": [],
-  "link_updates": { "mode": "browser-local" }
+  "link_updates": {
+    "mode": "browser-local"
+  }
 }
