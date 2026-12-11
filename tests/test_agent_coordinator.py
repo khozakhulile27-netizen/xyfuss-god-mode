@@ -150,3 +150,19 @@ def test_handler_can_be_unregistered_without_removing_agent():
     assert coordinator.unregister_handler("education") is True
     assert coordinator.unregister_handler("education") is False
     assert coordinator.agent_registry.exists("education")
+
+
+
+def test_dispatch_accepts_explicit_trusted_central_intelligence_sender():
+    coordinator = AgentCoordinator(
+        make_registry(),
+        trusted_sender_ids=("central_intelligence",),
+    )
+    coordinator.register_handler("education", lambda message: make_response())
+    message = make_message()
+    message["sender_agent"] = "central_intelligence"
+
+    result = coordinator.dispatch(message)
+
+    assert result["agent_id"] == "education"
+    assert result["status"] == "completed"
