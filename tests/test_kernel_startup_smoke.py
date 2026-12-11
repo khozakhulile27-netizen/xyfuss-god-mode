@@ -11,7 +11,9 @@ def test_kernel_constructs_and_boots_with_isolated_storage(monkeypatch, tmp_path
     monkeypatch.chdir(tmp_path)
 
     with redirect_stdout(io.StringIO()):
-        kernel = XyfussKernel()
+        kernel = XyfussKernel(
+            authentication_path=str(tmp_path / "authentication.json")
+        )
         assert kernel.boot() is True
 
     assert kernel.registry.exists("command_center")
