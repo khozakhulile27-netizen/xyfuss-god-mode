@@ -20,3 +20,40 @@ def test_kernel_constructs_and_boots_with_isolated_storage(monkeypatch, tmp_path
     assert kernel.registry.exists("work_execution_coordinator")
     assert "work discover" in kernel.command_center.commands
     assert "work mission execute" in kernel.command_center.commands
+
+    # The kernel exposes all thirteen specialist identities but activates only
+    # the two implemented handlers in this first integration slice.
+    assert kernel.agent_registry.count() == 13
+    assert kernel.agent_coordinator.has_handler("talent")
+    assert kernel.agent_coordinator.has_handler("education")
+    assert not kernel.agent_coordinator.has_handler("cash")
+    assert kernel.registry.exists("agent_registry")
+    assert kernel.registry.exists("agent_coordinator")
+
+    talent_result = kernel.delegate_agent_task(
+        recipient_agent="talent",
+        task_id="kernel-talent-smoke-001",
+        purpose="Record explicitly reported skills",
+        payload={
+            "experience_context": {
+                "reported_skills": ["cooking", "farm work"],
+                "evidence": ["test fixture supplied by the test"],
+            }
+        },
+        requested_action="Return reported skills only",
+        consent_scope="Use only for this isolated kernel smoke test",
+    )
+    assert talent_result["agent_id"] == "talent"
+    assert talent_result["status"] == "completed"
+
+    education_result = kernel.delegate_agent_task(
+        recipient_agent="education",
+        task_id="kernel-education-smoke-001",
+        purpose="Create a beginner learning pathway",
+        payload={"learning_goal": "basic food safety"},
+        requested_action="Return a general learning pathway only",
+        consent_scope="Use only for this isolated kernel smoke test",
+    )
+    assert education_result["agent_id"] == "education"
+    assert education_result["status"] == "completed"
+    assert len(education_result["findings"][0]["pathway"]) == 4
