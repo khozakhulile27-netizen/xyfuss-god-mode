@@ -20,6 +20,7 @@ class IntelligenceOrchestrator:
         self,
         project_path=".",
         memory_path="data/memory.json",
+        evidence_path="data/evidence.json",
     ):
         self.project_path = project_path
         self.memory_path = memory_path
@@ -45,7 +46,7 @@ class IntelligenceOrchestrator:
         )
 
         self.evidence_evaluator = EvidenceEvaluator()
-        self.evidence_engine = EvidenceEngine()
+        self.evidence_engine = EvidenceEngine(file_path=evidence_path)
 
         self.last_problem = None
         self.last_analysis = None
