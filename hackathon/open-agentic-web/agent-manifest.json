@@ -71,9 +71,9 @@
     "module": "./site-actions.js",
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
-      "get_opportunity_examples",
-      "assess_listing",
-      "build_review_checklist"
+      "xyfuss_discover_opportunities",
+      "xyfuss_evaluate_opportunity_evidence",
+      "xyfuss_generate_verification_plan"
     ]
   }
 }
