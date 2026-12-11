@@ -1,3 +1,5 @@
+import os
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -7,8 +9,15 @@ from core.intelligence_orchestrator import IntelligenceOrchestrator
 class TestIntelligenceOrchestrator(unittest.TestCase):
 
     def setUp(self):
+        self._evidence_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._evidence_dir.cleanup)
+        evidence_path = os.path.join(
+            self._evidence_dir.name,
+            "evidence.json",
+        )
         self.orchestrator = IntelligenceOrchestrator(
-            project_path="."
+            project_path=".",
+            evidence_path=evidence_path,
         )
 
     def test_run_project_tests_uses_execution_engine(self):
