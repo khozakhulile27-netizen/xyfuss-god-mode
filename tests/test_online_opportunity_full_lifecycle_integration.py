@@ -275,7 +275,9 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
                     audit_log=audit_log,
                 )
 
-                service_registry = WorkServiceRegistry()
+                service_registry = WorkServiceRegistry(
+                    file_path=str(root / "work_services.json")
+                )
                 service_matcher = WorkServiceMatcher(
                     service_registry
                 )
