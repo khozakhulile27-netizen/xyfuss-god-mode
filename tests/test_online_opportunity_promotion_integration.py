@@ -158,7 +158,9 @@ class TestOnlineOpportunityPromotionIntegration(unittest.TestCase):
                 evidence_engine = EvidenceEngine(
                     file_path=str(root / "evidence.json")
                 )
-                service_registry = WorkServiceRegistry()
+                service_registry = WorkServiceRegistry(
+                    file_path=str(root / "work_services.json")
+                )
                 service_matcher = WorkServiceMatcher(
                     service_registry
                 )
