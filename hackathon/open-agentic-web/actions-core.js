@@ -70,7 +70,7 @@ export function actionDefinitions(bridge = false) {
   return [
     {
       ...shared,
-      name: "get_opportunity_examples",
+      name: "xyfuss_discover_opportunities",
       description: "Return the clearly labelled synthetic example opportunities and explain that no live job source is connected.",
       effect: "read",
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
@@ -78,7 +78,7 @@ export function actionDefinitions(bridge = false) {
     },
     {
       ...shared,
-      name: "assess_listing",
+      name: "xyfuss_evaluate_opportunity_evidence",
       description: "Screen user-provided listing text for wording-based risk indicators and missing evidence. This is not a legitimacy verification.",
       effect: "read",
       inputSchema: {
@@ -91,7 +91,7 @@ export function actionDefinitions(bridge = false) {
     },
     {
       ...shared,
-      name: "build_review_checklist",
+      name: "xyfuss_generate_verification_plan",
       description: "Create a practical human-led verification checklist for a work opportunity or project brief.",
       effect: "read",
       inputSchema: {
