@@ -109,6 +109,7 @@ from core.agent_catalog import (
 from core.agent_coordinator import AgentCoordinator
 from core.talent_agent import TalentAgent
 from core.education_agent import EducationAgent
+from core.central_intelligence import CentralIntelligence
 
 
 
@@ -1936,6 +1937,12 @@ class XyfussKernel:
         )
         self.registry.register("agent_registry", self.agent_registry)
         self.registry.register("agent_coordinator", self.agent_coordinator)
+
+        self.central_intelligence = CentralIntelligence(
+            self.agent_coordinator,
+            list_default_agent_definitions(),
+        )
+        self.registry.register("central_intelligence", self.central_intelligence)
 
         print(
             "\nAll core services started successfully."
