@@ -110,6 +110,7 @@ from core.agent_coordinator import AgentCoordinator
 from core.talent_agent import TalentAgent
 from core.education_agent import EducationAgent
 from core.central_intelligence import CentralIntelligence
+from core.research_evidence_agent import ResearchEvidenceAgent
 
 
 
@@ -1924,8 +1925,8 @@ class XyfussKernel:
         # SPECIALIST AGENTS / CENTRAL INTELLIGENCE DISPATCH
         # -------------------------------------------------
 
-        # The catalogue contains thirteen specialist identities. Only the
-        # implemented Talent and Education handlers are activated at this stage.
+        # The catalogue contains thirteen specialist identities. Activate
+        # only handlers backed by implemented, tested runtime capabilities.
         self.agent_registry = build_default_agent_registry()
         self.agent_coordinator = AgentCoordinator(
             self.agent_registry,
@@ -1933,6 +1934,17 @@ class XyfussKernel:
         )
         self.talent_agent = TalentAgent()
         self.education_agent = EducationAgent()
+        self.research_evidence_agent = ResearchEvidenceAgent(
+            search_providers={
+                "arbeitnow": self.arbeitnow_search_provider,
+                "himalayas": self.himalayas_search_provider,
+                "freelancer": self.freelancer_search_provider,
+                "searxng": self.searxng_search_provider,
+            },
+            collector=self.global_collector,
+            evidence_engine=self.evidence_engine,
+            url_discovery=self.work_opportunity_url_discovery,
+        )
         self.agent_coordinator.register_handler(
             self.talent_agent.agent_id,
             self.talent_agent.handle,
@@ -1940,6 +1952,14 @@ class XyfussKernel:
         self.agent_coordinator.register_handler(
             self.education_agent.agent_id,
             self.education_agent.handle,
+        )
+        self.agent_coordinator.register_handler(
+            self.research_evidence_agent.agent_id,
+            self.research_evidence_agent.handle,
+        )
+        self.registry.register(
+            "research_evidence_agent",
+            self.research_evidence_agent,
         )
         self.registry.register("agent_registry", self.agent_registry)
         self.registry.register("agent_coordinator", self.agent_coordinator)
