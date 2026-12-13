@@ -1914,6 +1914,12 @@ class XyfussKernel:
             "List all thirteen specialist identities and their implementation status",
         )
 
+        self.command_center.register(
+            "consult all specialists",
+            self.consult_all_specialists,
+            "Submit one client request to Central Intelligence for a thirteen-specialist consultation",
+        )
+
         # -------------------------------------------------
         # SPECIALIST AGENTS / CENTRAL INTELLIGENCE DISPATCH
         # -------------------------------------------------
@@ -3638,11 +3644,37 @@ class XyfussKernel:
     # DISPLAY / COMMANDS
     # -------------------------------------------------
 
+    def consult_all_specialists(self):
+        """Collect one client request and print the honest multi-agent report."""
+        request = input("\\nWhat does the client need help with? ").strip()
+        if not request:
+            print("\\nNo request entered. Nothing was dispatched.")
+            return
+
+        report = self.central_intelligence.consult(request)
+        print("\\n===== CENTRAL INTELLIGENCE CONSULTATION =====")
+        print(f"Task: {report['task_id']}")
+        print(f"Specialists accounted for: {report['specialists_consulted']}")
+        print(f"Specialists with handlers: {report['specialists_with_handlers']}")
+        print(f"Not yet implemented: {len(report['specialists_not_implemented'])}")
+        for item in report["reports"]:
+            print(f"\\n{item['name']} [{item['status'].upper()}]")
+            print(f"  {item['summary']}")
+            for limitation in item["limitations"]:
+                print(f"  Limitation: {limitation}")
+        print("\\n===== CENTRAL INTELLIGENCE LIMITATIONS =====")
+        for limitation in report["limitations"]:
+            print(f"- {limitation}")
+
     def show_specialists(self):
         """List the canonical specialist identities and current handler status."""
-        active_agent_ids = {"talent", "education"}
+        active_agent_ids = {
+            definition["agent_id"]
+            for definition in list_default_agent_definitions()
+            if self.agent_coordinator.has_handler(definition["agent_id"])
+        }
 
-        print("\n===== XYFUSS SPECIALIST AGENTS =====")
+        print("\\n===== XYFUSS SPECIALIST AGENTS =====")
         for definition in list_default_agent_definitions():
             status = (
                 "ACTIVE HANDLER"
