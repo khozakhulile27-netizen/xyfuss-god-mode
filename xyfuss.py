@@ -100,6 +100,23 @@ def welcome():
 29. Online Work
 30. Authentication
 
+===== THIRTEEN SPECIALIST AGENTS =====
+01. Education Agent [ACTIVE HANDLER]
+02. Cash Agent [CATALOGUED - NOT YET IMPLEMENTED]
+03. Health Agent [CATALOGUED - NOT YET IMPLEMENTED]
+04. Politics and Civic Understanding Agent [CATALOGUED - NOT YET IMPLEMENTED]
+05. Guidance Agent [CATALOGUED - NOT YET IMPLEMENTED]
+06. Talent Agent [ACTIVE HANDLER]
+07. Safety Agent [CATALOGUED - NOT YET IMPLEMENTED]
+08. Research and Evidence Agent [CATALOGUED - NOT YET IMPLEMENTED]
+09. Coding and Engineering Agent [CATALOGUED - NOT YET IMPLEMENTED]
+10. Execution and Delivery Agent [CATALOGUED - NOT YET IMPLEMENTED]
+11. Payment and Revenue Agent [CATALOGUED - NOT YET IMPLEMENTED]
+12. Memory and Learning Agent [CATALOGUED - NOT YET IMPLEMENTED]
+13. Opportunity Verification Agent [CATALOGUED - NOT YET IMPLEMENTED]
+
+Central Intelligence coordinates all 13 specialists.
+
 """)
 
 
