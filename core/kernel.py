@@ -102,7 +102,10 @@ from core.configuration import XyfussConfiguration
 from core.private_cloud import XyfussPrivateCloud
 from core.private_cloud_node import PrivateCloudNodeManager
 from tasks.task_manager import TaskManager
-from core.agent_catalog import build_default_agent_registry
+from core.agent_catalog import (
+    build_default_agent_registry,
+    list_default_agent_definitions,
+)
 from core.agent_coordinator import AgentCoordinator
 from core.talent_agent import TalentAgent
 from core.education_agent import EducationAgent
@@ -1904,6 +1907,12 @@ class XyfussKernel:
             "Show Xyfuss owner revenue and opportunity report"
         )
 
+        self.command_center.register(
+            "specialists",
+            self.show_specialists,
+            "List all thirteen specialist identities and their implementation status",
+        )
+
         # -------------------------------------------------
         # SPECIALIST AGENTS / CENTRAL INTELLIGENCE DISPATCH
         # -------------------------------------------------
@@ -3621,6 +3630,23 @@ class XyfussKernel:
     # -------------------------------------------------
     # DISPLAY / COMMANDS
     # -------------------------------------------------
+
+    def show_specialists(self):
+        """List the canonical specialist identities and current handler status."""
+        active_agent_ids = {"talent", "education"}
+
+        print("\n===== XYFUSS SPECIALIST AGENTS =====")
+        for definition in list_default_agent_definitions():
+            status = (
+                "ACTIVE HANDLER"
+                if definition["agent_id"] in active_agent_ids
+                else "CATALOGUED - NOT YET IMPLEMENTED"
+            )
+            print(f"\n{definition['name']} [{status}]")
+            print(f"  {definition['description']}")
+
+        print("\nCentral Intelligence coordinates the specialists; it is not one of the thirteen.")
+        print("Catalogue status does not mean an agent is fully implemented.")
 
     def show_capabilities(self):
 
