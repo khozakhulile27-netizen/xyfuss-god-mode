@@ -166,3 +166,47 @@ def test_dispatch_accepts_explicit_trusted_central_intelligence_sender():
 
     assert result["agent_id"] == "education"
     assert result["status"] == "completed"
+
+
+
+def test_all_specialist_handler_aliases_resolve_without_changing_dispatch_ids():
+    from core.handler_names import SPECIALIST_HANDLER_NAMES
+
+    registry = make_registry()
+    coordinator = AgentCoordinator(registry)
+    education_handler = lambda message: make_response()
+    coordinator.register_handler("education", education_handler)
+
+    aliases = SPECIALIST_HANDLER_NAMES["education"]
+    assert len(aliases) == 3
+    for alias in aliases:
+        assert coordinator.resolve_handler_name(alias) == "education"
+        assert coordinator.has_handler(alias)
+        assert coordinator.get_handler(alias) is education_handler
+        assert coordinator.handler_names(alias) == aliases
+
+    # The original agent ID remains supported.
+    assert coordinator.has_handler("education")
+    assert coordinator.get_handler("education") is education_handler
+
+
+def test_all_fourteen_specialists_have_three_documented_handler_names():
+    from core.handler_names import SPECIALIST_HANDLER_NAMES
+
+    assert len(SPECIALIST_HANDLER_NAMES) == 14
+    assert all(len(names) == 3 for names in SPECIALIST_HANDLER_NAMES.values())
+    assert len({
+        alias
+        for names in SPECIALIST_HANDLER_NAMES.values()
+        for alias in names
+    }) == 42
+
+
+def test_handler_alias_does_not_replace_or_change_agent_identity():
+    coordinator = AgentCoordinator(make_registry())
+    handler = lambda message: make_response()
+    coordinator.register_handler("education", handler)
+
+    assert coordinator.resolve_handler_name("xyfuss_education_handler") == "education"
+    assert coordinator.agent_registry.exists("education")
+    assert coordinator.get_handler("xyfuss_education_handler") is handler
