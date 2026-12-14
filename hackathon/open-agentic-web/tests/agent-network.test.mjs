@@ -52,3 +52,9 @@ test("front agent invokes the registered website action names", async () => {
     "website_xyfuss_generate_verification_plan"
   ]) assert.ok(instructions.includes(name), `missing action reference: ${name}`);
 });
+
+test("manifest sample queries exactly match the canonical HOCON metadata", async () => {
+  const manifest = await readJson("agent-manifest.json");
+  const canonical = JSON.parse(await readFile(new URL("../xyfuss_opportunity_network.hocon", import.meta.url), "utf8"));
+  assert.deepEqual(manifest.networks[0].sample_queries, canonical.metadata.sample_queries);
+});
