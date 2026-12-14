@@ -111,6 +111,7 @@ from core.talent_agent import TalentAgent
 from core.education_agent import EducationAgent
 from core.central_intelligence import CentralIntelligence
 from core.research_evidence_agent import ResearchEvidenceAgent
+from core.world_information_agent import WorldInformationAgent
 
 
 
@@ -1912,13 +1913,13 @@ class XyfussKernel:
         self.command_center.register(
             "specialists",
             self.show_specialists,
-            "List all thirteen specialist identities and their implementation status",
+            "List all fourteen specialist identities and their implementation status",
         )
 
         self.command_center.register(
             "consult all specialists",
             self.consult_all_specialists,
-            "Submit one client request to Central Intelligence for a thirteen-specialist consultation",
+            "Submit one client request to Central Intelligence for a fourteen-specialist consultation",
         )
 
         # -------------------------------------------------
@@ -1945,6 +1946,10 @@ class XyfussKernel:
             evidence_engine=self.evidence_engine,
             url_discovery=self.work_opportunity_url_discovery,
         )
+        self.world_information_agent = WorldInformationAgent(
+            search_provider=self.searxng_search_provider,
+            collector=self.global_collector,
+        )
         self.agent_coordinator.register_handler(
             self.talent_agent.agent_id,
             self.talent_agent.handle,
@@ -1957,9 +1962,17 @@ class XyfussKernel:
             self.research_evidence_agent.agent_id,
             self.research_evidence_agent.handle,
         )
+        self.agent_coordinator.register_handler(
+            self.world_information_agent.agent_id,
+            self.world_information_agent.handle,
+        )
         self.registry.register(
             "research_evidence_agent",
             self.research_evidence_agent,
+        )
+        self.registry.register(
+            "world_information_agent",
+            self.world_information_agent,
         )
         self.registry.register("agent_registry", self.agent_registry)
         self.registry.register("agent_coordinator", self.agent_coordinator)
