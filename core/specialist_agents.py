@@ -80,6 +80,8 @@ class DomainSpecialistAgent:
         context = payload.get("task_context", {})
         if not isinstance(context, dict):
             context = {}
+        context = dict(context)
+        context.setdefault("consent_scope", message.get("consent_scope"))
         question = _clean(
             payload.get("client_request")
             or payload.get("question")
