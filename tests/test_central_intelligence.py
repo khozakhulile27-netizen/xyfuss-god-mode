@@ -92,3 +92,30 @@ def test_report_discloses_that_worldwide_search_is_not_performed():
 
     assert any("not a worldwide search" in item for item in result["limitations"])
     assert any("No worldwide web search" in item for item in result["reports"][0]["limitations"])
+
+
+def test_central_intelligence_named_handler_entry_points_are_callable():
+    intelligence = make_intelligence()
+    assert intelligence.handle_agent_selection() == ["education", "talent"]
+    assert intelligence.handle_permission_check(required=True)["allowed"] is False
+    assert intelligence.handle_permission_check(approval_status=True, required=True)["allowed"] is True
+    recovery = intelligence.handle_task_recovery("task-1", RuntimeError("temporary"))
+    assert recovery["automatic_retry_performed"] is False
+    assert recovery["status"] == "recovery_review_required"
+    feedback = intelligence.handle_learning_feedback("test feedback", consent=False)
+    assert feedback["persisted"] is False
+    assert feedback["status"] == "consent_required"
+
+
+def test_agent_delegation_dispatches_only_the_selected_registered_specialist():
+    intelligence = make_intelligence()
+    result = intelligence.handle_agent_delegation("education", "Create a basic learning plan.")
+    assert result["agent_id"] == "education"
+    assert result["status"] == "completed"
+
+
+def test_parallel_execution_handler_discloses_current_execution_mode():
+    result = make_intelligence().handle_parallel_execution("Assess this request.")
+    assert result["parallel_execution_enabled"] is False
+    assert result["execution_mode"] == "coordinator_managed"
+    assert any("concurrent parallel execution is not enabled" in item for item in result["limitations"])
