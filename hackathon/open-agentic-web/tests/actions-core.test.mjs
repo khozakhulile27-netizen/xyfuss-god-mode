@@ -15,12 +15,46 @@ test("listing assessment flags upfront-fee language and states its limits", () =
   const result = action.execute({ listing_text: "Employer Example Company asks for a registration fee to apply. Pay R200 upfront. Deadline next week. https://example.invalid/job" });
   assert.equal(result.ok, true);
   assert.ok(result.risk_indicators.some(item => /upfront|application-related fee/i.test(item)));
-  assert.match(result.limitations, /does not verify the employer/i);
+  assert.match(result.limitations, /does not visit URLs or verify an employer/i);
 });
 
-test("listing assessment refuses insufficient input", () => {
+test("listing assessment refuses insufficient and oversized input", () => {
   const action = actionDefinitions().find(item => item.name === "xyfuss_evaluate_opportunity_evidence");
   assert.equal(action.execute({ listing_text: "too short" }).ok, false);
+  assert.equal(action.execute({ listing_text: "x".repeat(12001) }).ok, false);
+});
+
+test("assessment separates listing claims from verified facts", () => {
+  const action = actionDefinitions().find(item => item.name === "xyfuss_evaluate_opportunity_evidence");
+  const result = action.execute({
+    listing_text: "Example Company is hiring a remote assistant. The role pays R500 per day. Deadline is Friday. Apply at https://example.invalid/jobs. Duties include customer support. A written contract is available."
+  });
+  assert.equal(result.ok, true);
+  assert.ok(result.claims.length >= 4);
+  assert.ok(result.claims.every(item => item.classification === "listing_claim" && item.verified === false));
+  assert.deepEqual(result.verified_facts, []);
+  assert.ok(result.evidence_records.some(item => item.classification === "user_supplied" && item.verified === false));
+  assert.equal(result.evidence_status, "No independent source verification performed");
+});
+
+test("assessment returns structured risk severity and a cautious decision", () => {
+  const action = actionDefinitions().find(item => item.name === "xyfuss_evaluate_opportunity_evidence");
+  const result = action.execute({
+    listing_text: "The employer requests a registration fee to apply. Send your OTP and password now. Guaranteed income every day. Act now. https://example.invalid/job"
+  });
+  assert.ok(result.risk_details.some(item => item.code === "upfront_fee" && item.severity === "high"));
+  assert.ok(result.risk_details.some(item => item.code === "credential_request" && item.severity === "critical"));
+  assert.equal(result.decision.status, "investigate_before_proceeding");
+  assert.match(result.decision.label, /Pause/);
+  assert.ok(result.safe_next_steps.some(item => /never share passwords/i.test(item)));
+});
+
+test("assessment identifies missing information without treating absence as proof of fraud", () => {
+  const action = actionDefinitions().find(item => item.name === "xyfuss_evaluate_opportunity_evidence");
+  const result = action.execute({ listing_text: "A company is looking for a remote worker to complete tasks. Apply today for this opportunity." });
+  assert.ok(result.missing_information.length >= 4);
+  assert.match(result.limitations, /not a fraud verdict/i);
+  assert.equal(result.decision.status, "investigate_before_proceeding");
 });
 
 test("checklist is preparation only and has no external side effects", () => {
