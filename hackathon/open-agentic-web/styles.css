@@ -22,3 +22,5 @@
 .ecosystem-notice{margin:16px 0 0;padding:13px 15px;border-left:3px solid var(--cyan);background:#122438;color:#b8c7da;font-size:11px}
 @media(max-width:850px){.agent-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.agent-grid{grid-template-columns:1fr}.coordinator-card{align-items:flex-start;padding:18px}.coordinator-mark{flex-basis:52px;width:52px;height:52px;font-size:19px}.ecosystem-summary{gap:7px}.ecosystem-summary span{font-size:10px;padding:8px}}
+
+.agent-badge-executable{border-color:#347c69;color:#7fe0c4;background:#102c2a}
