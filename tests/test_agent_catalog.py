@@ -21,13 +21,14 @@ SIX_EXTENSIONS = {
     "payment_revenue",
     "memory_learning",
     "opportunity_verification",
+    "world_information",
 }
 
 
-def test_default_catalog_registers_all_thirteen_specialists():
+def test_default_catalog_registers_all_fourteen_specialists():
     registry = build_default_agent_registry()
 
-    assert registry.count() == 13
+    assert registry.count() == 14
     assert {item["agent_id"] for item in registry.list_agents()} == (
         ORIGINAL_SEVEN | SIX_EXTENSIONS
     )
@@ -41,7 +42,7 @@ def test_original_seven_agents_are_preserved():
     )
 
 
-def test_six_extensions_are_additive():
+def test_six_extensions_and_world_information_agent_are_additive():
     registry = build_default_agent_registry()
 
     assert SIX_EXTENSIONS.issubset(
@@ -53,7 +54,7 @@ def test_central_intelligence_is_not_counted_as_a_specialist():
     registry = build_default_agent_registry()
 
     assert not registry.exists("central_intelligence")
-    assert registry.count() == 13
+    assert registry.count() == 14
 
 
 def test_every_definition_has_contracts_and_limited_permissions():
@@ -70,7 +71,7 @@ def test_each_registry_build_is_independent():
     first.unregister("talent")
 
     assert first.count() == 12
-    assert second.count() == 13
+    assert second.count() == 14
 
 
 def test_catalog_definitions_are_returned_as_copies():
