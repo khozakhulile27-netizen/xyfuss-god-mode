@@ -367,6 +367,8 @@ class ResearchEvidenceAgent:
                 evidence["assessment_reasons"] = [
                     "No independent corroboration was found for the extracted claims."
                 ]
+
+            for indicator in evidence.get("risk_indicators", []):
                 risk_flags.append({
                     "type": "potential_risk_indicator",
                     "indicator": indicator,
