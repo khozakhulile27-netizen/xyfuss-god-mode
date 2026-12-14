@@ -187,7 +187,7 @@ class ResearchEvidenceAgent:
                     "claim": claim,
                     "value": value,
                     "status": "corroborated",
-                    "independent_source_count": len(distinct_hosts),
+                    "distinct_host_count": len(distinct_hosts),
                     "sources": sorted({
                         item["source_url"] for item in items
                     }),
@@ -196,7 +196,7 @@ class ResearchEvidenceAgent:
                 unverified_claims.append({
                     "claim": claim,
                     "status": "unverified",
-                    "reason": "No independent source corroborated this claim.",
+                    "reason": "No different source host corroborated this claim.",
                     "observations": [
                         {
                             "value": item["value"],
@@ -361,7 +361,7 @@ class ResearchEvidenceAgent:
             elif any(key in corroborated_claims for key in source_claims):
                 evidence["assessment"] = "partially_verified"
                 evidence["assessment_reasons"] = [
-                    "At least one extracted claim is corroborated by a different source host; the opportunity as a whole is not verified."
+                    "At least one extracted claim is corroborated by a distinct source host; the opportunity as a whole is not verified."
                 ]
             else:
                 evidence["assessment"] = "unverified"
