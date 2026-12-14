@@ -9,20 +9,98 @@
   },
   "agent_count": 14,
   "specialist_count": 13,
-  "execution_notice": "This public directory documents the intended 14-agent architecture. In this hackathon release, the opportunity assistant and its three read-only actions are the executable browser workflow. The specialist cards are architecture roles, not claims that 13 independent agents are already running.",
+  "execution_notice": "All 13 specialist roles are registered as executable, read-only website actions. Central Intelligence is the browser front agent and routes requests to one or more specialist handlers. The handlers produce bounded structured plans; they do not browse independently or perform external side effects.",
   "specialists": [
-    {"id":"education","name":"Education Agent","role":"Learning pathways, study planning, skills development, and education opportunities.","generation":"first_generation","status":"architecture_showcase"},
-    {"id":"cash","name":"Cash Agent","role":"Income opportunities, economic options, budgeting context, and practical earning pathways.","generation":"first_generation","status":"architecture_showcase"},
-    {"id":"health","name":"Health Agent","role":"Health information navigation and wellbeing support with appropriate safety boundaries.","generation":"first_generation","status":"architecture_showcase"},
-    {"id":"politics","name":"Politics Agent","role":"Government services, civic information, public policy, and political-literacy research.","generation":"first_generation","status":"architecture_showcase"},
-    {"id":"guidance","name":"Guidance Agent","role":"Structured decision support, goal clarification, and practical next-step planning.","generation":"first_generation","status":"architecture_showcase"},
-    {"id":"talent","name":"Talent Agent","role":"Skills discovery, capability mapping, portfolios, and career development.","generation":"first_generation","status":"architecture_showcase"},
-    {"id":"safety","name":"Safety Agent","role":"Risk awareness, scam signals, protective guidance, and escalation recommendations.","generation":"first_generation","status":"architecture_showcase"},
-    {"id":"research_evidence","name":"Research & Evidence Agent","role":"Source discovery, evidence quality, provenance, uncertainty, and fact separation.","generation":"specialist_expansion","status":"architecture_showcase"},
-    {"id":"coding_engineering","name":"Coding & Engineering Agent","role":"Software design, code analysis, debugging, testing, and engineering delivery support.","generation":"specialist_expansion","status":"architecture_showcase"},
-    {"id":"execution_delivery","name":"Execution & Delivery Agent","role":"Break approved goals into tasks, track progress, and coordinate deliverables under human control.","generation":"specialist_expansion","status":"architecture_showcase"},
-    {"id":"payment_revenue","name":"Payment & Revenue Agent","role":"Revenue models, payment terms, payout evidence, and payment-risk analysis; never handles credentials.","generation":"specialist_expansion","status":"architecture_showcase"},
-    {"id":"memory_learning","name":"Memory & Learning Agent","role":"Organize approved knowledge, retain project context, and support continuous learning with user controls.","generation":"specialist_expansion","status":"architecture_showcase"},
-    {"id":"opportunity_verification","name":"Opportunity Verification Agent","role":"Assess opportunity claims, identify missing proof, and prepare independent verification steps.","generation":"specialist_expansion","status":"browser_workflow_partial"}
+    {
+      "id": "education",
+      "name": "Education Agent",
+      "role": "Learning pathways, study planning, skills development, and education opportunities.",
+      "generation": "first_generation",
+      "status": "executable_read_only_handler"
+    },
+    {
+      "id": "cash",
+      "name": "Cash Agent",
+      "role": "Income opportunities, economic options, budgeting context, and practical earning pathways.",
+      "generation": "first_generation",
+      "status": "executable_read_only_handler"
+    },
+    {
+      "id": "health",
+      "name": "Health Agent",
+      "role": "Health information navigation and wellbeing support with appropriate safety boundaries.",
+      "generation": "first_generation",
+      "status": "executable_read_only_handler"
+    },
+    {
+      "id": "politics",
+      "name": "Politics Agent",
+      "role": "Government services, civic information, public policy, and political-literacy research.",
+      "generation": "first_generation",
+      "status": "executable_read_only_handler"
+    },
+    {
+      "id": "guidance",
+      "name": "Guidance Agent",
+      "role": "Structured decision support, goal clarification, and practical next-step planning.",
+      "generation": "first_generation",
+      "status": "executable_read_only_handler"
+    },
+    {
+      "id": "talent",
+      "name": "Talent Agent",
+      "role": "Skills discovery, capability mapping, portfolios, and career development.",
+      "generation": "first_generation",
+      "status": "executable_read_only_handler"
+    },
+    {
+      "id": "safety",
+      "name": "Safety Agent",
+      "role": "Risk awareness, scam signals, protective guidance, and escalation recommendations.",
+      "generation": "first_generation",
+      "status": "executable_read_only_handler"
+    },
+    {
+      "id": "research_evidence",
+      "name": "Research & Evidence Agent",
+      "role": "Source discovery, evidence quality, provenance, uncertainty, and fact separation.",
+      "generation": "specialist_expansion",
+      "status": "executable_read_only_handler"
+    },
+    {
+      "id": "coding_engineering",
+      "name": "Coding & Engineering Agent",
+      "role": "Software design, code analysis, debugging, testing, and engineering delivery support.",
+      "generation": "specialist_expansion",
+      "status": "executable_read_only_handler"
+    },
+    {
+      "id": "execution_delivery",
+      "name": "Execution & Delivery Agent",
+      "role": "Break approved goals into tasks, track progress, and coordinate deliverables under human control.",
+      "generation": "specialist_expansion",
+      "status": "executable_read_only_handler"
+    },
+    {
+      "id": "payment_revenue",
+      "name": "Payment & Revenue Agent",
+      "role": "Revenue models, payment terms, payout evidence, and payment-risk analysis; never handles credentials.",
+      "generation": "specialist_expansion",
+      "status": "executable_read_only_handler"
+    },
+    {
+      "id": "memory_learning",
+      "name": "Memory & Learning Agent",
+      "role": "Organize approved knowledge, retain project context, and support continuous learning with user controls.",
+      "generation": "specialist_expansion",
+      "status": "executable_read_only_handler"
+    },
+    {
+      "id": "opportunity_verification",
+      "name": "Opportunity Verification Agent",
+      "role": "Assess opportunity claims, identify missing proof, and prepare independent verification steps.",
+      "generation": "specialist_expansion",
+      "status": "executable_read_only_handler"
+    }
   ]
 }
