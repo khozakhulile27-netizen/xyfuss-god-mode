@@ -115,7 +115,9 @@ def welcome():
 12. Memory and Learning Agent [CATALOGUED - NOT YET IMPLEMENTED]
 13. Opportunity Verification Agent [CATALOGUED - NOT YET IMPLEMENTED]
 
-14. World Information Agent [ACTIVE HANDLER - SearXNG REQUIRED]\n\nCentral Intelligence coordinates all 14 specialists.
+14. World Information Agent [ACTIVE HANDLER - SearXNG REQUIRED]
+
+Central Intelligence coordinates all 14 specialists.
 
 """)
 
