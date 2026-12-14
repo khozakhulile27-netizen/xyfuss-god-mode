@@ -6175,3 +6175,88 @@ class XyfussKernel:
         return self.registry.exists(
             name
         )
+
+
+    # -------------------------------------------------
+    # XYFUSS SYSTEM HANDLER ENTRY POINTS
+    # -------------------------------------------------
+
+    def handle_memory_storage(self, key, value):
+        """Store a key/value item through the existing persistent Memory API."""
+        return self.memory.remember(key, value)
+
+    def handle_memory_retrieval(self, key):
+        """Retrieve an item through the existing persistent Memory API."""
+        return self.memory.recall(key)
+
+    def handle_web_search(self, query, **kwargs):
+        """Use the configured SearXNG provider; disabled/unavailable states remain explicit."""
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("query must be a non-empty string.")
+        provider = getattr(self, "searxng_search_provider", None)
+        if provider is None:
+            return {"status": "unavailable", "query": query, "results": [], "limitations": ["No SearXNG provider is configured."]}
+        status = provider.status() if hasattr(provider, "status") else {}
+        if isinstance(status, dict) and status.get("enabled") is False:
+            return {"status": "disabled", "query": query, "results": [], "limitations": ["SearXNG is disabled in the current configuration."]}
+        return provider.search(query, **kwargs)
+
+    def handle_data_collection(self, url):
+        """Collect a public URL using the existing SSRF-protected GlobalCollector."""
+        return self.global_collector.collect_url(url)
+
+    def handle_source_validation(self, observation, content):
+        """Validate collected content against its observation using GlobalCollector."""
+        return self.global_collector.validate_content(observation, content)
+
+    def handle_security_check(self, target):
+        """Perform a conservative input safety review without granting access or approval."""
+        value = str(target or "").strip()
+        if not value:
+            raise ValueError("target is required.")
+        return {
+            "target_supplied": True,
+            "review_status": "manual_review_required",
+            "automatic_permission_granted": False,
+            "recommendation": "Verify identity, destination, requested permissions, and potential side effects before proceeding.",
+        }
+
+    def handle_user_approval(self, action, scope, reason="", risk="", opportunity_id="", metadata=None):
+        """Create a scoped approval request; this does not approve the action."""
+        return self.approval_service.create_request(
+            action=action,
+            scope=scope,
+            reason=reason,
+            risk=risk,
+            opportunity_id=opportunity_id,
+            metadata=metadata,
+        )
+
+    def handle_payment_tracking(self, transaction_id, source, amount, currency="ZAR", **kwargs):
+        """Record a payment through RevenueTracker; verification remains explicit."""
+        return self.revenue_tracker.record_payment(
+            transaction_id=transaction_id,
+            source=source,
+            amount=amount,
+            currency=currency,
+            **kwargs,
+        )
+
+    def handle_opportunity_tracking(self, action="list", opportunity_id=None, **kwargs):
+        """Register, update, find, or list opportunities through OpportunityIntelligence."""
+        action = str(action or "list").strip().lower()
+        if action == "register":
+            return self.opportunity_intelligence.register(**kwargs)
+        if action == "update_status":
+            if not opportunity_id:
+                raise ValueError("opportunity_id is required for update_status.")
+            return self.opportunity_intelligence.update_status(opportunity_id, kwargs.get("status"))
+        if action == "find":
+            return self.opportunity_intelligence.find_opportunities(**kwargs)
+        if action == "list":
+            return self.opportunity_intelligence.list_opportunities()
+        raise ValueError("action must be register, update_status, find, or list.")
+
+    def handle_audit_logging(self, event, category="system", data=None):
+        """Write an event through the existing persistent AuditLog."""
+        return self.audit_log.record(event, category=category, data=data)
