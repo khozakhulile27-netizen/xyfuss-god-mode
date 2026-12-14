@@ -59,3 +59,113 @@ def test_education_agent_requires_a_learning_goal():
         assert "learning_goal" in str(error)
     else:
         raise AssertionError("Expected an empty learning goal to be rejected")
+
+
+# Operational coverage for the ten additional specialist handlers.
+from datetime import datetime, timezone
+from core.agent_catalog import build_default_agent_registry
+from core.agent_coordinator import AgentCoordinator
+from core.specialist_agents import (
+    CashAgent, HealthAgent, PoliticsCivicAgent, GuidanceAgent, SafetyAgent,
+    CodingEngineeringAgent, ExecutionDeliveryAgent, PaymentRevenueAgent,
+    MemoryLearningAgent, OpportunityVerificationAgent,
+)
+
+
+class FakeSearchProvider:
+    def __init__(self, results=None):
+        self.results = results or []
+        self.queries = []
+
+    def search(self, query, **kwargs):
+        self.queries.append(query)
+        return self.results
+
+
+def specialist_message(agent_id, payload, consent_scope="test-only consent"):
+    return {
+        "schema_version": "1.0", "message_id": "test-message-001",
+        "task_id": "test-task-001", "sender_agent": "central_intelligence",
+        "recipient_agent": agent_id, "message_type": "task.request",
+        "created_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "purpose": "Test specialist handler", "payload": payload, "evidence": [],
+        "limitations": [], "requested_action": "Bounded analysis only",
+        "sensitivity": "low", "consent_scope": consent_scope,
+    }
+
+
+def test_all_ten_new_agents_register_and_dispatch():
+    agents = [
+        CashAgent(), HealthAgent(), PoliticsCivicAgent(), GuidanceAgent(),
+        SafetyAgent(), CodingEngineeringAgent(), ExecutionDeliveryAgent(),
+        PaymentRevenueAgent(), MemoryLearningAgent(), OpportunityVerificationAgent(),
+    ]
+    registry = build_default_agent_registry()
+    coordinator = AgentCoordinator(registry, trusted_sender_ids=("central_intelligence",))
+    for agent in agents:
+        coordinator.register_handler(agent.agent_id, agent.handle)
+        result = coordinator.dispatch(specialist_message(
+            agent.agent_id, {"client_request": "Assess this test request", "task_context": {}}
+        ))
+        assert result["agent_id"] == agent.agent_id
+        assert result["status"] in {"completed", "partial", "needs_input"}
+        assert isinstance(result["findings"], list)
+        assert isinstance(result["limitations"], list)
+
+
+def test_public_search_agents_preserve_source_urls_and_domain_queries():
+    provider = FakeSearchProvider([{
+        "url": "https://example.org/official-info",
+        "title": "Official information",
+        "description": "A test result",
+        "source": "test-search",
+    }])
+    agents = (CashAgent(provider), HealthAgent(provider), PoliticsCivicAgent(provider),
+              SafetyAgent(provider), OpportunityVerificationAgent(provider))
+    for agent in agents:
+        result = agent.handle(specialist_message(
+            agent.agent_id, {"client_request": "How does this work?", "task_context": {}}
+        ))
+        assert result["status"] == "completed"
+        assert result["sources"][0]["url"] == "https://example.org/official-info"
+        assert provider.queries[-1]
+
+
+def test_search_unavailable_is_reported_as_partial_not_fabricated():
+    result = CashAgent().handle(specialist_message(
+        "cash", {"client_request": "Find funding", "task_context": {}}
+    ))
+    assert result["status"] == "partial"
+    assert result["sources"] == []
+    assert any("unavailable" in item.lower() for item in result["limitations"])
+
+
+def test_execution_agent_blocks_without_explicit_approval():
+    result = ExecutionDeliveryAgent().handle(specialist_message(
+        "execution_delivery", {"client_request": "Deploy this change", "task_context": {}}
+    ))
+    assert result["findings"][0]["execution_status"] == "blocked_pending_explicit_approval"
+    assert result["findings"][0]["external_action_performed"] is False
+
+
+def test_payment_agent_only_uses_supplied_records_and_warns_about_secrets():
+    result = PaymentRevenueAgent().handle(specialist_message(
+        "payment_revenue", {"client_request": "Reconcile payment", "task_context": {
+            "payment_records": [{"reference": "REF-1", "status": "pending", "amount": "900", "currency": "ZAR"}]
+        }}
+    ))
+    assert result["findings"][0]["records"][0]["reference"] == "REF-1"
+    assert any("PIN" in item for item in result["limitations"])
+
+
+def test_memory_agent_requires_consent_and_does_not_persist():
+    agent = MemoryLearningAgent()
+    message = specialist_message("memory_learning", {
+        "client_request": "Review memory",
+        "task_context": {"memory_items": ["lesson one"]},
+    }, consent_scope="")
+    result = agent.handle(message)
+    assert result["findings"][0]["status"] == "needs_consent"
+    message["consent_scope"] = "Review supplied learning notes only"
+    result = agent.handle(message)
+    assert result["findings"][0]["persistence"] == "none"
