@@ -33,14 +33,14 @@ def make_intelligence(active_ids=("education", "talent")):
     return CentralIntelligence(coordinator, list_default_agent_definitions())
 
 
-def test_consult_accounts_for_all_thirteen_specialists():
+def test_consult_accounts_for_all_fourteen_specialists():
     result = make_intelligence().consult("Help me plan my future.")
 
-    assert result["specialists_consulted"] == 13
-    assert len(result["reports"]) == 13
+    assert result["specialists_consulted"] == 14
+    assert len(result["reports"]) == 14
     assert result["coordinator"] == "central_intelligence"
     assert result["specialists_with_handlers"] == 2
-    assert len(result["specialists_not_implemented"]) == 11
+    assert len(result["specialists_not_implemented"]) == 12
 
 
 def test_only_registered_handlers_are_dispatched():
