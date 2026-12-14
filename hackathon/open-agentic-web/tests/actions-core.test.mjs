@@ -58,6 +58,12 @@ test("assessment identifies missing information without treating absence as proo
   assert.equal(result.decision.status, "investigate_before_proceeding");
 });
 
+test("an application fee does not count as proof of compensation terms", () => {
+  const action = actionDefinitions().find(item => item.name === "xyfuss_evaluate_opportunity_evidence");
+  const result = action.execute({ listing_text: "Example Company requests a registration fee to apply. The work starts next week and includes data entry tasks. https://example.invalid/work" });
+  assert.ok(result.missing_information.some(item => /compensation|payment timing/i.test(item)));
+});
+
 test("checklist is preparation only and has no external side effects", () => {
   const action = actionDefinitions().find(item => item.name === "xyfuss_generate_verification_plan");
   const result = action.execute({ goal: "Review a remote software testing project" });
