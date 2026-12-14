@@ -14,6 +14,28 @@ A browser-first opportunity review website for the Open Agentic Web Challenge.
 
 It does **not** verify employers, live vacancy availability, company registration, identity, or payments. It does not submit applications or contact employers. A screening result is not a fraud verdict or a guarantee of safety. The sample opportunities are synthetic demonstration records.
 
+## XYFUSS 14-agent ecosystem
+
+The public site includes a machine-readable `xyfuss-agent-ecosystem.json` directory and a responsive ecosystem section showing **Central Intelligence plus 13 specialist roles**:
+
+1. Education
+2. Cash
+3. Health
+4. Politics
+5. Guidance
+6. Talent
+7. Safety
+8. Research & Evidence
+9. Coding & Engineering
+10. Execution & Delivery
+11. Payment & Revenue
+12. Memory & Learning
+13. Opportunity Verification
+
+Central Intelligence is the coordinator, not an additional specialist. The original first-generation group (Central Intelligence/AGI, Education, Cash, Health, Politics, Guidance, Talent, and Safety) is preserved.
+
+**Implementation status is intentionally explicit:** this hackathon release executes the browser-based opportunity assistant and its three read-only actions. The 13 specialist entries are an architecture directory; they are not represented as 13 independently running agents or as a completed multi-agent orchestration runtime. Opportunity Verification is partially represented by the current evidence-screening workflow. Future work is to connect the specialist contracts, message routing, shared evidence model, and human approval gates to executable agent handlers.
+
 ## Run locally
 
 Node.js 22 or newer is recommended by the upstream Open Agentic Web project.
