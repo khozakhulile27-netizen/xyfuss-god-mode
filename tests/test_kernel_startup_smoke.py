@@ -63,3 +63,24 @@ def test_kernel_constructs_and_boots_with_isolated_storage(monkeypatch, tmp_path
     assert education_result["agent_id"] == "education"
     assert education_result["status"] == "completed"
     assert len(education_result["findings"][0]["pathway"]) == 4
+
+
+    # The requested Central Intelligence and system-level entry points are present.
+    for handler_name in (
+        "handle_agent_selection", "handle_agent_delegation",
+        "handle_agent_coordination", "handle_parallel_execution",
+        "handle_agent_results", "handle_evidence_verification",
+        "handle_evidence_conflicts", "handle_permission_check",
+        "handle_agent_errors", "handle_task_recovery",
+        "handle_final_response", "handle_learning_feedback",
+    ):
+        assert callable(getattr(kernel.central_intelligence, handler_name))
+
+    for handler_name in (
+        "handle_memory_storage", "handle_memory_retrieval",
+        "handle_web_search", "handle_data_collection",
+        "handle_source_validation", "handle_security_check",
+        "handle_user_approval", "handle_payment_tracking",
+        "handle_opportunity_tracking", "handle_audit_logging",
+    ):
+        assert callable(getattr(kernel, handler_name))
