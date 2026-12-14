@@ -343,7 +343,7 @@ class ResearchEvidenceAgent:
             source_contradictions = [
                 item for item in contradictions
                 if any(
-                    observation.get("source_url") == evidence.get("url")
+                    evidence.get("url") in observation.get("sources", [])
                     for observation in item.get("observations", [])
                 )
             ]

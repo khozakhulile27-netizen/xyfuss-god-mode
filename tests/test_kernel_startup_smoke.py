@@ -23,9 +23,9 @@ def test_kernel_constructs_and_boots_with_isolated_storage(monkeypatch, tmp_path
     assert "work discover" in kernel.command_center.commands
     assert "work mission execute" in kernel.command_center.commands
 
-    # The kernel exposes all thirteen specialist identities but activates only
+    # The kernel exposes all fourteen specialist identities but activates only
     # the two implemented handlers in this first integration slice.
-    assert kernel.agent_registry.count() == 13
+    assert kernel.agent_registry.count() == 14
     assert kernel.agent_coordinator.has_handler("talent")
     assert kernel.agent_coordinator.has_handler("education")
     assert not kernel.agent_coordinator.has_handler("cash")
