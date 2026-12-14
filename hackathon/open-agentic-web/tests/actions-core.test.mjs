@@ -31,6 +31,7 @@ test("assessment separates listing claims from verified facts", () => {
   });
   assert.equal(result.ok, true);
   assert.ok(result.claims.length >= 4);
+  assert.ok(result.claims.some(item => item.text.includes("https://example.invalid/jobs")));
   assert.ok(result.claims.every(item => item.classification === "listing_claim" && item.verified === false));
   assert.deepEqual(result.verified_facts, []);
   assert.ok(result.evidence_records.some(item => item.classification === "user_supplied" && item.verified === false));
