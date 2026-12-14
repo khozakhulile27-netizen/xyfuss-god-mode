@@ -160,3 +160,148 @@ class CentralIntelligence:
             ),
             "created_at": self._timestamp(),
         }
+
+
+    # -------------------------------------------------
+    # CENTRAL INTELLIGENCE HANDLER ENTRY POINTS
+    # -------------------------------------------------
+
+    def handle_incoming_task(self, client_request, context=None, consent_scope="Use supplied context for this request only"):
+        """Receive a task and pass it through the existing consultation flow."""
+        return self.consult(client_request, context=context, consent_scope=consent_scope)
+
+    def handle_user_request(self, client_request, context=None, consent_scope="Use supplied context for this request only"):
+        """Handle a user request using the existing specialist consultation."""
+        return self.consult(client_request, context=context, consent_scope=consent_scope)
+
+    def handle_agent_selection(self, requested_agent_ids=None):
+        """List registered specialists, optionally restricted to requested IDs."""
+        available = [
+            item.get("agent_id")
+            for item in self.agent_definitions
+            if isinstance(item.get("agent_id"), str)
+            and self.agent_coordinator.has_handler(item["agent_id"])
+        ]
+        if requested_agent_ids is None:
+            return available
+        if not isinstance(requested_agent_ids, (list, tuple, set)):
+            raise CentralIntelligenceError("requested_agent_ids must be a list, tuple, or set.")
+        requested = {str(item).strip() for item in requested_agent_ids}
+        return [agent_id for agent_id in available if agent_id in requested]
+
+    def handle_agent_delegation(self, agent_id, client_request, context=None, consent_scope="Use supplied context for this request only"):
+        """Dispatch one task to one registered specialist using the validated message contract."""
+        if not isinstance(client_request, str) or not client_request.strip():
+            raise CentralIntelligenceError("client_request must be a non-empty string.")
+        if not isinstance(context, dict) and context is not None:
+            raise CentralIntelligenceError("context must be a dictionary.")
+        context = dict(context or {})
+        definition = next((item for item in self.agent_definitions if item.get("agent_id") == agent_id), None)
+        if definition is None or not self.agent_coordinator.has_handler(agent_id):
+            raise CentralIntelligenceError(f"No active specialist handler for: {agent_id}")
+        task_id = "ci-task-" + uuid4().hex
+        message = {
+            "schema_version": "1.0",
+            "message_id": "ci-msg-" + uuid4().hex,
+            "task_id": task_id,
+            "sender_agent": "central_intelligence",
+            "recipient_agent": agent_id,
+            "message_type": "task.request",
+            "created_at": self._timestamp(),
+            "purpose": "Handle a delegated specialist task.",
+            "payload": self._payload_for(agent_id, client_request.strip(), context),
+            "evidence": context.get("evidence", []) if isinstance(context.get("evidence", []), list) else [],
+            "limitations": ["Only the selected registered local handler is invoked."],
+            "requested_action": "Analyse within implemented scope; do not execute external actions.",
+            "sensitivity": str(context.get("sensitivity", "personal")),
+            "consent_scope": consent_scope,
+        }
+        return self.agent_coordinator.dispatch(message)
+
+    def handle_agent_coordination(self, client_request, context=None, consent_scope="Use supplied context for this request only"):
+        """Coordinate all catalogue specialists through the established consultation."""
+        return self.consult(client_request, context=context, consent_scope=consent_scope)
+
+    def handle_parallel_execution(self, client_request, context=None, consent_scope="Use supplied context for this request only"):
+        """Run the current supported coordination flow; report its actual execution mode."""
+        report = self.consult(client_request, context=context, consent_scope=consent_scope)
+        report["execution_mode"] = "coordinator_managed"
+        report["parallel_execution_enabled"] = False
+        report["limitations"].append("This handler currently uses the existing coordinator flow; concurrent parallel execution is not enabled.")
+        return report
+
+    def handle_agent_results(self, reports):
+        """Validate and summarize a collection of specialist reports."""
+        if not isinstance(reports, (list, tuple)):
+            raise CentralIntelligenceError("reports must be a list or tuple.")
+        valid = [dict(item) for item in reports if isinstance(item, dict)]
+        return {
+            "report_count": len(valid),
+            "successful_or_partial": [item for item in valid if item.get("status") in {"completed", "partial", "success"}],
+            "failed": [item for item in valid if item.get("status") in {"failed", "error"}],
+            "reports": valid,
+        }
+
+    def handle_evidence_verification(self, evidence_items):
+        """Mark evidence items for review without claiming independent verification."""
+        if not isinstance(evidence_items, (list, tuple)):
+            raise CentralIntelligenceError("evidence_items must be a list or tuple.")
+        reviewed = []
+        for item in evidence_items:
+            if isinstance(item, dict):
+                record = dict(item)
+                record["verification_review"] = "requires_source_check"
+                reviewed.append(record)
+        return {"items_reviewed": len(reviewed), "evidence": reviewed, "verified": False}
+
+    def handle_evidence_conflicts(self, reports):
+        """Surface explicit contradictions already reported by specialists."""
+        summary = self.handle_agent_results(reports)
+        conflicts = []
+        for report in summary["reports"]:
+            for conflict in report.get("contradictions", []) if isinstance(report.get("contradictions", []), list) else []:
+                conflicts.append({"agent_id": report.get("agent_id"), "conflict": conflict})
+        return {"conflict_count": len(conflicts), "conflicts": conflicts}
+
+    def handle_permission_check(self, approval_status=False, required=False):
+        """Fail closed when an action requires approval and none is explicitly supplied."""
+        approved = approval_status is True or str(approval_status).strip().lower() in {"approved", "true"}
+        allowed = approved or not required
+        return {"allowed": allowed, "approval_required": bool(required), "approval_confirmed": approved}
+
+    def handle_agent_errors(self, errors):
+        """Normalize handler errors for reporting without hiding their origin."""
+        if not isinstance(errors, (list, tuple)):
+            errors = [errors]
+        return [{"type": type(item).__name__, "message": str(item)[:1000]} for item in errors]
+
+    def handle_task_recovery(self, task_id, error=None):
+        """Produce a recovery recommendation; does not silently retry side effects."""
+        return {
+            "task_id": str(task_id),
+            "status": "recovery_review_required",
+            "error": str(error)[:1000] if error is not None else None,
+            "recommended_action": "Inspect the failure and retry only after confirming that repeating the task is safe.",
+            "automatic_retry_performed": False,
+        }
+
+    def handle_final_response(self, report):
+        """Build a concise final response from a consultation report."""
+        if not isinstance(report, dict):
+            raise CentralIntelligenceError("report must be a dictionary.")
+        reports = report.get("reports", [])
+        reports = reports if isinstance(reports, list) else []
+        return {
+            "task_id": report.get("task_id"),
+            "request": report.get("client_request"),
+            "specialists_consulted": report.get("specialists_consulted", len(reports)),
+            "reports": reports,
+            "limitations": report.get("limitations", []),
+            "requires_human_approval": bool(report.get("requires_human_approval", False)),
+        }
+
+    def handle_learning_feedback(self, feedback, consent=False):
+        """Accept feedback for this call only; persistent learning requires a separate approved flow."""
+        if not consent:
+            return {"accepted": False, "status": "consent_required", "persisted": False}
+        return {"accepted": True, "status": "received_for_review", "feedback": feedback, "persisted": False}
