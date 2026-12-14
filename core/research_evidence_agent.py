@@ -97,25 +97,25 @@ class ResearchEvidenceAgent:
 
         patterns = {
             "work_mode": (
-                r"\\b(remote|hybrid|on[- ]site|onsite)\\b",
+                r"\b(remote|hybrid|on[- ]site|onsite)\b",
                 lambda value: "on-site" if value == "onsite" else value.replace(" ", "-"),
             ),
             "fee_requirement": (
-                r"\\b(no application fee|no fee required|no fees? required|"
+                r"\b(no application fee|no fee required|no fees? required|"
                 r"registration fee|application fee|training fee|upfront fee|"
-                r"pay to apply|payment required)\\b",
+                r"pay to apply|payment required)\b",
                 lambda value: value,
             ),
             "deadline": (
-                r"\\b(?:deadline|apply by|closing date)\\s*[:：-]?\\s*"
-                r"([A-Za-z]{3,9}\\s+\\d{1,2},?\\s+20\\d{2}|"
-                r"\\d{1,2}[/-]\\d{1,2}[/-]20\\d{2})",
+                r"\b(?:deadline|apply by|closing date)\s*[:：-]?\s*"
+                r"([A-Za-z]{3,9}\s+\d{1,2},?\s+20\d{2}|"
+                r"\d{1,2}[/-]\d{1,2}[/-]20\d{2})",
                 lambda value: " ".join(value.lower().replace(",", "").split()),
             ),
             "salary": (
-                r"(?:salary|pay|compensation|\u00a3|\u20ac|\$|R)\\s*"
-                r"([R$\u00a3\u20ac]?\\s?\\d[\\d,]*(?:\\.\\d{1,2})?"
-                r"(?:\\s?[-–to]+\\s?[R$\u00a3\u20ac]?\\s?\\d[\\d,]*(?:\\.\\d{1,2})?)?)",
+                r"(?:salary|pay|compensation|\u00a3|\u20ac|\$|R)\s*"
+                r"([R$\u00a3\u20ac]?\s?\d[\d,]*(?:\.\d{1,2})?"
+                r"(?:\s?[-–to]+\s?[R$\u00a3\u20ac]?\s?\d[\d,]*(?:\.\d{1,2})?)?)",
                 lambda value: " ".join(value.lower().replace(",", "").split()),
             ),
         }
