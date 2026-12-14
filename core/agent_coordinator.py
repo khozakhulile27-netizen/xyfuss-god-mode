@@ -6,6 +6,7 @@ boundary. Runtime authorisation and human approval remain separate controls.
 
 from core.agent_message import AgentMessageValidator
 from core.agent_response import AgentResponseError, AgentResponseValidator
+from core.handler_names import SPECIALIST_HANDLER_NAMES
 
 
 class AgentCoordinatorError(RuntimeError):
@@ -27,6 +28,11 @@ class AgentCoordinator:
         self.response_validator = response_validator
         self.trusted_sender_ids = tuple(trusted_sender_ids)
         self._handlers = {}
+        self._handler_aliases = {
+            alias: agent_id
+            for agent_id, aliases in SPECIALIST_HANDLER_NAMES.items()
+            for alias in aliases
+        }
 
     def register_handler(self, agent_id, handler):
         """Attach one callable to an already registered agent identity."""
@@ -39,14 +45,44 @@ class AgentCoordinator:
             raise AgentCoordinatorError(f"Handler already registered: {key}")
         self._handlers[key] = handler
 
+    def resolve_handler_name(self, name):
+        """Resolve an agent ID or any documented handler-name alias to its agent ID."""
+        if not isinstance(name, str):
+            return None
+        key = name.strip().lower()
+        if self.agent_registry.exists(key):
+            return key
+        return self._handler_aliases.get(key)
+
+    def handler_names(self, agent_id=None):
+        """Return documented aliases without changing the registered handler."""
+        if agent_id is None:
+            return {
+                key: tuple(names)
+                for key, names in SPECIALIST_HANDLER_NAMES.items()
+            }
+        resolved = self.resolve_handler_name(agent_id)
+        if resolved is None:
+            return ()
+        return tuple(SPECIALIST_HANDLER_NAMES.get(resolved, ()))
+
+    def get_handler(self, name):
+        """Return a registered callable by agent ID or documented alias."""
+        agent_id = self.resolve_handler_name(name)
+        if agent_id is None:
+            return None
+        return self._handlers.get(agent_id)
+
     def unregister_handler(self, agent_id):
         """Remove a handler without deleting its agent identity."""
-        if not isinstance(agent_id, str):
+        resolved = self.resolve_handler_name(agent_id)
+        if resolved is None:
             return False
-        return self._handlers.pop(agent_id.lower(), None) is not None
+        return self._handlers.pop(resolved, None) is not None
 
     def has_handler(self, agent_id):
-        return isinstance(agent_id, str) and agent_id.lower() in self._handlers
+        resolved = self.resolve_handler_name(agent_id)
+        return resolved is not None and resolved in self._handlers
 
     def dispatch(self, message):
         """Validate, dispatch, and validate the recipient's structured response."""
