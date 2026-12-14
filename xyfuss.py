@@ -100,7 +100,7 @@ def welcome():
 29. Online Work
 30. Authentication
 
-===== THIRTEEN SPECIALIST AGENTS =====
+===== FOURTEEN SPECIALIST AGENTS =====
 01. Education Agent [ACTIVE HANDLER]
 02. Cash Agent [CATALOGUED - NOT YET IMPLEMENTED]
 03. Health Agent [CATALOGUED - NOT YET IMPLEMENTED]
@@ -115,7 +115,7 @@ def welcome():
 12. Memory and Learning Agent [CATALOGUED - NOT YET IMPLEMENTED]
 13. Opportunity Verification Agent [CATALOGUED - NOT YET IMPLEMENTED]
 
-Central Intelligence coordinates all 13 specialists.
+14. World Information Agent [ACTIVE HANDLER - SearXNG REQUIRED]\n\nCentral Intelligence coordinates all 14 specialists.
 
 """)
 
