@@ -85,8 +85,8 @@ function makeAgentCard(agent: AgentDirectory["specialists"][number]): HTMLElemen
   const role = document.createElement("p");
   role.textContent = agent.role;
   const status = document.createElement("span");
-  status.className = agent.status === "browser_workflow_partial" ? "agent-badge agent-badge-partial" : "agent-badge";
-  status.textContent = agent.status === "browser_workflow_partial" ? "PARTIAL BROWSER WORKFLOW" : "ARCHITECTURE SHOWCASE";
+  status.className = agent.status === "executable_read_only_handler" ? "agent-badge agent-badge-executable" : "agent-badge";
+  status.textContent = agent.status === "executable_read_only_handler" ? "EXECUTABLE · READ-ONLY HANDLER" : "IN DEVELOPMENT";
   article.append(top, role, status);
   return article;
 }
