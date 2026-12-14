@@ -246,7 +246,12 @@ class ResearchEvidenceAgent:
             except (TypeError, ValueError, AttributeError):
                 page_text = extracted.get("text", "")
             evidence["page_excerpt"] = self._clean_text(page_text, 3000)
-        evidence["evidence_status"] = "observed" if evidence["page_excerpt"] else "not_retrieved"\n        evidence["claims"] = self._extract_claims(" ".join((\n            evidence["title"], evidence["search_description"], evidence["page_excerpt"]\n        )))
+        evidence["evidence_status"] = "observed" if evidence["page_excerpt"] else "not_retrieved"
+        evidence["claims"] = self._extract_claims(" ".join((
+            evidence["title"],
+            evidence["search_description"],
+            evidence["page_excerpt"],
+        )))
         evidence["source_metadata"] = dict(item.get("metadata", {})) if isinstance(
             item.get("metadata"), dict
         ) else {}
@@ -287,6 +292,7 @@ class ResearchEvidenceAgent:
         if not question:
             raise ValueError("research_question is required.")
 
+        search_started_at = self._timestamp()
         results = []
         failures = []
         seen_urls = set()
@@ -325,9 +331,42 @@ class ResearchEvidenceAgent:
                         "error": type(exc).__name__,
                     })
 
+        comparison = self._compare_sources(results)
+        contradictions = comparison["contradictions"]
+        corroborated_claims = {
+            item["claim"] for item in comparison["verified_claims"]
+        }
         risk_flags = []
         for evidence in results:
-            source_claims = evidence.get("claims", {})\n            source_contradictions = [\n                item for item in contradictions\n                if any(obs.get("source_url") == evidence.get("url")\n                       for obs in item.get("observations", []))\n            ]\n            if source_contradictions or evidence.get("risk_indicators"):\n                evidence["assessment"] = "suspicious"\n                evidence["assessment_reasons"] = [\n                    *(["Conflicting source claims require manual review."] if source_contradictions else []),\n                    *(["Potential warning-sign language was found; this is not proof of fraud."] if evidence.get("risk_indicators") else []),\n                ]\n            elif any(key in corroborated_claims for key in source_claims):\n                evidence["assessment"] = "partially_verified"\n                evidence["assessment_reasons"] = [\n                    "At least one extracted claim is corroborated by a different source host; the opportunity as a whole is not verified."\n                ]\n            else:\n                evidence["assessment"] = "unverified"\n                evidence["assessment_reasons"] = [\n                    "No independent corroboration was found for the extracted claims."\n                ]\n            for indicator in evidence.get("risk_indicators", []):
+            source_claims = evidence.get("claims", {})
+            source_contradictions = [
+                item for item in contradictions
+                if any(
+                    observation.get("source_url") == evidence.get("url")
+                    for observation in item.get("observations", [])
+                )
+            ]
+            if source_contradictions or evidence.get("risk_indicators"):
+                evidence["assessment"] = "suspicious"
+                evidence["assessment_reasons"] = []
+                if source_contradictions:
+                    evidence["assessment_reasons"].append(
+                        "Conflicting source claims require manual review."
+                    )
+                if evidence.get("risk_indicators"):
+                    evidence["assessment_reasons"].append(
+                        "Potential warning-sign language was found; this is not proof of fraud."
+                    )
+            elif any(key in corroborated_claims for key in source_claims):
+                evidence["assessment"] = "partially_verified"
+                evidence["assessment_reasons"] = [
+                    "At least one extracted claim is corroborated by a different source host; the opportunity as a whole is not verified."
+                ]
+            else:
+                evidence["assessment"] = "unverified"
+                evidence["assessment_reasons"] = [
+                    "No independent corroboration was found for the extracted claims."
+                ]
                 risk_flags.append({
                     "type": "potential_risk_indicator",
                     "indicator": indicator,
@@ -376,11 +415,41 @@ class ResearchEvidenceAgent:
                     "evidence_status": item["evidence_status"],
                     "page_excerpt": item["page_excerpt"],
                     "risk_indicators": item.get("risk_indicators", []),
+                    "assessment": item.get("assessment", "unverified"),
+                    "assessment_reasons": item.get("assessment_reasons", []),
+                    "claims": item.get("claims", {}),
+                    "searched_at": item.get("searched_at"),
+                    "retrieved_at": item.get("retrieved_at"),
                 }
                 for item in results
             ],
             "limitations": limitations,
             "risk_flags": risk_flags,
+            "contradictions": contradictions,
+            "evidence_assessment": {
+                "verified_claims": comparison["verified_claims"],
+                "unverified_claims": comparison["unverified_claims"],
+                "contradictions": contradictions,
+                "suspicious_source_count": sum(
+                    1 for item in results if item.get("assessment") == "suspicious"
+                ),
+                "unverified_source_count": sum(
+                    1 for item in results if item.get("assessment") == "unverified"
+                ),
+                "partially_verified_source_count": sum(
+                    1 for item in results if item.get("assessment") == "partially_verified"
+                ),
+                "overall_opportunity_status": (
+                    "suspicious" if contradictions or risk_flags
+                    else "partially_verified" if comparison["verified_claims"]
+                    else "unverified"
+                ),
+                "interpretation": (
+                    "Corroboration applies only to explicitly extracted claims. "
+                    "It does not verify the employer, vacancy, payment process, "
+                    "or overall opportunity."
+                ),
+            },
             "recommended_next_step": (
                 "Review the cited source observations and independently confirm important claims with authoritative sources."
                 if results
@@ -394,6 +463,7 @@ class ResearchEvidenceAgent:
             "providers": list(self.search_providers.keys()),
             "sources": results,
             "failures": failures,
+            "search_started_at": search_started_at,
             "collected_at": self._timestamp(),
         }
         self.last_report = response
