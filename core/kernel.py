@@ -112,6 +112,18 @@ from core.education_agent import EducationAgent
 from core.central_intelligence import CentralIntelligence
 from core.research_evidence_agent import ResearchEvidenceAgent
 from core.world_information_agent import WorldInformationAgent
+from core.specialist_agents import (
+    CashAgent,
+    HealthAgent,
+    PoliticsCivicAgent,
+    GuidanceAgent,
+    SafetyAgent,
+    CodingEngineeringAgent,
+    ExecutionDeliveryAgent,
+    PaymentRevenueAgent,
+    MemoryLearningAgent,
+    OpportunityVerificationAgent,
+)
 
 
 
@@ -1926,8 +1938,8 @@ class XyfussKernel:
         # SPECIALIST AGENTS / CENTRAL INTELLIGENCE DISPATCH
         # -------------------------------------------------
 
-        # The catalogue contains fourteen specialist identities. Activate
-        # only handlers backed by implemented, tested runtime capabilities.
+        # Activate all fourteen specialist handlers. Public-search agents
+        # share the configured provider but retain independent domain prompts.
         self.agent_registry = build_default_agent_registry()
         self.agent_coordinator = AgentCoordinator(
             self.agent_registry,
@@ -1950,30 +1962,29 @@ class XyfussKernel:
             search_provider=self.searxng_search_provider,
             collector=self.global_collector,
         )
-        self.agent_coordinator.register_handler(
-            self.talent_agent.agent_id,
-            self.talent_agent.handle,
-        )
-        self.agent_coordinator.register_handler(
-            self.education_agent.agent_id,
-            self.education_agent.handle,
-        )
-        self.agent_coordinator.register_handler(
-            self.research_evidence_agent.agent_id,
-            self.research_evidence_agent.handle,
-        )
-        self.agent_coordinator.register_handler(
-            self.world_information_agent.agent_id,
-            self.world_information_agent.handle,
-        )
-        self.registry.register(
-            "research_evidence_agent",
-            self.research_evidence_agent,
-        )
-        self.registry.register(
-            "world_information_agent",
-            self.world_information_agent,
-        )
+        self.specialist_agents = {
+            "cash": CashAgent(self.searxng_search_provider),
+            "health": HealthAgent(self.searxng_search_provider),
+            "politics_civic": PoliticsCivicAgent(self.searxng_search_provider),
+            "guidance": GuidanceAgent(),
+            "safety": SafetyAgent(self.searxng_search_provider),
+            "coding_engineering": CodingEngineeringAgent(),
+            "execution_delivery": ExecutionDeliveryAgent(),
+            "payment_revenue": PaymentRevenueAgent(),
+            "memory_learning": MemoryLearningAgent(),
+            "opportunity_verification": OpportunityVerificationAgent(self.searxng_search_provider),
+        }
+        active_agents = {
+            "talent": self.talent_agent,
+            "education": self.education_agent,
+            "research_evidence": self.research_evidence_agent,
+            "world_information": self.world_information_agent,
+            **self.specialist_agents,
+        }
+        for agent_id, agent in active_agents.items():
+            self.agent_coordinator.register_handler(agent_id, agent.handle)
+            self.registry.register(agent_id + "_agent", agent)
+
         self.registry.register("agent_registry", self.agent_registry)
         self.registry.register("agent_coordinator", self.agent_coordinator)
 
