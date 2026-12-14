@@ -1,4 +1,4 @@
-"""Canonical catalogue for the thirteen XYFUSS specialist agents.
+"""Canonical catalogue for the fourteen XYFUSS specialist agents.
 
 Central Intelligence is the coordinator and is intentionally not included in
 this specialist registry. Definitions are metadata; registration does not
@@ -113,11 +113,19 @@ _AGENT_DEFINITIONS = (
         "output_schema": {"type": "object", "required": ["assessment", "evidence", "unverified_items"]},
         "permissions": ["read:task_context", "read:opportunity_data", "read:public_sources"],
     },
+    {
+        "agent_id": "world_information",
+        "name": "World Information Agent",
+        "description": "Researches general and cross-domain questions not owned by another specialist; searches available public sources worldwide, records URLs and timestamps, summarises findings, identifies uncertainty, and routes specialist-specific work to the relevant agent.",
+        "input_schema": {"type": "object", "required": ["client_request"]},
+        "output_schema": {"type": "object", "required": ["findings", "sources", "limitations"]},
+        "permissions": ["read:task_context", "read:public_sources"],
+    },
 )
 
 
 def build_default_agent_registry():
-    """Build a fresh registry containing the thirteen specialist identities."""
+    """Build a fresh registry containing the fourteen specialist identities."""
     registry = AgentRegistry()
     for definition in _AGENT_DEFINITIONS:
         registry.register(definition)
