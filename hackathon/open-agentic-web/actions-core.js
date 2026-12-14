@@ -16,7 +16,7 @@ const RISK_CHECKS = [
   {
     code: "upfront_fee",
     severity: "high",
-    pattern: /\b(upfront|registration|training|application|processing|activation) fee\b|pay (to|for) (apply|register|start|unlock)\b/i,
+    pattern: /\b(upfront|registration|training|application|processing|activation) fee\b|pay (to|for) (apply|register|start|unlock)\b|\bpay\b.{0,30}\bupfront\b/i,
     message: "The listing mentions an upfront or application-related fee. Do not pay to access a job; verify the organisation independently."
   },
   {
@@ -53,7 +53,7 @@ const RISK_CHECKS = [
 
 function extractClaims(text) {
   return text
-    .split(/[\n.!?]+/)
+    .split(/\n+|(?<=[.!?])\s+(?=[A-Z0-9])/i)
     .map(part => part.replace(/^\s*[-*•\d.)]+\s*/, "").trim())
     .filter(part => part.length >= 12)
     .slice(0, 20)
