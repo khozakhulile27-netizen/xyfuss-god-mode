@@ -147,3 +147,54 @@ def test_invalid_non_http_result_is_ignored():
 
     assert result["findings"] == []
     assert agent.collector.urls == []
+
+def test_conflicting_source_claims_are_reported_as_suspicious_not_scam():
+    agent = ResearchEvidenceAgent(
+        {
+            "one": FakeProvider([{
+                "title": "Remote Python role",
+                "url": "https://employer.example/jobs/1",
+            }]),
+            "two": FakeProvider([{
+                "title": "Hybrid Python role",
+                "url": "https://jobs.example.org/role/1",
+            }]),
+        },
+        FakeCollector(),
+    )
+
+    result = agent.handle(make_message({
+        "research_question": "Check this Python opportunity"
+    }))
+
+    assert result["contradictions"]
+    assert result["contradictions"][0]["claim"] == "work_mode"
+    assert result["evidence_assessment"]["overall_opportunity_status"] == "suspicious"
+    assert all(item["assessment"] == "suspicious" for item in result["findings"])
+    assert "scam" not in result["summary"].lower()
+
+
+def test_independent_matching_claims_are_only_partially_verified():
+    agent = ResearchEvidenceAgent(
+        {
+            "one": FakeProvider([{
+                "title": "Remote Python role",
+                "url": "https://employer.example/jobs/1",
+            }]),
+            "two": FakeProvider([{
+                "title": "Remote Python role",
+                "url": "https://jobs.example.org/role/1",
+            }]),
+        },
+        FakeCollector(),
+    )
+
+    result = agent.handle(make_message({
+        "research_question": "Compare this Python opportunity"
+    }))
+
+    assert result["evidence_assessment"]["verified_claims"]
+    assert result["evidence_assessment"]["overall_opportunity_status"] == "partially_verified"
+    assert all(item["assessment"] == "partially_verified" for item in result["findings"])
+    assert all(item["searched_at"] for item in result["findings"])
+    assert all(item["retrieved_at"] for item in result["findings"])
