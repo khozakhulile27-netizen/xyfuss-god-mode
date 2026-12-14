@@ -88,6 +88,130 @@ class ResearchEvidenceAgent:
         item["title"] = title
         return item
 
+    @staticmethod
+    def _extract_claims(text):
+        """Extract a small set of comparable factual claims; never infer missing values."""
+        import re
+        text = str(text or "")
+        claims = {}
+
+        patterns = {
+            "work_mode": (
+                r"\\b(remote|hybrid|on[- ]site|onsite)\\b",
+                lambda value: "on-site" if value == "onsite" else value.replace(" ", "-"),
+            ),
+            "fee_requirement": (
+                r"\\b(no application fee|no fee required|no fees? required|"
+                r"registration fee|application fee|training fee|upfront fee|"
+                r"pay to apply|payment required)\\b",
+                lambda value: value,
+            ),
+            "deadline": (
+                r"\\b(?:deadline|apply by|closing date)\\s*[:：-]?\\s*"
+                r"([A-Za-z]{3,9}\\s+\\d{1,2},?\\s+20\\d{2}|"
+                r"\\d{1,2}[/-]\\d{1,2}[/-]20\\d{2})",
+                lambda value: " ".join(value.lower().replace(",", "").split()),
+            ),
+            "salary": (
+                r"(?:salary|pay|compensation|\u00a3|\u20ac|\$|R)\\s*"
+                r"([R$\u00a3\u20ac]?\\s?\\d[\\d,]*(?:\\.\\d{1,2})?"
+                r"(?:\\s?[-–to]+\\s?[R$\u00a3\u20ac]?\\s?\\d[\\d,]*(?:\\.\\d{1,2})?)?)",
+                lambda value: " ".join(value.lower().replace(",", "").split()),
+            ),
+        }
+        for key, (pattern, normalize) in patterns.items():
+            match = re.search(pattern, text, flags=re.IGNORECASE)
+            if match:
+                raw = match.group(1) if match.lastindex else match.group(0)
+                claims[key] = normalize(raw.strip().lower())
+        return claims
+
+    @staticmethod
+    def _host(url):
+        try:
+            return (urlparse(str(url)).hostname or "").lower().rstrip(".")
+        except ValueError:
+            return ""
+
+    @classmethod
+    def _compare_sources(cls, sources):
+        """Compare only explicit extracted claims and preserve source-level provenance."""
+        observations = []
+        for source in sources:
+            claims = source.get("claims", {})
+            if not isinstance(claims, dict):
+                continue
+            for key, value in claims.items():
+                if value:
+                    observations.append({
+                        "claim": key,
+                        "value": str(value),
+                        "source_url": source.get("url", ""),
+                        "host": cls._host(source.get("url", "")),
+                    })
+
+        grouped = {}
+        for item in observations:
+            grouped.setdefault(item["claim"], []).append(item)
+
+        verified_claims = []
+        contradictions = []
+        unverified_claims = []
+        for claim, items in grouped.items():
+            by_value = {}
+            for item in items:
+                by_value.setdefault(item["value"], []).append(item)
+
+            distinct_values = list(by_value)
+            distinct_hosts = {
+                item["host"] for item in items if item["host"]
+            }
+            if len(distinct_values) > 1:
+                contradictions.append({
+                    "claim": claim,
+                    "status": "contradicted",
+                    "reason": "Sources report different values for the same claim.",
+                    "observations": [
+                        {
+                            "value": value,
+                            "sources": [
+                                item["source_url"] for item in value_items
+                            ],
+                        }
+                        for value, value_items in by_value.items()
+                    ],
+                })
+            elif len(distinct_hosts) >= 2:
+                value = distinct_values[0]
+                verified_claims.append({
+                    "claim": claim,
+                    "value": value,
+                    "status": "corroborated",
+                    "independent_source_count": len(distinct_hosts),
+                    "sources": sorted({
+                        item["source_url"] for item in items
+                    }),
+                })
+            else:
+                unverified_claims.append({
+                    "claim": claim,
+                    "status": "unverified",
+                    "reason": "No independent source corroborated this claim.",
+                    "observations": [
+                        {
+                            "value": item["value"],
+                            "source_url": item["source_url"],
+                        }
+                        for item in items
+                    ],
+                })
+
+        return {
+            "verified_claims": verified_claims,
+            "unverified_claims": unverified_claims,
+            "contradictions": contradictions,
+        }
+
     def _inspect(self, item, provider_name):
         url = item["url"]
         observation = self.collector.collect_url(
@@ -122,7 +246,7 @@ class ResearchEvidenceAgent:
             except (TypeError, ValueError, AttributeError):
                 page_text = extracted.get("text", "")
             evidence["page_excerpt"] = self._clean_text(page_text, 3000)
-        evidence["evidence_status"] = "observed" if evidence["page_excerpt"] else "not_retrieved"
+        evidence["evidence_status"] = "observed" if evidence["page_excerpt"] else "not_retrieved"\n        evidence["claims"] = self._extract_claims(" ".join((\n            evidence["title"], evidence["search_description"], evidence["page_excerpt"]\n        )))
         evidence["source_metadata"] = dict(item.get("metadata", {})) if isinstance(
             item.get("metadata"), dict
         ) else {}
@@ -203,7 +327,7 @@ class ResearchEvidenceAgent:
 
         risk_flags = []
         for evidence in results:
-            for indicator in evidence.get("risk_indicators", []):
+            source_claims = evidence.get("claims", {})\n            source_contradictions = [\n                item for item in contradictions\n                if any(obs.get("source_url") == evidence.get("url")\n                       for obs in item.get("observations", []))\n            ]\n            if source_contradictions or evidence.get("risk_indicators"):\n                evidence["assessment"] = "suspicious"\n                evidence["assessment_reasons"] = [\n                    *(["Conflicting source claims require manual review."] if source_contradictions else []),\n                    *(["Potential warning-sign language was found; this is not proof of fraud."] if evidence.get("risk_indicators") else []),\n                ]\n            elif any(key in corroborated_claims for key in source_claims):\n                evidence["assessment"] = "partially_verified"\n                evidence["assessment_reasons"] = [\n                    "At least one extracted claim is corroborated by a different source host; the opportunity as a whole is not verified."\n                ]\n            else:\n                evidence["assessment"] = "unverified"\n                evidence["assessment_reasons"] = [\n                    "No independent corroboration was found for the extracted claims."\n                ]\n            for indicator in evidence.get("risk_indicators", []):
                 risk_flags.append({
                     "type": "potential_risk_indicator",
                     "indicator": indicator,
