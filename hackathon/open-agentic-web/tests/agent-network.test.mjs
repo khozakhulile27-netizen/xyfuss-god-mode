@@ -26,3 +26,29 @@ test("network instructions disclose the demo limitations", async () => {
   assert.match(instructions, /synthetic and not live paid work/i);
   assert.match(instructions, /Never take an external action/i);
 });
+
+test("canonical HOCON preserves the evidence engine's grounding and safety contract", async () => {
+  const hocon = await readFile(new URL("../xyfuss_opportunity_network.hocon", import.meta.url), "utf8");
+  const network = await readJson("xyfuss_opportunity_network.network.json");
+  const instructions = network.tools.find(agent => agent.name === "xyfuss_opportunity_assistant").instructions;
+  for (const phrase of [
+    "listing_claim",
+    "user_supplied",
+    "verified_facts array must remain empty",
+    "not a fraud verdict",
+    "Never submit an application"
+  ]) {
+    assert.ok(hocon.includes(phrase), `canonical HOCON is missing: ${phrase}`);
+    assert.ok(instructions.includes(phrase), `generated network is missing: ${phrase}`);
+  }
+});
+
+test("front agent invokes the registered website action names", async () => {
+  const network = await readJson("xyfuss_opportunity_network.network.json");
+  const instructions = network.tools.find(agent => agent.name === "xyfuss_opportunity_assistant").instructions;
+  for (const name of [
+    "website_xyfuss_discover_opportunities",
+    "website_xyfuss_evaluate_opportunity_evidence",
+    "website_xyfuss_generate_verification_plan"
+  ]) assert.ok(instructions.includes(name), `missing action reference: ${name}`);
+});
