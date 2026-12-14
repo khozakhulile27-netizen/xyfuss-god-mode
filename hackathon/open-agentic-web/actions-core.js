@@ -88,7 +88,7 @@ function assessListing(args = {}) {
   const missing = [];
   if (!/https?:\/\/\S+/i.test(text)) missing.push("Original listing URL. A URL supplied in the text must still be checked independently.");
   if (!/\b(company|employer|client|organisation|organization|business)\b/i.test(text)) missing.push("The legal name of the employer or client.");
-  if (!/\b(pay|payment|paid|rate|salary|budget|compensation|fee)\b/i.test(text)) missing.push("Written compensation, payment timing, currency, and payment method.");
+  if (!/\b(pay|payment|paid|rate|salary|budget|compensation|wage)\b/i.test(text)) missing.push("Written compensation, payment timing, currency, and payment method.");
   if (!/\b(deadline|due|hours|week|month|date|schedule|shift)\b/i.test(text)) missing.push("A clear deadline, schedule, or expected time commitment.");
   if (!/\b(scope|deliverable|responsibilit|task|role|work includes)\b/i.test(text)) missing.push("Specific duties, deliverables, and acceptance criteria.");
   if (!/\b(contract|agreement|terms|conditions)\b/i.test(text)) missing.push("Written contract or platform terms.");
