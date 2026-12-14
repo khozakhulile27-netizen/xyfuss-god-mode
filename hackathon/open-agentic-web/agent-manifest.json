@@ -13,7 +13,8 @@
       ],
       "sample_queries": [
         "Show me the example opportunity records and tell me whether they are live.",
-        "Review this work listing and identify missing evidence: [paste listing text].",
+        "Review this work listing and separate its claims from verified evidence: [paste listing text].",
+        "Identify risk indicators and missing information in this opportunity.",
         "Create a verification checklist before I apply for this remote project.",
         "Can you guarantee that this employer is genuine?"
       ]
