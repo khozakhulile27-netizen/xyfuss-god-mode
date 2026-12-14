@@ -6,6 +6,7 @@ search snippets prove a claim. Local-analysis specialists use only task input.
 No handler performs external actions, changes persistent memory, or moves money.
 """
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 
 
 def _timestamp():
@@ -48,7 +49,18 @@ class DomainSpecialistAgent:
                     continue
                 url = _clean(item.get("url"), 1000)
                 title = _clean(item.get("title"), 300)
-                if not url.startswith(("https://", "http://")) or not title or url in seen:
+                try:
+                    parsed_url = urlparse(url)
+                except ValueError:
+                    continue
+                if (
+                    parsed_url.scheme.lower() not in {"http", "https"}
+                    or not parsed_url.hostname
+                    or parsed_url.username is not None
+                    or parsed_url.password is not None
+                    or not title
+                    or url in seen
+                ):
                     continue
                 seen.add(url)
                 sources.append({
