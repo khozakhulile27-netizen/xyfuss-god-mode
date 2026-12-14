@@ -3727,6 +3727,8 @@ class XyfussKernel:
             )
             print(f"\n{definition['name']} [{status}]")
             print(f"  {definition['description']}")
+            aliases = self.agent_coordinator.handler_names(definition["agent_id"])
+            print(f"  Handler names: {', '.join(aliases)}")
 
         print("\nCentral Intelligence coordinates the specialists; it is not one of the fourteen.")
         print("Catalogue status does not mean an agent is fully implemented.")
