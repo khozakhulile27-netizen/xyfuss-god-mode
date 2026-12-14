@@ -110,6 +110,9 @@ class CentralIntelligence:
                     "findings": response["findings"],
                     "limitations": response["limitations"],
                     "risk_flags": response["risk_flags"],
+                    "contradictions": response.get("contradictions", []),
+                    "evidence_assessment": response.get("evidence_assessment", {}),
+                    "research_metadata": response.get("research_metadata", {}),
                     "requires_human_approval": response["requires_human_approval"],
                     "recommended_next_step": response["recommended_next_step"],
                 })
