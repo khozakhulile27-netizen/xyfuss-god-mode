@@ -76,13 +76,26 @@ test("registered action names use the XYFUSS public naming convention", () => {
   assert.deepEqual(names, [
     "xyfuss_discover_opportunities",
     "xyfuss_evaluate_opportunity_evidence",
-    "xyfuss_generate_verification_plan"
+    "xyfuss_generate_verification_plan",
+    "xyfuss_agent_education",
+    "xyfuss_agent_cash",
+    "xyfuss_agent_health",
+    "xyfuss_agent_politics",
+    "xyfuss_agent_guidance",
+    "xyfuss_agent_talent",
+    "xyfuss_agent_safety",
+    "xyfuss_agent_research_evidence",
+    "xyfuss_agent_coding_engineering",
+    "xyfuss_agent_execution_delivery",
+    "xyfuss_agent_payment_revenue",
+    "xyfuss_agent_memory_learning",
+    "xyfuss_agent_opportunity_verification"
   ]);
 });
 
 test("bridge shares only read-only capabilities", () => {
   const actions = actionDefinitions(true);
-  assert.equal(actions.length, 3);
+  assert.equal(actions.length, 16);
   assert.ok(actions.every(item => item.effect === "read" && item.availability === "bridge"));
   assert.ok(actions.every(item => item.callerOrigins.includes("*")));
 });
