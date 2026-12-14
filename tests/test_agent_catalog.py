@@ -14,7 +14,7 @@ ORIGINAL_SEVEN = {
     "safety",
 }
 
-SIX_EXTENSIONS = {
+ADDITIONAL_SEVEN = {
     "research_evidence",
     "coding_engineering",
     "execution_delivery",
@@ -30,7 +30,7 @@ def test_default_catalog_registers_all_fourteen_specialists():
 
     assert registry.count() == 14
     assert {item["agent_id"] for item in registry.list_agents()} == (
-        ORIGINAL_SEVEN | SIX_EXTENSIONS
+        ORIGINAL_SEVEN | ADDITIONAL_SEVEN
     )
 
 
@@ -45,7 +45,7 @@ def test_original_seven_agents_are_preserved():
 def test_six_extensions_and_world_information_agent_are_additive():
     registry = build_default_agent_registry()
 
-    assert SIX_EXTENSIONS.issubset(
+    assert ADDITIONAL_SEVEN.issubset(
         {item["agent_id"] for item in registry.list_agents()}
     )
 
@@ -70,7 +70,7 @@ def test_each_registry_build_is_independent():
     second = build_default_agent_registry()
     first.unregister("talent")
 
-    assert first.count() == 12
+    assert first.count() == 13
     assert second.count() == 14
 
 
