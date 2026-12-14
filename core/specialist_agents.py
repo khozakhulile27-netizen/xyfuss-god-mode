@@ -36,7 +36,7 @@ class DomainSpecialistAgent:
         if not self.search_enabled:
             return [], ["This agent uses task-context analysis and does not perform public web searches."]
         if self.search_provider is None:
-            return [], ["No public search provider is connected."]
+            return [], ["Public search unavailable: no provider is connected."]
         try:
             query = (self.query_prefix + " " + question).strip()
             raw = self.search_provider.search(query, max_results=self.max_results)
