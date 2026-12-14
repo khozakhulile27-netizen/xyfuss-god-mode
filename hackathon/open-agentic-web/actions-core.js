@@ -1,3 +1,5 @@
+import { specialistAgentDefinitions } from "./specialist-agents.js";
+
 const EXAMPLES = [
   { id: "demo-data-review", title: "CSV data quality review", category: "Software · Data", description: "Sample brief: detect duplicate rows, define validation rules, and produce a concise findings report.", source: "synthetic_demo", live: false },
   { id: "demo-api-fix", title: "Python API debugging", category: "Software · Backend", description: "Sample brief: investigate a failing endpoint, create a reproducible test, and propose a fix.", source: "synthetic_demo", live: false },
@@ -171,7 +173,7 @@ function buildChecklist(args = {}) {
 
 export function actionDefinitions(bridge = false) {
   const shared = bridge ? { availability: "bridge", callerOrigins: ["*"] } : {};
-  return [
+  const definitions = [
     {
       ...shared,
       name: "xyfuss_discover_opportunities",
@@ -207,4 +209,5 @@ export function actionDefinitions(bridge = false) {
       execute: buildChecklist
     }
   ];
+  return [...definitions, ...specialistAgentDefinitions(bridge)];
 }
