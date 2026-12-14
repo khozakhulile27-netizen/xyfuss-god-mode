@@ -4,6 +4,13 @@ on:
   push:
     branches:
       - hackathon/open-agentic-web
+      - feat/evidence-assessment-engine
+    paths:
+      - "hackathon/open-agentic-web/**"
+      - ".github/workflows/xyfuss-agentic-web-pages.yml"
+  pull_request:
+    branches:
+      - hackathon/open-agentic-web
     paths:
       - "hackathon/open-agentic-web/**"
       - ".github/workflows/xyfuss-agentic-web-pages.yml"
@@ -15,6 +22,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -22,13 +30,32 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Build network, runtime, and TypeScript app
+          cache: npm
+          cache-dependency-path: hackathon/open-agentic-web/package-lock.json
+      - name: Build pinned runtime, resolve network, compile, and run tests
         working-directory: hackathon/open-agentic-web
         run: bash build.sh
-      - name: Run action and network tests
-        working-directory: hackathon/open-agentic-web
-        run: npm test
-      - name: Validate public JSON and manifest alignment
+      - name: Validate published artifacts and action registration
         working-directory: hackathon/open-agentic-web
         run: |
-          node -e "const fs=require('fs'); const m=JSON.parse(fs.readFileSync('agent-manifest.json','utf8')); const n=JSON.parse(fs.readFileSync('xyfuss_opportunity_network.network.json','utf8')); const l=JSON.parse(fs.readFileSync('links.json','utf8')); if(m.networks[0].name!=='xyfuss_opportunity_network'||m.networks[0].front_man!=='xyfuss_opportunity_assistant'||!n.tools.some(t=>t.name==='xyfuss_opportunity_assistant')||!l.networks.xyfuss_opportunity_network) process.exit(1);"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const read = (path) => fs.readFileSync(path, "utf8");
+          const manifest = JSON.parse(read("agent-manifest.json"));
+          const network = JSON.parse(read("xyfuss_opportunity_network.network.json"));
+          const links = JSON.parse(read("links.json"));
+          const bridgeManifest = JSON.parse(read("bridge/agent-manifest.json"));
+          const agent = network.tools.find((item) => item.name === "xyfuss_opportunity_assistant");
+          if (!agent) throw new Error("Front agent is missing from the resolved network");
+          if (!manifest.networks?.some((item) => item.name === "xyfuss_opportunity_network" && item.front_man === "xyfuss_opportunity_assistant" && item.hocon === "./xyfuss_opportunity_network.network.json")) throw new Error("Main manifest does not resolve the expected front agent and network file");
+          if (!manifest.actions?.agentTools?.includes("xyfuss_evaluate_opportunity_evidence")) throw new Error("Evidence assessment action is not published in the manifest");
+          if (!links.networks?.xyfuss_opportunity_network) throw new Error("Peer-link map is missing the published network");
+          if (bridgeManifest.actions?.module !== "./bridge-actions.js") throw new Error("Bridge action module is not registered");
+          for (const name of ["website_xyfuss_discover_opportunities", "website_xyfuss_evaluate_opportunity_evidence", "website_xyfuss_generate_verification_plan"]) {
+            if (!agent.instructions.includes(name)) throw new Error(`Front agent does not reference ${name}`);
+          }
+          for (const path of ["runtime/index.js", "runtime/action-bridge.js", "dist/app.js", "_headers"]) {
+            if (!fs.existsSync(path)) throw new Error(`Required built/public file is missing: ${path}`);
+          }
+          console.log("Manifest, network, bridge, runtime, app bundle, and hosting headers are present and aligned.");
+          NODE
