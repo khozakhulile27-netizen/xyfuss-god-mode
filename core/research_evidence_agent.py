@@ -221,6 +221,7 @@ class ResearchEvidenceAgent:
         )
         evidence = {
             "provider": provider_name,
+            "searched_at": self._timestamp(),
             "title": item["title"],
             "url": url,
             "search_description": self._clean_text(item.get("description")),
