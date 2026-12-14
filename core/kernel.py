@@ -1926,7 +1926,7 @@ class XyfussKernel:
         # SPECIALIST AGENTS / CENTRAL INTELLIGENCE DISPATCH
         # -------------------------------------------------
 
-        # The catalogue contains thirteen specialist identities. Activate
+        # The catalogue contains fourteen specialist identities. Activate
         # only handlers backed by implemented, tested runtime capabilities.
         self.agent_registry = build_default_agent_registry()
         self.agent_coordinator = AgentCoordinator(
@@ -3717,7 +3717,7 @@ class XyfussKernel:
             print(f"\n{definition['name']} [{status}]")
             print(f"  {definition['description']}")
 
-        print("\nCentral Intelligence coordinates the specialists; it is not one of the thirteen.")
+        print("\nCentral Intelligence coordinates the specialists; it is not one of the fourteen.")
         print("Catalogue status does not mean an agent is fully implemented.")
 
     def show_capabilities(self):
