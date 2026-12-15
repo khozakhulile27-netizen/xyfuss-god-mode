@@ -5,16 +5,21 @@
       "name": "xyfuss_opportunity_network",
       "front_man": "xyfuss_opportunity_assistant",
       "hocon": "./xyfuss_opportunity_network.network.json",
-      "description": "XYFUSS Central Intelligence coordinates 13 executable read-only specialist handlers while preserving the evidence-led opportunity-review workflow.",
+      "description": "XYFUSS Autonomous Challenge Intelligence analyses visitor-supplied problem statements and document text, routes 13 specialist handlers, builds structured solution plans, and preserves evidence-led, human-approved execution boundaries.",
       "tags": [
         "open-agentic-web",
         "opportunity-review",
         "human-control",
         "multi-agent",
         "specialist-agents",
-        "central-intelligence"
+        "central-intelligence",
+        "autonomous-challenge",
+        "document-analysis",
+        "solution-planning"
       ],
       "sample_queries": [
+        "Analyse this challenge brief, extract its requirements, delegate specialist work, and build a solution plan.",
+        "Scan these instructions and identify the objective, constraints, missing information, and acceptance criteria.",
         "Show me the example opportunity records and tell me whether they are live.",
         "Review this work listing and separate its claims from verified evidence: [paste listing text].",
         "Identify risk indicators and missing information in this opportunity.",
