@@ -77,6 +77,7 @@
     "agentTools": [
       "xyfuss_discover_opportunities",
       "xyfuss_evaluate_opportunity_evidence",
+      "xyfuss_review_supplied_sources",
       "xyfuss_generate_verification_plan",
       "xyfuss_agent_education",
       "xyfuss_agent_cash",
