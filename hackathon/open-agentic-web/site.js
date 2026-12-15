@@ -18,3 +18,74 @@ async function startAgent() {
 }
 
 startAgent();
+
+import { runCentralIntelligence, specialistAgentDefinitions } from "./specialist-agents.js";
+
+function startSpecialistPlayground() {
+  const form = document.querySelector("#specialist-form");
+  const selector = document.querySelector("#specialist-select");
+  const taskInput = document.querySelector("#specialist-task");
+  const contextInput = document.querySelector("#specialist-context");
+  const state = document.querySelector("#playground-state");
+  const title = document.querySelector("#playground-result-title");
+  const summary = document.querySelector("#playground-summary");
+  const output = document.querySelector("#playground-output");
+  if (!form || !selector || !taskInput || !contextInput || !state || !title || !summary || !output) return;
+
+  const definitions = specialistAgentDefinitions();
+  const byName = new Map(definitions.map(definition => [definition.name, definition]));
+  for (const definition of definitions) {
+    const option = document.createElement("option");
+    option.value = definition.name;
+    option.textContent = definition.description.split(":")[0];
+    selector.append(option);
+  }
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const task = taskInput.value.trim();
+    const context = contextInput.value.trim();
+    if (task.length < 8) {
+      state.textContent = "INPUT REQUIRED";
+      summary.textContent = "Please enter at least 8 characters describing the task.";
+      return;
+    }
+    if (task.length > 4000 || context.length > 6000) {
+      state.textContent = "INPUT TOO LONG";
+      summary.textContent = "Task limit: 4,000 characters. Context limit: 6,000 characters.";
+      return;
+    }
+
+    try {
+      let results;
+      let heading;
+      if (selector.value === "central") {
+        const routing = runCentralIntelligence(task, context);
+        results = routing.delegated_agents.map(name => {
+          const definition = byName.get(name);
+          if (!definition) throw new Error("A routed specialist is not registered: " + name);
+          return definition.execute({ task, context });
+        });
+        heading = "Central Intelligence routed " + results.length + " specialist handler" + (results.length === 1 ? "" : "s");
+        output.textContent = JSON.stringify({ routing, specialist_results: results }, null, 2);
+      } else {
+        const definition = byName.get(selector.value);
+        if (!definition) throw new Error("The selected specialist is not registered.");
+        results = [definition.execute({ task, context })];
+        heading = results[0].agent_name + " completed a read-only handler run";
+        output.textContent = JSON.stringify(results[0], null, 2);
+      }
+      const failed = results.some(result => !result.ok);
+      state.textContent = failed ? "CHECK INPUT" : "HANDLER COMPLETED";
+      title.textContent = heading;
+      summary.textContent = "Structured output generated locally. Supplied context is not independently verified; no external action was performed.";
+    } catch (error) {
+      state.textContent = "EXECUTION ERROR";
+      title.textContent = "The handler could not complete";
+      summary.textContent = error instanceof Error ? error.message : "Unexpected handler error.";
+      output.textContent = "No result was produced.";
+    }
+  });
+}
+
+startSpecialistPlayground();
