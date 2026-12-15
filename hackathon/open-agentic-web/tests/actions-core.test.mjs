@@ -64,6 +64,19 @@ test("an application fee does not count as proof of compensation terms", () => {
   assert.ok(result.missing_information.some(item => /compensation|payment timing/i.test(item)));
 });
 
+test("source review preserves provenance and never claims to fetch or verify URLs", () => {
+  const action = actionDefinitions().find(item => item.name === "xyfuss_review_supplied_sources");
+  const result = action.execute({ question: "Does this policy claim have reliable support?", sources: [{
+    title: "Official policy page", publisher: "Example Department", url: "https://example.gov/policy",
+    published_at: "2026-12-01", excerpt: "The policy applies to eligible applicants from the stated effective date."
+  }] });
+  assert.equal(result.ok, true);
+  assert.equal(result.sources[0].independently_retrieved, false);
+  assert.equal(result.evidence_ledger[0].verified, false);
+  assert.match(result.findings_status, /No claims independently verified/);
+  assert.equal(action.execute({ question: "Check this source", sources: [{ title: "Bad URL", url: "http://example.com", excerpt: "This excerpt is long enough to pass the minimum." }] }).ok, false);
+});
+
 test("checklist is preparation only and has no external side effects", () => {
   const action = actionDefinitions().find(item => item.name === "xyfuss_generate_verification_plan");
   const result = action.execute({ goal: "Review a remote software testing project" });
@@ -76,6 +89,7 @@ test("registered action names use the XYFUSS public naming convention", () => {
   assert.deepEqual(names, [
     "xyfuss_discover_opportunities",
     "xyfuss_evaluate_opportunity_evidence",
+    "xyfuss_review_supplied_sources",
     "xyfuss_generate_verification_plan",
     "xyfuss_agent_education",
     "xyfuss_agent_cash",
@@ -95,7 +109,7 @@ test("registered action names use the XYFUSS public naming convention", () => {
 
 test("bridge shares only read-only capabilities", () => {
   const actions = actionDefinitions(true);
-  assert.equal(actions.length, 16);
+  assert.equal(actions.length, 17);
   assert.ok(actions.every(item => item.effect === "read" && item.availability === "bridge"));
   assert.ok(actions.every(item => item.callerOrigins.includes("*")));
 });
