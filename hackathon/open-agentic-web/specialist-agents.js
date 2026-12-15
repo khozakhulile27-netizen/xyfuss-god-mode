@@ -95,7 +95,7 @@ export function runCentralIntelligence(task, context = "") {
     { id: "opportunity_verification", terms: ["opportunity", "vacancy", "employer", "listing", "recruiter", "application", "contract"] }
   ];
   const selected = routing.filter(agent => agent.terms.some(term => normalized.includes(term))).map(agent => agent.id);
-  const ids = selected.length ? [...new Set(selected)] : ["guidance"];
+  const ids = selected.length ? [...new Set(selected)] : ["guidance", "research_evidence", "execution_delivery"];
   return {
     coordinator: "Central Intelligence",
     coordinator_id: "xyfuss_central_intelligence",
