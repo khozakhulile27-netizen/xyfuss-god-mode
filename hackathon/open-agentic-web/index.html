@@ -79,6 +79,33 @@
       <p class="ecosystem-notice" id="ecosystem-notice">All 13 specialist roles are registered as executable read-only website actions. Central Intelligence can route work to these bounded handlers, which return domain-specific structured plans. They do not browse independently, access private accounts, or perform external side effects.</p>
     </section>
 
+    <section id="playground" class="section playground-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">LIVE HANDLER DEMONSTRATION</p><h2>Try the specialist playground.</h2></div>
+        <p>Run the same bounded, read-only specialist handlers registered in the XYFUSS action system. No external actions are taken.</p>
+      </div>
+      <div class="playground-shell">
+        <form id="specialist-form" class="playground-form">
+          <label for="specialist-select">Choose who handles the task</label>
+          <select id="specialist-select" name="specialist">
+            <option value="central">Central Intelligence · automatic routing</option>
+          </select>
+          <label for="specialist-task">Your task</label>
+          <textarea id="specialist-task" name="task" rows="4" minlength="8" maxlength="4000" required placeholder="Example: Help me plan a realistic study pathway and identify requirements I must verify."></textarea>
+          <label for="specialist-context">Optional context</label>
+          <textarea id="specialist-context" name="context" rows="3" maxlength="6000" placeholder="Add relevant context. Do not include passwords, OTPs, or banking credentials."></textarea>
+          <button class="playground-submit" type="submit">Run specialist handler</button>
+          <p class="playground-hint">Demo execution is local to this browser page. It does not browse, save data, or contact anyone.</p>
+        </form>
+        <section class="playground-result" aria-live="polite" aria-labelledby="playground-result-title">
+          <div class="playground-result-head"><span class="agent-status">EXECUTION OUTPUT</span><span id="playground-state">READY</span></div>
+          <h3 id="playground-result-title">Waiting for your task</h3>
+          <p id="playground-summary">Select a specialist or let Central Intelligence route your request, then run the handler.</p>
+          <pre id="playground-output">Your structured result will appear here.</pre>
+        </section>
+      </div>
+    </section>
+
     <section id="how-it-works" class="section process-section">
       <div class="section-heading">
         <div><p class="eyebrow">THE XYFUSS METHOD</p><h2>Clarity before commitment.</h2></div>
