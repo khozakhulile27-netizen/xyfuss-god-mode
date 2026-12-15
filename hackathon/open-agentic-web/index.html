@@ -16,7 +16,7 @@
     <nav aria-label="Main navigation">
       <a href="#opportunities">Opportunities</a>
       <a href="#ecosystem">14-agent ecosystem</a>
-      <a href="#playground">Try specialists</a>
+      <a href="#playground">Challenge console</a>
       <a href="#how-it-works">How it works</a>
       <a href="#assistant">AI assistant</a>
     </nav>
@@ -82,26 +82,26 @@
 
     <section id="playground" class="section playground-section">
       <div class="section-heading">
-        <div><p class="eyebrow">LIVE HANDLER DEMONSTRATION</p><h2>Try the specialist playground.</h2></div>
-        <p>Run the same bounded, read-only specialist handlers registered in the XYFUSS action system. No external actions are taken.</p>
+        <div><p class="eyebrow">AUTONOMOUS CHALLENGE INTELLIGENCE</p><h2>Give XYFUSS a challenge.</h2></div>
+        <p>Paste a problem, brief, or instructions. Central Intelligence analyses the writing, routes specialist handlers, builds a solution plan, and shows what it can and cannot execute.</p>
       </div>
       <div class="playground-shell">
         <form id="specialist-form" class="playground-form">
-          <label for="specialist-select">Choose who handles the task</label>
+          <label for="specialist-select">Choose a mode or specialist</label>
           <select id="specialist-select" name="specialist">
-            <option value="central">Central Intelligence · automatic routing</option>
+            <option value="central">Autonomous Challenge · Central Intelligence</option>
           </select>
-          <label for="specialist-task">Your task</label>
-          <textarea id="specialist-task" name="task" rows="4" minlength="8" maxlength="4000" required placeholder="Example: Help me plan a realistic study pathway and identify requirements I must verify."></textarea>
-          <label for="specialist-context">Optional context</label>
-          <textarea id="specialist-context" name="context" rows="3" maxlength="6000" placeholder="Add relevant context. Do not include passwords, OTPs, or banking credentials."></textarea>
-          <button class="playground-submit" type="submit">Run specialist handler</button>
-          <p class="playground-hint">Demo execution is local to this browser page. It does not browse, save data, or contact anyone.</p>
+          <label for="specialist-task">Challenge or problem</label>
+          <textarea id="specialist-task" name="task" rows="4" minlength="8" maxlength="4000" required placeholder="Paste a challenge, problem statement, task, or question. XYFUSS will analyse it and coordinate specialists."></textarea>
+          <label for="specialist-context">Document text or additional context</label>
+          <textarea id="specialist-context" name="context" rows="3" maxlength="6000" placeholder="Paste the relevant writing or supporting context. Do not include passwords, OTPs, API keys, or banking credentials."></textarea>
+          <button class="playground-submit" type="submit">Analyse and solve challenge</button>
+          <p class="playground-hint">Local autonomous analysis and specialist coordination. External research and actions are not connected; consequential actions require approval.</p>
         </form>
         <section class="playground-result" aria-live="polite" aria-labelledby="playground-result-title">
           <div class="playground-result-head"><span class="agent-status">EXECUTION OUTPUT</span><span id="playground-state">READY</span></div>
           <h3 id="playground-result-title">Waiting for your task</h3>
-          <p id="playground-summary">Select a specialist or let Central Intelligence route your request, then run the handler.</p>
+          <p id="playground-summary">Submit any challenge. Central Intelligence will identify the workstreams and create a structured solution plan.</p>
           <pre id="playground-output">Your structured result will appear here.</pre>
         </section>
       </div>
