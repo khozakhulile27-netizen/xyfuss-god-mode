@@ -14,6 +14,31 @@ const AGENTS = [
   { id: "opportunity_verification", name: "Opportunity Verification Agent", domain: "work and business opportunity review", purpose: "Review supplied opportunity text, separate claims from evidence, identify warning signs, and prepare independent checks.", steps: ["Extract claims and label them as unverified listing statements.", "Identify supplied evidence and its provenance.", "Flag wording-based risk indicators and missing employer, scope, contract, and payment information.", "Prepare independent verification steps and a cautious decision summary."], cautions: ["Do not call an opportunity genuine or fraudulent based only on text.", "No independent employer, vacancy, website, identity, or payment checks are connected in this release."] }
 ];
 
+function buildSpecialistOutput(agent, task, context) {
+  const base = {
+    task_summary: task,
+    context_status: context ? "User-supplied context received; not independently verified." : "No additional context supplied.",
+    recommended_actions: agent.steps,
+    questions_to_resolve: ["What outcome would count as success?", "What deadline, budget, or other constraints apply?", "Which facts or requirements still need confirmation?"]
+  };
+  const outputs = {
+    education: { deliverable: "study_pathway", sections: ["Target qualification or skill", "Entry requirements to confirm", "Subjects or competencies", "Weekly study routine", "Milestones and funding questions"] },
+    cash: { deliverable: "income_options_comparison", comparison_factors: ["Startup cost", "Time to first possible payment", "Skills required", "Payment method and timing", "Scam and non-payment exposure"], first_rule: "Prefer options with no upfront payment and independently check the payer." },
+    health: { deliverable: "health_information_brief", sections: ["Question to clarify", "User-reported details", "General information to discuss with a professional", "Questions for clinician or pharmacist", "Urgency and care pathway"] },
+    politics: { deliverable: "civic_policy_brief", sections: ["Jurisdiction and institution", "Policy or service claim", "Primary sources to consult", "Different viewpoints", "Date and uncertainty checks"] },
+    guidance: { deliverable: "decision_plan", sections: ["Goal", "Constraints", "Options", "Trade-offs and risks", "Smallest safe next step"] },
+    talent: { deliverable: "skills_to_opportunity_map", sections: ["Skills explicitly provided", "Evidence or work samples", "Role requirements", "Gaps to close", "Portfolio next steps"] },
+    safety: { deliverable: "risk_reduction_plan", sections: ["Potential harm", "Known facts versus assumptions", "Immediate protective steps", "Evidence to preserve safely", "Trusted support or escalation"] },
+    research_evidence: { deliverable: "evidence_ledger", sections: ["Research question", "Claims to test", "Source and provenance", "Evidence strength and recency", "Unknowns and next checks"] },
+    coding_engineering: { deliverable: "engineering_work_plan", sections: ["Expected behavior", "Reproduction steps", "Likely components", "Implementation proposal", "Regression tests and rollback"] },
+    execution_delivery: { deliverable: "delivery_plan", sections: ["Acceptance criteria", "Ordered tasks", "Dependencies and owners", "Risks and review gates", "Completion evidence"] },
+    payment_revenue: { deliverable: "payment_terms_review", sections: ["Payer and payee", "Amount and currency", "Payment trigger and date", "Deductions and payment method", "Proof still required"] },
+    memory_learning: { deliverable: "project_knowledge_note", sections: ["Confirmed decisions", "User-provided facts", "Assumptions to avoid", "Open questions", "Review milestones"] },
+    opportunity_verification: { deliverable: "opportunity_review_plan", sections: ["Listing claims", "Evidence supplied and provenance", "Warning signs", "Missing employer, scope, and payment details", "Independent verification steps"] }
+  };
+  return { ...base, ...(outputs[agent.id] || { deliverable: "specialist_action_plan" }) };
+}
+
 function executeAgent(agent, args = {}) {
   const task = String(args.task ?? "").trim();
   const context = String(args.context ?? "").trim();
@@ -25,13 +50,10 @@ function executeAgent(agent, args = {}) {
     agent_name: agent.name,
     domain: agent.domain,
     execution_mode: "deterministic_specialist_handler",
-    task,
-    supplied_context: context ? { text: context, classification: "user_supplied", independently_verified: false } : null,
-    objective: agent.purpose,
-    work_plan: agent.steps,
-    safety_boundaries: agent.cautions,
     status: "plan_generated",
-    limitations: "This specialist handler produces a structured, role-specific work plan from the supplied request. It does not independently browse the web, access private accounts, contact people, spend money, or perform external side effects."
+    output: buildSpecialistOutput(agent, task, context),
+    safety_boundaries: agent.cautions,
+    limitations: "This specialist handler creates a domain-specific structured work product from the supplied request. It does not independently browse the web, access private accounts, contact people, spend money, persist memory, or perform external side effects. Facts in supplied context remain unverified."
   };
 }
 
