@@ -19,7 +19,7 @@ async function startAgent() {
 
 startAgent();
 
-import { runCentralIntelligence, specialistAgentDefinitions } from "./specialist-agents.js";
+import { specialistAgentDefinitions } from "./specialist-agents.js";
 import { runAutonomousChallenge } from "./autonomous-challenge.js";
 
 function startSpecialistPlayground() {
@@ -63,11 +63,7 @@ function startSpecialistPlayground() {
       if (selector.value === "central") {
         const challenge = runAutonomousChallenge(task, context);
         if (!challenge.ok) throw new Error(challenge.error || "The challenge could not be completed.");
-        results = challenge.orchestration.delegated_specialists.map(name => {
-          const definition = byName.get(name);
-          if (!definition) throw new Error("A routed specialist is not registered: " + name);
-          return definition.execute({ task, context });
-        });
+        results = challenge.solution.workstreams;
         heading = "Autonomous Challenge Intelligence completed local analysis";
         output.textContent = JSON.stringify({ challenge, specialist_results: results }, null, 2);
       } else {
