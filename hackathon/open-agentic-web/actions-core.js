@@ -171,6 +171,40 @@ function buildChecklist(args = {}) {
   };
 }
 
+function reviewSuppliedSources(args = {}) {
+  const question = String(args?.question ?? "").trim();
+  const sources = Array.isArray(args?.sources) ? args.sources : [];
+  if (question.length < 8 || question.length > 2000) return { ok: false, reason: "Provide a research question between 8 and 2,000 characters." };
+  if (sources.length < 1 || sources.length > 10) return { ok: false, reason: "Provide between 1 and 10 source records." };
+  const records = [];
+  for (let index = 0; index < sources.length; index++) {
+    const source = sources[index] || {};
+    const title = String(source.title ?? "").trim().slice(0, 300);
+    const publisher = String(source.publisher ?? "").trim().slice(0, 200);
+    const excerpt = String(source.excerpt ?? "").trim().slice(0, 4000);
+    const publishedAt = String(source.published_at ?? "").trim().slice(0, 80);
+    let url;
+    try {
+      url = new URL(String(source.url ?? "").trim());
+      if (url.protocol !== "https:" || url.username || url.password) throw new Error("invalid");
+    } catch {
+      return { ok: false, reason: "Each source must have a valid HTTPS URL without embedded credentials. Source " + (index + 1) + " was rejected." };
+    }
+    if (!title || excerpt.length < 20) return { ok: false, reason: "Each source needs a title and an excerpt of at least 20 characters. Source " + (index + 1) + " is incomplete." };
+    records.push({ id: "source-" + (index + 1), title, publisher: publisher || "Not supplied", url: url.href, published_at: publishedAt || "Not supplied", excerpt, provenance: "visitor_supplied_excerpt", independently_retrieved: false, independently_authenticated: false });
+  }
+  return {
+    ok: true,
+    assessment_type: "Visitor-supplied source evidence review",
+    research_question: question,
+    sources: records,
+    evidence_ledger: records.map((source, index) => ({ id: "source-claim-" + (index + 1), source_id: source.id, claim_text: source.excerpt, classification: "source_excerpt_claim", verified: false, note: "Visitor-supplied excerpt; original page and context have not been fetched or authenticated." })),
+    cross_source_checks: ["Check whether sources independently support the same specific claim rather than repeating one another.", "Compare publication dates and confirm whether newer official information supersedes older material.", "Check author identity, publisher authority, methodology, and links to primary evidence.", "Read the full original source to confirm the excerpt has not been taken out of context."],
+    findings_status: "No claims independently verified; no live pages fetched.",
+    limitations: "XYFUSS records source details and excerpts supplied by the visitor. It does not visit URLs, authenticate publishers, confirm publication dates, or independently verify claims. A valid HTTPS URL is not proof that a source is trustworthy."
+  };
+}
+
 export function actionDefinitions(bridge = false) {
   const shared = bridge ? { availability: "bridge", callerOrigins: ["*"] } : {};
   const definitions = [
@@ -194,6 +228,25 @@ export function actionDefinitions(bridge = false) {
         additionalProperties: false
       },
       execute: assessListing
+    },
+    {
+      ...shared,
+      name: "xyfuss_review_supplied_sources",
+      description: "Review up to ten visitor-supplied HTTPS source records and excerpts, create a traceable evidence ledger, and identify cross-source checks. It does not fetch or authenticate URLs.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        properties: {
+          question: { type: "string", minLength: 8, maxLength: 2000 },
+          sources: { type: "array", minItems: 1, maxItems: 10, items: { type: "object", properties: {
+            title: { type: "string", maxLength: 300 }, publisher: { type: "string", maxLength: 200 },
+            url: { type: "string", maxLength: 2000 }, published_at: { type: "string", maxLength: 80 },
+            excerpt: { type: "string", minLength: 20, maxLength: 4000 }
+          }, required: ["title", "url", "excerpt"], additionalProperties: false } }
+        },
+        required: ["question", "sources"], additionalProperties: false
+      },
+      execute: reviewSuppliedSources
     },
     {
       ...shared,
