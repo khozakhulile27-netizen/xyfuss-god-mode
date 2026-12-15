@@ -20,6 +20,7 @@ async function startAgent() {
 startAgent();
 
 import { runCentralIntelligence, specialistAgentDefinitions } from "./specialist-agents.js";
+import { runAutonomousChallenge } from "./autonomous-challenge.js";
 
 function startSpecialistPlayground() {
   const form = document.querySelector("#specialist-form");
@@ -60,14 +61,15 @@ function startSpecialistPlayground() {
       let results;
       let heading;
       if (selector.value === "central") {
-        const routing = runCentralIntelligence(task, context);
-        results = routing.delegated_agents.map(name => {
+        const challenge = runAutonomousChallenge(task, context);
+        if (!challenge.ok) throw new Error(challenge.error || "The challenge could not be completed.");
+        results = challenge.orchestration.delegated_specialists.map(name => {
           const definition = byName.get(name);
           if (!definition) throw new Error("A routed specialist is not registered: " + name);
           return definition.execute({ task, context });
         });
-        heading = "Central Intelligence routed " + results.length + " specialist handler" + (results.length === 1 ? "" : "s");
-        output.textContent = JSON.stringify({ routing, specialist_results: results }, null, 2);
+        heading = "Autonomous Challenge Intelligence completed local analysis";
+        output.textContent = JSON.stringify({ challenge, specialist_results: results }, null, 2);
       } else {
         const definition = byName.get(selector.value);
         if (!definition) throw new Error("The selected specialist is not registered.");
@@ -78,7 +80,7 @@ function startSpecialistPlayground() {
       const failed = results.some(result => !result.ok);
       state.textContent = failed ? "CHECK INPUT" : "HANDLER COMPLETED";
       title.textContent = heading;
-      summary.textContent = "Structured output generated locally. Supplied context is not independently verified; no external action was performed.";
+      summary.textContent = selector.value === "central" ? "XYFUSS analysed the input, routed specialist handlers, and generated a solution plan. External actions remain approval-gated and are not connected in this release." : "Structured specialist output generated locally. Supplied context is not independently verified; no external action was performed.";
     } catch (error) {
       state.textContent = "EXECUTION ERROR";
       title.textContent = "The handler could not complete";
