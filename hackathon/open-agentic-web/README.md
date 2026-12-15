@@ -9,7 +9,7 @@ A browser-first opportunity review website for the Open Agentic Web Challenge.
 - Public agent manifest, portable JSON network definition, link metadata, and discovery files.
 - Official Cognizant AI Lab browser runtime, pinned to a specific upstream commit.
 - Visitor-selected model routing through AI model settings (bring your own key).
-- Read-only actions for sample discovery, wording-based listing screening, and checklist generation.
+- Read-only actions for sample discovery, wording-based listing screening, visitor-supplied source evidence review, and checklist generation.
 - A public action bridge that shares only those read-only capabilities; no user accounts or private data are shared.
 
 It does **not** verify employers, live vacancy availability, company registration, identity, or payments. It does not submit applications or contact employers. A screening result is not a fraud verdict or a guarantee of safety. The sample opportunities are synthetic demonstration records.
@@ -32,7 +32,7 @@ The browser front agent acts as **Central Intelligence** and can route a visitor
 12. Memory & Learning
 13. Opportunity Verification
 
-The handlers are implemented in `specialist-agents.js`, registered through `actions-core.js`, and published through `agent-manifest.json`. Each accepts a bounded task and optional user-supplied context and returns a domain-specific work plan, safety boundaries, and limitations. Central Intelligence selects one or more handlers based on the visitor request and combines their outputs.
+The handlers are implemented in `specialist-agents.js`, registered through `actions-core.js`, and published through `agent-manifest.json`. The `xyfuss_review_supplied_sources` action accepts up to ten visitor-supplied HTTPS source records and excerpts, preserves provenance in an evidence ledger, and proposes cross-source checks. It does not fetch URLs or independently authenticate sources. Each accepts a bounded task and optional user-supplied context and returns a domain-specific work plan, safety boundaries, and limitations. Central Intelligence selects one or more handlers based on the visitor request and combines their outputs.
 
 **Execution boundary:** these are executable, deterministic, read-only specialist handlers, not 13 independent autonomous LLM sessions. They do not independently browse the web, access private accounts, persist memory, contact people, submit applications, make payments, or perform external changes. The opportunity-review actions remain available. The browser front agent uses the visitor-selected model for coordination and explanation; each specialist action performs its own bounded structured planning.
 
