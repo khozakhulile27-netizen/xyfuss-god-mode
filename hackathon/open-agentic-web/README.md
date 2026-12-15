@@ -9,12 +9,19 @@ A browser-first autonomous challenge and opportunity-intelligence website for th
 - Public agent manifest, portable JSON network definition, link metadata, and discovery files.
 - Official Cognizant AI Lab browser runtime, pinned to a specific upstream commit.
 - Visitor-selected model routing through AI model settings (bring your own key).
-- An Autonomous Challenge Console that analyses arbitrary problem statements and document text, routes specialist handlers, extracts requirements, creates a structured solution plan, and reports execution boundaries.\n- Read-only actions for sample discovery, wording-based listing screening, visitor-supplied source evidence review, and checklist generation.
+- An Autonomous Challenge Console that analyses arbitrary problem statements and document text, routes specialist handlers, extracts requirements, creates a structured solution plan, and reports execution boundaries.
+- Read-only actions for sample discovery, wording-based listing screening, visitor-supplied source evidence review, and checklist generation.
 - A public action bridge that shares only those read-only capabilities; no user accounts or private data are shared.
 
 It does **not** verify employers, live vacancy availability, company registration, identity, or payments. It does not submit applications or contact employers. A screening result is not a fraud verdict or a guarantee of safety. The sample opportunities are synthetic demonstration records.
 
-## Autonomous Challenge Intelligence\n\nThe Challenge Console accepts a plain-language problem, task, brief, or supporting document text. It screens the supplied writing, identifies an input category, extracts visible requirements and constraints, routes the task through Central Intelligence, executes the selected local specialist handlers, and returns workstreams, a sequenced plan, and an autonomy report. The console is designed for open-ended judge testing rather than a fixed scripted demo.\n\n**Current autonomy level:** local analysis and specialist orchestration run automatically in the browser. This release does not independently fetch web pages, run arbitrary code, modify external files or accounts, send messages, submit forms, make purchases, or deploy systems. Those capabilities require real authorised connectors, permission checks, and execution evidence. Consequential actions are identified as approval gates; the console never claims that an unperformed external action succeeded. Visitor text is untrusted input, sensitive-looking values are redacted from the analysis payload, and supplied claims remain unverified.\n\n## XYFUSS 14-agent executable workflow
+## Autonomous Challenge Intelligence
+
+The Challenge Console accepts a plain-language problem, task, brief, or supporting document text. It screens the supplied writing, identifies an input category, extracts visible requirements and constraints, routes the task through Central Intelligence, executes the selected local specialist handlers, and returns workstreams, a sequenced plan, and an autonomy report. The console is designed for open-ended judge testing rather than a fixed scripted demo.
+
+**Current autonomy level:** local analysis and specialist orchestration run automatically in the browser. This release does not independently fetch web pages, run arbitrary code, modify external files or accounts, send messages, submit forms, make purchases, or deploy systems. Those capabilities require real authorised connectors, permission checks, and execution evidence. Consequential actions are identified as approval gates; the console never claims that an unperformed external action succeeded. Visitor text is untrusted input, sensitive-looking values are redacted from the analysis payload, and supplied claims remain unverified.
+
+## XYFUSS 14-agent executable workflow
 
 The browser front agent acts as **Central Intelligence** and can route a visitor's request to 13 registered specialist action handlers:
 
