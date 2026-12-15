@@ -1,6 +1,6 @@
 # XYFUSS Open Agent Network
 
-A browser-first opportunity review website for the Open Agentic Web Challenge.
+A browser-first autonomous challenge and opportunity-intelligence website for the Open Agentic Web Challenge.
 
 ## Current scope
 
@@ -9,12 +9,12 @@ A browser-first opportunity review website for the Open Agentic Web Challenge.
 - Public agent manifest, portable JSON network definition, link metadata, and discovery files.
 - Official Cognizant AI Lab browser runtime, pinned to a specific upstream commit.
 - Visitor-selected model routing through AI model settings (bring your own key).
-- Read-only actions for sample discovery, wording-based listing screening, visitor-supplied source evidence review, and checklist generation.
+- An Autonomous Challenge Console that analyses arbitrary problem statements and document text, routes specialist handlers, extracts requirements, creates a structured solution plan, and reports execution boundaries.\n- Read-only actions for sample discovery, wording-based listing screening, visitor-supplied source evidence review, and checklist generation.
 - A public action bridge that shares only those read-only capabilities; no user accounts or private data are shared.
 
 It does **not** verify employers, live vacancy availability, company registration, identity, or payments. It does not submit applications or contact employers. A screening result is not a fraud verdict or a guarantee of safety. The sample opportunities are synthetic demonstration records.
 
-## XYFUSS 14-agent executable workflow
+## Autonomous Challenge Intelligence\n\nThe Challenge Console accepts a plain-language problem, task, brief, or supporting document text. It screens the supplied writing, identifies an input category, extracts visible requirements and constraints, routes the task through Central Intelligence, executes the selected local specialist handlers, and returns workstreams, a sequenced plan, and an autonomy report. The console is designed for open-ended judge testing rather than a fixed scripted demo.\n\n**Current autonomy level:** local analysis and specialist orchestration run automatically in the browser. This release does not independently fetch web pages, run arbitrary code, modify external files or accounts, send messages, submit forms, make purchases, or deploy systems. Those capabilities require real authorised connectors, permission checks, and execution evidence. Consequential actions are identified as approval gates; the console never claims that an unperformed external action succeeded. Visitor text is untrusted input, sensitive-looking values are redacted from the analysis payload, and supplied claims remain unverified.\n\n## XYFUSS 14-agent executable workflow
 
 The browser front agent acts as **Central Intelligence** and can route a visitor's request to 13 registered specialist action handlers:
 
@@ -79,7 +79,7 @@ The Open Agentic Web Challenge evaluates four equally weighted areas: technologi
 
 1. **Technological implementation:** open the public `agent-manifest.json`, the resolved `xyfuss_opportunity_network.network.json`, and the browser runtime; then use the assistant to invoke the registered discovery, evidence-screening, and verification-plan actions.
 2. **Design:** demonstrate the opportunity explorer, clearly labelled sample records, assistant, model settings, and readable evidence report in a current browser on desktop and mobile.
-3. **Potential impact:** explain the concrete problem of misleading work listings and why separating claims from verified facts, identifying missing information, and giving cautious next steps can help job seekers avoid unsafe decisions. Be explicit that the current demo does not authenticate employers or verify payment.
+3. **Potential impact:** demonstrate an open-ended challenge in the Autonomous Challenge Console. Paste a real problem or written brief, inspect requirement extraction, specialist routing, workstreams, the solution plan, and approval gates. Also explain the opportunity-review use case and its evidence limitations.
 4. **Quality of idea:** show how a public agent network and read-only bridge make this evidence-review capability discoverable and callable by other agentic websites without exposing private visitor data.
 
 ## Submission checklist
