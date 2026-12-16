@@ -1,0 +1,33 @@
+name: XYFUSS Open Agentic Web
+
+on:
+  pull_request:
+    paths:
+      - "hackathon/open-agentic-web/**"
+      - ".github/workflows/xyfuss-open-agentic-web.yml"
+  push:
+    branches:
+      - "feat/xyfuss-agent-ecosystem-showcase"
+    paths:
+      - "hackathon/open-agentic-web/**"
+      - ".github/workflows/xyfuss-open-agentic-web.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hackathon/open-agentic-web
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run specialist and challenge tests
+        run: npm test
+      - name: Compile TypeScript
+        run: npm run build
