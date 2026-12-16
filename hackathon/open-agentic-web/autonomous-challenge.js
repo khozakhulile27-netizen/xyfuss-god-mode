@@ -27,6 +27,33 @@ function identifyInputType(task, context) {
   return "general_problem_or_task";
 }
 
+function requirementSpecialistMap(requirement) {
+  const line = requirement.toLowerCase();
+  const matches = [];
+  if (/advertis|market|promotion|campaign|customer acquisition|social media/.test(line)) matches.push("marketing");
+  if (/customer support|customer service|helpdesk|support workflow|complaint|ticket/.test(line)) matches.push("customer_support");
+  if (/payment|checkout|payout|transaction/.test(line)) matches.push("payment_revenue");
+  if (/budget|cost|spend|funding/.test(line)) matches.push("cash");
+  if (/mobile|desktop|website|web|technical|integration/.test(line)) matches.push("coding_engineering");
+  if (/deadline|acceptance criteria|deliverable|implementation|workflow/.test(line)) matches.push("execution_delivery");
+  return matches;
+}
+
+function requirementWorkstreams(requirements) {
+  const work = new Map();
+  for (const requirement of requirements) {
+    for (const specialist of requirementSpecialistMap(requirement)) {
+      if (!work.has(specialist)) work.set(specialist, []);
+      work.get(specialist).push(requirement);
+    }
+  }
+  return work;
+}
+
+function tailoredAction(specialist, requirement) {
+  return "Address requirement (" + specialist.replace(/_/g, " ") + "): " + requirement.replace(/^[-*•]\\s*/, "").trim();
+}
+
 function identifyApprovalGates(text) {
   const gates = [];
   if (/\b(?:pay|payment|purchase|buy|transfer|refund|bank)\b/i.test(text)) gates.push("Financial actions require explicit user approval and a trusted payment tool.");
@@ -45,16 +72,25 @@ export function runAutonomousChallenge(taskInput, contextInput = "") {
   const safeTask = redactSensitiveText(task);
   const safeContext = redactSensitiveText(context);
   const combined = safeTask + "\n" + safeContext;
+  const requirements = extractRequirements(combined);
+  const requirementWork = requirementWorkstreams(requirements);
   const routing = runCentralIntelligence(safeTask, safeContext);
+  const routedIds = new Set(routing.delegated_agents.map(name => name.replace("xyfuss_agent_", "")));
+  for (const id of requirementWork.keys()) routedIds.add(id);
+  routing.delegated_agents = [...routedIds].map(id => "xyfuss_agent_" + id);
   const definitions = new Map(specialistAgentDefinitions().map(agent => [agent.name, agent]));
   const specialistRuns = routing.delegated_agents.map(name => {
     const specialist = definitions.get(name);
     if (!specialist) return { ok: false, specialist: name, error: "Routed specialist is not registered." };
     return specialist.execute({ task: safeTask, context: safeContext });
   });
-  const requirements = extractRequirements(combined);
   const approvalGates = identifyApprovalGates(combined);
-  const localSteps = [...new Set(specialistRuns.flatMap(run => run.ok ? run.output.recommended_actions : []))];
+  const workstreamDetails = specialistRuns.filter(run => run.ok).map(run => {
+    const id = run.agent_id;
+    const matched = requirementWork.get(id) || [];
+    return { specialist: run.agent_name, deliverable: run.output.deliverable, matched_requirements: matched, recommended_actions: [...new Set([...run.output.recommended_actions, ...matched.map(item => tailoredAction(id, item))])] };
+  });
+  const localSteps = [...new Set(workstreamDetails.flatMap(workstream => workstream.recommended_actions))];
   const executionPlan = localSteps.map((description, index) => ({
     step: index + 1,
     description,
@@ -80,11 +116,7 @@ export function runAutonomousChallenge(taskInput, contextInput = "") {
       routing_reason: routing.delegation_reason
     },
     solution: {
-      workstreams: specialistRuns.filter(run => run.ok).map(run => ({
-        specialist: run.agent_name,
-        deliverable: run.output.deliverable,
-        recommended_actions: run.output.recommended_actions
-      })),
+      workstreams: workstreamDetails,
       execution_plan: executionPlan,
       next_decision: "Review the plan, connect any required authorised tools, and approve consequential external actions before execution."
     },
