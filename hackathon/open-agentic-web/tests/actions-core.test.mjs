@@ -101,6 +101,8 @@ test("registered action names use the XYFUSS public naming convention", () => {
     "xyfuss_agent_research_evidence",
     "xyfuss_agent_coding_engineering",
     "xyfuss_agent_execution_delivery",
+    "xyfuss_agent_marketing",
+    "xyfuss_agent_customer_support",
     "xyfuss_agent_payment_revenue",
     "xyfuss_agent_memory_learning",
     "xyfuss_agent_opportunity_verification"
@@ -109,7 +111,7 @@ test("registered action names use the XYFUSS public naming convention", () => {
 
 test("bridge shares only read-only capabilities", () => {
   const actions = actionDefinitions(true);
-  assert.equal(actions.length, 17);
+  assert.equal(actions.length, 19);
   assert.ok(actions.every(item => item.effect === "read" && item.availability === "bridge"));
   assert.ok(actions.every(item => item.callerOrigins.includes("*")));
 });
