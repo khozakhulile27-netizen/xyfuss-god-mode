@@ -73,7 +73,7 @@ function startSpecialistPlayground() {
         heading = results[0].agent_name + " completed a read-only handler run";
         output.textContent = JSON.stringify(results[0], null, 2);
       }
-      const failed = results.some(result => !result.ok);
+      const failed = selector.value === "central" ? results.length === 0 : results.some(result => !result.ok);
       state.textContent = failed ? "CHECK INPUT" : "HANDLER COMPLETED";
       title.textContent = heading;
       summary.textContent = selector.value === "central" ? "XYFUSS analysed the input, routed specialist handlers, and generated a solution plan. External actions remain approval-gated and are not connected in this release." : "Structured specialist output generated locally. Supplied context is not independently verified; no external action was performed.";
