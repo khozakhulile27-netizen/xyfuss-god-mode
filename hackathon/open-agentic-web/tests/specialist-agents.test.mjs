@@ -52,3 +52,56 @@ test("specialists return distinct domain-specific work products", () => {
   assert.equal(engineering.output.deliverable, "engineering_work_plan");
   assert.notDeepEqual(education.output.sections, payment.output.sections);
 });
+
+
+test("each of the 13 specialist handlers produces its own domain-specific deliverable", () => {
+  const cases = [
+    ["education", "Plan my matric study subjects", "study_pathway"],
+    ["cash", "Compare safe ways to earn income", "income_options_comparison"],
+    ["health", "Prepare questions about a health concern", "health_information_brief"],
+    ["politics", "Explain this government policy", "civic_policy_brief"],
+    ["guidance", "Help me decide my next step", "decision_plan"],
+    ["talent", "Map my skills to career opportunities", "skills_to_opportunity_map"],
+    ["safety", "Assess this safety risk and protective steps", "risk_reduction_plan"],
+    ["research_evidence", "Review the evidence for this research question", "evidence_ledger"],
+    ["coding_engineering", "Debug this software API and plan tests", "engineering_work_plan"],
+    ["execution_delivery", "Create a project delivery milestone plan", "delivery_plan"],
+    ["payment_revenue", "Review the payment terms and revenue model", "payment_terms_review"],
+    ["memory_learning", "Organize these project notes and learning decisions", "project_knowledge_note"],
+    ["opportunity_verification", "Verify the claims in this work opportunity listing", "opportunity_review_plan"]
+  ];
+  const agents = Object.fromEntries(specialistAgentDefinitions().map(agent => [agent.name, agent]));
+  for (const [id, task, deliverable] of cases) {
+    const name = "xyfuss_agent_" + id;
+    assert.ok(agents[name], name + " must be registered");
+    const result = agents[name].execute({ task, context: "User-supplied example context for a focused handler check." });
+    assert.equal(result.ok, true, name);
+    assert.equal(result.agent_id, id, name);
+    assert.equal(result.output.deliverable, deliverable, name);
+    assert.ok(result.output.recommended_actions.length >= 3, name);
+    assert.ok(result.safety_boundaries.length >= 1, name);
+    assert.match(result.limitations, /does not independently browse/i);
+  }
+});
+
+test("central intelligence can route a representative request to each specialist", () => {
+  const cases = [
+    ["matric study subjects", "education"],
+    ["earn income", "cash"],
+    ["health symptoms", "health"],
+    ["government policy", "politics"],
+    ["help me decide", "guidance"],
+    ["career skills and CV", "talent"],
+    ["scam safety risk", "safety"],
+    ["research evidence and sources", "research_evidence"],
+    ["debug software API code", "coding_engineering"],
+    ["project delivery milestones", "execution_delivery"],
+    ["payment terms and revenue payout", "payment_revenue"],
+    ["remember project notes", "memory_learning"],
+    ["verify this job opportunity listing", "opportunity_verification"]
+  ];
+  for (const [task, id] of cases) {
+    const result = runCentralIntelligence(task);
+    assert.ok(result.delegated_agents.includes("xyfuss_agent_" + id), task);
+  }
+});
