@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { actionDefinitions } from "../actions-core.js";
 import { runCentralIntelligence, specialistAgentDefinitions } from "../specialist-agents.js";
 
-test("all 13 specialist agents are registered as executable read-only actions", () => {
+test("all 15 specialist agents are registered as executable read-only actions", () => {
   const specialists = specialistAgentDefinitions();
-  assert.equal(specialists.length, 13);
-  assert.equal(new Set(specialists.map(agent => agent.name)).size, 13);
+  assert.equal(specialists.length, 15);
+  assert.equal(new Set(specialists.map(agent => agent.name)).size, 15);
   for (const agent of specialists) {
     assert.equal(agent.effect, "read");
     const result = agent.execute({ task: "Create a practical plan for this request." });
@@ -66,6 +66,8 @@ test("each of the 13 specialist handlers produces its own domain-specific delive
     ["research_evidence", "Review the evidence for this research question", "evidence_ledger"],
     ["coding_engineering", "Debug this software API and plan tests", "engineering_work_plan"],
     ["execution_delivery", "Create a project delivery milestone plan", "delivery_plan"],
+    ["marketing", "Create an advertising campaign and marketing plan", "marketing_growth_plan"],
+    ["customer_support", "Design a customer support workflow", "customer_support_workflow"],
     ["payment_revenue", "Review the payment terms and revenue model", "payment_terms_review"],
     ["memory_learning", "Organize these project notes and learning decisions", "project_knowledge_note"],
     ["opportunity_verification", "Verify the claims in this work opportunity listing", "opportunity_review_plan"]
@@ -96,6 +98,8 @@ test("central intelligence can route a representative request to each specialist
     ["research evidence and sources", "research_evidence"],
     ["debug software API code", "coding_engineering"],
     ["project delivery milestones", "execution_delivery"],
+    ["advertising campaign and marketing strategy", "marketing"],
+    ["customer support workflow and helpdesk", "customer_support"],
     ["payment terms and revenue payout", "payment_revenue"],
     ["remember project notes", "memory_learning"],
     ["verify this job opportunity listing", "opportunity_verification"]
@@ -104,4 +108,9 @@ test("central intelligence can route a representative request to each specialist
     const result = runCentralIntelligence(task);
     assert.ok(result.delegated_agents.includes("xyfuss_agent_" + id), task);
   }
+});
+
+test("central intelligence uses task context to route relevant specialists", () => {
+  const result = runCentralIntelligence("Create a practical plan for an online store", "Budget: R500. Required: advertising strategy. Required: customer support workflow. Required: payment monitoring.");
+  for (const id of ["cash", "marketing", "customer_support", "payment_revenue"]) assert.ok(result.delegated_agents.includes("xyfuss_agent_" + id), id);
 });
