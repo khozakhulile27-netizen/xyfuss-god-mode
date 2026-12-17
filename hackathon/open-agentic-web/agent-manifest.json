@@ -5,15 +5,24 @@
       "name": "xyfuss_opportunity_network",
       "front_man": "xyfuss_opportunity_assistant",
       "hocon": "./xyfuss_opportunity_network.network.json",
-      "description": "An evidence-led opportunity review assistant that screens user-provided work listings and prepares human verification checklists.",
+      "description": "XYFUSS Autonomous Challenge Intelligence analyses visitor-supplied problem statements and document text, routes 15 specialist handlers, builds structured solution plans, and preserves evidence-led, human-approved execution boundaries.",
       "tags": [
         "open-agentic-web",
         "opportunity-review",
-        "human-control"
+        "human-control",
+        "multi-agent",
+        "specialist-agents",
+        "central-intelligence",
+        "autonomous-challenge",
+        "document-analysis",
+        "solution-planning"
       ],
       "sample_queries": [
+        "Analyse this challenge brief, extract its requirements, route specialist work, and create a solution plan.",
+        "Scan these instructions and identify the objective, constraints, missing information, and acceptance criteria.",
         "Show me the example opportunity records and tell me whether they are live.",
-        "Review this work listing and identify missing evidence: [paste listing text].",
+        "Review this work listing and separate its claims from verified evidence: [paste listing text].",
+        "Identify risk indicators and missing information in this opportunity.",
         "Create a verification checklist before I apply for this remote project.",
         "Can you guarantee that this employer is genuine?"
       ]
@@ -73,7 +82,23 @@
     "agentTools": [
       "xyfuss_discover_opportunities",
       "xyfuss_evaluate_opportunity_evidence",
-      "xyfuss_generate_verification_plan"
+      "xyfuss_review_supplied_sources",
+      "xyfuss_generate_verification_plan",
+      "xyfuss_agent_education",
+      "xyfuss_agent_cash",
+      "xyfuss_agent_health",
+      "xyfuss_agent_politics",
+      "xyfuss_agent_guidance",
+      "xyfuss_agent_talent",
+      "xyfuss_agent_safety",
+      "xyfuss_agent_research_evidence",
+      "xyfuss_agent_coding_engineering",
+      "xyfuss_agent_execution_delivery",
+      "xyfuss_agent_marketing",
+      "xyfuss_agent_customer_support",
+      "xyfuss_agent_payment_revenue",
+      "xyfuss_agent_memory_learning",
+      "xyfuss_agent_opportunity_verification"
     ]
   }
 }
