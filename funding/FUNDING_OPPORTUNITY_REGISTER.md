@@ -1,7 +1,7 @@
 # XYFUSS Funding and Partner Opportunity Register
 
-**Review date:** 18 December 2026  
-**Repository:** `khozakhulile27-netizen/xyfuss-god-mode`  
+**Review date:** 18 December 2026
+**Repository:** `khozakhulile27-netizen/xyfuss-god-mode`
 **Purpose:** keep funding opportunities, deadlines, eligibility checks and communications in one evidence-based register.
 
 > This is a public project document. Do not add private application numbers, identity documents, bank details, passwords, OTPs, private correspondence or confidential partner information here.
