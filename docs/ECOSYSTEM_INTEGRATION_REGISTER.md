@@ -2,8 +2,8 @@
 
 **Purpose:** consolidate reusable XYFUSS capabilities into `xyfuss-god-mode` without indiscriminately copying independent products, third-party forks, runtime data, secrets, or unrelated repositories.
 
-**Review date:** 18 December 2026  
-**Target repository:** `khozakhulile27-netizen/xyfuss-god-mode`  
+**Review date:** 18 December 2026
+**Target repository:** `khozakhulile27-netizen/xyfuss-god-mode`
 **Working branch:** `funding/deltas-africa-preparation`
 
 ## Integration decisions
