@@ -1,8 +1,8 @@
 # XYFUSS Evidence-to-Outcome Architecture
 ## Open Agentic Web Challenge implementation plan
 
-**Status:** Architecture proposal; implementation and conformance are not yet complete.  
-**Target:** Open Agentic Web Challenge, Devpost submission deadline 11 January 2027, 08:00 Pacific / 16:00 UTC / 18:00 South Africa time.  
+**Status:** Architecture proposal; implementation and conformance are not yet complete.
+**Target:** Open Agentic Web Challenge, Devpost submission deadline 11 January 2027, 08:00 Pacific / 16:00 UTC / 18:00 South Africa time.
 **Hackathon branch:** `hackathon/open-agentic-web`
 
 ## 1. Product thesis
