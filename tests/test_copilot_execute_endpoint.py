@@ -325,6 +325,67 @@ class TestCopilotExecuteEndpoint(unittest.TestCase):
 
         self.authentication.logout()
 
+    def test_copilot_checkout_creation_does_not_claim_payment_received(self):
+        authenticated = self.authentication.login(
+            "endpoint-test-user",
+            "endpoint-test-password-123",
+        )
+        self.assertTrue(authenticated)
+
+        session_id = self.authentication.session_id
+        gateway = self.kernel.get_service("payment_gateway")
+        pending_order = {
+            "order_id": "XYFUSS-TEST123",
+            "title": "Test service",
+            "amount": 100.0,
+            "currency": "ZAR",
+            "status": "pending",
+        }
+
+        with patch.object(
+            gateway,
+            "create_checkout_session",
+            return_value=pending_order,
+        ) as mocked_checkout:
+            status, body = self._request(
+                "POST",
+                "/copilot/execute",
+                {
+                    "capability": "payment_management",
+                    "action": "create_checkout",
+                    "order": {
+                        "order_id": "XYFUSS-TEST123",
+                        "title": "Test service",
+                        "amount": 100.0,
+                        "currency": "ZAR",
+                        "payment_requirement": "full_payment",
+                    },
+                    "success_url": "https://example.com/success",
+                    "cancel_url": "https://example.com/cancel",
+                },
+                headers={
+                    "X-Xyfuss-Session": session_id,
+                },
+            )
+
+        self.assertEqual(status, 200)
+        self.assertEqual(body["result"]["status"], "SUCCESS")
+        self.assertEqual(
+            body["result"]["operation_status"],
+            "CHECKOUT_CREATED",
+        )
+        self.assertEqual(
+            body["result"]["result"]["status"],
+            "pending",
+        )
+        self.assertIn(
+            "Payment remains unconfirmed",
+            body["result"]["message"],
+        )
+        mocked_checkout.assert_called_once()
+
+        self.authentication.logout()
+
     def test_copilot_execute_runtime_controller(self):
         authenticated = self.authentication.login(
             "endpoint-test-user",
