@@ -1,7 +1,7 @@
 # XYFUSS 13 Specialist Agent Contracts
 
-**Status:** Proposed implementation contract  
-**Branch:** `architecture/xyfuss-global-agent-ecosystem`  
+**Status:** Proposed implementation contract
+**Branch:** `architecture/xyfuss-global-agent-ecosystem`
 **Purpose:** Define the thirteen specialist agents while preserving the seven original domain agents and the Central Intelligence coordinator.
 
 ## 1. System composition
