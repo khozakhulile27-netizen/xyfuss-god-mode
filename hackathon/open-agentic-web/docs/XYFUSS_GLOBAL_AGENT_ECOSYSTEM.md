@@ -1,8 +1,8 @@
 # XYFUSS Global Agent Ecosystem — Architecture Proposal
 
-**Status:** Proposed design; not yet implemented  
-**Parent project:** XYFUSS God Mode  
-**Initial network:** One central coordinator plus seven specialised agents  
+**Status:** Proposed design; not yet implemented
+**Parent project:** XYFUSS God Mode
+**Initial network:** One central coordinator plus seven specialised agents
 **Design principle:** One coherent system, specialised responsibilities, explicit evidence, controlled permissions, and human agency.
 
 ## 1. Vision
