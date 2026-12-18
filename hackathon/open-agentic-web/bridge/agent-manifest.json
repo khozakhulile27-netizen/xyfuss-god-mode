@@ -1,5 +1,9 @@
 {
-  "networks": [{ "name": "xyfuss_opportunity_network" }],
+  "networks": [
+    {
+      "name": "xyfuss_opportunity_network"
+    }
+  ],
   "actions": {
     "version": 1,
     "module": "./bridge-actions.js"
