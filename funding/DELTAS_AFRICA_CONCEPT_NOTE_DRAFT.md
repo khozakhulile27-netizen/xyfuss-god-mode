@@ -1,11 +1,11 @@
 # XYFUSS — DELTAS Africa Platform
 ## Draft research concept note for consortium discussion
 
-**Status:** Early concept for partner discussion only; not an application and not yet checked against the full RFP.
-**Proposed track:** AI and data-driven approaches for discovery research.
-**Proposed role:** African technology and research-infrastructure partner in an eligible, African-led consortium.
+**Status:** Working EOI concept checked against the official DELTAS Africa Platform RFP issued 18 December 2026. Not submitted. The application must be led by an eligible African research institution and senior researcher.
+**Proposed track:** Track D — AI and Data-Driven Approaches for Discovery Research, focused on human biology, population health or disease in African populations.
+**Proposed role:** XYFUSS as a potential private-sector collaborating institution providing defined AI/data infrastructure and engineering support. The RFP states that collaborating institutions do not receive direct grant funding.
 **Applicant/lead institution:** To be identified.
-**Country base:** South Africa; consortium eligibility and geographic scope must be confirmed in the RFP.
+**Country base:** South Africa; Track D is pan-African. The lead institution and funded partner institutions must meet the RFP's institutional and consortium eligibility rules.
 
 ## 1. Working title
 
@@ -95,11 +95,17 @@ No numerical impact targets should be invented before baseline measurement.
 
 **Research spokes:** African universities, public research institutes, relevant laboratories, data custodians and domain-specific research groups.
 
-**XYFUSS technology partner:** Subject to eligibility and consortium agreement, contribute platform engineering, evidence provenance, AI workflow integration, technical documentation, training and software evaluation.
+**Lead institution and Lead Applicant:** One eligible African university, research institution or other research-performing organisation must act as the hub. Its Lead Applicant must be an African national or permanent resident, hold an academic/research or equivalent professional position, be a senior established researcher with a track record of leading programmes and budgets, and hold a permanent or fixed-term appointment at the eligible institution.
+
+**Funded partner institutions:** The consortium must include two to four partner institutions, each based in a different African country from the other funded institutions. The consortium has a maximum of five funded institutions including the lead. Partners must have the research, governance and financial capacity to deliver their assigned work.
+
+**Policy/public stakeholder:** At least one relevant implementation, policy, regulatory or public-sector stakeholder must be engaged from programme inception. This stakeholder is not counted toward the five funded institutions.
+
+**XYFUSS technology contributor:** A private-sector entity may participate as a collaborating institution if it has a defined scientific or technical contribution. The RFP states that collaborating institutions do not receive direct funding under the award. Any role, IP, licensing, procurement or service arrangement must therefore be agreed transparently with the lead institution and comply with the RFP.
 
 **Independent evaluation:** Domain scientists, biostatisticians, research-methods experts and responsible-AI specialists should validate the study design and outputs.
 
-The lead scientific institution must own the research question, scientific interpretation, ethics and research leadership. XYFUSS should not substitute for a qualified research team.
+The lead scientific institution must own the research question, scientific interpretation, ethics and research leadership. XYFUSS should provide a clearly scoped technical contribution, not replace the research team.
 
 ## 9. Ethics, data governance and responsible AI
 
@@ -135,17 +141,23 @@ Subject to RFP fit and consortium agreement:
 | Platform not mature enough | Conduct a technical readiness and security review; scope a realistic prototype. |
 | Unequal institutional participation | Co-design governance, budgets, training and leadership across hub and spokes. |
 
-## 12. Immediate decisions required
+## 12. Verified RFP requirements and immediate actions
 
-1. Obtain the complete DELTAS Africa Platform RFP and confirm the exact AI track scope, eligibility, consortium composition, country requirements, grant size, duration, co-funding rules and EOI deadline.
-2. Identify a South African or other eligible African university/research institute willing to lead.
-3. Select the research domain with scientists and data custodians.
-4. Agree XYFUSS's formal role, IP, licensing, budget and data-governance responsibilities.
-5. Register for the SFA Foundation applicant webinar announced for 20 January 2027, 14:00–16:00 EAT (15:00–17:00 South Africa time).
-6. Build the EOI only from verified RFP requirements and confirmed partner commitments.
+1. **Choose a specific Track D human-health research question.** A general-purpose AI platform proposal is not enough. The research must use AI/data-driven methods to generate new knowledge about human biology, population health or disease in African populations.
+2. **Secure an eligible lead institution and senior Lead Applicant.** The Lead Applicant must meet the RFP's nationality/residency, senior-researcher, appointment and track-record requirements.
+3. **Build the consortium.** Confirm one lead institution plus two to four funded partner institutions, each in a different African country, and engage a relevant policy, regulatory, implementation or public-sector stakeholder from inception.
+4. **Agree XYFUSS's role.** The company may be considered as a private-sector collaborating institution with a defined technical contribution, but collaborating institutions do not receive direct grant funding under this award.
+5. **Prepare the EOI pack.** Required items include the online EOI form, CVs for the Lead and partner applicants (maximum five pages each), single-track selection, partner support letters, institutional support letters and an indicative budget.
+6. **Submit through the SFA Foundation Fluxx Grant Management System.** The EOI window runs from 18 December 2026 to 19 February 2027 at 14:00 EAT (13:00 South Africa time). Only submissions through the designated system within the window are considered.
+7. **Attend the applicant webinar.** The official page lists 20 January 2027, 14:00–16:00 EAT (13:00–15:00 South Africa time).
+8. **Contact the DELTAS Africa Programme Management Unit** for call-specific questions: Deltas@scienceforafrica.foundation.
 
-## 13. Important qualification
+## 13. Funding and source qualification
 
-The US$83 million announced for the broader platform is not an individual grant amount or a guaranteed allocation to the AI track. Funding availability, award size, duration, eligible costs and selection conditions must come from the official RFP.
+The RFP sets a ceiling of up to US$6 million, inclusive of indirect costs, for Tracks A–D, for up to 60 months. This is a consortium award made through the eligible lead institution; it is not an individual grant or a guaranteed payment to XYFUSS or its company. Track D anticipates one to two consortia. The award depends on competitive assessment and due diligence.
 
-**Enquiry contact in the announcement:** Deltas@scienceforafrica.foundation
+Official sources:
+- Call overview: https://scienceforafrica.foundation/funding/deltas-africa-platform-expanding-african-led-research-and-accelerating-translation-impact
+- Full RFP: https://scienceforafrica.foundation/sites/default/files/2026-12/DELTAS-Africa-RFP-2026%20(2).pdf
+
+**Enquiry contact:** Deltas@scienceforafrica.foundation
