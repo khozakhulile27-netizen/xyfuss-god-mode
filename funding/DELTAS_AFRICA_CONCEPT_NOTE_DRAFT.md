@@ -1,10 +1,10 @@
 # XYFUSS — DELTAS Africa Platform
 ## Draft research concept note for consortium discussion
 
-**Status:** Early concept for partner discussion only; not an application and not yet checked against the full RFP.  
-**Proposed track:** AI and data-driven approaches for discovery research.  
-**Proposed role:** African technology and research-infrastructure partner in an eligible, African-led consortium.  
-**Applicant/lead institution:** To be identified.  
+**Status:** Early concept for partner discussion only; not an application and not yet checked against the full RFP.
+**Proposed track:** AI and data-driven approaches for discovery research.
+**Proposed role:** African technology and research-infrastructure partner in an eligible, African-led consortium.
+**Applicant/lead institution:** To be identified.
 **Country base:** South Africa; consortium eligibility and geographic scope must be confirmed in the RFP.
 
 ## 1. Working title
