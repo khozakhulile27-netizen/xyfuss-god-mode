@@ -10,14 +10,8 @@ on:
       - ".github/workflows/xyfuss-agentic-web-pages.yml"
   pull_request:
     branches:
-      - hackathon/open-agentic-web
       - architecture/xyfuss-global-agent-ecosystem
-    paths:
-      - "hackathon/open-agentic-web/**"
-      - ".github/workflows/xyfuss-agentic-web-pages.yml"
-  pull_request:
-    branches:
-      - architecture/xyfuss-global-agent-ecosystem
+      - main
     paths:
       - "hackathon/open-agentic-web/**"
       - ".github/workflows/xyfuss-agentic-web-pages.yml"
