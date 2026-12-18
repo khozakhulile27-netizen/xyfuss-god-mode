@@ -1,7 +1,7 @@
 # XYFUSS Kernel Integration Map
 
-**Status:** Repository inspection record — architecture branch  
-**Inspected source:** `core/kernel.py`, `core/intelligence_orchestrator.py`, `core/evidence_engine.py`, and connected service implementations.  
+**Status:** Repository inspection record — architecture branch
+**Inspected source:** `core/kernel.py`, `core/intelligence_orchestrator.py`, `core/evidence_engine.py`, and connected service implementations.
 **Purpose:** Record the actual construction and connection points for the next integration stage. This is not a claim that the proposed Central Intelligence layer is implemented.
 
 ## 1. Composition root
