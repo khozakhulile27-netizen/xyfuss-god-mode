@@ -11,7 +11,9 @@ def test_kernel_constructs_and_boots_with_isolated_storage(monkeypatch, tmp_path
     monkeypatch.chdir(tmp_path)
 
     with redirect_stdout(io.StringIO()):
-        kernel = XyfussKernel()
+        kernel = XyfussKernel(
+            authentication_path=str(tmp_path / "authentication.json")
+        )
         assert kernel.boot() is True
 
     assert kernel.registry.exists("command_center")
@@ -20,3 +22,65 @@ def test_kernel_constructs_and_boots_with_isolated_storage(monkeypatch, tmp_path
     assert kernel.registry.exists("work_execution_coordinator")
     assert "work discover" in kernel.command_center.commands
     assert "work mission execute" in kernel.command_center.commands
+
+    # Every catalogue identity has an active, independently dispatchable handler.
+    assert kernel.agent_registry.count() == 14
+    expected_agents = {
+        "education", "cash", "health", "politics_civic", "guidance", "talent",
+        "safety", "research_evidence", "coding_engineering", "execution_delivery",
+        "payment_revenue", "memory_learning", "opportunity_verification",
+        "world_information",
+    }
+    assert all(kernel.agent_coordinator.has_handler(agent_id) for agent_id in expected_agents)
+    assert len(kernel.specialist_agents) == 10
+    assert kernel.registry.exists("agent_registry")
+    assert kernel.registry.exists("agent_coordinator")
+
+    talent_result = kernel.delegate_agent_task(
+        recipient_agent="talent",
+        task_id="kernel-talent-smoke-001",
+        purpose="Record explicitly reported skills",
+        payload={
+            "experience_context": {
+                "reported_skills": ["cooking", "farm work"],
+                "evidence": ["test fixture supplied by the test"],
+            }
+        },
+        requested_action="Return reported skills only",
+        consent_scope="Use only for this isolated kernel smoke test",
+    )
+    assert talent_result["agent_id"] == "talent"
+    assert talent_result["status"] == "completed"
+
+    education_result = kernel.delegate_agent_task(
+        recipient_agent="education",
+        task_id="kernel-education-smoke-001",
+        purpose="Create a beginner learning pathway",
+        payload={"learning_goal": "basic food safety"},
+        requested_action="Return a general learning pathway only",
+        consent_scope="Use only for this isolated kernel smoke test",
+    )
+    assert education_result["agent_id"] == "education"
+    assert education_result["status"] == "completed"
+    assert len(education_result["findings"][0]["pathway"]) == 4
+
+
+    # The requested Central Intelligence and system-level entry points are present.
+    for handler_name in (
+        "handle_agent_selection", "handle_agent_delegation",
+        "handle_agent_coordination", "handle_parallel_execution",
+        "handle_agent_results", "handle_evidence_verification",
+        "handle_evidence_conflicts", "handle_permission_check",
+        "handle_agent_errors", "handle_task_recovery",
+        "handle_final_response", "handle_learning_feedback",
+    ):
+        assert callable(getattr(kernel.central_intelligence, handler_name))
+
+    for handler_name in (
+        "handle_memory_storage", "handle_memory_retrieval",
+        "handle_web_search", "handle_data_collection",
+        "handle_source_validation", "handle_security_check",
+        "handle_user_approval", "handle_payment_tracking",
+        "handle_opportunity_tracking", "handle_audit_logging",
+    ):
+        assert callable(getattr(kernel, handler_name))

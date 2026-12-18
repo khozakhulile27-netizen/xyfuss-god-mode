@@ -301,7 +301,9 @@ class TestOnlineOpportunityFullLifecycleIntegration(unittest.TestCase):
                     opportunity_intelligence.handle_payment_verified,
                 )
 
-                service_registry = WorkServiceRegistry()
+                service_registry = WorkServiceRegistry(
+                    file_path=str(root / "work_services.json")
+                )
                 service_matcher = WorkServiceMatcher(
                     service_registry
                 )

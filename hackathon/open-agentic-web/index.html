@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="XYFUSS Autonomous Challenge Intelligence scans problem statements and briefs, coordinates specialist agents, and builds evidence-aware solution plans with human approval gates.">
+  <meta name="theme-color" content="#101827">
+  <title>XYFUSS · Open Agent Network</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./dist/app.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="XYFUSS home"><span class="brand-mark">X</span><span>XYFUSS</span></a>
+    <nav aria-label="Main navigation">
+      <a href="#opportunities">Opportunities</a>
+      <a href="#ecosystem">14-agent ecosystem</a>
+      <a href="#playground">Challenge console</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#assistant">AI assistant</a>
+    </nav>
+    <span class="status-pill"><span class="status-dot"></span> Human-controlled AI</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">OPEN AGENTIC WEB · SOUTH AFRICA</p>
+        <h1>Find the signal.<br><span>Coordinate intelligence.</span></h1>
+        <p class="hero-lede">XYFUSS is an agentic problem-solving prototype. Give Central Intelligence a challenge or written brief: it analyses requirements, coordinates specialist roles, and builds a structured solution plan while keeping consequential actions under human control.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#assistant">Talk to the agent <span aria-hidden="true">↗</span></a>
+          <a class="button button-secondary" href="#ecosystem">Explore 14 agents</a>
+        </div>
+        <p class="microcopy">This release demonstrates autonomous local analysis and coordination across 13 executable, read-only specialist handlers. It does not yet perform independent web research or external actions.</p>
+      </div>
+      <div class="hero-panel" aria-label="Network overview">
+        <div class="panel-top"><span>NETWORK ARCHITECTURE</span><span class="live-indicator">● BROWSER DEMO</span></div>
+        <div class="network-visual">
+          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+          <div class="core-node"><span>XY</span><small>CENTRAL INTELLIGENCE</small></div>
+          <div class="satellite sat-a"><b>13</b><span>Specialists</span></div>
+          <div class="satellite sat-b"><b>01</b><span>Coordinator</span></div>
+          <div class="satellite sat-c"><b>HITL</b><span>Human control</span></div>
+        </div>
+        <div class="panel-foot"><span>14-agent architecture</span><span>Human approval required</span></div>
+      </div>
+    </section>
+
+    <section id="opportunities" class="section">
+      <div class="section-heading">
+        <div><p class="eyebrow">OPPORTUNITY EXPLORER</p><h2>Start with evidence.</h2></div>
+        <p>These are synthetic examples for demonstrating the review workflow, not live vacancies.</p>
+      </div>
+      <div class="opportunity-grid" id="opportunity-grid" aria-live="polite"></div>
+    </section>
+
+    <section id="ecosystem" class="section ecosystem-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">XYFUSS GLOBAL AGENT ECOSYSTEM</p><h2>One coordinator. Thirteen specialists.</h2></div>
+        <p>Central Intelligence is the coordinator. Specialist roles contribute domain knowledge and evidence to a shared, human-controlled workflow.</p>
+      </div>
+      <article class="coordinator-card">
+        <div class="coordinator-mark">XY</div>
+        <div>
+          <span class="agent-status">COORDINATOR · ARCHITECTURE SHOWCASE</span>
+          <h3 id="coordinator-name">Central Intelligence</h3>
+          <p id="coordinator-role">Coordinates specialist agents, routes tasks, combines evidence-backed findings, and applies shared safety and human-approval rules.</p>
+        </div>
+      </article>
+      <div class="ecosystem-summary">
+        <span><strong id="agent-total">14</strong> agents total</span>
+        <span><strong>13</strong> specialist roles</span>
+        <span><strong>1</strong> central coordinator</span>
+      </div>
+      <div class="agent-grid" id="agent-grid" aria-live="polite">
+        <p class="agent-loading">Loading the XYFUSS agent directory…</p>
+      </div>
+      <p class="ecosystem-notice" id="ecosystem-notice">All 13 specialist roles are registered as executable read-only website actions. Central Intelligence can route work to these bounded handlers, which return domain-specific structured plans. They do not browse independently, access private accounts, or perform external side effects.</p>
+    </section>
+
+    <section id="playground" class="section playground-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">AUTONOMOUS CHALLENGE INTELLIGENCE</p><h2>Give XYFUSS a challenge.</h2></div>
+        <p>Paste a problem, brief, or instructions. Central Intelligence analyses the writing, routes specialist handlers, builds a solution plan, and shows what it can and cannot execute.</p>
+      </div>
+      <div class="playground-shell">
+        <form id="specialist-form" class="playground-form">
+          <label for="specialist-select">Choose a mode or specialist</label>
+          <select id="specialist-select" name="specialist">
+            <option value="central">Autonomous Challenge · Central Intelligence</option>
+          </select>
+          <label for="specialist-task">Challenge or problem</label>
+          <textarea id="specialist-task" name="task" rows="4" minlength="8" maxlength="4000" required placeholder="Paste a challenge, problem statement, task, or question. XYFUSS will analyse it and coordinate specialists."></textarea>
+          <label for="specialist-context">Document text or additional context</label>
+          <textarea id="specialist-context" name="context" rows="3" maxlength="6000" placeholder="Paste the relevant writing or supporting context. Do not include passwords, OTPs, API keys, or banking credentials."></textarea>
+          <button class="playground-submit" type="submit">Analyse and solve challenge</button>
+          <p class="playground-hint">Local autonomous analysis and specialist coordination. External research and actions are not connected; consequential actions require approval.</p>
+        </form>
+        <section class="playground-result" aria-live="polite" aria-labelledby="playground-result-title">
+          <div class="playground-result-head"><span class="agent-status">EXECUTION OUTPUT</span><span id="playground-state">READY</span></div>
+          <h3 id="playground-result-title">Waiting for your task</h3>
+          <p id="playground-summary">Submit any challenge. Central Intelligence will identify the workstreams and create a structured solution plan.</p>
+          <pre id="playground-output">Your structured result will appear here.</pre>
+        </section>
+      </div>
+    </section>
+
+    <section id="how-it-works" class="section process-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">THE XYFUSS METHOD</p><h2>Clarity before commitment.</h2></div>
+        <p>Each step separates what is known, what is missing, and what a person should verify independently.</p>
+      </div>
+      <div class="process-grid">
+        <article class="process-card"><span>01</span><h3>Scan the challenge</h3><p>Read the problem statement or brief, extract the objective, requirements, constraints, and missing information.</p></article>
+        <article class="process-card"><span>02</span><h3>Coordinate specialists</h3><p>Central Intelligence selects relevant specialist handlers and combines their structured work products.</p></article>
+        <article class="process-card"><span>03</span><h3>Plan and approve</h3><p>Review the sequenced solution plan, evidence gaps, and approval gates before any consequential action.</p></article>
+      </div>
+    </section>
+
+    <section class="assistant-section" id="assistant">
+      <div class="assistant-intro">
+        <p class="eyebrow">BROWSER-BASED AGENT NETWORK</p>
+        <h2>Ask XYFUSS.</h2>
+        <p>Use the active opportunity assistant to review a listing, understand missing evidence, or prepare a practical verification checklist.</p>
+        <ul>
+          <li>Agent network is published as public JSON.</li>
+          <li>Agent execution happens in your browser.</li>
+          <li>You choose the model provider and supply your own key.</li>
+          <li>External actions are not taken automatically.</li>
+        </ul>
+        <p id="assistant-status" class="assistant-status" role="status">Loading the browser agent runtime…</p>
+      </div>
+      <div class="assistant-shell">
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-tools">
+            <div data-ns-slot="agents"></div>
+            <details class="assistant-settings"><summary>⚙ AI model settings</summary><div data-ns-slot="settings"></div></details>
+          </div>
+          <div data-ns-slot="chat"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer><span>XYFUSS · Independent project by Sidney Khoza</span><span>Open agent network · Human control first</span></footer>
+</body>
+</html>

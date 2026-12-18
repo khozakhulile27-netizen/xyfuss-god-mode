@@ -33,7 +33,15 @@ class TestDataEndpointAuthentication(unittest.TestCase):
         cls.original_data = dict(cls.authentication.data)
         cls.original_failed_attempts = cls.authentication.failed_attempts
 
+        cls.audit_log = cls.kernel.audit_log
+        cls.original_audit_file = cls.audit_log.file_path
+        cls.original_audit_logs = cls.audit_log.logs
+        cls.original_audit_load_error = cls.audit_log.load_error
+
         cls.temp_dir = tempfile.TemporaryDirectory()
+        cls.audit_log.file_path = cls.temp_dir.name + "/audit_log.json"
+        cls.audit_log.logs = []
+        cls.audit_log.load_error = None
         cls.authentication.file_path = (
             cls.temp_dir.name + "/authentication.json"
         )
@@ -62,6 +70,9 @@ class TestDataEndpointAuthentication(unittest.TestCase):
         cls.authentication.file_path = cls.original_auth_file
         cls.authentication.data = cls.original_data
         cls.authentication.failed_attempts = cls.original_failed_attempts
+        cls.audit_log.file_path = cls.original_audit_file
+        cls.audit_log.logs = cls.original_audit_logs
+        cls.audit_log.load_error = cls.original_audit_load_error
         cls.temp_dir.cleanup()
 
         cls.server.shutdown()

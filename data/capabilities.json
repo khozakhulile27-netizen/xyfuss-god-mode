@@ -582,5 +582,198 @@
         "created": "2026-10-08T17:05:07.489749",
         "updated": "2026-10-16T17:28:46.625131",
         "metadata": {}
+    },
+    "opportunity_discovery_pipeline": {
+        "name": "opportunity_discovery_pipeline",
+        "category": "business",
+        "description": "Discover, inspect, investigate, and qualify legitimate work opportunities using the existing discovery providers and opportunity services.",
+        "commands": [],
+        "services": [
+            "work_opportunity_discovery_coordinator",
+            "work_opportunity_discovery",
+            "work_opportunity_url_discovery",
+            "work_hunter",
+            "work_requirement_investigator",
+            "opportunity_legitimacy_assessor",
+            "opportunity_intelligence"
+        ],
+        "capabilities": [
+            "discover_work_opportunities",
+            "search_configured_providers",
+            "inspect_opportunity_urls",
+            "investigate_requirements",
+            "assess_opportunity_legitimacy",
+            "qualify_opportunities",
+            "track_opportunity_status"
+        ],
+        "status": "available",
+        "created": "2026-12-10T00:00:00",
+        "updated": "2026-12-10T00:00:00",
+        "metadata": {
+            "implementation_status": "registered_existing_services",
+            "execution_boundary": "Discovery and qualification do not authorize accepting or executing work.",
+            "verification_tests": [
+                "tests/test_work_opportunity_discovery_coordinator.py",
+                "tests/test_online_opportunity_full_lifecycle_integration.py"
+            ]
+        }
+    },
+    "safe_external_evidence_collection": {
+        "name": "safe_external_evidence_collection",
+        "category": "intelligence",
+        "description": "Collect bounded public web information through the existing guarded collector and global discovery pipeline.",
+        "commands": [],
+        "services": [
+            "global_collector",
+            "global_source_discovery",
+            "global_source_network",
+            "global_source_adapter",
+            "global_discovery_coordinator",
+            "global_discovery_processor",
+            "global_knowledge_extractor",
+            "global_evidence_evaluator",
+            "global_knowledge_engine",
+            "global_learning_pipeline",
+            "evidence_engine"
+        ],
+        "capabilities": [
+            "collect_public_http_evidence",
+            "validate_source_urls",
+            "validate_redirects",
+            "block_private_network_targets",
+            "quarantine_binary_content",
+            "extract_structured_knowledge",
+            "evaluate_evidence",
+            "persist_verified_learning"
+        ],
+        "status": "available",
+        "created": "2026-12-10T00:00:00",
+        "updated": "2026-12-10T00:00:00",
+        "metadata": {
+            "implementation_status": "registered_existing_services",
+            "safety_boundary": "Bounded public-source collection only; collector restrictions remain enforced.",
+            "verification_tests": [
+                "tests/test_global_collector.py"
+            ]
+        }
+    },
+    "approval_controlled_work_execution": {
+        "name": "approval_controlled_work_execution",
+        "category": "operations",
+        "description": "Manage accepted work through policy checks, explicit authorization, approval gates, execution coordination, deliverable verification, and delivery tracking.",
+        "commands": [],
+        "services": [
+            "approval_service",
+            "work_execution_policy",
+            "work_discovery_policy",
+            "runtime_authorization",
+            "work_execution_coordinator",
+            "work_lifecycle_coordinator",
+            "work_delivery_verifier",
+            "client_requirement_verifier",
+            "client_delivery_service",
+            "autonomous_work_orchestrator",
+            "autonomous_work_mission_runner"
+        ],
+        "capabilities": [
+            "request_and_track_approval",
+            "enforce_work_execution_policy",
+            "authorize_scoped_runtime_actions",
+            "coordinate_approved_work",
+            "verify_deliverables",
+            "verify_client_requirements",
+            "deliver_verified_work",
+            "track_work_lifecycle"
+        ],
+        "status": "available",
+        "created": "2026-12-10T00:00:00",
+        "updated": "2026-12-10T00:00:00",
+        "metadata": {
+            "implementation_status": "registered_existing_services",
+            "safety_boundary": "Execution remains subject to policy, runtime authorization, and required human approval. Unsupported work types remain blocked.",
+            "verification_tests": [
+                "tests/test_work_lifecycle_coordinator.py",
+                "tests/test_online_opportunity_full_lifecycle_integration.py"
+            ]
+        }
+    },
+    "verified_payment_lifecycle": {
+        "name": "verified_payment_lifecycle",
+        "category": "finance",
+        "description": "Create and track orders, validate supported payment webhooks, and record revenue only after payment verification.",
+        "commands": [],
+        "services": [
+            "payment_gateway",
+            "payment_profile",
+            "order_store",
+            "revenue_tracker",
+            "impact_engine",
+            "notification_service",
+            "opportunity_intelligence"
+        ],
+        "capabilities": [
+            "create_and_retrieve_orders",
+            "manage_checkout",
+            "verify_signed_payment_webhooks",
+            "validate_payment_order_amount_and_currency",
+            "reject_unverified_payment_confirmation",
+            "track_payment_status",
+            "record_verified_revenue",
+            "link_payments_to_opportunities"
+        ],
+        "status": "available",
+        "created": "2026-12-10T00:00:00",
+        "updated": "2026-12-10T00:00:00",
+        "metadata": {
+            "implementation_status": "registered_existing_services",
+            "provider_scope": "Current payment gateway implementation is Stripe-specific.",
+            "safety_boundary": "Revenue is recorded only after supported payment verification; direct unverified confirmation is not permitted.",
+            "verification_tests": [
+                "tests/test_payment_gateway.py",
+                "tests/test_payment_lifecycle.py",
+                "tests/test_payment_opportunity_integration.py",
+                "tests/test_online_opportunity_full_paid_lifecycle_integration.py"
+            ]
+        }
+    },
+    "paid_opportunity_end_to_end": {
+        "name": "paid_opportunity_end_to_end",
+        "category": "business",
+        "description": "Connect work discovery and qualification with approval-controlled execution, verified delivery, order and payment tracking, and verified revenue outcomes.",
+        "commands": [],
+        "services": [
+            "work_opportunity_discovery_coordinator",
+            "work_hunter",
+            "opportunity_intelligence",
+            "approval_service",
+            "work_lifecycle_coordinator",
+            "runtime_authorization",
+            "work_delivery_verifier",
+            "client_requirement_verifier",
+            "client_delivery_service",
+            "payment_gateway",
+            "order_store",
+            "revenue_tracker"
+        ],
+        "capabilities": [
+            "discover_to_qualified_opportunity",
+            "approval_gated_work_progress",
+            "verified_work_delivery",
+            "payment_webhook_verification",
+            "paid_opportunity_tracking",
+            "verified_revenue_outcomes"
+        ],
+        "status": "available",
+        "created": "2026-12-10T00:00:00",
+        "updated": "2026-12-10T00:00:00",
+        "metadata": {
+            "implementation_status": "registered_existing_services",
+            "safety_boundary": "This capability advertises the existing tested workflow; it does not bypass approval, delivery verification, or payment verification.",
+            "verification_tests": [
+                "tests/test_online_opportunity_full_lifecycle_integration.py",
+                "tests/test_online_opportunity_full_paid_lifecycle_integration.py",
+                "tests/test_payment_opportunity_integration.py"
+            ]
+        }
     }
 }

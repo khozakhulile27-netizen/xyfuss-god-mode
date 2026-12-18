@@ -3,6 +3,8 @@ import traceback
 import getpass
 import json
 from pathlib import Path
+from datetime import datetime, timezone
+from uuid import uuid4
 
 from core.service_registry import ServiceRegistry
 from core.lifestory_bridge import LifeStoryBridge
@@ -100,12 +102,34 @@ from core.configuration import XyfussConfiguration
 from core.private_cloud import XyfussPrivateCloud
 from core.private_cloud_node import PrivateCloudNodeManager
 from tasks.task_manager import TaskManager
+from core.agent_catalog import (
+    build_default_agent_registry,
+    list_default_agent_definitions,
+)
+from core.agent_coordinator import AgentCoordinator
+from core.talent_agent import TalentAgent
+from core.education_agent import EducationAgent
+from core.central_intelligence import CentralIntelligence
+from core.research_evidence_agent import ResearchEvidenceAgent
+from core.world_information_agent import WorldInformationAgent
+from core.specialist_agents import (
+    CashAgent,
+    HealthAgent,
+    PoliticsCivicAgent,
+    GuidanceAgent,
+    SafetyAgent,
+    CodingEngineeringAgent,
+    ExecutionDeliveryAgent,
+    PaymentRevenueAgent,
+    MemoryLearningAgent,
+    OpportunityVerificationAgent,
+)
 
 
 
 class XyfussKernel:
 
-    def __init__(self):
+    def __init__(self, authentication_path=None):
 
         print("\n===================================")
         print("     STARTING XYFUSS KERNEL")
@@ -192,6 +216,7 @@ class XyfussKernel:
         # AUTHENTICATION
         # -------------------------------------------------
         self.authentication = AuthenticationService(
+            file_path=authentication_path,
             audit_log=self.audit_log
         )
 
@@ -1897,9 +1922,117 @@ class XyfussKernel:
             "Show Xyfuss owner revenue and opportunity report"
         )
 
+        self.command_center.register(
+            "specialists",
+            self.show_specialists,
+            "List all fourteen specialist identities and their implementation status",
+        )
+
+        self.command_center.register(
+            "consult all specialists",
+            self.consult_all_specialists,
+            "Submit one client request to Central Intelligence for a fourteen-specialist consultation",
+        )
+
+        # -------------------------------------------------
+        # SPECIALIST AGENTS / CENTRAL INTELLIGENCE DISPATCH
+        # -------------------------------------------------
+
+        # Activate all fourteen specialist handlers. Public-search agents
+        # share the configured provider but retain independent domain prompts.
+        self.agent_registry = build_default_agent_registry()
+        self.agent_coordinator = AgentCoordinator(
+            self.agent_registry,
+            trusted_sender_ids=("central_intelligence",),
+        )
+        self.talent_agent = TalentAgent()
+        self.education_agent = EducationAgent()
+        self.research_evidence_agent = ResearchEvidenceAgent(
+            search_providers={
+                "arbeitnow": self.arbeitnow_search_provider,
+                "himalayas": self.himalayas_search_provider,
+                "freelancer": self.freelancer_search_provider,
+                "searxng": self.searxng_search_provider,
+            },
+            collector=self.global_collector,
+            evidence_engine=self.evidence_engine,
+            url_discovery=self.work_opportunity_url_discovery,
+        )
+        self.world_information_agent = WorldInformationAgent(
+            search_provider=self.searxng_search_provider,
+            collector=self.global_collector,
+        )
+        self.specialist_agents = {
+            "cash": CashAgent(self.searxng_search_provider),
+            "health": HealthAgent(self.searxng_search_provider),
+            "politics_civic": PoliticsCivicAgent(self.searxng_search_provider),
+            "guidance": GuidanceAgent(),
+            "safety": SafetyAgent(self.searxng_search_provider),
+            "coding_engineering": CodingEngineeringAgent(),
+            "execution_delivery": ExecutionDeliveryAgent(),
+            "payment_revenue": PaymentRevenueAgent(),
+            "memory_learning": MemoryLearningAgent(),
+            "opportunity_verification": OpportunityVerificationAgent(self.searxng_search_provider),
+        }
+        active_agents = {
+            "talent": self.talent_agent,
+            "education": self.education_agent,
+            "research_evidence": self.research_evidence_agent,
+            "world_information": self.world_information_agent,
+            **self.specialist_agents,
+        }
+        for agent_id, agent in active_agents.items():
+            self.agent_coordinator.register_handler(agent_id, agent.handle)
+            self.registry.register(agent_id + "_agent", agent)
+
+        self.registry.register("agent_registry", self.agent_registry)
+        self.registry.register("agent_coordinator", self.agent_coordinator)
+
+        self.central_intelligence = CentralIntelligence(
+            self.agent_coordinator,
+            list_default_agent_definitions(),
+        )
+        self.registry.register("central_intelligence", self.central_intelligence)
+
         print(
             "\nAll core services started successfully."
         )
+
+    def delegate_agent_task(
+        self,
+        recipient_agent,
+        task_id,
+        purpose,
+        payload,
+        requested_action,
+        consent_scope,
+        evidence=None,
+        limitations=None,
+        sensitivity="personal",
+    ):
+        """Delegate one bounded task to an activated specialist handler.
+
+        Central Intelligence is the fixed sender. Only registered specialists
+        with an attached handler can receive tasks. This is in-process routing,
+        not an autonomous planner or an authentication/permission boundary.
+        """
+        message = {
+            "schema_version": "1.0",
+            "message_id": "ci-" + uuid4().hex,
+            "task_id": task_id,
+            "sender_agent": "central_intelligence",
+            "recipient_agent": recipient_agent,
+            "message_type": "task.request",
+            "created_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "purpose": purpose,
+            "payload": payload,
+            "evidence": [] if evidence is None else evidence,
+            "limitations": [] if limitations is None else limitations,
+            "requested_action": requested_action,
+            "sensitivity": sensitivity,
+            "consent_scope": consent_scope,
+        }
+        return self.agent_coordinator.dispatch(message)
 
     def show_private_cloud_status(self):
         """Display the local-only Xyfuss private-cloud status."""
@@ -3554,6 +3687,51 @@ class XyfussKernel:
     # -------------------------------------------------
     # DISPLAY / COMMANDS
     # -------------------------------------------------
+
+    def consult_all_specialists(self):
+        """Collect one client request and print the honest multi-agent report."""
+        request = input("\nWhat does the client need help with? ").strip()
+        if not request:
+            print("\nNo request entered. Nothing was dispatched.")
+            return
+
+        report = self.central_intelligence.consult(request)
+        print("\n===== CENTRAL INTELLIGENCE CONSULTATION =====")
+        print(f"Task: {report['task_id']}")
+        print(f"Specialists accounted for: {report['specialists_consulted']}")
+        print(f"Specialists with handlers: {report['specialists_with_handlers']}")
+        print(f"Not yet implemented: {len(report['specialists_not_implemented'])}")
+        for item in report["reports"]:
+            print(f"\n{item['name']} [{item['status'].upper()}]")
+            print(f"  {item['summary']}")
+            for limitation in item["limitations"]:
+                print(f"  Limitation: {limitation}")
+        print("\n===== CENTRAL INTELLIGENCE LIMITATIONS =====")
+        for limitation in report["limitations"]:
+            print(f"- {limitation}")
+
+    def show_specialists(self):
+        """List the canonical specialist identities and current handler status."""
+        active_agent_ids = {
+            definition["agent_id"]
+            for definition in list_default_agent_definitions()
+            if self.agent_coordinator.has_handler(definition["agent_id"])
+        }
+
+        print("\\n===== XYFUSS SPECIALIST AGENTS =====")
+        for definition in list_default_agent_definitions():
+            status = (
+                "ACTIVE HANDLER"
+                if definition["agent_id"] in active_agent_ids
+                else "CATALOGUED - NOT YET IMPLEMENTED"
+            )
+            print(f"\n{definition['name']} [{status}]")
+            print(f"  {definition['description']}")
+            aliases = self.agent_coordinator.handler_names(definition["agent_id"])
+            print(f"  Handler names: {', '.join(aliases)}")
+
+        print("\nCentral Intelligence coordinates the specialists; it is not one of the fourteen.")
+        print("Catalogue status does not mean an agent is fully implemented.")
 
     def show_capabilities(self):
 
@@ -5997,3 +6175,88 @@ class XyfussKernel:
         return self.registry.exists(
             name
         )
+
+
+    # -------------------------------------------------
+    # XYFUSS SYSTEM HANDLER ENTRY POINTS
+    # -------------------------------------------------
+
+    def handle_memory_storage(self, key, value):
+        """Store a key/value item through the existing persistent Memory API."""
+        return self.memory.remember(key, value)
+
+    def handle_memory_retrieval(self, key):
+        """Retrieve an item through the existing persistent Memory API."""
+        return self.memory.recall(key)
+
+    def handle_web_search(self, query, **kwargs):
+        """Use the configured SearXNG provider; disabled/unavailable states remain explicit."""
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("query must be a non-empty string.")
+        provider = getattr(self, "searxng_search_provider", None)
+        if provider is None:
+            return {"status": "unavailable", "query": query, "results": [], "limitations": ["No SearXNG provider is configured."]}
+        status = provider.status() if hasattr(provider, "status") else {}
+        if isinstance(status, dict) and status.get("enabled") is False:
+            return {"status": "disabled", "query": query, "results": [], "limitations": ["SearXNG is disabled in the current configuration."]}
+        return provider.search(query, **kwargs)
+
+    def handle_data_collection(self, url):
+        """Collect a public URL using the existing SSRF-protected GlobalCollector."""
+        return self.global_collector.collect_url(url)
+
+    def handle_source_validation(self, observation, content):
+        """Validate collected content against its observation using GlobalCollector."""
+        return self.global_collector.validate_content(observation, content)
+
+    def handle_security_check(self, target):
+        """Perform a conservative input safety review without granting access or approval."""
+        value = str(target or "").strip()
+        if not value:
+            raise ValueError("target is required.")
+        return {
+            "target_supplied": True,
+            "review_status": "manual_review_required",
+            "automatic_permission_granted": False,
+            "recommendation": "Verify identity, destination, requested permissions, and potential side effects before proceeding.",
+        }
+
+    def handle_user_approval(self, action, scope, reason="", risk="", opportunity_id="", metadata=None):
+        """Create a scoped approval request; this does not approve the action."""
+        return self.approval_service.create_request(
+            action=action,
+            scope=scope,
+            reason=reason,
+            risk=risk,
+            opportunity_id=opportunity_id,
+            metadata=metadata,
+        )
+
+    def handle_payment_tracking(self, transaction_id, source, amount, currency="ZAR", **kwargs):
+        """Record a payment through RevenueTracker; verification remains explicit."""
+        return self.revenue_tracker.record_payment(
+            transaction_id=transaction_id,
+            source=source,
+            amount=amount,
+            currency=currency,
+            **kwargs,
+        )
+
+    def handle_opportunity_tracking(self, action="list", opportunity_id=None, **kwargs):
+        """Register, update, find, or list opportunities through OpportunityIntelligence."""
+        action = str(action or "list").strip().lower()
+        if action == "register":
+            return self.opportunity_intelligence.register(**kwargs)
+        if action == "update_status":
+            if not opportunity_id:
+                raise ValueError("opportunity_id is required for update_status.")
+            return self.opportunity_intelligence.update_status(opportunity_id, kwargs.get("status"))
+        if action == "find":
+            return self.opportunity_intelligence.find_opportunities(**kwargs)
+        if action == "list":
+            return self.opportunity_intelligence.list_opportunities()
+        raise ValueError("action must be register, update_status, find, or list.")
+
+    def handle_audit_logging(self, event, category="system", data=None):
+        """Write an event through the existing persistent AuditLog."""
+        return self.audit_log.record(event, category=category, data=data)
