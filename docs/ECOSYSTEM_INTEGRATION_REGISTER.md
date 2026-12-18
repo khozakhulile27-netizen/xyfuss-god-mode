@@ -4,7 +4,7 @@
 
 **Review date:** 18 December 2026
 **Target repository:** `khozakhulile27-netizen/xyfuss-god-mode`
-**Target branch:** `main` after reviewed integration.
+**Working branch:** `funding/deltas-africa-preparation`
 
 ## Integration decisions
 
