@@ -14,6 +14,23 @@
 | TIA–TuksNovation Pre-Seed and Seed Fund 2026/27 | Open call; closing date 10 January 2027 | Potential direct venture-development route for AI/digital technology, prototype development, validation and commercialisation | Confirm current eligibility, applicant/partner-network requirements, grant range, required documents and application method with TuksNovation before submitting |
 | DELTAS Africa Platform — Track D | Open EOI window: 18 December 2026 to 19 February 2027, 14:00 EAT (13:00 SAST) | Strategic research partnership route, not a solo software-company grant | Find an eligible African research-institution lead, senior PI, two to four funded partner institutions in different African countries, and a public/policy stakeholder |
 
+### Existing TIA SOI: status and communication
+
+- Keep using the existing TIA Statement of Interest; do not submit a duplicate application unless TIA gives written instructions.
+- The TIA Funding Portal User Guide defines **Under Review** as an application being under review and/or requiring more information. It is not an approval or funding award.
+- Use the official TIA Customer Relationship Management (CRM) portal for applicant enquiries, funding-support requests, status tracking and escalation: https://crm.tia.org.za/clientportal/
+- The CRM portal is TIA's formal channel for logging and tracking stakeholder enquiries. Keep the case/reference number and follow the portal for updates.
+- General customer-service contact: customerservice@tia.org.za; +27 12 472 2700.
+- TIA's published festive closure notice says offices close from **23 December 2026 to 4 January 2027**, with normal operations resuming **5 January 2027**. Send any time-sensitive query before the closure where possible.
+- A follow-up should ask: (1) which assessment stage is active, (2) whether any clarification or documents are required, (3) the next action expected from the applicant, and (4) the expected timeline for the next portal update.
+- Keep the application number, identity documents and private correspondence in the applicant's private CRM case; never place them in this public repository.
+
+Official references:
+- Funding portal user guide: https://www.tia.org.za/storage/2025/07/Funding-Portal_User-Guide.pdf
+- Customer Relationship Management portal: https://crm.tia.org.za/clientportal/
+- TIA contact page: https://www.tia.org.za/contact-us/
+- TIA festive closure notice: https://www.tia.org.za/
+
 ## 2. TIA–TuksNovation Pre-Seed and Seed Fund
 
 - Official call: https://tuksnovation.co.za/tia-tn-challenge-2027/
