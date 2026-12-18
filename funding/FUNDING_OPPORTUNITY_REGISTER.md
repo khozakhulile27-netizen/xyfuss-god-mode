@@ -42,6 +42,21 @@ Official references:
 - TuksNovation's general rules page describes entry routes linked to University of Pretoria/GIBS students, alumni, academic staff, partner-network applicants and referrals, and requires proof-of-concept, prototype or commercial feasibility. Confirm whether those rules apply unchanged to the 2026/27 fund before relying on them.
 - Enquiries: funding@tuksnovation.co.za; +27 12 420 3003.
 
+### Application evidence to prepare
+
+The published application guidance asks applicants to demonstrate:
+- A real problem or market need, supported by validation evidence.
+- The technology/product and how it addresses that need.
+- Target customer segments and market size, geography and growth potential.
+- Route to market, revenue model and commercial sustainability.
+- Competitors and differentiating features.
+- IP ownership and protection position.
+- A costed project plan with activities, milestones, timelines, responsibilities, deliverables and target Technology Readiness Level (TRL).
+- Technical and commercial risks with mitigations.
+- National benefits such as economic impact, jobs, technology capability and social impact.
+
+**Next information session:** Monday 21 December 2026 at 09:00 South Africa time. Meeting link: https://meet.google.com/mjr-hgbz-fhc
+
 ### Questions to confirm before applying
 
 1. Can an independent South African technology founder or an SMME outside the University of Pretoria/GIBS network apply directly, or is a referral required?
