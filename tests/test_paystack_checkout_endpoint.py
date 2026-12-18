@@ -192,6 +192,24 @@ class TestPaystackTestCheckoutEndpoint(unittest.TestCase):
         self.assertEqual(body["mode"], "test")
         self.payment_gateway.create_order.assert_not_called()
 
+    def test_checkout_refuses_live_mode_even_if_provider_is_configured(self):
+        session_id = self._login()
+        self.provider.status.return_value = {
+            "provider": "paystack",
+            "mode": "live",
+            "configured": True,
+            "live_mode_enabled": True,
+        }
+        status, body = self._request({
+            "title": "Test product",
+            "amount": 100,
+            "email": "customer@example.com",
+        }, session_id)
+        self.assertEqual(status, 503)
+        self.assertEqual(body["mode"], "test")
+        self.assertFalse(body["live_mode_enabled"])
+        self.payment_gateway.create_order.assert_not_called()
+
     def test_checkout_creates_only_a_test_order_and_returns_checkout_url(self):
         session_id = self._login()
         status, body = self._request({
