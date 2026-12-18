@@ -46,7 +46,27 @@
 - Applicant webinar: **20 January 2027, 14:00–16:00 EAT (13:00–15:00 South Africa time)**.
 - Enquiries: Deltas@scienceforafrica.foundation.
 
-## 4. Other calls screened
+## 4. Potential Track D research partners to approach
+
+These are evidence-based prospects for an exploratory conversation, not confirmed partners or commitments.
+
+### First contact candidate: SAMRC AI for African Population Health Unit (AIPHU) / UCT
+
+- Official unit page: https://www.mrc.ac.za/research/extramural-research-units/ai-african-population-health
+- The unit's stated programme combines genomics and other omics, biomedical imaging and AI to address diseases affecting South Africa and the wider continent. Its research includes AI-driven multi-omics, biomarker discovery, imaging and African biomedical data-science capacity.
+- The unit lists Prof Nicola Mulder as Director and provides nicola.mulder@uct.ac.za as a contact.
+- Why approach: its stated focus is closely aligned with DELTAS Track D's AI/data-driven discovery research in human health.
+- Ask whether the unit or an associated eligible institution is considering a Track D EOI, whether it has a qualified Lead Applicant and consortium, and whether XYFUSS could contribute a bounded evidence/data workflow as a collaborating technology partner.
+- Do not imply an existing relationship, endorsement or agreement.
+
+### Additional institutions for later screening
+
+- **University of the Witwatersrand — Sydney Brenner Institute for Molecular Bioscience / MADIVA:** https://www.wits.ac.za/research/sbimb/research/ . Public research information describes African population genomics, multimorbidity, data science and machine-learning work.
+- **University of the Western Cape — South African National Bioinformatics Institute (SANBI):** https://www.sanbi.ac.za/ . Public research information describes computational methods for genomics and health-related African research collaborations.
+
+Before approaching any institution, tailor the concept to a research question that its scientists actually lead. A general software-platform pitch is not a substitute for a scientific programme.
+
+## 5. Other calls screened
 
 | Opportunity | Finding | Decision |
 |---|---|---|
@@ -55,7 +75,7 @@
 | TIA/SEDFA Institutional Early-Stage Fund-of-Funds | The current proposal call is for fund managers/GPs, not direct startup applications; published proposal deadline is 21 December 2026 | Do not apply as a startup; monitor only for future downstream investment managers |
 | DGMT funding | Published next application window begins 1 February 2027 | Screen only if a specific social-impact programme and eligible applicant structure fit; not assumed to be a technology grant |
 
-## 5. Communication and evidence rules
+## 6. Communication and evidence rules
 
 - Use the existing TIA application record for status follow-up; do not create a duplicate SOI without written guidance.
 - Ask TuksNovation to confirm eligibility and application requirements before investing time in a full submission.
@@ -64,7 +84,7 @@
 - Record each contact, date, response, requested document and next action in a private owner-controlled tracker, not in this public repository.
 - Do not pay an intermediary, application fee or “release fee” unless the funder independently confirms the charge through an official channel.
 
-## 6. Suggested XYFUSS funding evidence pack
+## 7. Suggested XYFUSS funding evidence pack
 
 1. Current architecture and capability map.
 2. Reproducible installation and demo instructions.
