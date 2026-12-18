@@ -1,0 +1,78 @@
+# XYFUSS Funding and Partner Opportunity Register
+
+**Review date:** 18 December 2026  
+**Repository:** `khozakhulile27-netizen/xyfuss-god-mode`  
+**Purpose:** keep funding opportunities, deadlines, eligibility checks and communications in one evidence-based register.
+
+> This is a public project document. Do not add private application numbers, identity documents, bank details, passwords, OTPs, private correspondence or confidential partner information here.
+
+## 1. Active and near-term opportunities
+
+| Opportunity | Current status | Fit for XYFUSS | Next action |
+|---|---|---|---|
+| Existing Technology Innovation Agency (TIA) Statement of Interest | Owner-reported as under assessment; the application is already in the assessment process | Existing route; do not create a duplicate application unless TIA instructs the applicant to do so | Follow up through the existing TIA funding portal and ask whether additional evidence or a demonstration is required |
+| TIA–TuksNovation Pre-Seed and Seed Fund 2026/27 | Open call; closing date 10 January 2027 | Potential direct venture-development route for AI/digital technology, prototype development, validation and commercialisation | Confirm current eligibility, applicant/partner-network requirements, grant range, required documents and application method with TuksNovation before submitting |
+| DELTAS Africa Platform — Track D | Open EOI window: 18 December 2026 to 19 February 2027, 14:00 EAT (13:00 SAST) | Strategic research partnership route, not a solo software-company grant | Find an eligible African research-institution lead, senior PI, two to four funded partner institutions in different African countries, and a public/policy stakeholder |
+
+## 2. TIA–TuksNovation Pre-Seed and Seed Fund
+
+- Official call: https://tuksnovation.co.za/tia-tn-challenge-2027/
+- Closing date: **10 January 2027**.
+- The call supports early-stage technology ventures and venture development, including proof-of-concept work, prototype development, technical validation, feasibility studies, market research and commercialisation.
+- The published priority areas include digital transformation and inclusive innovation, including artificial intelligence and digital-economy solutions.
+- Funded projects are generally expected to run for 12–18 months with measurable milestones and deliverables.
+- The current call page does not state a grant amount in the material reviewed. Do not invent one.
+- TuksNovation's general rules page describes entry routes linked to University of Pretoria/GIBS students, alumni, academic staff, partner-network applicants and referrals, and requires proof-of-concept, prototype or commercial feasibility. Confirm whether those rules apply unchanged to the 2026/27 fund before relying on them.
+- Enquiries: funding@tuksnovation.co.za; +27 12 420 3003.
+
+### Questions to confirm before applying
+
+1. Can an independent South African technology founder or an SMME outside the University of Pretoria/GIBS network apply directly, or is a referral required?
+2. What are the exact legal-entity, ownership, tax, CIPC and incubation requirements for the 2026/27 call?
+3. What are the Pre-Seed and Seed funding ranges and eligible-cost rules?
+4. Which application form and supporting documents are mandatory?
+5. Is XYFUSS's current tested prototype suitable for the Pre-Seed stream, and what technical demonstration is expected?
+
+## 3. DELTAS Africa Platform — Track D
+
+- Official call: https://scienceforafrica.foundation/funding/deltas-africa-platform-expanding-african-led-research-and-accelerating-translation-impact
+- Full RFP: https://scienceforafrica.foundation/sites/default/files/2026-12/DELTAS-Africa-RFP-2026%20(2).pdf
+- Track D supports AI and data-driven discovery research related to human biology, population health or disease in African populations. A general-purpose AI platform pitch without a defined human-health research question is not sufficient.
+- Tracks A–D have a ceiling of up to US$6 million inclusive of indirect costs, for up to 60 months. This is a consortium award through the eligible lead institution, not an individual grant or guaranteed payment to XYFUSS.
+- The consortium must include one eligible African lead institution and two to four funded partner institutions, each based in a different African country, with a relevant implementation, policy, regulatory or public-sector stakeholder engaged from inception.
+- The Lead Applicant must be a senior established researcher with an appropriate academic/research appointment and track record.
+- A private-sector entity may be a collaborating institution with a defined technical contribution, but the RFP states that collaborating institutions do not receive direct funding under the award.
+- EOI submission is through the SFA Foundation Fluxx Grant Management System. Deadline: **19 February 2027, 14:00 EAT (13:00 South Africa time)**.
+- Applicant webinar: **20 January 2027, 14:00–16:00 EAT (13:00–15:00 South Africa time)**.
+- Enquiries: Deltas@scienceforafrica.foundation.
+
+## 4. Other calls screened
+
+| Opportunity | Finding | Decision |
+|---|---|---|
+| Innovation Hub/TIA Pre-Seed and Seed call (October 2026) | Published closing date was 20 November 2026 | Closed; do not submit against the expired call |
+| Competition Commission Research Grant Programme FY2027 | Published closing date was 27 November 2026 | Closed; not a current application target |
+| TIA/SEDFA Institutional Early-Stage Fund-of-Funds | The current proposal call is for fund managers/GPs, not direct startup applications; published proposal deadline is 21 December 2026 | Do not apply as a startup; monitor only for future downstream investment managers |
+| DGMT funding | Published next application window begins 1 February 2027 | Screen only if a specific social-impact programme and eligible applicant structure fit; not assumed to be a technology grant |
+
+## 5. Communication and evidence rules
+
+- Use the existing TIA application record for status follow-up; do not create a duplicate SOI without written guidance.
+- Ask TuksNovation to confirm eligibility and application requirements before investing time in a full submission.
+- Approach potential DELTAS research leads with a concise technical-partner proposition, not a claim that XYFUSS can lead the research consortium.
+- Never claim that a funder has approved, shortlisted, awarded or committed money unless an official written decision confirms it.
+- Record each contact, date, response, requested document and next action in a private owner-controlled tracker, not in this public repository.
+- Do not pay an intermediary, application fee or “release fee” unless the funder independently confirms the charge through an official channel.
+
+## 6. Suggested XYFUSS funding evidence pack
+
+1. Current architecture and capability map.
+2. Reproducible installation and demo instructions.
+3. Test results tied to exact commits and CI runs.
+4. A bounded prototype demonstration with real inputs and outputs.
+5. User/problem validation and letters of interest, where genuinely obtained.
+6. Development milestones, timeline and costed budget.
+7. Intellectual-property, licensing and third-party dependency register.
+8. Data-protection, security, consent and human-approval controls.
+9. Team and contributor roles, with accurate CVs and qualifications.
+10. Risk register and measurable success criteria.
