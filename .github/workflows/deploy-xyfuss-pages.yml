@@ -1,12 +1,7 @@
 name: Deploy XYFUSS Open Agentic Web to GitHub Pages
 
+# Manual deployment remains available while repository Pages settings and permissions are verified.
 on:
-  push:
-    branches:
-      - hackathon/open-agentic-web
-    paths:
-      - "hackathon/open-agentic-web/**"
-      - ".github/workflows/deploy-xyfuss-pages.yml"
   workflow_dispatch:
 
 permissions:
