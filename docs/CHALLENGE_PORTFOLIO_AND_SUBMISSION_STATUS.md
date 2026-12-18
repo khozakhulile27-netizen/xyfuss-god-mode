@@ -1,6 +1,6 @@
 # XYFUSS Challenge Portfolio and Submission Status
 
-**Reviewed:** 18 December 2026  
+**Reviewed:** 18 December 2026
 **Primary repository:** `khozakhulile27-netizen/xyfuss-god-mode`
 
 This register distinguishes completed code integration from external challenge submission. A merged pull request is not the same as a completed competition submission.
@@ -39,7 +39,7 @@ Before submitting, complete and verify every item below:
 4. **Working interface:** let users or agents interact with the network; ensure the behaviour shown in the demo matches the deployed project.
 5. **Official conformance:** from the Cognizant AI Labs repository, run:
    `node conformance/check_site.mjs https://YOUR-PUBLIC-SITE/`
-   Use Node.js 22 or newer and Chrome/Chromium. Run the full browser check, not only the files-only check. The check exercises the published files and browser behaviour, including model execution, grounded capability use, approval before irreversible actions and safe routing of the visitor's model key.
+   Use Node.js 22 or newer and Chrome/Chromium. Run the full browser check, not only the files-only check. The check exercises the published files and browser behaviour, including grounded capability use, approval before irreversible actions and safe routing of the visitor's model key. It can make one real model request when a dedicated conformance key is supplied; without that optional key, that one request is skipped.
 6. **Partner access:** run the upstream `check_partner.mjs` against the public site to verify CORS and public-file access from another website.
 7. **Text description:** explain the real problem, intended users, features and what was significantly updated during the submission period.
 8. **Demo video:** less than two minutes, show the project running in a browser, and include the entrant personally explaining it. Upload it publicly to YouTube. The entrant's explanation must not be AI-generated. Do not use unlicensed third-party trademarks or copyrighted music/material.
