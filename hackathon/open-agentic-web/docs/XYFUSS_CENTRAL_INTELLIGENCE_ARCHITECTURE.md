@@ -1,8 +1,8 @@
 # XYFUSS Central Intelligence Architecture Specification
 
-**Status:** Architecture specification — design only  
-**Target branch:** `architecture/xyfuss-global-agent-ecosystem`  
-**Repository:** `khozakhulile27-netizen/xyfuss-god-mode`  
+**Status:** Architecture specification — design only
+**Target branch:** `architecture/xyfuss-global-agent-ecosystem`
+**Repository:** `khozakhulile27-netizen/xyfuss-god-mode`
 **Purpose:** Integrate and extend the existing XYFUSS foundation into a coordinated, evidence-led intelligence and autonomous-work system without rebuilding existing subsystems.
 
 ---
