@@ -156,9 +156,11 @@ class TestCodingWorkExecutor(unittest.TestCase):
         self.approvals = ApprovalService(
             file_path=str(Path(self.temp_dir.name) / "approvals.json")
         )
+        self.training_dataset_path = Path(self.temp_dir.name) / "training" / "verified.jsonl"
         self.executor = CodingWorkExecutor(
             workspace_path=self.workspace,
             approval_service=self.approvals,
+            training_dataset_path=self.training_dataset_path,
         )
 
     def make_approval(self, scope=None):
@@ -307,6 +309,12 @@ class TestCodingWorkExecutor(unittest.TestCase):
         self.assertTrue(result["evidence_evaluation"]["problem_resolved"])
         self.assertTrue(result["verification_record"]["learnable"])
         self.assertTrue(result["learning"]["learned"])
+        self.assertTrue(result["training_example"]["recorded"])
+        self.assertTrue(self.training_dataset_path.is_file())
+        self.assertEqual(
+            self.training_dataset_path.read_text(encoding="utf-8").count("\\n"),
+            1,
+        )
 
 
 if __name__ == "__main__":
