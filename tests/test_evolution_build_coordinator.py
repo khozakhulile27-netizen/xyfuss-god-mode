@@ -185,7 +185,7 @@ class EvolutionBuildCoordinatorTests(unittest.TestCase):
         self.assertIn("module.py", self.coordinator.proposal_provider.source_context)
         self.assertEqual(
             self.coordinator.proposal_provider.source_context["module.py"],
-            "VALUE = 1\\n",
+            "VALUE = 1\n",
         )
         self.assertEqual(len(self.executor.calls), 0)
 
