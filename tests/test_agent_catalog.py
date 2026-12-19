@@ -73,7 +73,7 @@ def test_each_registry_build_is_independent():
     second = build_default_agent_registry()
     first.unregister("talent")
 
-    assert first.count() == 13
+    assert first.count() == 15
     assert second.count() == 16
 
 
