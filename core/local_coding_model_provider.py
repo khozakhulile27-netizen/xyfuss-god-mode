@@ -91,12 +91,12 @@ class LocalXyfussCodingModelProvider:
             "Choose target_file only from source_context. old_text must be "
             "copied exactly from that file. Do not include shell commands, "
             "secrets, or unrelated changes. If no safe exact patch is possible, "
-            "return empty target_file, old_text, and new_text.\\n"
-            "Recommendation: " + str(recommendation)[:4000] + "\\n"
+            "return empty target_file, old_text, and new_text.\n"
+            "Recommendation: " + str(recommendation)[:4000] + "\n"
             "Source context: " + __import__("json").dumps(
                 bounded_sources, ensure_ascii=False
             )
-            + "\\nJSON proposal:"
+            + "\nJSON proposal:"
         )
         self._load()
         encoded = self._tokenizer(
