@@ -49,6 +49,36 @@ class CodingWorkExecutor:
 
         return resolved
 
+    @staticmethod
+    def _validate_project_relative_path(project, value, label, expected_type=None):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(label + " must be a non-empty relative path.")
+        requested = Path(value)
+        if requested.is_absolute() or ".." in requested.parts:
+            raise ValueError(label + " must remain inside the selected project.")
+        unresolved = project / requested
+        cursor = unresolved
+        while cursor != project:
+            if cursor.is_symlink():
+                raise ValueError(label + " cannot contain symbolic links.")
+            cursor = cursor.parent
+        resolved = unresolved.resolve()
+        try:
+            relative = resolved.relative_to(project)
+        except ValueError as error:
+            raise ValueError(label + " must remain inside the selected project.") from error
+        if not resolved.exists():
+            raise ValueError(label + " does not exist inside the selected project.")
+        if expected_type == "file" and not resolved.is_file():
+            raise ValueError(label + " must be a regular file.")
+        if expected_type == "directory" and not resolved.is_dir():
+            raise ValueError(label + " must be a directory.")
+        if expected_type == "file_or_directory" and not (
+            resolved.is_file() or resolved.is_dir()
+        ):
+            raise ValueError(label + " must be a file or directory.")
+        return relative.as_posix()
+
     def run(
         self,
         problem,
@@ -95,6 +125,13 @@ class CodingWorkExecutor:
                 "Approved coding execution requires target_file, "
                 "old_text, and new_text."
             )
+
+        target_file = self._validate_project_relative_path(
+            project, target_file, "Target file", expected_type="file"
+        )
+        test_path = self._validate_project_relative_path(
+            project, test_path, "Test path", expected_type="file_or_directory"
+        )
 
         approval_id = (
             approval.get("approval_id")
