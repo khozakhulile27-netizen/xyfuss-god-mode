@@ -101,6 +101,7 @@ from core.web_data_extraction_executor import WebDataExtractionExecutor
 from core.project_understanding import ProjectUnderstandingEngine
 from core.repository_intelligence import RepositoryIntelligence
 from core.evolution_architect import EvolutionArchitect
+from core.evolution_build_coordinator import EvolutionBuildCoordinator
 from core.configuration import XyfussConfiguration
 from core.private_cloud import XyfussPrivateCloud
 from core.private_cloud_node import PrivateCloudNodeManager
@@ -1000,6 +1001,20 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
+        # EVOLUTION BUILD COORDINATOR
+        # -------------------------------------------------
+        self.evolution_build_coordinator = EvolutionBuildCoordinator(
+            evolution_architect=self.evolution_architect,
+            coding_work_executor=self.coding_work_executor,
+            approval_service=self.approval_service,
+            audit_log=self.audit_log,
+        )
+        self.registry.register(
+            "evolution_build_coordinator",
+            self.evolution_build_coordinator,
+        )
+
+        # -------------------------------------------------
         # EVIDENCE ENGINE
         # -------------------------------------------------
 
@@ -1786,6 +1801,12 @@ class XyfussKernel:
             "evolution build plan",
             self.prepare_evolution_build_plan,
             "Prepare a bounded build plan for a selected evolution recommendation"
+        )
+
+        self.command_center.register(
+            "evolution build status",
+            self.show_evolution_build_status,
+            "Show approval-gated evolution build status"
         )
 
         self.command_center.register(
@@ -3432,6 +3453,14 @@ class XyfussKernel:
             print(json.dumps(plan, indent=2))
         except (TypeError, ValueError) as error:
             print(f"Cannot prepare build plan: {error}")
+
+    def show_evolution_build_status(self):
+        """Show the controlled build coordinator and pending proposal count."""
+        print("\\n===== XYFUSS EVOLUTION BUILD STATUS =====")
+        print(json.dumps(
+            self.evolution_build_coordinator.status(),
+            indent=2,
+        ))
 
     def analyze_repository_command(self):
         print("\n===== XYFUSS REPOSITORY INTELLIGENCE =====")
