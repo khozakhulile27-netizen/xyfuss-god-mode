@@ -49,7 +49,8 @@
         },
         "permissions": [
           "read:task_context"
-        ]
+        ],
+        "name": "Education Agent"
       },
       "browser": {
         "enabled": true,
@@ -73,6 +74,21 @@
             }
           },
           "additionalProperties": false
+        },
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "ok",
+            "agent_id",
+            "agent_name",
+            "domain",
+            "execution_mode",
+            "status",
+            "output",
+            "safety_boundaries",
+            "limitations"
+          ],
+          "additionalProperties": true
         }
       }
     },
@@ -111,7 +127,8 @@
         "permissions": [
           "read:task_context",
           "read:opportunity_data"
-        ]
+        ],
+        "name": "Cash Agent"
       },
       "browser": {
         "enabled": true,
@@ -135,6 +152,21 @@
             }
           },
           "additionalProperties": false
+        },
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "ok",
+            "agent_id",
+            "agent_name",
+            "domain",
+            "execution_mode",
+            "status",
+            "output",
+            "safety_boundaries",
+            "limitations"
+          ],
+          "additionalProperties": true
         }
       }
     },
@@ -172,7 +204,8 @@
         },
         "permissions": [
           "read:task_context"
-        ]
+        ],
+        "name": "Health Agent"
       },
       "browser": {
         "enabled": true,
@@ -196,6 +229,21 @@
             }
           },
           "additionalProperties": false
+        },
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "ok",
+            "agent_id",
+            "agent_name",
+            "domain",
+            "execution_mode",
+            "status",
+            "output",
+            "safety_boundaries",
+            "limitations"
+          ],
+          "additionalProperties": true
         }
       }
     },
@@ -234,7 +282,8 @@
         "permissions": [
           "read:task_context",
           "read:public_sources"
-        ]
+        ],
+        "name": "Politics and Civic Understanding Agent"
       },
       "browser": {
         "enabled": true,
@@ -258,6 +307,21 @@
             }
           },
           "additionalProperties": false
+        },
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "ok",
+            "agent_id",
+            "agent_name",
+            "domain",
+            "execution_mode",
+            "status",
+            "output",
+            "safety_boundaries",
+            "limitations"
+          ],
+          "additionalProperties": true
         }
       }
     },
@@ -295,7 +359,8 @@
         },
         "permissions": [
           "read:task_context"
-        ]
+        ],
+        "name": "Guidance Agent"
       },
       "browser": {
         "enabled": true,
@@ -319,6 +384,21 @@
             }
           },
           "additionalProperties": false
+        },
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "ok",
+            "agent_id",
+            "agent_name",
+            "domain",
+            "execution_mode",
+            "status",
+            "output",
+            "safety_boundaries",
+            "limitations"
+          ],
+          "additionalProperties": true
         }
       }
     },
@@ -357,7 +437,8 @@
         "permissions": [
           "read:task_context",
           "read:user_provided_evidence"
-        ]
+        ],
+        "name": "Talent Agent"
       },
       "browser": {
         "enabled": true,
@@ -381,6 +462,21 @@
             }
           },
           "additionalProperties": false
+        },
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "ok",
+            "agent_id",
+            "agent_name",
+            "domain",
+            "execution_mode",
+            "status",
+            "output",
+            "safety_boundaries",
+            "limitations"
+          ],
+          "additionalProperties": true
         }
       }
     },
@@ -419,7 +515,8 @@
         "permissions": [
           "read:task_context",
           "read:proposed_action"
-        ]
+        ],
+        "name": "Safety Agent"
       },
       "browser": {
         "enabled": true,
@@ -443,6 +540,21 @@
             }
           },
           "additionalProperties": false
+        },
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "ok",
+            "agent_id",
+            "agent_name",
+            "domain",
+            "execution_mode",
+            "status",
+            "output",
+            "safety_boundaries",
+            "limitations"
+          ],
+          "additionalProperties": true
         }
       }
     },
@@ -482,7 +594,8 @@
         "permissions": [
           "read:task_context",
           "read:public_sources"
-        ]
+        ],
+        "name": "Research and Evidence Agent"
       },
       "browser": {
         "enabled": true,
@@ -506,6 +619,21 @@
             }
           },
           "additionalProperties": false
+        },
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "ok",
+            "agent_id",
+            "agent_name",
+            "domain",
+            "execution_mode",
+            "status",
+            "output",
+            "safety_boundaries",
+            "limitations"
+          ],
+          "additionalProperties": true
         }
       }
     },
@@ -545,7 +673,8 @@
         "permissions": [
           "read:task_context",
           "read:repository"
-        ]
+        ],
+        "name": "Coding and Engineering Agent"
       },
       "browser": {
         "enabled": true,
@@ -569,6 +698,21 @@
             }
           },
           "additionalProperties": false
+        },
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "ok",
+            "agent_id",
+            "agent_name",
+            "domain",
+            "execution_mode",
+            "status",
+            "output",
+            "safety_boundaries",
+            "limitations"
+          ],
+          "additionalProperties": true
         }
       }
     },
@@ -607,7 +751,8 @@
         "permissions": [
           "read:task_context",
           "read:approval_status"
-        ]
+        ],
+        "name": "Execution and Delivery Agent"
       },
       "browser": {
         "enabled": true,
@@ -631,6 +776,21 @@
             }
           },
           "additionalProperties": false
+        },
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "ok",
+            "agent_id",
+            "agent_name",
+            "domain",
+            "execution_mode",
+            "status",
+            "output",
+            "safety_boundaries",
+            "limitations"
+          ],
+          "additionalProperties": true
         }
       }
     },
@@ -668,7 +828,8 @@
         },
         "permissions": [
           "read:task_context"
-        ]
+        ],
+        "name": "Marketing Agent"
       },
       "browser": {
         "enabled": true,
@@ -692,6 +853,21 @@
             }
           },
           "additionalProperties": false
+        },
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "ok",
+            "agent_id",
+            "agent_name",
+            "domain",
+            "execution_mode",
+            "status",
+            "output",
+            "safety_boundaries",
+            "limitations"
+          ],
+          "additionalProperties": true
         }
       }
     },
@@ -729,7 +905,8 @@
         },
         "permissions": [
           "read:task_context"
-        ]
+        ],
+        "name": "Customer Support Agent"
       },
       "browser": {
         "enabled": true,
@@ -753,6 +930,21 @@
             }
           },
           "additionalProperties": false
+        },
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "ok",
+            "agent_id",
+            "agent_name",
+            "domain",
+            "execution_mode",
+            "status",
+            "output",
+            "safety_boundaries",
+            "limitations"
+          ],
+          "additionalProperties": true
         }
       }
     },
@@ -791,7 +983,8 @@
         "permissions": [
           "read:task_context",
           "read:payment_records"
-        ]
+        ],
+        "name": "Payment and Revenue Agent"
       },
       "browser": {
         "enabled": true,
@@ -815,6 +1008,21 @@
             }
           },
           "additionalProperties": false
+        },
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "ok",
+            "agent_id",
+            "agent_name",
+            "domain",
+            "execution_mode",
+            "status",
+            "output",
+            "safety_boundaries",
+            "limitations"
+          ],
+          "additionalProperties": true
         }
       }
     },
@@ -854,7 +1062,8 @@
         "permissions": [
           "read:task_context",
           "read:consented_memory"
-        ]
+        ],
+        "name": "Memory and Learning Agent"
       },
       "browser": {
         "enabled": true,
@@ -878,6 +1087,21 @@
             }
           },
           "additionalProperties": false
+        },
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "ok",
+            "agent_id",
+            "agent_name",
+            "domain",
+            "execution_mode",
+            "status",
+            "output",
+            "safety_boundaries",
+            "limitations"
+          ],
+          "additionalProperties": true
         }
       }
     },
@@ -918,7 +1142,8 @@
           "read:task_context",
           "read:opportunity_data",
           "read:public_sources"
-        ]
+        ],
+        "name": "Opportunity Verification Agent"
       },
       "browser": {
         "enabled": true,
@@ -942,6 +1167,21 @@
             }
           },
           "additionalProperties": false
+        },
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "ok",
+            "agent_id",
+            "agent_name",
+            "domain",
+            "execution_mode",
+            "status",
+            "output",
+            "safety_boundaries",
+            "limitations"
+          ],
+          "additionalProperties": true
         }
       }
     },
@@ -981,14 +1221,16 @@
         "permissions": [
           "read:task_context",
           "read:public_sources"
-        ]
+        ],
+        "name": "World Information Agent"
       },
       "browser": {
         "enabled": false,
         "agent_id": null,
         "action_name": null,
         "effect": null,
-        "input_schema": null
+        "input_schema": null,
+        "output_schema": null
       }
     }
   ]
