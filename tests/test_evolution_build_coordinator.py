@@ -1,0 +1,154 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from core.approval_service import ApprovalService
+from core.evolution_build_coordinator import EvolutionBuildCoordinator
+
+
+class FakeArchitect:
+    last_assessment = {
+        "recommendations": [
+            {
+                "id": "security-policy",
+                "title": "Add a security reporting policy",
+                "priority": "medium",
+            }
+        ]
+    }
+
+    def assess(self):
+        return self.last_assessment
+
+
+class FakeCodingExecutor:
+    def __init__(self, workspace_path):
+        self.workspace_path = Path(workspace_path).resolve()
+        self.calls = []
+
+    def run(self, **kwargs):
+        self.calls.append(kwargs)
+        return {
+            "status": "COMPLETED_VERIFIED",
+            "execution": True,
+            "verification": {"success": True},
+            "tests": {"success": True},
+        }
+
+
+class EvolutionBuildCoordinatorTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        root = Path(self.temp.name)
+        self.workspace = root / "runtime_workspace"
+        self.workspace.mkdir()
+        self.project = self.workspace / "project"
+        self.project.mkdir()
+        self.target = self.project / "module.py"
+        self.target.write_text("VALUE = 1\n", encoding="utf-8")
+        self.approvals = ApprovalService(
+            file_path=str(root / "approvals.json")
+        )
+        self.executor = FakeCodingExecutor(self.workspace)
+        self.coordinator = EvolutionBuildCoordinator(
+            evolution_architect=FakeArchitect(),
+            coding_work_executor=self.executor,
+            approval_service=self.approvals,
+        )
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def prepare(self):
+        return self.coordinator.prepare_change(
+            recommendation_id="security-policy",
+            problem="Update the module constant as a controlled test change.",
+            project_path=str(self.project),
+            target_file="module.py",
+            old_text="VALUE = 1",
+            new_text="VALUE = 2",
+        )
+
+    def test_prepare_change_requests_human_approval_without_execution(self):
+        result = self.prepare()
+        self.assertEqual(result["status"], "AWAITING_HUMAN_APPROVAL")
+        self.assertFalse(result["execution_started"])
+        self.assertEqual(len(self.executor.calls), 0)
+
+    def test_execution_is_blocked_until_approval(self):
+        result = self.prepare()
+        execution = self.coordinator.execute_approved_change(
+            result["approval_id"]
+        )
+        self.assertEqual(execution["status"], "APPROVAL_REQUIRED")
+        self.assertEqual(len(self.executor.calls), 0)
+
+    def test_declined_change_never_executes(self):
+        result = self.prepare()
+        self.coordinator.decide(result["approval_token"], "decline")
+        execution = self.coordinator.execute_approved_change(
+            result["approval_id"]
+        )
+        self.assertEqual(execution["status"], "APPROVAL_REQUIRED")
+        self.assertEqual(len(self.executor.calls), 0)
+
+    def test_approved_change_is_delegated_to_existing_coding_executor(self):
+        result = self.prepare()
+        decision = self.coordinator.decide(
+            result["approval_token"], "accept"
+        )
+        self.assertTrue(decision["approved"])
+        execution = self.coordinator.execute_approved_change(
+            result["approval_id"]
+        )
+        self.assertEqual(execution["status"], "COMPLETED_VERIFIED")
+        self.assertEqual(len(self.executor.calls), 1)
+        self.assertEqual(
+            self.executor.calls[0]["target_file"], "module.py"
+        )
+        self.assertTrue(self.executor.calls[0]["approval"]["approved"])
+
+    def test_stale_target_is_rejected_after_approval(self):
+        result = self.prepare()
+        self.coordinator.decide(result["approval_token"], "accept")
+        self.target.write_text("VALUE = 3\n", encoding="utf-8")
+        execution = self.coordinator.execute_approved_change(
+            result["approval_id"]
+        )
+        self.assertEqual(execution["status"], "STALE_PROPOSAL")
+        self.assertEqual(len(self.executor.calls), 0)
+
+    def test_outside_workspace_project_is_rejected(self):
+        outside = Path(self.temp.name) / "outside"
+        outside.mkdir()
+        with self.assertRaises(ValueError):
+            self.coordinator.prepare_change(
+                recommendation_id="security-policy",
+                problem="Change something safely.",
+                project_path=str(outside),
+                target_file="module.py",
+                old_text="VALUE = 1",
+                new_text="VALUE = 2",
+            )
+
+    def test_old_text_must_match_exactly_once(self):
+        self.target.write_text(
+            "VALUE = 1\nVALUE = 1\n", encoding="utf-8"
+        )
+        with self.assertRaises(ValueError):
+            self.prepare()
+
+    def test_unknown_recommendation_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.coordinator.prepare_change(
+                recommendation_id="not-in-assessment",
+                problem="Change something safely.",
+                project_path=str(self.project),
+                target_file="module.py",
+                old_text="VALUE = 1",
+                new_text="VALUE = 2",
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
