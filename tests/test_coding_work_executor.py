@@ -6,10 +6,22 @@ from unittest.mock import patch
 from core.coding_work_executor import CodingWorkExecutor
 
 
+class FakeProblemSolver:
+    def approve_repair(self, repair_plan=None, approved=False):
+        return {
+            "approval": {
+                "status": "approved" if approved else "awaiting_approval",
+                "approved": bool(approved),
+            },
+            "repair_plan": repair_plan,
+        }
+
+
 class FakeOrchestrator:
     def __init__(self, project_path=".", memory_path="data/memory.json"):
         self.project_path = project_path
         self.memory_path = memory_path
+        self.problem_solver = FakeProblemSolver()
 
     def solve(self, problem):
         return {
