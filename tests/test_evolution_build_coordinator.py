@@ -84,6 +84,17 @@ class EvolutionBuildCoordinatorTests(unittest.TestCase):
         self.assertEqual(execution["status"], "APPROVAL_REQUIRED")
         self.assertEqual(len(self.executor.calls), 0)
 
+
+    def test_foreign_approval_token_cannot_be_used_for_evolution(self):
+        result = self.prepare()
+        decision = self.coordinator.decide("not-the-approval-token", "accept")
+        self.assertEqual(decision["status"], "invalid")
+        execution = self.coordinator.execute_approved_change(
+            result["approval_id"]
+        )
+        self.assertEqual(execution["status"], "APPROVAL_REQUIRED")
+        self.assertEqual(len(self.executor.calls), 0)
+
     def test_declined_change_never_executes(self):
         result = self.prepare()
         self.coordinator.decide(result["approval_token"], "decline")
