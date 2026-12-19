@@ -168,7 +168,9 @@ class EvolutionArchitect:
                 "RepositoryIntelligence",
                 "ProjectUnderstandingEngine",
                 "existing test suite and CI, when present",
-                "existing approval, execution and audit services for future build integration",
+                "EvolutionBuildCoordinator",
+                "CodingWorkExecutor",
+                "ApprovalService and AuditLog for controlled execution",
             ],
             "recommendations": recommendations,
             "limitations": [
