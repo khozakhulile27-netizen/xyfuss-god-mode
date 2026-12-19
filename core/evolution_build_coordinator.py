@@ -5,6 +5,7 @@ Evolution recommendation, requests human approval, and delegates execution
 to the existing CodingWorkExecutor. It does not generate source code.
 """
 import hashlib
+import os
 from pathlib import Path
 
 
@@ -118,7 +119,7 @@ class EvolutionBuildCoordinator:
         collected = {}
         total_chars = 0
 
-        for current, dirs, filenames in __import__("os").walk(root, followlinks=False):
+        for current, dirs, filenames in os.walk(root, followlinks=False):
             dirs[:] = sorted(
                 name for name in dirs
                 if name not in ignored_dirs
