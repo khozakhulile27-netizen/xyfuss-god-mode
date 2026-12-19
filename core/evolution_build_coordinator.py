@@ -362,18 +362,6 @@ class EvolutionBuildCoordinator:
                 "reason": "Target content changed after the proposal was prepared.",
             }
 
-        consumed = self.approval_service.consume(
-            approval_id=approval_id,
-            action=self.ACTION,
-            opportunity_id=proposal["opportunity_id"],
-        )
-        if not consumed.get("consumed"):
-            return {
-                "status": "APPROVAL_REQUIRED",
-                "execution": False,
-                "reason": consumed.get("reason", "Approval could not be consumed."),
-            }
-
         try:
             result = self.coding_work_executor.run(
                 problem=proposal["problem"],
@@ -381,7 +369,11 @@ class EvolutionBuildCoordinator:
                 target_file=relative_target,
                 old_text=proposal["old_text"],
                 new_text=proposal["new_text"],
-                approval={"approved": True, "approval_id": approval_id},
+                approval={
+                    "approval_id": approval_id,
+                    "action": self.ACTION,
+                    "opportunity_id": proposal["opportunity_id"],
+                },
                 test_path=proposal["test_path"],
             )
             if not isinstance(result, dict):
