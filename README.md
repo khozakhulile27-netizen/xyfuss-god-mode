@@ -114,6 +114,15 @@ verified learning
 
 These commands do not remove the approval gates. A candidate or a passing automated test is not authorization to apply, contact an employer, accept a contract, spend money, or submit work. Keep automatic work execution and continuous runtime disabled unless a separately reviewed and explicitly authorized deployment requires otherwise.
 
+## XYFUSS coding model training
+
+XYFUSS now includes a verified-patch dataset recorder and an optional local
+fine-tuning pipeline. See
+[XYFUSS Coding Model Training](docs/XYFUSS_CODING_MODEL_TRAINING.md) for
+dataset rules, training setup, checkpoint activation, and evaluation gates.
+No trained checkpoint is bundled with this repository; the local model is
+used only after a separately reviewed training run and local configuration.
+
 ## Core capabilities
 
 - Kernel, service registry, command center, configuration, authentication, audit history, backup, stability, and recovery services
