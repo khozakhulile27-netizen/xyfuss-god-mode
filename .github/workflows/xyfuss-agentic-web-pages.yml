@@ -8,6 +8,7 @@ on:
     paths:
       - "hackathon/open-agentic-web/**"
       - ".github/workflows/xyfuss-agentic-web-pages.yml"
+      - ".github/workflows/deploy-xyfuss-pages.yml"
   pull_request:
     branches:
       - hackathon/open-agentic-web
