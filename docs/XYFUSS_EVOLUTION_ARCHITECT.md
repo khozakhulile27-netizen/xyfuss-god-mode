@@ -34,16 +34,24 @@ Recommendation IDs depend on the repository state. Run `evolution assess` first 
 
 ## Current implementation boundary
 
-Version 0.1.0 is a read-only assessment and planning milestone. It does not yet:
+Version 0.2.0 adds an approval-gated controlled patch execution path:
+- EvolutionBuildCoordinator is registered in the kernel.
+- It binds a proposed exact text change to a current recommendation.
+- It restricts the project to the configured runtime workspace.
+- It rejects symlink targets and stale or ambiguous source text.
+- It requests scoped human approval through the existing ApprovalService.
+- After approval, it delegates to the existing CodingWorkExecutor.
+- The executor uses the existing ProblemSolver repair approval, backup, compile, tests, evidence evaluation and verified-learning path.
+
+The current build coordinator accepts a proposed patch; it does not generate that patch. No LLM coding provider is configured in this repository integration yet. It also does not:
 - research the live web for emerging technologies,
-- invoke an LLM coding agent,
-- write or delete source files,
+- write or delete source files without an approved proposal,
 - run arbitrary shell commands,
 - create branches or commits,
 - autonomously merge or deploy changes,
 - claim that a recommendation is solved without verification.
 
-A build plan is a plan, not an executed build.
+A proposal is not an execution. An accepted approval is scoped to one target and one proposed change. A completed edit is not considered verified until the executor's verification and evidence checks finish.
 
 ## Intended autonomous development loop
 
