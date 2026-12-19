@@ -219,6 +219,7 @@ class EvolutionBuildCoordinator:
 
         self.pending_changes[approval["approval_id"]] = {
             "approval_id": approval["approval_id"],
+            "approval_token_sha256": self._sha256(approval["token"]),
             "recommendation_id": recommendation_id,
             "problem": problem,
             "project_path": str(project),
@@ -252,7 +253,35 @@ class EvolutionBuildCoordinator:
         }
 
     def decide(self, approval_token, decision):
-        """Record the human's accept/decline decision using ApprovalService."""
+        """Record a decision only for a pending Evolution approval token."""
+        token_hash = self._sha256(str(approval_token or ""))
+        proposal = next(
+            (
+                item for item in self.pending_changes.values()
+                if item.get("approval_token_sha256") == token_hash
+            ),
+            None,
+        )
+        if proposal is None:
+            return {
+                "status": "invalid",
+                "approved": False,
+                "reason": "Token does not match a pending Evolution change.",
+            }
+
+        record = self.approval_service.get(proposal["approval_id"])
+        if (
+            not isinstance(record, dict)
+            or record.get("action") != self.ACTION
+            or record.get("scope") != proposal["scope"]
+            or record.get("opportunity_id") != proposal["opportunity_id"]
+        ):
+            return {
+                "status": "invalid",
+                "approved": False,
+                "reason": "Approval scope does not match the pending Evolution change.",
+            }
+
         result = self.approval_service.respond(approval_token, decision)
         self._audit("evolution_change_decision", {
             "approval_id": result.get("approval_id"),
@@ -286,7 +315,8 @@ class EvolutionBuildCoordinator:
         record = self.approval_service.get(approval_id)
         metadata = record.get("metadata", {}) if isinstance(record, dict) else {}
         if (
-            metadata.get("recommendation_id") != proposal["recommendation_id"]
+            record.get("scope") != proposal["scope"]
+            or metadata.get("recommendation_id") != proposal["recommendation_id"]
             or metadata.get("target_file") != proposal["target_file"]
             or metadata.get("old_text_sha256") != proposal["old_text_sha256"]
             or metadata.get("new_text_sha256") != proposal["new_text_sha256"]
