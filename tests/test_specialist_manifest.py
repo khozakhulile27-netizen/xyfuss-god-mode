@@ -76,3 +76,19 @@ def test_manifest_file_is_valid_json_and_path_is_repository_relative():
     assert _MANIFEST_PATH.is_file()
     loaded = json.loads(_MANIFEST_PATH.read_text(encoding="utf-8"))
     assert loaded["manifest_id"] == "xyfuss-specialist-contract"
+
+
+def test_manifest_names_and_browser_output_contracts_are_explicit():
+    manifest = load_specialist_manifest()
+    definitions = {
+        item["agent_id"]: item
+        for item in list_default_agent_definitions()
+    }
+    for item in manifest["specialists"]:
+        python = item["python"]
+        assert python["name"] == definitions[python["agent_id"]]["name"]
+        if item["browser"]["enabled"]:
+            assert item["browser"]["output_schema"]["type"] == "object"
+            assert {
+                "ok", "agent_id", "status", "output", "safety_boundaries", "limitations"
+            }.issubset(item["browser"]["output_schema"]["required"])
