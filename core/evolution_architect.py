@@ -135,7 +135,7 @@ class EvolutionArchitect:
                 "Build labelled scenarios with expected outcomes, metrics and regression reports."
             ))
 
-        if not any("evolution" in name.lower() for name in files):
+        if not any(name.startswith("data/evolution_assessments/") for name in files):
             recommendations.append(self._recommendation(
                 "evolution-memory", "Persist and compare evolution assessments",
                 "medium", ["No evolution assessment history was found."],
@@ -156,7 +156,7 @@ class EvolutionArchitect:
             "project": str(self.project_path),
             "created_at": self._utc_now(),
             "repository_snapshot": {
-                "python_files": scan.get("python_files", 0),
+                "python_files": scan.get("python_modules", 0),
                 "test_files": scan.get("test_files", len(test_files)),
                 "file_count": len(files),
                 "architecture_groups": sorted(
