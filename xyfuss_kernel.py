@@ -16,7 +16,7 @@ def main():
 
         print("\n===== XYFUSS KERNEL COMMAND MODE =====")
         print("Type 'help' to see commands.")
-        print("Evolution commands: evolution status | evolution assess | evolution build plan")
+        print("Evolution commands: evolution status | evolution assess | evolution build plan | evolution build status | evolution build propose | evolution build decide | evolution build execute")
         print("Type 'exit' to leave command mode.")
 
         while True:
