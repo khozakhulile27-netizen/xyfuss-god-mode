@@ -118,7 +118,14 @@ class EvolutionBuildCoordinatorTests(unittest.TestCase):
         self.assertEqual(
             self.executor.calls[0]["target_file"], "module.py"
         )
-        self.assertTrue(self.executor.calls[0]["approval"]["approved"])
+        self.assertEqual(
+            self.executor.calls[0]["approval"]["approval_id"],
+            result["approval_id"],
+        )
+        self.assertEqual(
+            self.executor.calls[0]["approval"]["action"],
+            self.coordinator.ACTION,
+        )
 
     def test_stale_target_is_rejected_after_approval(self):
         result = self.prepare()
