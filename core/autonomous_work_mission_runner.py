@@ -626,12 +626,89 @@ class AutonomousWorkMissionRunner:
                 "opportunity_id": opportunity_id,
             }
 
-        lifecycle_result = self.work_lifecycle_coordinator.execute_approved(
+        bound_mission_id = str(mission.get("mission_id") or mission_id).strip()
+        approval = self.approval_service.get(approval_id)
+        if not isinstance(approval, dict):
+            return {
+                "status": "approval_required",
+                "reason": "execution_approval_not_found",
+                "mission": mission,
+                "opportunity_id": opportunity_id,
+                "approval_id": approval_id,
+            }
+
+        approval_metadata = approval.get("metadata")
+        if not isinstance(approval_metadata, dict) or str(
+            approval_metadata.get("mission_id") or ""
+        ).strip() != bound_mission_id:
+            return {
+                "status": "approval_required",
+                "reason": "execution_approval_mission_scope_mismatch",
+                "mission": mission,
+                "opportunity_id": opportunity_id,
+                "approval_id": approval_id,
+            }
+
+        validator = getattr(self.approval_service, "validate", None)
+        if not callable(validator):
+            return {
+                "status": "approval_required",
+                "reason": "approval_service_cannot_validate_execution",
+                "mission": mission,
+                "opportunity_id": opportunity_id,
+                "approval_id": approval_id,
+            }
+        validation = validator(
+            approval_id,
+            action="execute_work",
             opportunity_id=opportunity_id,
-            approval_id=approval_id,
-            inputs=inputs,
-            mission_id=str(mission.get("mission_id") or mission_id).strip(),
         )
+        if not isinstance(validation, dict) or validation.get("valid") is not True:
+            return {
+                "status": "approval_required",
+                "reason": (
+                    validation.get("reason", "execution_approval_invalid")
+                    if isinstance(validation, dict)
+                    else "execution_approval_invalid"
+                ),
+                "mission": mission,
+                "opportunity_id": opportunity_id,
+                "approval_id": approval_id,
+            }
+
+        mission = self.orchestrator.transition(
+            bound_mission_id,
+            "EXECUTING",
+            current_step="approved execution started",
+            next_action="execute and verify deliverables",
+        )
+        try:
+            lifecycle_result = self.work_lifecycle_coordinator.execute_approved(
+                opportunity_id=opportunity_id,
+                approval_id=approval_id,
+                inputs=inputs,
+                mission_id=bound_mission_id,
+            )
+        except Exception as error:
+            self.orchestrator.update_mission(
+                bound_mission_id,
+                last_error=f"{type(error).__name__}: {error}",
+                blocker="execution_exception_requires_inspection",
+            )
+            mission = self.orchestrator.transition(
+                bound_mission_id,
+                "RECOVERING",
+                current_step="execution interrupted by error",
+                next_action="inspect execution evidence before retry",
+            )
+            return {
+                "status": "execution_failed",
+                "reason": str(error),
+                "mission": mission,
+                "opportunity": opportunity,
+                "opportunity_id": opportunity_id,
+                "approval_id": approval_id,
+            }
 
         if not isinstance(lifecycle_result, dict):
             lifecycle_result = {
@@ -639,8 +716,74 @@ class AutonomousWorkMissionRunner:
                 "reason": "Work lifecycle returned an invalid result.",
             }
 
+        lifecycle_status = lifecycle_result.get("status", "unknown")
+        if lifecycle_status in {"verified_ready_for_delivery", "sent_to_customer"}:
+            mission = self.orchestrator.transition(
+                bound_mission_id,
+                "VERIFYING",
+                current_step="execution completed; validating delivery evidence",
+                next_action="record verified deliverables",
+            )
+            verification = lifecycle_result.get("verification")
+            deliverables = (
+                verification.get("deliverables")
+                if isinstance(verification, dict)
+                else None
+            )
+            delivery_evidence = {
+                "verified": isinstance(verification, dict)
+                and verification.get("verified") is True,
+                "deliverables": deliverables,
+                "verification": verification,
+            }
+            if not delivery_evidence["verified"] or not deliverables:
+                self.orchestrator.update_mission(
+                    bound_mission_id,
+                    blocker="delivery_verification_evidence_missing",
+                    last_error="Lifecycle result did not contain verified deliverables.",
+                )
+                mission = self.orchestrator.transition(
+                    bound_mission_id,
+                    "BLOCKED",
+                    current_step="delivery verification evidence missing",
+                    next_action="inspect verifier output",
+                )
+                lifecycle_status = "delivery_evidence_missing"
+            else:
+                mission = self.orchestrator.transition(
+                    bound_mission_id,
+                    "DELIVERED",
+                    current_step="deliverables verified",
+                    next_action="await customer acceptance or payment workflow",
+                    evidence=delivery_evidence,
+                )
+        elif lifecycle_status == "execution_failed":
+            self.orchestrator.update_mission(
+                bound_mission_id,
+                last_error=lifecycle_result.get("reason", "Execution failed."),
+                blocker="execution_failed_requires_inspection",
+            )
+            mission = self.orchestrator.transition(
+                bound_mission_id,
+                "RECOVERING",
+                current_step="execution failed",
+                next_action="inspect execution evidence before retry",
+            )
+        else:
+            self.orchestrator.update_mission(
+                bound_mission_id,
+                blocker=lifecycle_status,
+                last_error=lifecycle_result.get("reason", "Lifecycle did not verify delivery."),
+            )
+            mission = self.orchestrator.transition(
+                bound_mission_id,
+                "BLOCKED",
+                current_step="lifecycle blocked before verified delivery",
+                next_action="review blocker and required evidence",
+            )
+
         return {
-            "status": lifecycle_result.get("status", "unknown"),
+            "status": lifecycle_status,
             "mission": mission,
             "opportunity": opportunity,
             "opportunity_id": opportunity_id,
