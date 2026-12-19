@@ -88,7 +88,9 @@ def test_manifest_names_and_browser_output_contracts_are_explicit():
         python = item["python"]
         assert python["name"] == definitions[python["agent_id"]]["name"]
         if item["browser"]["enabled"]:
-            assert item["browser"]["output_schema"]["type"] == "object"
-            assert {
-                "ok", "agent_id", "status", "output", "safety_boundaries", "limitations"
-            }.issubset(item["browser"]["output_schema"]["required"])
+            schema = item["browser"]["output_schema"]
+            assert schema["type"] == "object"
+            success = next(branch for branch in schema["oneOf"] if branch["properties"]["ok"]["const"] is True)
+            failure = next(branch for branch in schema["oneOf"] if branch["properties"]["ok"]["const"] is False)
+            assert {"ok", "agent_id", "status", "output", "safety_boundaries", "limitations"}.issubset(success["required"])
+            assert {"ok", "agent_id", "error"}.issubset(failure["required"])
