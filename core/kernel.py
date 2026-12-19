@@ -103,6 +103,7 @@ from core.repository_intelligence import RepositoryIntelligence
 from core.evolution_architect import EvolutionArchitect
 from core.evolution_build_coordinator import EvolutionBuildCoordinator
 from core.openai_coding_proposal_provider import OpenAICompatibleCodingProposalProvider
+from core.local_coding_model_provider import LocalXyfussCodingModelProvider
 from core.configuration import XyfussConfiguration
 from core.private_cloud import XyfussPrivateCloud
 from core.private_cloud_node import PrivateCloudNodeManager
@@ -1005,9 +1006,15 @@ class XyfussKernel:
         # -------------------------------------------------
         # EVOLUTION BUILD COORDINATOR
         # -------------------------------------------------
+        # Prefer XYFUSS's own locally fine-tuned checkpoint when configured.
+        # The external compatible provider remains a replaceable bootstrap fallback.
         self.coding_proposal_provider = (
-            OpenAICompatibleCodingProposalProvider.from_environment()
+            LocalXyfussCodingModelProvider.from_environment()
         )
+        if self.coding_proposal_provider is None:
+            self.coding_proposal_provider = (
+                OpenAICompatibleCodingProposalProvider.from_environment()
+            )
         if self.coding_proposal_provider is not None:
             self.registry.register(
                 "coding_proposal_provider",
