@@ -144,6 +144,7 @@ class TestCodingWorkExecutor(unittest.TestCase):
 
         self.project = self.workspace / "coding_job"
         self.project.mkdir()
+        (self.project / "tests").mkdir()
 
         self.target = self.project / "example.py"
         self.target.write_text(
@@ -258,6 +259,32 @@ class TestCodingWorkExecutor(unittest.TestCase):
         )
         self.assertEqual(result["status"], "APPROVAL_REQUIRED")
         self.assertFalse(result["execution"])
+
+    def test_rejects_symlink_target_path(self):
+        other = self.project / "other.py"
+        other.write_text("VALUE = 1\\n", encoding="utf-8")
+        link = self.project / "linked.py"
+        link.symlink_to(other)
+        with self.assertRaises(ValueError):
+            self.executor.run(
+                problem="Change a controlled file.",
+                project_path=self.project,
+                target_file="linked.py",
+                old_text="VALUE = 1",
+                new_text="VALUE = 2",
+                approval=self.make_approval(scope=str(self.project) + ":linked.py"),
+            )
+
+    def test_rejects_parent_traversal_target_path(self):
+        with self.assertRaises(ValueError):
+            self.executor.run(
+                problem="Change a controlled file.",
+                project_path=self.project,
+                target_file="../outside.py",
+                old_text="VALUE = 1",
+                new_text="VALUE = 2",
+                approval=self.make_approval(scope=str(self.project) + ":../outside.py"),
+            )
 
     @patch(
         "core.coding_work_executor.IntelligenceOrchestrator",
