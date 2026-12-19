@@ -101,6 +101,19 @@ class CodingWorkExecutor:
 
         project = self._resolve_workspace(project_path)
 
+        # Validate every supplied filesystem target before invoking the
+        # reasoning engine. Invalid paths must fail closed even when planning
+        # would otherwise return BLOCKED or require approval.
+        validated_target_file = None
+        validated_test_path = None
+        if target_file is not None:
+            validated_target_file = self._validate_project_relative_path(
+                project, target_file, "Target file", expected_type="file"
+            )
+            validated_test_path = self._validate_project_relative_path(
+                project, test_path, "Test path", expected_type="file_or_directory"
+            )
+
         orchestrator = IntelligenceOrchestrator(
             project_path=str(project),
             memory_path=self.memory_path,
@@ -152,12 +165,8 @@ class CodingWorkExecutor:
                 "old_text, and new_text."
             )
 
-        target_file = self._validate_project_relative_path(
-            project, target_file, "Target file", expected_type="file"
-        )
-        test_path = self._validate_project_relative_path(
-            project, test_path, "Test path", expected_type="file_or_directory"
-        )
+        target_file = validated_target_file
+        test_path = validated_test_path
 
         approval_record = self.approval_service.get(approval_id)
         expected_scope = str(project) + ":" + str(target_file)
