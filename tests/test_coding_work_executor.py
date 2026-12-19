@@ -109,6 +109,12 @@ class FakeOrchestrator:
             "lesson": "Verified coding changes through project-test evidence.",
         }
 
+    def verify_repair(self, verification_result):
+        return {
+            "status": "VERIFIED" if verification_result.get("success") else "VERIFICATION_FAILED",
+            "verification": verification_result,
+        }
+
     def learn_verified_solution(
         self,
         problem,
