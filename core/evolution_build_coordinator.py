@@ -1,0 +1,261 @@
+"""Approval-gated bridge from Evolution Architect plans to controlled coding.
+
+This coordinator accepts an exact proposed text change, binds it to an
+Evolution recommendation, requests human approval, and delegates execution
+to the existing CodingWorkExecutor. It does not generate source code.
+"""
+import hashlib
+from pathlib import Path
+
+
+class EvolutionBuildCoordinator:
+    """Coordinate scoped, approved, evidence-verified repository changes."""
+
+    VERSION = "0.1.0"
+    ACTION = "evolution_code_change"
+
+    def __init__(
+        self,
+        evolution_architect,
+        coding_work_executor,
+        approval_service,
+        audit_log=None,
+    ):
+        if evolution_architect is None:
+            raise ValueError("evolution_architect is required.")
+        if coding_work_executor is None:
+            raise ValueError("coding_work_executor is required.")
+        if approval_service is None:
+            raise ValueError("approval_service is required.")
+        self.evolution_architect = evolution_architect
+        self.coding_work_executor = coding_work_executor
+        self.approval_service = approval_service
+        self.audit_log = audit_log
+        self.pending_changes = {}
+
+    @staticmethod
+    def _sha256(value):
+        return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+    def _resolve_project_and_target(self, project_path, target_file):
+        project = Path(project_path).resolve()
+        workspace = self.coding_work_executor.workspace_path.resolve()
+        try:
+            project.relative_to(workspace)
+        except ValueError as error:
+            raise ValueError(
+                "Evolution builds must stay inside the runtime workspace."
+            ) from error
+        if not project.is_dir():
+            raise ValueError("Project path must be an existing directory.")
+
+        target = (project / target_file).resolve()
+        try:
+            relative = target.relative_to(project)
+        except ValueError as error:
+            raise ValueError("Target file must remain inside the selected project.") from error
+        if not target.is_file():
+            raise ValueError("Target file must be an existing regular file.")
+        if target.is_symlink():
+            raise ValueError("Symbolic-link targets are not permitted.")
+        return project, target, relative.as_posix()
+
+    def prepare_change(
+        self,
+        recommendation_id,
+        problem,
+        project_path,
+        target_file,
+        old_text,
+        new_text,
+        test_path="tests",
+    ):
+        """Create an exact, reviewable change proposal and approval request."""
+        for label, value in (
+            ("problem", problem),
+            ("target_file", target_file),
+            ("old_text", old_text),
+            ("new_text", new_text),
+        ):
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(label + " must be a non-empty string.")
+        if old_text == new_text:
+            raise ValueError("Proposed change must alter the target content.")
+
+        assessment = (
+            self.evolution_architect.last_assessment
+            or self.evolution_architect.assess()
+        )
+        recommendation = next(
+            (item for item in assessment["recommendations"]
+             if item.get("id") == recommendation_id),
+            None,
+        )
+        if recommendation is None:
+            raise ValueError("Recommendation is not present in the latest assessment.")
+
+        project, target, relative_target = self._resolve_project_and_target(
+            project_path, target_file
+        )
+        current = target.read_text(encoding="utf-8")
+        if current.count(old_text) != 1:
+            raise ValueError(
+                "The expected old text must appear exactly once in the target file."
+            )
+
+        old_hash = self._sha256(old_text)
+        new_hash = self._sha256(new_text)
+        plan_id = "evolution-" + str(recommendation_id)
+        scope = str(project) + ":" + relative_target
+        approval = self.approval_service.create_request(
+            action=self.ACTION,
+            scope=scope,
+            reason="XYFUSS proposes a controlled code change for: "
+                   + recommendation.get("title", recommendation_id),
+            risk="medium",
+            opportunity_id=plan_id,
+            metadata={
+                "recommendation_id": recommendation_id,
+                "target_file": relative_target,
+                "old_text_sha256": old_hash,
+                "new_text_sha256": new_hash,
+                "test_path": test_path,
+            },
+        )
+
+        self.pending_changes[approval["approval_id"]] = {
+            "approval_id": approval["approval_id"],
+            "recommendation_id": recommendation_id,
+            "problem": problem,
+            "project_path": str(project),
+            "target_file": relative_target,
+            "old_text": old_text,
+            "new_text": new_text,
+            "old_text_sha256": old_hash,
+            "new_text_sha256": new_hash,
+            "test_path": test_path,
+            "scope": scope,
+            "opportunity_id": plan_id,
+        }
+        self._audit("evolution_change_prepared", {
+            "approval_id": approval["approval_id"],
+            "recommendation_id": recommendation_id,
+            "target_file": relative_target,
+        })
+        return {
+            "status": "AWAITING_HUMAN_APPROVAL",
+            "approval_id": approval["approval_id"],
+            "approval_token": approval["token"],
+            "expires_at": approval["expires_at"],
+            "recommendation": recommendation,
+            "target_file": relative_target,
+            "change_summary": {
+                "old_text_sha256": old_hash,
+                "new_text_sha256": new_hash,
+            },
+            "execution_started": False,
+        }
+
+    def decide(self, approval_token, decision):
+        """Record the human's accept/decline decision using ApprovalService."""
+        result = self.approval_service.respond(approval_token, decision)
+        self._audit("evolution_change_decision", {
+            "approval_id": result.get("approval_id"),
+            "status": result.get("status"),
+            "approved": result.get("approved", False),
+        })
+        return result
+
+    def execute_approved_change(self, approval_id):
+        """Execute one approved proposal and return the coding executor's evidence."""
+        proposal = self.pending_changes.get(approval_id)
+        if proposal is None:
+            return {
+                "status": "BLOCKED",
+                "execution": False,
+                "reason": "No in-memory pending change matches this approval.",
+            }
+
+        validation = self.approval_service.validate(
+            approval_id=approval_id,
+            action=self.ACTION,
+            opportunity_id=proposal["opportunity_id"],
+        )
+        if not validation.get("valid"):
+            return {
+                "status": "APPROVAL_REQUIRED",
+                "execution": False,
+                "reason": validation.get("reason"),
+            }
+
+        record = self.approval_service.get(approval_id)
+        metadata = record.get("metadata", {}) if isinstance(record, dict) else {}
+        if (
+            metadata.get("recommendation_id") != proposal["recommendation_id"]
+            or metadata.get("target_file") != proposal["target_file"]
+            or metadata.get("old_text_sha256") != proposal["old_text_sha256"]
+            or metadata.get("new_text_sha256") != proposal["new_text_sha256"]
+        ):
+            return {
+                "status": "BLOCKED",
+                "execution": False,
+                "reason": "Approval metadata does not match the pending change.",
+            }
+
+        project, target, relative_target = self._resolve_project_and_target(
+            proposal["project_path"], proposal["target_file"]
+        )
+        current = target.read_text(encoding="utf-8")
+        if current.count(proposal["old_text"]) != 1:
+            return {
+                "status": "STALE_PROPOSAL",
+                "execution": False,
+                "reason": "Target content changed after the proposal was prepared.",
+            }
+
+        consumed = self.approval_service.consume(
+            approval_id=approval_id,
+            action=self.ACTION,
+            opportunity_id=proposal["opportunity_id"],
+        )
+        if not consumed.get("consumed"):
+            return {
+                "status": "APPROVAL_REQUIRED",
+                "execution": False,
+                "reason": consumed.get("reason", "Approval could not be consumed."),
+            }
+
+        result = self.coding_work_executor.run(
+            problem=proposal["problem"],
+            project_path=str(project),
+            target_file=relative_target,
+            old_text=proposal["old_text"],
+            new_text=proposal["new_text"],
+            approval={"approved": True, "approval_id": approval_id},
+            test_path=proposal["test_path"],
+        )
+        result["approval_id"] = approval_id
+        result["recommendation_id"] = proposal["recommendation_id"]
+        result["status"] = result.get("status", "UNKNOWN")
+        self.pending_changes.pop(approval_id, None)
+        self._audit("evolution_change_execution_finished", {
+            "approval_id": approval_id,
+            "recommendation_id": proposal["recommendation_id"],
+            "status": result["status"],
+            "execution": result.get("execution", False),
+        })
+        return result
+
+    def _audit(self, event, data):
+        if self.audit_log is not None:
+            self.audit_log.record(event, category="evolution", data=data)
+
+    def status(self):
+        return {
+            "version": self.VERSION,
+            "pending_changes": len(self.pending_changes),
+            "coding_executor_connected": self.coding_work_executor is not None,
+            "approval_service_connected": self.approval_service is not None,
+            "mode": "approval_gated_controlled_patch_execution",
+            "code_generation_provider": "not_configured",
+        }
