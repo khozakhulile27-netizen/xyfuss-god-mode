@@ -76,7 +76,8 @@ class CodingWorkExecutor:
 
         plan = orchestrator.solve(str(problem))
 
-        if plan.get("status") != "SUCCESS":
+        solver_result = plan.get("problem_solver_result", {})
+        if solver_result.get("status") != "SUCCESS":
             result = {
                 "status": "BLOCKED",
                 "execution": False,
@@ -87,11 +88,11 @@ class CodingWorkExecutor:
             self.last_execution = result
             return result
 
-        if approval is None:
+        if not isinstance(approval, dict) or approval.get("approved") is not True:
             result = {
                 "status": "APPROVAL_REQUIRED",
                 "execution": False,
-                "reason": "Explicit coding repair approval is required.",
+                "reason": "A validated, explicit approval record is required.",
                 "project_path": str(project),
                 "problem_solver": plan,
             }
@@ -104,8 +105,23 @@ class CodingWorkExecutor:
                 "old_text, and new_text."
             )
 
+        solver_approval = orchestrator.problem_solver.approve_repair(
+            repair_plan=solver_result.get("repair_plan"),
+            approved=True,
+        )
+        if solver_approval.get("approval", {}).get("status") != "approved":
+            result = {
+                "status": "BLOCKED",
+                "execution": False,
+                "reason": "The internal repair approval gate rejected the plan.",
+                "project_path": str(project),
+                "problem_solver": plan,
+            }
+            self.last_execution = result
+            return result
+
         repair = orchestrator.execute_controlled_repair(
-            approval=approval,
+            approval=solver_approval,
             target_file=target_file,
             old_text=old_text,
             new_text=new_text,
