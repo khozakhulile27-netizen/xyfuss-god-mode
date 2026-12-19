@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from core.coding_work_executor import CodingWorkExecutor
+from core.approval_service import ApprovalService
 
 
 class FakeProblemSolver:
@@ -151,9 +152,29 @@ class TestCodingWorkExecutor(unittest.TestCase):
             encoding="utf-8",
         )
 
+        self.approvals = ApprovalService(
+            file_path=str(Path(self.temp_dir.name) / "approvals.json")
+        )
         self.executor = CodingWorkExecutor(
             workspace_path=self.workspace,
+            approval_service=self.approvals,
         )
+
+    def make_approval(self):
+        request = self.approvals.create_request(
+            action="coding_test",
+            scope=str(self.project) + ":example.py",
+            reason="Test controlled coding executor approval.",
+            risk="medium",
+            opportunity_id="coding-job-1",
+        )
+        decision = self.approvals.respond(request["token"], "accept")
+        self.assertTrue(decision["approved"])
+        return {
+            "approval_id": request["approval_id"],
+            "action": "coding_test",
+            "opportunity_id": "coding-job-1",
+        }
 
     def tearDown(self):
         self.temp_dir.cleanup()
@@ -203,8 +224,24 @@ class TestCodingWorkExecutor(unittest.TestCase):
             self.executor.run(
                 problem="Fix the example function.",
                 project_path=self.project,
-                approval={"approved": True},
+                approval=self.make_approval(),
             )
+
+    @patch(
+        "core.coding_work_executor.IntelligenceOrchestrator",
+        FakeOrchestrator,
+    )
+    def test_rejects_forged_boolean_approval(self):
+        result = self.executor.run(
+            problem="Fix the example function.",
+            project_path=self.project,
+            target_file="example.py",
+            old_text="return 'hello'",
+            new_text="return 'hello world'",
+            approval={"approved": True},
+        )
+        self.assertEqual(result["status"], "APPROVAL_REQUIRED")
+        self.assertFalse(result["execution"])
 
     @patch(
         "core.coding_work_executor.IntelligenceOrchestrator",
@@ -217,7 +254,7 @@ class TestCodingWorkExecutor(unittest.TestCase):
             target_file="example.py",
             old_text="return 'hello'",
             new_text="return 'hello world'",
-            approval={"approved": True},
+            approval=self.make_approval(),
         )
 
         self.assertEqual(result["status"], "COMPLETED_VERIFIED")
