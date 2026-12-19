@@ -165,6 +165,21 @@ class EvolutionBuildCoordinatorTests(unittest.TestCase):
         self.assertEqual(result["status"], "AWAITING_HUMAN_APPROVAL")
         self.assertEqual(len(self.executor.calls), 0)
 
+
+    def test_test_path_cannot_escape_project(self):
+        outside = Path(self.temp.name) / "outside-tests"
+        outside.mkdir()
+        with self.assertRaises(ValueError):
+            self.coordinator.prepare_change(
+                recommendation_id="security-policy",
+                problem="Change something safely.",
+                project_path=str(self.project),
+                target_file="module.py",
+                old_text="VALUE = 1",
+                new_text="VALUE = 2",
+                test_path="../outside-tests",
+            )
+
     def test_unknown_recommendation_is_rejected(self):
         with self.assertRaises(ValueError):
             self.coordinator.prepare_change(
