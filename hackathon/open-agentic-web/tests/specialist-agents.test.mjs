@@ -139,3 +139,12 @@ test("the browser specialist handlers are generated from the shared versioned ma
   assert.equal(politics.python.agent_id, "politics_civic");
   assert.equal(politics.browser.effect, "read");
 });
+
+test("the shared manifest declares a structured output schema for every browser handler", () => {
+  for (const agent of SPECIALIST_MANIFEST.specialists.filter(item => item.browser.enabled)) {
+    assert.equal(agent.browser.output_schema.type, "object", agent.id);
+    for (const key of ["ok", "agent_id", "status", "output", "safety_boundaries", "limitations"]) {
+      assert.ok(agent.browser.output_schema.required.includes(key), agent.id + ": " + key);
+    }
+  }
+});
