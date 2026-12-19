@@ -169,6 +169,7 @@ class EvolutionBuildCoordinatorTests(unittest.TestCase):
         class FakeProvider:
             def propose_change(self, context):
                 self_context = context["recommendation"]["id"]
+                self.source_context = context.get("source_context", {})
                 return {
                     "problem": "Implement the recommendation " + self_context,
                     "target_file": "module.py",
@@ -181,6 +182,11 @@ class EvolutionBuildCoordinatorTests(unittest.TestCase):
             "security-policy", str(self.project)
         )
         self.assertEqual(result["status"], "AWAITING_HUMAN_APPROVAL")
+        self.assertIn("module.py", self.coordinator.proposal_provider.source_context)
+        self.assertEqual(
+            self.coordinator.proposal_provider.source_context["module.py"],
+            "VALUE = 1\\n",
+        )
         self.assertEqual(len(self.executor.calls), 0)
 
 
