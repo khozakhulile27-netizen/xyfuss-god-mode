@@ -122,6 +122,22 @@ class CodingWorkExecutor:
             self.last_execution = result
             return result
 
+        approval_record = self.approval_service.get(approval_id)
+        expected_scope = str(project) + ":" + str(target_file)
+        if (
+            not isinstance(approval_record, dict)
+            or approval_record.get("scope") != expected_scope
+        ):
+            result = {
+                "status": "APPROVAL_REQUIRED",
+                "execution": False,
+                "reason": "Approval scope does not match the exact coding target.",
+                "project_path": str(project),
+                "problem_solver": plan,
+            }
+            self.last_execution = result
+            return result
+
         approval_check = self.approval_service.validate(
             approval_id=approval_id,
             action=action,
