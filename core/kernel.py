@@ -2113,12 +2113,12 @@ class XyfussKernel:
 
     def show_private_cloud_status(self):
         """Display the local-only Xyfuss private-cloud status."""
-        print("\\n===== XYFUSS PRIVATE CLOUD STATUS =====")
+        print("\n===== XYFUSS PRIVATE CLOUD STATUS =====")
         print(json.dumps(self.private_cloud.status(), indent=2))
 
     def inspect_private_cloud_host(self):
         """Display read-only host inventory; no external calls are made."""
-        print("\\n===== XYFUSS PRIVATE CLOUD HOST INVENTORY =====")
+        print("\n===== XYFUSS PRIVATE CLOUD HOST INVENTORY =====")
         print(json.dumps(self.private_cloud.inspect_host(), indent=2))
 
     # -------------------------------------------------
@@ -3433,12 +3433,12 @@ class XyfussKernel:
     # -------------------------------------------------
     def show_evolution_status(self):
         """Show the connected Evolution Architect service status."""
-        print("\\n===== XYFUSS EVOLUTION ARCHITECT =====")
+        print("\n===== XYFUSS EVOLUTION ARCHITECT =====")
         print(json.dumps(self.evolution_architect.status(), indent=2))
 
     def run_evolution_assessment(self):
         """Run a read-only self-assessment and print the recommendations."""
-        print("\\n===== XYFUSS EVOLUTION ASSESSMENT =====")
+        print("\n===== XYFUSS EVOLUTION ASSESSMENT =====")
         report = self.evolution_architect.assess()
         print(json.dumps(report, indent=2))
 
@@ -3457,7 +3457,7 @@ class XyfussKernel:
 
     def show_evolution_build_status(self):
         """Show the controlled build coordinator and pending proposal count."""
-        print("\\n===== XYFUSS EVOLUTION BUILD STATUS =====")
+        print("\n===== XYFUSS EVOLUTION BUILD STATUS =====")
         print(json.dumps(
             self.evolution_build_coordinator.status(),
             indent=2,
@@ -3827,7 +3827,7 @@ class XyfussKernel:
             if self.agent_coordinator.has_handler(definition["agent_id"])
         }
 
-        print("\\n===== XYFUSS SPECIALIST AGENTS =====")
+        print("\n===== XYFUSS SPECIALIST AGENTS =====")
         for definition in list_default_agent_definitions():
             status = (
                 "ACTIVE HANDLER"
