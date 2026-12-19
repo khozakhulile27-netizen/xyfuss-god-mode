@@ -1,3 +1,4 @@
+from pathlib import Path
 from core.problem_intelligence import ProblemIntelligence
 from core.repository_intelligence import RepositoryIntelligence
 from core.solution_memory import SolutionMemory
