@@ -24,15 +24,15 @@ def test_kernel_constructs_and_boots_with_isolated_storage(monkeypatch, tmp_path
     assert "work mission execute" in kernel.command_center.commands
 
     # Every catalogue identity has an active, independently dispatchable handler.
-    assert kernel.agent_registry.count() == 14
+    assert kernel.agent_registry.count() == 16
     expected_agents = {
         "education", "cash", "health", "politics_civic", "guidance", "talent",
         "safety", "research_evidence", "coding_engineering", "execution_delivery",
         "payment_revenue", "memory_learning", "opportunity_verification",
-        "world_information",
+        "marketing", "customer_support", "world_information",
     }
     assert all(kernel.agent_coordinator.has_handler(agent_id) for agent_id in expected_agents)
-    assert len(kernel.specialist_agents) == 10
+    assert len(kernel.specialist_agents) == 12
     assert kernel.registry.exists("agent_registry")
     assert kernel.registry.exists("agent_coordinator")
 
