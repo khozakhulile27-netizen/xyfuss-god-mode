@@ -54,8 +54,8 @@ class EvolutionBuildCoordinator:
             raise ValueError("Project path must be an existing directory.")
 
         requested_target = Path(target_file)
-        if requested_target.is_absolute():
-            raise ValueError("Target file must be relative to the selected project.")
+        if requested_target.is_absolute() or ".." in requested_target.parts:
+            raise ValueError("Target file must be a safe relative path inside the selected project.")
         unresolved_target = project / requested_target
         cursor = unresolved_target
         while cursor != project:
