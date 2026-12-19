@@ -19,7 +19,8 @@ At the `Xyfuss>` prompt:
 ```text
 evolution status
 evolution assess
-evolution build-plan capability-benchmark
+evolution build plan
+evolution build status
 ```
 
 The assessment reports:
@@ -41,9 +42,10 @@ Version 0.2.0 adds an approval-gated controlled patch execution path:
 - It rejects symlink targets and stale or ambiguous source text.
 - It requests scoped human approval through the existing ApprovalService.
 - After approval, it delegates to the existing CodingWorkExecutor.
+- It can call a registered `coding_proposal_provider` service implementing `propose_change(context)`; provider output is validated and still requires human approval.
 - The executor uses the existing ProblemSolver repair approval, backup, compile, tests, evidence evaluation and verified-learning path.
 
-The current build coordinator accepts a proposed patch; it does not generate that patch. No LLM coding provider is configured in this repository integration yet. It also does not:
+No coding proposal provider is currently registered, so automatic patch generation is not active. The coordinator can accept an exact proposed patch or call a future registered provider. It also does not:
 - research the live web for emerging technologies,
 - write or delete source files without an approved proposal,
 - run arbitrary shell commands,
