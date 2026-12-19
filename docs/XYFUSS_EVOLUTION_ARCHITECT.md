@@ -42,7 +42,19 @@ The build commands form a guarded sequence:
 3. `evolution build execute` delegates the approved patch to the controlled coding executor.
 4. `evolution build status` reports whether a provider is connected and how many proposals are pending.
 
-If no coding proposal provider is registered, `evolution build propose` returns `PROVIDER_UNAVAILABLE`. This is intentional: the current repository has no active code-generation model integration.
+The kernel can connect an OpenAI-compatible coding model through environment variables. It uses the standard Chat Completions endpoint by default and does not require an additional Python package:
+
+```bash
+export OPENAI_API_KEY="your-api-key"
+export XYFUSS_CODING_MODEL="your-supported-coding-model"
+# Optional: for a compatible gateway or self-hosted endpoint
+export XYFUSS_CODING_API_URL="https://your-provider.example/v1/chat/completions"
+python xyfuss_kernel.py
+```
+
+Keep API keys in your local environment or a secrets manager; never commit them to the repository. `XYFUSS_CODING_MODEL` must name a model enabled for the configured API account. The provider sends the current recommendation and repository snapshot and requests one structured text patch. It does not edit files or run commands. The coordinator validates the proposal and the normal human-approval and verification steps still apply.
+
+If either `OPENAI_API_KEY` (or `XYFUSS_CODING_API_KEY`) or `XYFUSS_CODING_MODEL` is absent, the provider remains disconnected and `evolution build propose` returns `PROVIDER_UNAVAILABLE`.
 
 ## Current implementation boundary
 
