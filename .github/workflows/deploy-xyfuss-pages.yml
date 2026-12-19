@@ -2,6 +2,12 @@ name: Deploy XYFUSS Open Agentic Web to GitHub Pages
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - hackathon/open-agentic-web
+    paths:
+      - "hackathon/open-agentic-web/**"
+      - ".github/workflows/deploy-xyfuss-pages.yml"
 
 permissions:
   contents: read
