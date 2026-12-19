@@ -57,7 +57,7 @@ class TestIntelligenceOrchestrator(unittest.TestCase):
         with tempfile.TemporaryDirectory() as project:
             target = os.path.join(project, "example.py")
             with open(target, "w", encoding="utf-8") as file:
-                file.write("VALUE = 1\\n")
+                file.write("VALUE = 1\n")
 
             orchestrator = IntelligenceOrchestrator(
                 project_path=project,
@@ -80,7 +80,7 @@ class TestIntelligenceOrchestrator(unittest.TestCase):
 
             self.assertTrue(result["success"])
             with open(target, "r", encoding="utf-8") as file:
-                self.assertEqual(file.read(), "VALUE = 2\\n")
+                self.assertEqual(file.read(), "VALUE = 2\n")
             self.assertTrue(
                 os.path.exists(target + ".backup_before_controlled_change")
             )
