@@ -21,9 +21,11 @@ class CodingWorkExecutor:
         self,
         workspace_path="data/runtime_workspace",
         memory_path="data/memory.json",
+        approval_service=None,
     ):
         self.workspace_path = Path(workspace_path).resolve()
         self.memory_path = memory_path
+        self.approval_service = approval_service
         self.last_execution = None
 
     def _resolve_workspace(self, project_path):
@@ -88,11 +90,58 @@ class CodingWorkExecutor:
             self.last_execution = result
             return result
 
-        if not isinstance(approval, dict) or approval.get("approved") is not True:
+        approval_id = (
+            approval.get("approval_id")
+            if isinstance(approval, dict)
+            else None
+        )
+        action = (
+            approval.get("action")
+            if isinstance(approval, dict)
+            else None
+        )
+        opportunity_id = (
+            approval.get("opportunity_id")
+            if isinstance(approval, dict)
+            else None
+        )
+        if self.approval_service is None or not approval_id or not action:
             result = {
                 "status": "APPROVAL_REQUIRED",
                 "execution": False,
-                "reason": "A validated, explicit approval record is required.",
+                "reason": "A shared ApprovalService record is required; boolean approval flags are not accepted.",
+                "project_path": str(project),
+                "problem_solver": plan,
+            }
+            self.last_execution = result
+            return result
+
+        approval_check = self.approval_service.validate(
+            approval_id=approval_id,
+            action=action,
+            opportunity_id=opportunity_id or "",
+        )
+        if not approval_check.get("valid"):
+            result = {
+                "status": "APPROVAL_REQUIRED",
+                "execution": False,
+                "reason": approval_check.get("reason", "Approval validation failed."),
+                "project_path": str(project),
+                "problem_solver": plan,
+            }
+            self.last_execution = result
+            return result
+
+        consumed = self.approval_service.consume(
+            approval_id=approval_id,
+            action=action,
+            opportunity_id=opportunity_id or "",
+        )
+        if not consumed.get("consumed"):
+            result = {
+                "status": "APPROVAL_REQUIRED",
+                "execution": False,
+                "reason": consumed.get("reason", "Approval could not be consumed."),
                 "project_path": str(project),
                 "problem_solver": plan,
             }
