@@ -15,6 +15,13 @@ from core.event_bus import EventBus
 from core.memory import Memory
 from core.project_tracker import ProjectTracker
 from core.project_registry import ProjectRegistry
+from core.project_workspace_manager import ProjectWorkspaceManager
+from core.multi_file_change_engine import MultiFileChangeEngine
+from core.web_app_scaffold import WebAppScaffoldBuilder
+from core.project_verification import ProjectVerificationEngine
+from core.project_preview_runtime import ProjectPreviewRuntime
+from core.isolated_project_runner import IsolatedProjectRunner
+from core.project_intake import ProjectIntake
 from core.guardian import Guardian
 from core.backup_manager import BackupManager
 from core.audit_log import AuditLog
@@ -100,6 +107,10 @@ from core.data_job_orchestrator import DataJobOrchestrator
 from core.web_data_extraction_executor import WebDataExtractionExecutor
 from core.project_understanding import ProjectUnderstandingEngine
 from core.repository_intelligence import RepositoryIntelligence
+from core.evolution_architect import EvolutionArchitect
+from core.evolution_build_coordinator import EvolutionBuildCoordinator
+from core.openai_coding_proposal_provider import OpenAICompatibleCodingProposalProvider
+from core.local_coding_model_provider import LocalXyfussCodingModelProvider
 from core.configuration import XyfussConfiguration
 from core.private_cloud import XyfussPrivateCloud
 from core.private_cloud_node import PrivateCloudNodeManager
@@ -214,6 +225,80 @@ class XyfussKernel:
         self.registry.register(
             "project_registry",
             self.project_registry
+        )
+
+        # -------------------------------------------------
+        # ISOLATED USER-BUILD PROJECT WORKSPACES
+        # -------------------------------------------------
+
+        self.project_workspace_manager = ProjectWorkspaceManager(
+            root_path="data/user_projects",
+            audit_log=self.audit_log,
+        )
+
+        self.registry.register(
+            "project_workspace_manager",
+            self.project_workspace_manager
+        )
+
+        # Structured User-Build intake; planning only, no code execution.
+        self.project_intake = ProjectIntake(
+            workspace_manager=self.project_workspace_manager,
+            audit_log=self.audit_log,
+        )
+        self.registry.register(
+            "project_intake",
+            self.project_intake
+        )
+
+        # Controlled project file changes; does not execute project code.
+        self.multi_file_change_engine = MultiFileChangeEngine(
+            workspace_manager=self.project_workspace_manager,
+            audit_log=self.audit_log,
+        )
+        self.registry.register(
+            "multi_file_change_engine",
+            self.multi_file_change_engine
+        )
+
+        # Deterministic first web-app scaffold and static verification.
+        self.web_app_scaffold_builder = WebAppScaffoldBuilder(
+            project_intake=self.project_intake,
+            change_engine=self.multi_file_change_engine,
+        )
+        self.registry.register(
+            "web_app_scaffold_builder",
+            self.web_app_scaffold_builder
+        )
+        self.project_verification_engine = ProjectVerificationEngine(
+            workspace_manager=self.project_workspace_manager,
+            audit_log=self.audit_log,
+        )
+        self.registry.register(
+            "project_verification_engine",
+            self.project_verification_engine
+        )
+
+        # Local-only static preview; never executes project-supplied code.
+        self.project_preview_runtime = ProjectPreviewRuntime(
+            workspace_manager=self.project_workspace_manager,
+            verification_engine=self.project_verification_engine,
+            audit_log=self.audit_log,
+        )
+        self.registry.register(
+            "project_preview_runtime",
+            self.project_preview_runtime
+        )
+
+        # Docker-backed project command runner. Disabled until a local,
+        # digest-pinned XYFUSS_SANDBOX_IMAGE and Docker CLI are configured.
+        self.isolated_project_runner = IsolatedProjectRunner(
+            workspace_manager=self.project_workspace_manager,
+            audit_log=self.audit_log,
+        )
+        self.registry.register(
+            "isolated_project_runner",
+            self.isolated_project_runner
         )
 
         # -------------------------------------------------
@@ -622,6 +707,7 @@ class XyfussKernel:
         self.coding_work_executor = CodingWorkExecutor(
             workspace_path="data/runtime_workspace",
             memory_path="data/memory.json",
+            approval_service=self.approval_service,
         )
         self.registry.register(
             "coding_work_executor",
@@ -983,6 +1069,50 @@ class XyfussKernel:
         self.registry.register(
             "repository_intelligence",
             self.repository_intelligence
+        )
+
+        # -------------------------------------------------
+        # EVOLUTION ARCHITECT
+        # -------------------------------------------------
+
+        self.evolution_architect = EvolutionArchitect(
+            project_path=".",
+            repository_intelligence=self.repository_intelligence,
+        )
+        self.registry.register(
+            "evolution_architect",
+            self.evolution_architect,
+        )
+
+        # -------------------------------------------------
+        # EVOLUTION BUILD COORDINATOR
+        # -------------------------------------------------
+        # Prefer XYFUSS's own locally fine-tuned checkpoint when configured.
+        # The external compatible provider remains a replaceable bootstrap fallback.
+        self.coding_proposal_provider = (
+            LocalXyfussCodingModelProvider.from_environment()
+        )
+        if self.coding_proposal_provider is None:
+            self.coding_proposal_provider = (
+                OpenAICompatibleCodingProposalProvider.from_environment()
+            )
+        if self.coding_proposal_provider is not None:
+            self.registry.register(
+                "coding_proposal_provider",
+                self.coding_proposal_provider,
+            )
+
+        self.evolution_build_coordinator = EvolutionBuildCoordinator(
+            evolution_architect=self.evolution_architect,
+            coding_work_executor=self.coding_work_executor,
+            approval_service=self.approval_service,
+            audit_log=self.audit_log,
+            proposal_provider=self.coding_proposal_provider,
+            service_registry=self.registry,
+        )
+        self.registry.register(
+            "evolution_build_coordinator",
+            self.evolution_build_coordinator,
         )
 
         # -------------------------------------------------
@@ -1757,6 +1887,48 @@ class XyfussKernel:
         )
 
         self.command_center.register(
+            "evolution status",
+            self.show_evolution_status,
+            "Show XYFUSS Evolution Architect status"
+        )
+
+        self.command_center.register(
+            "evolution assess",
+            self.run_evolution_assessment,
+            "Inspect XYFUSS and report evidence-based development recommendations"
+        )
+
+        self.command_center.register(
+            "evolution build plan",
+            self.prepare_evolution_build_plan,
+            "Prepare a bounded build plan for a selected evolution recommendation"
+        )
+
+        self.command_center.register(
+            "evolution build status",
+            self.show_evolution_build_status,
+            "Show approval-gated evolution build status"
+        )
+
+        self.command_center.register(
+            "evolution build propose",
+            self.prepare_evolution_build_proposal,
+            "Request a code proposal from the configured coding provider"
+        )
+
+        self.command_center.register(
+            "evolution build decide",
+            self.decide_evolution_build,
+            "Approve or decline one pending Evolution code proposal"
+        )
+
+        self.command_center.register(
+            "evolution build execute",
+            self.execute_evolution_build,
+            "Execute one approved Evolution code proposal"
+        )
+
+        self.command_center.register(
             "events",
             self.show_events,
             "Show Xyfuss event history"
@@ -2059,12 +2231,12 @@ class XyfussKernel:
 
     def show_private_cloud_status(self):
         """Display the local-only Xyfuss private-cloud status."""
-        print("\\n===== XYFUSS PRIVATE CLOUD STATUS =====")
+        print("\n===== XYFUSS PRIVATE CLOUD STATUS =====")
         print(json.dumps(self.private_cloud.status(), indent=2))
 
     def inspect_private_cloud_host(self):
         """Display read-only host inventory; no external calls are made."""
-        print("\\n===== XYFUSS PRIVATE CLOUD HOST INVENTORY =====")
+        print("\n===== XYFUSS PRIVATE CLOUD HOST INVENTORY =====")
         print(json.dumps(self.private_cloud.inspect_host(), indent=2))
 
     # -------------------------------------------------
@@ -3377,6 +3549,74 @@ class XyfussKernel:
     # -------------------------------------------------
     # REPOSITORY INTELLIGENCE
     # -------------------------------------------------
+    def show_evolution_status(self):
+        """Show the connected Evolution Architect service status."""
+        print("\n===== XYFUSS EVOLUTION ARCHITECT =====")
+        print(json.dumps(self.evolution_architect.status(), indent=2))
+
+    def run_evolution_assessment(self):
+        """Run a read-only self-assessment and print the recommendations."""
+        print("\n===== XYFUSS EVOLUTION ASSESSMENT =====")
+        report = self.evolution_architect.assess()
+        print(json.dumps(report, indent=2))
+
+    def prepare_evolution_build_plan(self):
+        """Prepare, but do not execute, a plan for one recommendation."""
+        recommendation_id = input(
+            "Recommendation ID from 'evolution assess': "
+        ).strip()
+        try:
+            plan = self.evolution_architect.prepare_build_plan(
+                recommendation_id
+            )
+            print(json.dumps(plan, indent=2))
+        except (TypeError, ValueError) as error:
+            print(f"Cannot prepare build plan: {error}")
+
+    def show_evolution_build_status(self):
+        """Show the controlled build coordinator and pending proposal count."""
+        print("\n===== XYFUSS EVOLUTION BUILD STATUS =====")
+        print(json.dumps(
+            self.evolution_build_coordinator.status(),
+            indent=2,
+        ))
+
+    def prepare_evolution_build_proposal(self):
+        """Ask the configured coding provider for a proposal inside the runtime workspace."""
+        recommendation_id = input("Recommendation ID: ").strip()
+        project_path = input(
+            "Project path inside data/runtime_workspace: "
+        ).strip()
+        try:
+            result = self.evolution_build_coordinator.prepare_from_provider(
+                recommendation_id,
+                project_path,
+            )
+            print(json.dumps(result, indent=2))
+        except (TypeError, ValueError) as error:
+            print(f"Cannot prepare Evolution proposal: {error}")
+
+    def decide_evolution_build(self):
+        """Record an explicit human decision for a pending Evolution proposal."""
+        approval_token = input("Approval token: ").strip()
+        decision = input("Decision (accept/decline): ").strip().lower()
+        try:
+            result = self.evolution_build_coordinator.decide(
+                approval_token,
+                decision,
+            )
+            print(json.dumps(result, indent=2))
+        except (TypeError, ValueError) as error:
+            print(f"Cannot record Evolution decision: {error}")
+
+    def execute_evolution_build(self):
+        """Execute a proposal only after its scoped approval is validated."""
+        approval_id = input("Approved change ID: ").strip()
+        result = self.evolution_build_coordinator.execute_approved_change(
+            approval_id
+        )
+        print(json.dumps(result, indent=2))
+
     def analyze_repository_command(self):
         print("\n===== XYFUSS REPOSITORY INTELLIGENCE =====")
 
@@ -3741,7 +3981,7 @@ class XyfussKernel:
             if self.agent_coordinator.has_handler(definition["agent_id"])
         }
 
-        print("\\n===== XYFUSS SPECIALIST AGENTS =====")
+        print("\n===== XYFUSS SPECIALIST AGENTS =====")
         for definition in list_default_agent_definitions():
             status = (
                 "ACTIVE HANDLER"

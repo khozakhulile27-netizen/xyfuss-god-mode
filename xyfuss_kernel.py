@@ -1,3 +1,4 @@
+
 from core.kernel import XyfussKernel
 
 
@@ -12,8 +13,10 @@ def main():
         print("\n✓ Xyfuss Kernel started successfully.")
         kernel.status()
 
+
         print("\n===== XYFUSS KERNEL COMMAND MODE =====")
         print("Type 'help' to see commands.")
+        print("Evolution commands: evolution status | evolution assess | evolution build plan | evolution build status | evolution build propose | evolution build decide | evolution build execute")
         print("Type 'exit' to leave command mode.")
 
         while True:
