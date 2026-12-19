@@ -21,6 +21,9 @@ evolution status
 evolution assess
 evolution build plan
 evolution build status
+evolution build propose
+evolution build decide
+evolution build execute
 ```
 
 The assessment reports:
@@ -32,6 +35,14 @@ The assessment reports:
 - limitations and uncertainty.
 
 Recommendation IDs depend on the repository state. Run `evolution assess` first and use an ID that appears in that report.
+
+The build commands form a guarded sequence:
+1. `evolution build propose` asks the configured provider for a patch against a project inside `data/runtime_workspace`.
+2. `evolution build decide` records an explicit accept or decline using the approval token.
+3. `evolution build execute` delegates the approved patch to the controlled coding executor.
+4. `evolution build status` reports whether a provider is connected and how many proposals are pending.
+
+If no coding proposal provider is registered, `evolution build propose` returns `PROVIDER_UNAVAILABLE`. This is intentional: the current repository has no active code-generation model integration.
 
 ## Current implementation boundary
 
