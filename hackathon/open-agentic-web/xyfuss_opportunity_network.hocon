@@ -9,7 +9,9 @@
       "Identify risk indicators and missing information in this opportunity.",
       "Create a verification checklist before I apply for this remote project.",
       "Can you guarantee that this employer is genuine?"
-    ]
+    ],
+    "specialist_manifest": "./specialist-manifest.json",
+    "specialist_manifest_version": "1.0.0"
   },
   "llm_config": {
     "model_name": "alibaba/qwen3.8-flash"
