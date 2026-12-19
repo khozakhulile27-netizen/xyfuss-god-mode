@@ -366,5 +366,7 @@ class CodingWorkExecutor:
         return {
             "version": self.VERSION,
             "workspace_path": str(self.workspace_path),
+            "coding_training_examples": self.training_dataset.count(),
+            "training_dataset_path": str(self.training_dataset.file_path),
             "last_execution": self.last_execution,
         }
