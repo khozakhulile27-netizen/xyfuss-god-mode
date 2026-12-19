@@ -16,6 +16,7 @@ from core.memory import Memory
 from core.project_tracker import ProjectTracker
 from core.project_registry import ProjectRegistry
 from core.project_workspace_manager import ProjectWorkspaceManager
+from core.multi_file_change_engine import MultiFileChangeEngine
 from core.project_intake import ProjectIntake
 from core.guardian import Guardian
 from core.backup_manager import BackupManager
@@ -244,6 +245,16 @@ class XyfussKernel:
         self.registry.register(
             "project_intake",
             self.project_intake
+        )
+
+        # Controlled project file changes; does not execute project code.
+        self.multi_file_change_engine = MultiFileChangeEngine(
+            workspace_manager=self.project_workspace_manager,
+            audit_log=self.audit_log,
+        )
+        self.registry.register(
+            "multi_file_change_engine",
+            self.multi_file_change_engine
         )
 
         # -------------------------------------------------
