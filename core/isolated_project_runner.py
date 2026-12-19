@@ -127,7 +127,7 @@ class IsolatedProjectRunner:
             "--ulimit", "nofile=1024:1024",
             "--cap-drop=ALL",
             "--security-opt=no-new-privileges:true",
-            "--user=65534:65534",
+            "--user=" + str(os.getuid() if hasattr(os, "getuid") else 1000) + ":" + str(os.getgid() if hasattr(os, "getgid") else 1000),
             "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=64m",
             "--tmpfs", "/run:rw,noexec,nosuid,nodev,size=8m",
             "--mount", "type=bind,src=" + str(root) + ",dst=/workspace,rw",
