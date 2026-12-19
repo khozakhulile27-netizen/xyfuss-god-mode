@@ -71,6 +71,29 @@ class EvolutionBuildCoordinator:
             raise ValueError("Target file must be an existing regular file.")
         return project, target, relative.as_posix()
 
+    def _validate_test_path(self, project, test_path):
+        if not isinstance(test_path, str) or not test_path.strip():
+            raise ValueError("Test path must be a non-empty relative path.")
+        requested = Path(test_path)
+        if requested.is_absolute() or ".." in requested.parts:
+            raise ValueError("Test path must be a safe relative path inside the project.")
+        unresolved = project / requested
+        cursor = unresolved
+        while cursor != project:
+            if cursor.is_symlink():
+                raise ValueError("Symbolic-link test paths are not permitted.")
+            cursor = cursor.parent
+        resolved = unresolved.resolve()
+        try:
+            relative = resolved.relative_to(project)
+        except ValueError as error:
+            raise ValueError("Test path must remain inside the selected project.") from error
+        if not resolved.exists():
+            raise ValueError("Test path must exist inside the selected project.")
+        if not (resolved.is_dir() or resolved.is_file()):
+            raise ValueError("Test path must be a file or directory.")
+        return relative.as_posix()
+
     def prepare_change(
         self,
         recommendation_id,
