@@ -94,6 +94,63 @@ class EvolutionBuildCoordinator:
             raise ValueError("Test path must be a file or directory.")
         return relative.as_posix()
 
+    def prepare_from_provider(self, recommendation_id, project_path):
+        """Request a patch from a registered provider, then apply normal checks."""
+        provider = self.proposal_provider
+        if provider is None and self.service_registry is not None:
+            provider = self.service_registry.get("coding_proposal_provider")
+        if provider is None:
+            return {
+                "status": "PROVIDER_UNAVAILABLE",
+                "execution_started": False,
+                "reason": (
+                    "No coding proposal provider is configured. "
+                    "Register coding_proposal_provider with propose_change(context)."
+                ),
+            }
+
+        assessment = (
+            self.evolution_architect.last_assessment
+            or self.evolution_architect.assess()
+        )
+        recommendation = next(
+            (item for item in assessment["recommendations"]
+             if item.get("id") == recommendation_id),
+            None,
+        )
+        if recommendation is None:
+            raise ValueError("Recommendation is not present in the latest assessment.")
+
+        proposal = provider.propose_change({
+            "recommendation": dict(recommendation),
+            "project_path": str(Path(project_path).resolve()),
+            "repository_snapshot": dict(assessment.get("repository_snapshot", {})),
+        })
+        if not isinstance(proposal, dict):
+            raise ValueError("Coding proposal provider must return a dictionary.")
+
+        required = ("problem", "target_file", "old_text", "new_text")
+        missing = [
+            key for key in required
+            if not isinstance(proposal.get(key), str)
+            or not proposal.get(key).strip()
+        ]
+        if missing:
+            raise ValueError(
+                "Coding proposal is missing required fields: "
+                + ", ".join(missing)
+            )
+
+        return self.prepare_change(
+            recommendation_id=recommendation_id,
+            problem=proposal["problem"],
+            project_path=project_path,
+            target_file=proposal["target_file"],
+            old_text=proposal["old_text"],
+            new_text=proposal["new_text"],
+            test_path=proposal.get("test_path", "tests"),
+        )
+
     def prepare_change(
         self,
         recommendation_id,
