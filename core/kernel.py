@@ -20,6 +20,7 @@ from core.multi_file_change_engine import MultiFileChangeEngine
 from core.web_app_scaffold import WebAppScaffoldBuilder
 from core.project_verification import ProjectVerificationEngine
 from core.project_preview_runtime import ProjectPreviewRuntime
+from core.isolated_project_runner import IsolatedProjectRunner
 from core.project_intake import ProjectIntake
 from core.guardian import Guardian
 from core.backup_manager import BackupManager
@@ -287,6 +288,17 @@ class XyfussKernel:
         self.registry.register(
             "project_preview_runtime",
             self.project_preview_runtime
+        )
+
+        # Docker-backed project command runner. Disabled until a local,
+        # digest-pinned XYFUSS_SANDBOX_IMAGE and Docker CLI are configured.
+        self.isolated_project_runner = IsolatedProjectRunner(
+            workspace_manager=self.project_workspace_manager,
+            audit_log=self.audit_log,
+        )
+        self.registry.register(
+            "isolated_project_runner",
+            self.isolated_project_runner
         )
 
         # -------------------------------------------------
