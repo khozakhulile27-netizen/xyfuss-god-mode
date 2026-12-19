@@ -39,7 +39,7 @@ Version 0.2.0 adds an approval-gated controlled patch execution path:
 - EvolutionBuildCoordinator is registered in the kernel.
 - It binds a proposed exact text change to a current recommendation.
 - It restricts the project to the configured runtime workspace.
-- It rejects symlink targets and stale or ambiguous source text.
+- It rejects symlink targets, path traversal, unsafe test paths, and stale or ambiguous source text.
 - It requests scoped human approval through the existing ApprovalService.
 - After approval, it delegates to the existing CodingWorkExecutor.
 - It can call a registered `coding_proposal_provider` service implementing `propose_change(context)`; provider output is validated and still requires human approval.
@@ -68,7 +68,7 @@ The full target architecture is:
 7. **Review** — generate a diff and evidence report; require human approval for protected-branch merges, deployment, spending, secret access and irreversible actions.
 8. **Learn** — record only outcomes supported by verification evidence and compare later assessments.
 
-The next implementation milestone is to connect the plan to XYFUSS's existing controlled coding/execution services, with isolated workspaces and test evidence. Autonomous code generation must not bypass existing approval, runtime-path, authentication, backup or audit safeguards.
+The next implementation milestone is to register a real coding-proposal provider and add isolated branch/worktree management plus a reviewable patch artifact. Autonomous code generation must not bypass existing approval, runtime-path, authentication, backup or audit safeguards.
 
 ## Trust rule
 
