@@ -171,6 +171,7 @@ def main():
         eval_dataset=eval_data,
         data_collator=PatchCollator(tokenizer.pad_token_id),
     )
+    base_metrics = trainer.evaluate()
     trainer.train()
     metrics = trainer.evaluate()
     trainer.save_model(str(output / "model"))
@@ -181,7 +182,13 @@ def main():
         "base_model_path": str(Path(args.base_model).resolve()),
         "training_examples": len(train_data),
         "evaluation_examples": len(eval_data),
-        "evaluation_metrics": metrics,
+        "base_model_evaluation_metrics": base_metrics,
+        "fine_tuned_evaluation_metrics": metrics,
+        "evaluation_loss_improved": (
+            metrics.get("eval_loss") is not None
+            and base_metrics.get("eval_loss") is not None
+            and metrics["eval_loss"] < base_metrics["eval_loss"]
+        ),
         "trained_at": __import__("datetime").datetime.now(
             __import__("datetime").timezone.utc
         ).isoformat(),
