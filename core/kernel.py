@@ -100,6 +100,7 @@ from core.data_job_orchestrator import DataJobOrchestrator
 from core.web_data_extraction_executor import WebDataExtractionExecutor
 from core.project_understanding import ProjectUnderstandingEngine
 from core.repository_intelligence import RepositoryIntelligence
+from core.evolution_architect import EvolutionArchitect
 from core.configuration import XyfussConfiguration
 from core.private_cloud import XyfussPrivateCloud
 from core.private_cloud_node import PrivateCloudNodeManager
@@ -986,6 +987,19 @@ class XyfussKernel:
         )
 
         # -------------------------------------------------
+        # EVOLUTION ARCHITECT
+        # -------------------------------------------------
+
+        self.evolution_architect = EvolutionArchitect(
+            project_path=".",
+            repository_intelligence=self.repository_intelligence,
+        )
+        self.registry.register(
+            "evolution_architect",
+            self.evolution_architect,
+        )
+
+        # -------------------------------------------------
         # EVIDENCE ENGINE
         # -------------------------------------------------
 
@@ -1754,6 +1768,24 @@ class XyfussKernel:
             "analyze repository",
             self.analyze_repository_command,
             "Analyze repository dependencies, architecture, entry points, and connectivity"
+        )
+
+        self.command_center.register(
+            "evolution status",
+            self.show_evolution_status,
+            "Show XYFUSS Evolution Architect status"
+        )
+
+        self.command_center.register(
+            "evolution assess",
+            self.run_evolution_assessment,
+            "Inspect XYFUSS and report evidence-based development recommendations"
+        )
+
+        self.command_center.register(
+            "evolution build plan",
+            self.prepare_evolution_build_plan,
+            "Prepare a bounded build plan for a selected evolution recommendation"
         )
 
         self.command_center.register(
@@ -3377,6 +3409,30 @@ class XyfussKernel:
     # -------------------------------------------------
     # REPOSITORY INTELLIGENCE
     # -------------------------------------------------
+    def show_evolution_status(self):
+        """Show the connected Evolution Architect service status."""
+        print("\\n===== XYFUSS EVOLUTION ARCHITECT =====")
+        print(json.dumps(self.evolution_architect.status(), indent=2))
+
+    def run_evolution_assessment(self):
+        """Run a read-only self-assessment and print the recommendations."""
+        print("\\n===== XYFUSS EVOLUTION ASSESSMENT =====")
+        report = self.evolution_architect.assess()
+        print(json.dumps(report, indent=2))
+
+    def prepare_evolution_build_plan(self):
+        """Prepare, but do not execute, a plan for one recommendation."""
+        recommendation_id = input(
+            "Recommendation ID from 'evolution assess': "
+        ).strip()
+        try:
+            plan = self.evolution_architect.prepare_build_plan(
+                recommendation_id
+            )
+            print(json.dumps(plan, indent=2))
+        except (TypeError, ValueError) as error:
+            print(f"Cannot prepare build plan: {error}")
+
     def analyze_repository_command(self):
         print("\n===== XYFUSS REPOSITORY INTELLIGENCE =====")
 
