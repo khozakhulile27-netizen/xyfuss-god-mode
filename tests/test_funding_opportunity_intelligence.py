@@ -131,3 +131,15 @@ def test_non_dictionary_input_is_safely_held(intelligence):
 
     assert result["status"] == "hold"
     assert "invalid_opportunity" in result["warnings"]
+
+
+def test_global_call_accepts_country_without_false_exclusion(
+    intelligence, eligible_call
+):
+    eligible_call["eligible_countries"] = ["Global"]
+    eligible_call["geographic_scope"] = "Worldwide"
+
+    result = intelligence.assess(eligible_call, as_of="2026-12-19")
+
+    assert result["eligibility"]["status"] == "eligible"
+    assert result["status"] == "shortlist"
