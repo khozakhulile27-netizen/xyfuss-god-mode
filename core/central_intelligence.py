@@ -1,4 +1,4 @@
-"""Central Intelligence fan-out orchestration for the fourteen XYFUSS specialists.
+"""Central Intelligence fan-out orchestration for fifteen domain specialists and one cross-domain information agent.
 
 The orchestrator consults every catalogue identity, dispatches only to agents
 with registered handlers, and reports unavailable specialists explicitly.
