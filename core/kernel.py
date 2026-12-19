@@ -1811,6 +1811,24 @@ class XyfussKernel:
         )
 
         self.command_center.register(
+            "evolution build propose",
+            self.prepare_evolution_build_proposal,
+            "Request a code proposal from the configured coding provider"
+        )
+
+        self.command_center.register(
+            "evolution build decide",
+            self.decide_evolution_build,
+            "Approve or decline one pending Evolution code proposal"
+        )
+
+        self.command_center.register(
+            "evolution build execute",
+            self.execute_evolution_build,
+            "Execute one approved Evolution code proposal"
+        )
+
+        self.command_center.register(
             "events",
             self.show_events,
             "Show Xyfuss event history"
@@ -3462,6 +3480,42 @@ class XyfussKernel:
             self.evolution_build_coordinator.status(),
             indent=2,
         ))
+
+    def prepare_evolution_build_proposal(self):
+        """Ask the configured coding provider for a proposal inside the runtime workspace."""
+        recommendation_id = input("Recommendation ID: ").strip()
+        project_path = input(
+            "Project path inside data/runtime_workspace: "
+        ).strip()
+        try:
+            result = self.evolution_build_coordinator.prepare_from_provider(
+                recommendation_id,
+                project_path,
+            )
+            print(json.dumps(result, indent=2))
+        except (TypeError, ValueError) as error:
+            print(f"Cannot prepare Evolution proposal: {error}")
+
+    def decide_evolution_build(self):
+        """Record an explicit human decision for a pending Evolution proposal."""
+        approval_token = input("Approval token: ").strip()
+        decision = input("Decision (accept/decline): ").strip().lower()
+        try:
+            result = self.evolution_build_coordinator.decide(
+                approval_token,
+                decision,
+            )
+            print(json.dumps(result, indent=2))
+        except (TypeError, ValueError) as error:
+            print(f"Cannot record Evolution decision: {error}")
+
+    def execute_evolution_build(self):
+        """Execute a proposal only after its scoped approval is validated."""
+        approval_id = input("Approved change ID: ").strip()
+        result = self.evolution_build_coordinator.execute_approved_change(
+            approval_id
+        )
+        print(json.dumps(result, indent=2))
 
     def analyze_repository_command(self):
         print("\n===== XYFUSS REPOSITORY INTELLIGENCE =====")
