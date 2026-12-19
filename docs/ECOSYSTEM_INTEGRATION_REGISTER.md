@@ -2,9 +2,9 @@
 
 **Purpose:** consolidate reusable XYFUSS capabilities into `xyfuss-god-mode` without indiscriminately copying independent products, third-party forks, runtime data, secrets, or unrelated repositories.
 
-**Review date:** 18 December 2026
+**Review date:** 19 December 2026
 **Target repository:** `khozakhulile27-netizen/xyfuss-god-mode`
-**Working branch:** `funding/deltas-africa-preparation`
+**Working branch:** `main`
 
 ## Integration decisions
 
@@ -35,6 +35,15 @@ A component may be integrated only after:
 - GitHub code search finds the client requirement verifier wired into `core/kernel.py`, `core/work_lifecycle_coordinator.py`, and associated tests.
 - This establishes that the two named capabilities are already present in the main repository's indexed default-branch code. It does not establish byte-for-byte parity with the latest source snapshot.
 - The repository inventory available through the connected GitHub account may not include local Termux-only files, unpushed branches, unlisted organizations, or other Git hosting services. Those sources require a local inventory before claiming full consolidation.
+
+## Specialist ecosystem integration
+
+- The shared specialist contract is now `hackathon/open-agentic-web/specialist-manifest.json`, manifest version `1.0.0`.
+- The manifest defines 16 Python agent identities and maps 15 to executable browser handlers. The additional `world_information` handler is explicitly kernel-only in this release.
+- The Python registry loads its definitions from this manifest; the browser specialist runtime imports the same JSON file. Contract tests check counts, identity mappings, input/output schemas, and read-only boundaries.
+- The browser identifier `politics` maps explicitly to Python identifier `politics_civic`.
+- The browser handlers are deterministic, read-only work-product generators. This manifest does not imply independent LLM sessions, live external integrations, or permission to perform side effects.
+- External actions remain separately permissioned and require explicit human approval. Provider payment confirmation must come from verified provider flows, not caller-supplied claims.
 
 ## Next engineering actions
 
