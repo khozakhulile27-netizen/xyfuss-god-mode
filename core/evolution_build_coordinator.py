@@ -243,15 +243,35 @@ class EvolutionBuildCoordinator:
                 "reason": consumed.get("reason", "Approval could not be consumed."),
             }
 
-        result = self.coding_work_executor.run(
-            problem=proposal["problem"],
-            project_path=str(project),
-            target_file=relative_target,
-            old_text=proposal["old_text"],
-            new_text=proposal["new_text"],
-            approval={"approved": True, "approval_id": approval_id},
-            test_path=proposal["test_path"],
-        )
+        try:
+            result = self.coding_work_executor.run(
+                problem=proposal["problem"],
+                project_path=str(project),
+                target_file=relative_target,
+                old_text=proposal["old_text"],
+                new_text=proposal["new_text"],
+                approval={"approved": True, "approval_id": approval_id},
+                test_path=proposal["test_path"],
+            )
+            if not isinstance(result, dict):
+                raise TypeError("CodingWorkExecutor returned a non-dictionary result.")
+        except Exception as error:
+            self.pending_changes.pop(approval_id, None)
+            failure = {
+                "status": "EXECUTION_ERROR",
+                "execution": False,
+                "approval_id": approval_id,
+                "recommendation_id": proposal["recommendation_id"],
+                "error_type": type(error).__name__,
+                "reason": "The approved coding operation failed; inspect the audit record.",
+            }
+            self._audit("evolution_change_execution_error", {
+                "approval_id": approval_id,
+                "recommendation_id": proposal["recommendation_id"],
+                "error_type": type(error).__name__,
+            })
+            return failure
+
         result["approval_id"] = approval_id
         result["recommendation_id"] = proposal["recommendation_id"]
         result["status"] = result.get("status", "UNKNOWN")
