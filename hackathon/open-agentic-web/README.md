@@ -21,9 +21,9 @@ The Challenge Console accepts a plain-language problem, task, brief, or supporti
 
 **Current autonomy level:** local analysis and specialist orchestration run automatically in the browser. This release does not independently fetch web pages, run arbitrary code, modify external files or accounts, send messages, submit forms, make purchases, or deploy systems. Those capabilities require real authorised connectors, permission checks, and execution evidence. Consequential actions are identified as approval gates; the console never claims that an unperformed external action succeeded. Visitor text is untrusted input, sensitive-looking values are redacted from the analysis payload, and supplied claims remain unverified.
 
-## XYFUSS 14-agent executable workflow
+## XYFUSS 15-specialist browser workflow
 
-The browser front agent acts as **Central Intelligence** and can route a visitor's request to 13 registered specialist action handlers:
+The browser front agent acts as **Central Intelligence** and can route a visitor's request to 15 registered specialist action handlers:
 
 1. Education
 2. Cash
@@ -37,11 +37,13 @@ The browser front agent acts as **Central Intelligence** and can route a visitor
 10. Execution & Delivery
 11. Payment & Revenue
 12. Memory & Learning
-13. Opportunity Verification
+13. Marketing
+14. Customer Support
+15. Opportunity Verification
 
-The handlers are implemented in `specialist-agents.js`, registered through `actions-core.js`, and published through `agent-manifest.json`. The `xyfuss_review_supplied_sources` action accepts up to ten visitor-supplied HTTPS source records and excerpts, preserves provenance in an evidence ledger, and proposes cross-source checks. It does not fetch URLs or independently authenticate sources. Each accepts a bounded task and optional user-supplied context and returns a domain-specific work plan, safety boundaries, and limitations. Central Intelligence selects one or more handlers based on the visitor request and combines their outputs.
+The shared contract is `specialist-manifest.json` (version 1.0.0): it defines 16 Python agent identities and maps 15 of them to browser handlers. The Python catalogue and browser runtime both load this file. Politics maps from browser ID `politics` to Python ID `politics_civic`; World Information is explicitly kernel-only in this release. The handlers are implemented in `specialist-agents.js`, registered through `actions-core.js`, and published through `agent-manifest.json`. The `xyfuss_review_supplied_sources` action accepts up to ten visitor-supplied HTTPS source records and excerpts, preserves provenance in an evidence ledger, and proposes cross-source checks. It does not fetch URLs or independently authenticate sources. Each accepts a bounded task and optional user-supplied context and returns a domain-specific work plan, safety boundaries, and limitations. Central Intelligence selects one or more handlers based on the visitor request and combines their outputs.
 
-**Execution boundary:** these are executable, deterministic, read-only specialist handlers, not 13 independent autonomous LLM sessions. They do not independently browse the web, access private accounts, persist memory, contact people, submit applications, make payments, or perform external changes. The opportunity-review actions remain available. The browser front agent uses the visitor-selected model for coordination and explanation; each specialist action performs its own bounded structured planning.
+**Execution boundary:** these are executable, deterministic, read-only specialist handlers, not 15 independent autonomous LLM sessions. They do not independently browse the web, access private accounts, persist memory, contact people, submit applications, make payments, or perform external changes. The opportunity-review actions remain available. The browser front agent uses the visitor-selected model for coordination and explanation; each specialist action performs its own bounded structured planning.
 
 ## Run locally
 
