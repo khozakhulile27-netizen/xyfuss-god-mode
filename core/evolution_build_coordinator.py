@@ -69,6 +69,10 @@ class EvolutionBuildCoordinator:
             raise ValueError("Target file must remain inside the selected project.") from error
         if not target.is_file():
             raise ValueError("Target file must be an existing regular file.")
+        if target.suffix.lower() != ".py":
+            raise ValueError(
+                "The current controlled coding executor verifies Python files only."
+            )
         return project, target, relative.as_posix()
 
     def _validate_test_path(self, project, test_path):
