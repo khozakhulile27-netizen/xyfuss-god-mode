@@ -1,0 +1,5 @@
+# Optional dependencies for local XYFUSS coding-model fine-tuning.
+# Install separately from the lightweight runtime requirements.
+torch>=2.3
+transformers>=4.44,<5
+accelerate>=0.33
