@@ -45,6 +45,12 @@ class OpenAICompatibleCodingProposalProviderTests(unittest.TestCase):
             })
         self.assertEqual(result, expected)
         self.assertIn("Bearer test-key", request.call_args.args[0].headers.values())
+        sent = json.loads(request.call_args.args[0].data.decode("utf-8"))
+        user_message = json.loads(sent["messages"][1]["content"])
+        self.assertEqual(
+            user_message["source_context"],
+            {},
+        )
 
     def test_rejects_non_json_model_output(self):
         payload = {"choices": [{"message": {"content": "not json"}}]}
