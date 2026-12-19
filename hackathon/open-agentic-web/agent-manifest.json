@@ -100,5 +100,11 @@
       "xyfuss_agent_memory_learning",
       "xyfuss_agent_opportunity_verification"
     ]
+  },
+  "specialist_manifest": {
+    "path": "./specialist-manifest.json",
+    "version": "1.0.0",
+    "python_specialists": 16,
+    "browser_specialists": 15
   }
 }
