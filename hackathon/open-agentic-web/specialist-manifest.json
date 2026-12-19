@@ -77,16 +77,39 @@
         },
         "output_schema": {
           "type": "object",
-          "required": [
-            "ok",
-            "agent_id",
-            "agent_name",
-            "domain",
-            "execution_mode",
-            "status",
-            "output",
-            "safety_boundaries",
-            "limitations"
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "agent_name",
+                "domain",
+                "execution_mode",
+                "status",
+                "output",
+                "safety_boundaries",
+                "limitations"
+              ],
+              "properties": {
+                "ok": {
+                  "const": true
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "error"
+              ],
+              "properties": {
+                "ok": {
+                  "const": false
+                }
+              }
+            }
           ],
           "additionalProperties": true
         }
@@ -155,16 +178,39 @@
         },
         "output_schema": {
           "type": "object",
-          "required": [
-            "ok",
-            "agent_id",
-            "agent_name",
-            "domain",
-            "execution_mode",
-            "status",
-            "output",
-            "safety_boundaries",
-            "limitations"
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "agent_name",
+                "domain",
+                "execution_mode",
+                "status",
+                "output",
+                "safety_boundaries",
+                "limitations"
+              ],
+              "properties": {
+                "ok": {
+                  "const": true
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "error"
+              ],
+              "properties": {
+                "ok": {
+                  "const": false
+                }
+              }
+            }
           ],
           "additionalProperties": true
         }
@@ -232,16 +278,39 @@
         },
         "output_schema": {
           "type": "object",
-          "required": [
-            "ok",
-            "agent_id",
-            "agent_name",
-            "domain",
-            "execution_mode",
-            "status",
-            "output",
-            "safety_boundaries",
-            "limitations"
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "agent_name",
+                "domain",
+                "execution_mode",
+                "status",
+                "output",
+                "safety_boundaries",
+                "limitations"
+              ],
+              "properties": {
+                "ok": {
+                  "const": true
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "error"
+              ],
+              "properties": {
+                "ok": {
+                  "const": false
+                }
+              }
+            }
           ],
           "additionalProperties": true
         }
@@ -310,16 +379,39 @@
         },
         "output_schema": {
           "type": "object",
-          "required": [
-            "ok",
-            "agent_id",
-            "agent_name",
-            "domain",
-            "execution_mode",
-            "status",
-            "output",
-            "safety_boundaries",
-            "limitations"
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "agent_name",
+                "domain",
+                "execution_mode",
+                "status",
+                "output",
+                "safety_boundaries",
+                "limitations"
+              ],
+              "properties": {
+                "ok": {
+                  "const": true
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "error"
+              ],
+              "properties": {
+                "ok": {
+                  "const": false
+                }
+              }
+            }
           ],
           "additionalProperties": true
         }
@@ -387,16 +479,39 @@
         },
         "output_schema": {
           "type": "object",
-          "required": [
-            "ok",
-            "agent_id",
-            "agent_name",
-            "domain",
-            "execution_mode",
-            "status",
-            "output",
-            "safety_boundaries",
-            "limitations"
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "agent_name",
+                "domain",
+                "execution_mode",
+                "status",
+                "output",
+                "safety_boundaries",
+                "limitations"
+              ],
+              "properties": {
+                "ok": {
+                  "const": true
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "error"
+              ],
+              "properties": {
+                "ok": {
+                  "const": false
+                }
+              }
+            }
           ],
           "additionalProperties": true
         }
@@ -465,16 +580,39 @@
         },
         "output_schema": {
           "type": "object",
-          "required": [
-            "ok",
-            "agent_id",
-            "agent_name",
-            "domain",
-            "execution_mode",
-            "status",
-            "output",
-            "safety_boundaries",
-            "limitations"
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "agent_name",
+                "domain",
+                "execution_mode",
+                "status",
+                "output",
+                "safety_boundaries",
+                "limitations"
+              ],
+              "properties": {
+                "ok": {
+                  "const": true
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "error"
+              ],
+              "properties": {
+                "ok": {
+                  "const": false
+                }
+              }
+            }
           ],
           "additionalProperties": true
         }
@@ -543,16 +681,39 @@
         },
         "output_schema": {
           "type": "object",
-          "required": [
-            "ok",
-            "agent_id",
-            "agent_name",
-            "domain",
-            "execution_mode",
-            "status",
-            "output",
-            "safety_boundaries",
-            "limitations"
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "agent_name",
+                "domain",
+                "execution_mode",
+                "status",
+                "output",
+                "safety_boundaries",
+                "limitations"
+              ],
+              "properties": {
+                "ok": {
+                  "const": true
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "error"
+              ],
+              "properties": {
+                "ok": {
+                  "const": false
+                }
+              }
+            }
           ],
           "additionalProperties": true
         }
@@ -622,16 +783,39 @@
         },
         "output_schema": {
           "type": "object",
-          "required": [
-            "ok",
-            "agent_id",
-            "agent_name",
-            "domain",
-            "execution_mode",
-            "status",
-            "output",
-            "safety_boundaries",
-            "limitations"
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "agent_name",
+                "domain",
+                "execution_mode",
+                "status",
+                "output",
+                "safety_boundaries",
+                "limitations"
+              ],
+              "properties": {
+                "ok": {
+                  "const": true
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "error"
+              ],
+              "properties": {
+                "ok": {
+                  "const": false
+                }
+              }
+            }
           ],
           "additionalProperties": true
         }
@@ -701,16 +885,39 @@
         },
         "output_schema": {
           "type": "object",
-          "required": [
-            "ok",
-            "agent_id",
-            "agent_name",
-            "domain",
-            "execution_mode",
-            "status",
-            "output",
-            "safety_boundaries",
-            "limitations"
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "agent_name",
+                "domain",
+                "execution_mode",
+                "status",
+                "output",
+                "safety_boundaries",
+                "limitations"
+              ],
+              "properties": {
+                "ok": {
+                  "const": true
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "error"
+              ],
+              "properties": {
+                "ok": {
+                  "const": false
+                }
+              }
+            }
           ],
           "additionalProperties": true
         }
@@ -779,16 +986,39 @@
         },
         "output_schema": {
           "type": "object",
-          "required": [
-            "ok",
-            "agent_id",
-            "agent_name",
-            "domain",
-            "execution_mode",
-            "status",
-            "output",
-            "safety_boundaries",
-            "limitations"
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "agent_name",
+                "domain",
+                "execution_mode",
+                "status",
+                "output",
+                "safety_boundaries",
+                "limitations"
+              ],
+              "properties": {
+                "ok": {
+                  "const": true
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "error"
+              ],
+              "properties": {
+                "ok": {
+                  "const": false
+                }
+              }
+            }
           ],
           "additionalProperties": true
         }
@@ -856,16 +1086,39 @@
         },
         "output_schema": {
           "type": "object",
-          "required": [
-            "ok",
-            "agent_id",
-            "agent_name",
-            "domain",
-            "execution_mode",
-            "status",
-            "output",
-            "safety_boundaries",
-            "limitations"
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "agent_name",
+                "domain",
+                "execution_mode",
+                "status",
+                "output",
+                "safety_boundaries",
+                "limitations"
+              ],
+              "properties": {
+                "ok": {
+                  "const": true
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "error"
+              ],
+              "properties": {
+                "ok": {
+                  "const": false
+                }
+              }
+            }
           ],
           "additionalProperties": true
         }
@@ -933,16 +1186,39 @@
         },
         "output_schema": {
           "type": "object",
-          "required": [
-            "ok",
-            "agent_id",
-            "agent_name",
-            "domain",
-            "execution_mode",
-            "status",
-            "output",
-            "safety_boundaries",
-            "limitations"
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "agent_name",
+                "domain",
+                "execution_mode",
+                "status",
+                "output",
+                "safety_boundaries",
+                "limitations"
+              ],
+              "properties": {
+                "ok": {
+                  "const": true
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "error"
+              ],
+              "properties": {
+                "ok": {
+                  "const": false
+                }
+              }
+            }
           ],
           "additionalProperties": true
         }
@@ -1011,16 +1287,39 @@
         },
         "output_schema": {
           "type": "object",
-          "required": [
-            "ok",
-            "agent_id",
-            "agent_name",
-            "domain",
-            "execution_mode",
-            "status",
-            "output",
-            "safety_boundaries",
-            "limitations"
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "agent_name",
+                "domain",
+                "execution_mode",
+                "status",
+                "output",
+                "safety_boundaries",
+                "limitations"
+              ],
+              "properties": {
+                "ok": {
+                  "const": true
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "error"
+              ],
+              "properties": {
+                "ok": {
+                  "const": false
+                }
+              }
+            }
           ],
           "additionalProperties": true
         }
@@ -1090,16 +1389,39 @@
         },
         "output_schema": {
           "type": "object",
-          "required": [
-            "ok",
-            "agent_id",
-            "agent_name",
-            "domain",
-            "execution_mode",
-            "status",
-            "output",
-            "safety_boundaries",
-            "limitations"
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "agent_name",
+                "domain",
+                "execution_mode",
+                "status",
+                "output",
+                "safety_boundaries",
+                "limitations"
+              ],
+              "properties": {
+                "ok": {
+                  "const": true
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "error"
+              ],
+              "properties": {
+                "ok": {
+                  "const": false
+                }
+              }
+            }
           ],
           "additionalProperties": true
         }
@@ -1170,16 +1492,39 @@
         },
         "output_schema": {
           "type": "object",
-          "required": [
-            "ok",
-            "agent_id",
-            "agent_name",
-            "domain",
-            "execution_mode",
-            "status",
-            "output",
-            "safety_boundaries",
-            "limitations"
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "agent_name",
+                "domain",
+                "execution_mode",
+                "status",
+                "output",
+                "safety_boundaries",
+                "limitations"
+              ],
+              "properties": {
+                "ok": {
+                  "const": true
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "ok",
+                "agent_id",
+                "error"
+              ],
+              "properties": {
+                "ok": {
+                  "const": false
+                }
+              }
+            }
           ],
           "additionalProperties": true
         }
