@@ -15,6 +15,7 @@ from core.event_bus import EventBus
 from core.memory import Memory
 from core.project_tracker import ProjectTracker
 from core.project_registry import ProjectRegistry
+from core.project_workspace_manager import ProjectWorkspaceManager
 from core.guardian import Guardian
 from core.backup_manager import BackupManager
 from core.audit_log import AuditLog
@@ -218,6 +219,20 @@ class XyfussKernel:
         self.registry.register(
             "project_registry",
             self.project_registry
+        )
+
+        # -------------------------------------------------
+        # ISOLATED USER-BUILD PROJECT WORKSPACES
+        # -------------------------------------------------
+
+        self.project_workspace_manager = ProjectWorkspaceManager(
+            root_path="data/user_projects",
+            audit_log=self.audit_log,
+        )
+
+        self.registry.register(
+            "project_workspace_manager",
+            self.project_workspace_manager
         )
 
         # -------------------------------------------------
