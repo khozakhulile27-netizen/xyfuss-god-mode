@@ -120,19 +120,6 @@ class CodingWorkExecutor:
             self.last_execution = result
             return result
 
-        if target_file is None or old_text is None or new_text is None:
-            raise ValueError(
-                "Approved coding execution requires target_file, "
-                "old_text, and new_text."
-            )
-
-        target_file = self._validate_project_relative_path(
-            project, target_file, "Target file", expected_type="file"
-        )
-        test_path = self._validate_project_relative_path(
-            project, test_path, "Test path", expected_type="file_or_directory"
-        )
-
         approval_id = (
             approval.get("approval_id")
             if isinstance(approval, dict)
@@ -158,6 +145,19 @@ class CodingWorkExecutor:
             }
             self.last_execution = result
             return result
+
+        if target_file is None or old_text is None or new_text is None:
+            raise ValueError(
+                "Approved coding execution requires target_file, "
+                "old_text, and new_text."
+            )
+
+        target_file = self._validate_project_relative_path(
+            project, target_file, "Target file", expected_type="file"
+        )
+        test_path = self._validate_project_relative_path(
+            project, test_path, "Test path", expected_type="file_or_directory"
+        )
 
         approval_record = self.approval_service.get(approval_id)
         expected_scope = str(project) + ":" + str(target_file)
