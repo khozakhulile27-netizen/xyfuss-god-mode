@@ -111,13 +111,13 @@ A generated project is not "working" until the relevant build and acceptance che
 ## Implementation progress
 
 - [x] Step 1 foundation: isolated User-Build project workspace manager, unique project IDs, per-project metadata, customer-scoped list/read operations, archive without deletion, audit events, and kernel service registration.
-- [ ] Project Intake and structured project blueprints.
+- [x] Project Intake and structured project blueprints: owner-scoped, validated project brief, requirements, acceptance criteria, milestones, constraints, audit event, and kernel registration. Planning only; no source generation or execution.
 - [ ] Safe multi-file change engine with rollback.
 - [ ] First web-app scaffold and repeatable build/test runner.
 - [ ] Constrained runtime and preview lifecycle.
 - [ ] Iterative diagnosis and repair.
 - [ ] Downloadable delivery and deployment handoff.
 
-The workspace manager provisions directories only. It does not yet authenticate customer identities itself; callers must pass a customer ID established by the authenticated application layer. It does not execute code, provide a live preview, or deploy applications.
+The workspace manager provisions directories only. The Project Intake service stores a validated, owner-scoped blueprint in each active project workspace. Neither service authenticates customer identities itself; callers must pass a customer ID established by the authenticated application layer. Intake does not generate source code, execute code, provide a live preview, or deploy applications.
 
 The repository still does **not** provide the complete Replit-like user experience: no general multi-file app builder, isolated customer runtime, live preview service, or production deployment platform is claimed. This document distinguishes implemented foundations from planned capabilities.
