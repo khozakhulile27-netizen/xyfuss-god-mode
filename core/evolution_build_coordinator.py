@@ -53,9 +53,15 @@ class EvolutionBuildCoordinator:
         if not project.is_dir():
             raise ValueError("Project path must be an existing directory.")
 
-        unresolved_target = project / target_file
-        if unresolved_target.is_symlink():
-            raise ValueError("Symbolic-link targets are not permitted.")
+        requested_target = Path(target_file)
+        if requested_target.is_absolute():
+            raise ValueError("Target file must be relative to the selected project.")
+        unresolved_target = project / requested_target
+        cursor = unresolved_target
+        while cursor != project:
+            if cursor.is_symlink():
+                raise ValueError("Symbolic-link paths are not permitted.")
+            cursor = cursor.parent
         target = unresolved_target.resolve()
         try:
             relative = target.relative_to(project)
@@ -110,6 +116,7 @@ class EvolutionBuildCoordinator:
 
         old_hash = self._sha256(old_text)
         new_hash = self._sha256(new_text)
+        target_hash = self._sha256(current)
         plan_id = "evolution-" + str(recommendation_id)
         scope = str(project) + ":" + relative_target
         approval = self.approval_service.create_request(
@@ -124,6 +131,7 @@ class EvolutionBuildCoordinator:
                 "target_file": relative_target,
                 "old_text_sha256": old_hash,
                 "new_text_sha256": new_hash,
+                "target_content_sha256": target_hash,
                 "test_path": test_path,
             },
         )
@@ -138,6 +146,7 @@ class EvolutionBuildCoordinator:
             "new_text": new_text,
             "old_text_sha256": old_hash,
             "new_text_sha256": new_hash,
+            "target_content_sha256": target_hash,
             "test_path": test_path,
             "scope": scope,
             "opportunity_id": plan_id,
@@ -200,6 +209,7 @@ class EvolutionBuildCoordinator:
             or metadata.get("target_file") != proposal["target_file"]
             or metadata.get("old_text_sha256") != proposal["old_text_sha256"]
             or metadata.get("new_text_sha256") != proposal["new_text_sha256"]
+            or metadata.get("target_content_sha256") != proposal["target_content_sha256"]
         ):
             return {
                 "status": "BLOCKED",
@@ -211,7 +221,10 @@ class EvolutionBuildCoordinator:
             proposal["project_path"], proposal["target_file"]
         )
         current = target.read_text(encoding="utf-8")
-        if current.count(proposal["old_text"]) != 1:
+        if (
+            self._sha256(current) != proposal["target_content_sha256"]
+            or current.count(proposal["old_text"]) != 1
+        ):
             return {
                 "status": "STALE_PROPOSAL",
                 "execution": False,
