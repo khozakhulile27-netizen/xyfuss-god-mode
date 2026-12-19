@@ -1,4 +1,4 @@
-"""First operational handlers for the ten remaining XYFUSS specialists.
+"""First operational handlers for the twelve additional XYFUSS specialists.
 
 These agents provide bounded, read-only analysis. Public-search specialists use
 only the configured provider and preserve result URLs; they never claim that
@@ -350,3 +350,102 @@ class OpportunityVerificationAgent(DomainSpecialistAgent):
         findings[0]["warning"] = "Search-result presence is not proof that an opportunity is genuine."
         limitations.append("No definitive fraud or legitimacy determination is made from search results alone.")
         return findings, sources, limitations, risks
+
+
+class MarketingAgent(DomainSpecialistAgent):
+    """Create an evidence-aware marketing plan without publishing or spending."""
+
+    agent_id, label = "marketing", "Marketing Agent"
+
+    def analyse(self, question, context):
+        campaign = context.get("campaign_context", {})
+        if not isinstance(campaign, dict):
+            campaign = {}
+        fields = ("product_or_service", "target_audience", "value_proposition",
+                  "campaign_objective", "budget", "geography")
+        supplied = {
+            key: _clean(campaign.get(key), 500)
+            for key in fields
+            if campaign.get(key) is not None
+        }
+        channels = campaign.get("channels", [])
+        if not isinstance(channels, list):
+            channels = []
+        channels = [_clean(item, 100) for item in channels[:10] if isinstance(item, str)]
+        findings = [{
+            "marketing_goal": question,
+            "campaign_context_supplied": supplied,
+            "channels_supplied": channels,
+            "planning_framework": [
+                "Define one measurable campaign objective and the audience it serves.",
+                "State a specific value proposition that can be supported by evidence.",
+                "Choose channels based on audience access, cost, and the ability to measure results.",
+                "Prepare a small test, compare results, and revise before increasing spend.",
+            ],
+            "measurement_plan": [
+                "Track reach and qualified visits.",
+                "Track enquiries, conversion rate, and cost per acquired customer where spend is used.",
+                "Compare revenue with fulfilment, platform, advertising, and payment costs.",
+            ],
+            "execution_status": "planning_only",
+            "external_action_performed": False,
+        }]
+        limitations = [
+            "No advertisement was created, published, or paid for by this handler.",
+            "No sales, reach, or revenue outcome is guaranteed.",
+            "Claims, pricing, product availability, and audience assumptions must be checked before publication.",
+        ]
+        if not supplied and not channels:
+            limitations.append("Supply product, audience, offer, objective, and budget details for a tailored campaign plan.")
+        return findings, [], limitations, []
+
+
+class CustomerSupportAgent(DomainSpecialistAgent):
+    """Structure customer-support triage and draft safe response guidance."""
+
+    agent_id, label = "customer_support", "Customer Support Agent"
+
+    def analyse(self, question, context):
+        support = context.get("support_context", {})
+        if not isinstance(support, dict):
+            support = {}
+        allowed = ("product_or_service", "issue_type", "order_reference",
+                   "order_status", "customer_message", "support_channel")
+        supplied = {
+            key: _clean(support.get(key), 500)
+            for key in allowed
+            if support.get(key) is not None
+        }
+        issue = (supplied.get("issue_type", "") + " " +
+                 supplied.get("customer_message", "")).lower()
+        if any(term in issue for term in ("refund", "return", "cancel")):
+            category = "refund_or_return_review"
+        elif any(term in issue for term in ("delivery", "shipping", "late", "tracking")):
+            category = "delivery_or_tracking_review"
+        elif any(term in issue for term in ("payment", "charged", "billing", "transaction")):
+            category = "payment_query_review"
+        elif any(term in issue for term in ("damaged", "broken", "fault", "defect")):
+            category = "product_quality_review"
+        else:
+            category = "general_support_triage"
+        findings = [{
+            "support_request": question,
+            "customer_context_supplied": supplied,
+            "suggested_category": category,
+            "triage_steps": [
+                "Acknowledge the concern and restate the issue without making unsupported promises.",
+                "Check the order or service record through an authorised support system.",
+                "Apply the published policy and explain the next step and expected response time.",
+                "Escalate unresolved, safety-related, or disputed payment issues to an authorised human.",
+            ],
+            "response_guidance": "Thank you for contacting us. We understand your concern. We will review the details against the relevant order and policy, then update you with the next step. Please do not send passwords, PINs, CVVs, or one-time codes.",
+            "external_action_performed": False,
+        }]
+        limitations = [
+            "No customer account, order system, inbox, or payment provider was accessed.",
+            "No message was sent and no refund, cancellation, or account change was performed.",
+            "Confirm the applicable policy and transaction facts before promising an outcome.",
+        ]
+        if not supplied:
+            limitations.append("Provide only the minimum non-sensitive issue details needed for a useful triage plan.")
+        return findings, [], limitations, []
