@@ -125,6 +125,8 @@ from core.specialist_agents import (
     PaymentRevenueAgent,
     MemoryLearningAgent,
     OpportunityVerificationAgent,
+    MarketingAgent,
+    CustomerSupportAgent,
 )
 
 
@@ -1957,7 +1959,7 @@ class XyfussKernel:
         # SPECIALIST AGENTS / CENTRAL INTELLIGENCE DISPATCH
         # -------------------------------------------------
 
-        # Activate all fourteen specialist handlers. Public-search agents
+        # Activate fifteen domain specialists plus the cross-domain information agent. Public-search agents
         # share the configured provider but retain independent domain prompts.
         self.agent_registry = build_default_agent_registry()
         self.agent_coordinator = AgentCoordinator(
@@ -1992,6 +1994,8 @@ class XyfussKernel:
             "payment_revenue": PaymentRevenueAgent(),
             "memory_learning": MemoryLearningAgent(),
             "opportunity_verification": OpportunityVerificationAgent(self.searxng_search_provider),
+            "marketing": MarketingAgent(),
+            "customer_support": CustomerSupportAgent(),
         }
         active_agents = {
             "talent": self.talent_agent,
