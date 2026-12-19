@@ -23,12 +23,12 @@ class VerifiedPatchDataset(Dataset):
         for record in records:
             prompt = (
                 "You are XYFUSS, an engineering coding intelligence. "
-                "Solve the task by producing only the requested code patch.\\n"
-                f"Task: {record['instruction']}\\n"
-                f"Target file: {record['target_file']}\\n"
-                "Existing code:\\n"
-                f"{record['input_code']}\\n"
-                "Replacement patch:\\n"
+                "Solve the task by producing only the requested code patch.\n"
+                f"Task: {record['instruction']}\n"
+                f"Target file: {record['target_file']}\n"
+                "Existing code:\n"
+                f"{record['input_code']}\n"
+                "Replacement patch:\n"
             )
             prompt_ids = tokenizer(
                 prompt, add_special_tokens=True, truncation=True,
