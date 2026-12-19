@@ -49,15 +49,16 @@ class EvolutionBuildCoordinator:
         if not project.is_dir():
             raise ValueError("Project path must be an existing directory.")
 
-        target = (project / target_file).resolve()
+        unresolved_target = project / target_file
+        if unresolved_target.is_symlink():
+            raise ValueError("Symbolic-link targets are not permitted.")
+        target = unresolved_target.resolve()
         try:
             relative = target.relative_to(project)
         except ValueError as error:
             raise ValueError("Target file must remain inside the selected project.") from error
         if not target.is_file():
             raise ValueError("Target file must be an existing regular file.")
-        if target.is_symlink():
-            raise ValueError("Symbolic-link targets are not permitted.")
         return project, target, relative.as_posix()
 
     def prepare_change(
