@@ -141,12 +141,18 @@ class CodingWorkExecutor:
         verification = orchestrator.verify_python_file(target_file)
 
         if not verification.get("success", False):
+            repair_verification = orchestrator.verify_repair({
+                "success": False,
+                "reason": "Python compilation verification failed.",
+                "evidence": verification,
+            })
             result = {
                 "status": "COMPLETED_WITH_VERIFICATION_FAILURE",
                 "execution": True,
                 "project_path": str(project),
                 "repair": repair,
                 "verification": verification,
+                "repair_verification": repair_verification,
                 "test_path": test_path,
                 "tests": None,
                 "evidence_evaluation": None,
@@ -172,6 +178,13 @@ class CodingWorkExecutor:
             "evidence": tests,
             "evaluation": evidence_evaluation,
         }
+        repair_verification = orchestrator.verify_repair({
+            "success": bool(
+                verification_record["success"]
+                and verification_record["problem_resolved"]
+            ),
+            "evidence": verification_record,
+        })
 
         learning = orchestrator.learn_verified_solution(
             problem=str(problem),
@@ -206,6 +219,7 @@ class CodingWorkExecutor:
             "tests": tests,
             "evidence_evaluation": evidence_evaluation,
             "verification_record": verification_record,
+            "repair_verification": repair_verification,
             "learning": learning,
             "test_path": test_path,
         }
