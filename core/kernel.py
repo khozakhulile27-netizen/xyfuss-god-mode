@@ -1008,6 +1008,7 @@ class XyfussKernel:
             coding_work_executor=self.coding_work_executor,
             approval_service=self.approval_service,
             audit_log=self.audit_log,
+            service_registry=self.registry,
         )
         self.registry.register(
             "evolution_build_coordinator",
