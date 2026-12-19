@@ -114,3 +114,28 @@ test("central intelligence uses task context to route relevant specialists", () 
   const result = runCentralIntelligence("Create a practical plan for an online store", "Budget: R500. Required: advertising strategy. Required: customer support workflow. Required: payment monitoring.");
   for (const id of ["cash", "marketing", "customer_support", "payment_revenue"]) assert.ok(result.delegated_agents.includes("xyfuss_agent_" + id), id);
 });
+
+
+import SPECIALIST_MANIFEST from "../specialist-manifest.json" with { type: "json" };
+
+test("the browser specialist handlers are generated from the shared versioned manifest", () => {
+  assert.equal(SPECIALIST_MANIFEST.manifest_id, "xyfuss-specialist-contract");
+  assert.equal(SPECIALIST_MANIFEST.manifest_version, "1.0.0");
+  assert.equal(SPECIALIST_MANIFEST.counts.python_agents, 16);
+  assert.equal(SPECIALIST_MANIFEST.counts.browser_agents, 15);
+
+  const browserIds = SPECIALIST_MANIFEST.specialists
+    .filter(item => item.browser.enabled)
+    .map(item => item.browser.agent_id);
+  const runtimeIds = specialistAgentDefinitions().map(item => item.agent_id);
+  assert.deepEqual(runtimeIds, browserIds);
+  assert.equal(new Set(browserIds).size, browserIds.length);
+
+  const worldInformation = SPECIALIST_MANIFEST.specialists.find(item => item.id === "world_information");
+  assert.equal(worldInformation.python.agent_id, "world_information");
+  assert.equal(worldInformation.browser.enabled, false);
+
+  const politics = SPECIALIST_MANIFEST.specialists.find(item => item.browser.agent_id === "politics");
+  assert.equal(politics.python.agent_id, "politics_civic");
+  assert.equal(politics.browser.effect, "read");
+});
