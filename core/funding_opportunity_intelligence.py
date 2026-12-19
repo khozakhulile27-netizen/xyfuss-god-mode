@@ -143,7 +143,10 @@ class FundingOpportunityIntelligence:
 
         if not isinstance(eligible_countries, list) or not eligible_countries:
             unknowns.append("eligible_countries")
-        elif cls._normal(profile.get("country")) not in {
+        elif not (
+            {"global", "worldwide", "international"}
+            & {cls._normal(value) for value in eligible_countries}
+        ) and cls._normal(profile.get("country")) not in {
             cls._normal(value) for value in eligible_countries
         }:
             reasons.append("applicant_country_not_eligible")
@@ -183,13 +186,12 @@ class FundingOpportunityIntelligence:
 
         geography = opportunity.get("geographic_scope")
         country = cls._normal(profile.get("country"))
-        geography_match = (
-            isinstance(geography, list)
-            and country in {cls._normal(x) for x in geography}
-        ) or (
-            isinstance(geography, str)
-            and cls._normal(geography) in {"global", "worldwide", "international"}
-        )
+        geography_values = {cls._normal(x) for x in geography} if isinstance(
+            geography, list
+        ) else {cls._normal(geography)}
+        geography_match = bool(
+            {"global", "worldwide", "international"} & geography_values
+        ) or country in geography_values
 
         return {
             "sector_fit": 35 if sector_match else 0,
