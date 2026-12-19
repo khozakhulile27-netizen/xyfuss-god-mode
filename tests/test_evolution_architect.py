@@ -8,7 +8,7 @@ from core.evolution_architect import EvolutionArchitect
 class FakeRepositoryIntelligence:
     def analyze(self, project_path):
         return {
-            "scan": {"python_files": 4, "test_files": 1},
+            "scan": {"python_modules": 4, "test_files": 1},
             "architecture": {"core": ["core/app.py"]},
             "entry_points": [{"path": "app.py"}],
         }
