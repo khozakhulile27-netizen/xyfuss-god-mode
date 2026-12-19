@@ -26,6 +26,14 @@ class FakeOrchestrator:
     def solve(self, problem):
         return {
             "status": "SUCCESS",
+            "problem_solver_result": {
+                "status": "SUCCESS",
+                "repair_plan": {
+                    "planning": {
+                        "status": "planned",
+                    }
+                },
+            },
             "problem": {
                 "problem": {
                     "description": problem,
