@@ -264,7 +264,7 @@ class TestCodingWorkExecutor(unittest.TestCase):
 
     def test_rejects_symlink_target_path(self):
         other = self.project / "other.py"
-        other.write_text("VALUE = 1\\n", encoding="utf-8")
+        other.write_text("VALUE = 1\n", encoding="utf-8")
         link = self.project / "linked.py"
         link.symlink_to(other)
         with self.assertRaises(ValueError):
@@ -312,7 +312,7 @@ class TestCodingWorkExecutor(unittest.TestCase):
         self.assertTrue(result["training_example"]["recorded"])
         self.assertTrue(self.training_dataset_path.is_file())
         self.assertEqual(
-            self.training_dataset_path.read_text(encoding="utf-8").count("\\n"),
+            self.training_dataset_path.read_text(encoding="utf-8").count("\n"),
             1,
         )
 
