@@ -624,6 +624,7 @@ class XyfussKernel:
         self.coding_work_executor = CodingWorkExecutor(
             workspace_path="data/runtime_workspace",
             memory_path="data/memory.json",
+            approval_service=self.approval_service,
         )
         self.registry.register(
             "coding_work_executor",
