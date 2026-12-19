@@ -108,6 +108,16 @@ A generated project is not "working" until the relevant build and acceptance che
 8. Connect the local XYFUSS coding model as a proposal provider; retain verification and approval gates.
 9. Expand supported stacks only when each has a reproducible test and runtime profile.
 
-## Current implementation boundary
+## Implementation progress
 
-The repository currently has early controlled Python-file repair and verified-patch training infrastructure. It does **not** yet provide the complete Replit-like user experience: no general multi-file app builder, isolated customer runtime, live preview service, or production deployment platform is claimed by this document. This specification is the target architecture, not a statement that those features already exist.
+- [x] Step 1 foundation: isolated User-Build project workspace manager, unique project IDs, per-project metadata, customer-scoped list/read operations, archive without deletion, audit events, and kernel service registration.
+- [ ] Project Intake and structured project blueprints.
+- [ ] Safe multi-file change engine with rollback.
+- [ ] First web-app scaffold and repeatable build/test runner.
+- [ ] Constrained runtime and preview lifecycle.
+- [ ] Iterative diagnosis and repair.
+- [ ] Downloadable delivery and deployment handoff.
+
+The workspace manager provisions directories only. It does not yet authenticate customer identities itself; callers must pass a customer ID established by the authenticated application layer. It does not execute code, provide a live preview, or deploy applications.
+
+The repository still does **not** provide the complete Replit-like user experience: no general multi-file app builder, isolated customer runtime, live preview service, or production deployment platform is claimed. This document distinguishes implemented foundations from planned capabilities.
