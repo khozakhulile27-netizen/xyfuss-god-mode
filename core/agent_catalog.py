@@ -54,7 +54,7 @@ def list_default_agent_definitions():
             continue
         definitions.append({
             "agent_id": python["agent_id"],
-            "name": item["name"],
+            "name": python["name"],
             "description": python["description"],
             "input_schema": deepcopy(python["input_schema"]),
             "output_schema": deepcopy(python["output_schema"]),
