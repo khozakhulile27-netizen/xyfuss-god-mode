@@ -191,6 +191,32 @@ class EvolutionBuildCoordinatorTests(unittest.TestCase):
                 test_path="../outside-tests",
             )
 
+
+    def test_approval_is_bound_to_full_target_snapshot(self):
+        result = self.prepare()
+        self.coordinator.decide(result["approval_token"], "accept")
+        self.target.write_text("VALUE = 1\\n# unrelated edit\\n", encoding="utf-8")
+        execution = self.coordinator.execute_approved_change(
+            result["approval_id"]
+        )
+        self.assertEqual(execution["status"], "STALE_PROPOSAL")
+        self.assertEqual(len(self.executor.calls), 0)
+
+    def test_symlink_target_is_rejected(self):
+        other = self.project / "other.py"
+        other.write_text("VALUE = 1\\n", encoding="utf-8")
+        link = self.project / "linked.py"
+        link.symlink_to(other)
+        with self.assertRaises(ValueError):
+            self.coordinator.prepare_change(
+                recommendation_id="security-policy",
+                problem="Change something safely.",
+                project_path=str(self.project),
+                target_file="linked.py",
+                old_text="VALUE = 1",
+                new_text="VALUE = 2",
+            )
+
     def test_unknown_recommendation_is_rejected(self):
         with self.assertRaises(ValueError):
             self.coordinator.prepare_change(
