@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from core.intelligence_orchestrator import IntelligenceOrchestrator
+from core.coding_training_data import CodingTrainingDataset
 
 
 class CodingWorkExecutor:
@@ -22,10 +23,12 @@ class CodingWorkExecutor:
         workspace_path="data/runtime_workspace",
         memory_path="data/memory.json",
         approval_service=None,
+        training_dataset_path=None,
     ):
         self.workspace_path = Path(workspace_path).resolve()
         self.memory_path = memory_path
         self.approval_service = approval_service
+        self.training_dataset = CodingTrainingDataset(training_dataset_path)
         self.last_execution = None
 
     def _resolve_workspace(self, project_path):
@@ -314,6 +317,26 @@ class CodingWorkExecutor:
             verification=verification_record,
         )
 
+        training_example = {"recorded": False, "reason": "verification_not_eligible"}
+        if (
+            verification_record["success"]
+            and verification_record["problem_resolved"]
+            and verification_record["learnable"]
+            and isinstance(learning, dict)
+            and learning.get("learned") is True
+        ):
+            training_example = self.training_dataset.record_verified_patch(
+                problem=str(problem),
+                target_file=target_file,
+                old_text=old_text,
+                new_text=new_text,
+                verification=verification_record,
+                evidence_summary=(
+                    "Compilation passed; project tests passed; evidence evaluator "
+                    "classified the resolved problem as learnable."
+                ),
+            )
+
         if verification_record["success"] and verification_record["problem_resolved"]:
             status = "COMPLETED_VERIFIED"
         elif verification_record["success"]:
@@ -332,6 +355,7 @@ class CodingWorkExecutor:
             "verification_record": verification_record,
             "repair_verification": repair_verification,
             "learning": learning,
+            "training_example": training_example,
             "test_path": test_path,
         }
 
