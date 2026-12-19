@@ -37,6 +37,7 @@ def setup_runner(tmp_path, **kwargs):
     def fake_run(command, **options):
         calls.append((command, options))
         return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+    fake_run.calls = calls
 
     processes = []
 
@@ -65,6 +66,7 @@ def test_container_command_has_strict_isolation_flags(tmp_path):
     assert "--cpus=1.0" in command
     assert "--pids-limit=128" in command
     assert "--pull=never" in command
+    assert "--user=" + str(__import__("os").getuid()) + ":" + str(__import__("os").getgid()) in command
     assert "type=bind,src=" + str(root) + ",dst=/workspace,rw" in command
 
 
@@ -120,7 +122,8 @@ def test_timeout_kills_container_and_cli(tmp_path, monkeypatch):
     monkeypatch.setattr("core.isolated_project_runner.subprocess.run", fake_run)
     result = runner.run(project["project_id"], "owner-1", ["python", "-c", "pass"])
     assert result["timed_out"] is True
-    assert any(call[0][1] == "kill" for call in fake_run.calls) if hasattr(fake_run, "calls") else True
+    assert any(call[0][1] == "kill" for call in fake_run.calls)
+    assert any(call[0][1] == "rm" for call in fake_run.calls)
 
 
 def test_timeout_range_is_enforced(tmp_path):
