@@ -143,8 +143,9 @@ test("the browser specialist handlers are generated from the shared versioned ma
 test("the shared manifest declares a structured output schema for every browser handler", () => {
   for (const agent of SPECIALIST_MANIFEST.specialists.filter(item => item.browser.enabled)) {
     assert.equal(agent.browser.output_schema.type, "object", agent.id);
-    for (const key of ["ok", "agent_id", "status", "output", "safety_boundaries", "limitations"]) {
-      assert.ok(agent.browser.output_schema.required.includes(key), agent.id + ": " + key);
-    }
+    const success = agent.browser.output_schema.oneOf.find(branch => branch.properties.ok.const === true);
+    const failure = agent.browser.output_schema.oneOf.find(branch => branch.properties.ok.const === false);
+    for (const key of ["ok", "agent_id", "status", "output", "safety_boundaries", "limitations"]) assert.ok(success.required.includes(key), agent.id + ": " + key);
+    for (const key of ["ok", "agent_id", "error"]) assert.ok(failure.required.includes(key), agent.id + ": " + key);
   }
 });
