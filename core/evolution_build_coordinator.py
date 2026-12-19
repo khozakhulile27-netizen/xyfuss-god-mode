@@ -98,6 +98,55 @@ class EvolutionBuildCoordinator:
             raise ValueError("Test path must be a file or directory.")
         return relative.as_posix()
 
+    @staticmethod
+    def _collect_source_context(project_path, max_files=16, max_total_chars=40000):
+        """Read a small, deterministic set of safe Python files for proposal grounding.
+
+        This deliberately excludes hidden/configuration files, generated folders,
+        symlinks, and filenames that commonly contain credentials. It is context
+        for a proposal only; the provider still cannot write or execute anything.
+        """
+        ignored_dirs = {
+            ".git", ".venv", "venv", "__pycache__", "node_modules",
+            ".pytest_cache", "dist", "build", "backups", "data",
+        }
+        sensitive_names = (
+            ".env", "secret", "credential", "password", "token",
+            "private_key", "id_rsa",
+        )
+        root = Path(project_path).resolve()
+        collected = {}
+        total_chars = 0
+
+        for current, dirs, filenames in __import__("os").walk(root, followlinks=False):
+            dirs[:] = sorted(
+                name for name in dirs
+                if name not in ignored_dirs
+                and not (Path(current) / name).is_symlink()
+            )
+            for filename in sorted(filenames):
+                if len(collected) >= max_files or total_chars >= max_total_chars:
+                    return collected
+                if not filename.endswith(".py"):
+                    continue
+                if any(marker in filename.lower() for marker in sensitive_names):
+                    continue
+                source_path = Path(current) / filename
+                if source_path.is_symlink() or not source_path.is_file():
+                    continue
+                try:
+                    relative = source_path.relative_to(root).as_posix()
+                    remaining = max_total_chars - total_chars
+                    with source_path.open("r", encoding="utf-8") as handle:
+                        source = handle.read(min(6001, remaining + 1))
+                except (OSError, UnicodeError, ValueError):
+                    continue
+                if len(source) > 6000 or len(source) > remaining:
+                    continue
+                collected[relative] = source
+                total_chars += len(source)
+        return collected
+
     def prepare_from_provider(self, recommendation_id, project_path):
         """Request a patch from a registered provider, then apply normal checks."""
         provider = self.proposal_provider
@@ -129,6 +178,7 @@ class EvolutionBuildCoordinator:
             "recommendation": dict(recommendation),
             "project_path": str(Path(project_path).resolve()),
             "repository_snapshot": dict(assessment.get("repository_snapshot", {})),
+            "source_context": self._collect_source_context(project_path),
         })
         if not isinstance(proposal, dict):
             raise ValueError("Coding proposal provider must return a dictionary.")
