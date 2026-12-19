@@ -1,6 +1,5 @@
 name: Deploy XYFUSS Open Agentic Web to GitHub Pages
 
-# Manual deployment remains available while repository Pages settings and permissions are verified.
 on:
   workflow_dispatch:
 
@@ -14,25 +13,59 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build-and-deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: hackathon/open-agentic-web/package-lock.json
+
+      - name: Build pinned agent runtime, compile app, and run tests
+        working-directory: hackathon/open-agentic-web
+        run: bash build.sh
+
+      - name: Assemble clean static website artifact
+        working-directory: hackathon/open-agentic-web
+        run: |
+          test -s index.html
+          test -s dist/app.js
+          test -s runtime/index.js
+          test -s agent-manifest.json
+          test -s xyfuss_opportunity_network.network.json
+          mkdir -p ../../_site
+          rsync -a --delete \
+            --exclude=node_modules/ \
+            --exclude=tests/ \
+            --exclude=src/ \
+            --exclude=package.json \
+            --exclude=package-lock.json \
+            --exclude=tsconfig.json \
+            --exclude=build.sh \
+            ./ ../../_site/
+          test -s ../../_site/index.html
+          test -s ../../_site/dist/app.js
+          test -s ../../_site/runtime/index.js
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
 
-      - name: Upload competition website
+      - name: Upload built website
         uses: actions/upload-pages-artifact@v3
         with:
-          path: hackathon/open-agentic-web
+          path: _site
 
-      - name: Deploy to GitHub Pages
+      - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
