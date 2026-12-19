@@ -160,10 +160,10 @@ class TestCodingWorkExecutor(unittest.TestCase):
             approval_service=self.approvals,
         )
 
-    def make_approval(self):
+    def make_approval(self, scope=None):
         request = self.approvals.create_request(
             action="coding_test",
-            scope=str(self.project) + ":example.py",
+            scope=scope or (str(self.project) + ":example.py"),
             reason="Test controlled coding executor approval.",
             risk="medium",
             opportunity_id="coding-job-1",
@@ -239,6 +239,22 @@ class TestCodingWorkExecutor(unittest.TestCase):
             old_text="return 'hello'",
             new_text="return 'hello world'",
             approval={"approved": True},
+        )
+        self.assertEqual(result["status"], "APPROVAL_REQUIRED")
+        self.assertFalse(result["execution"])
+
+    @patch(
+        "core.coding_work_executor.IntelligenceOrchestrator",
+        FakeOrchestrator,
+    )
+    def test_rejects_approval_for_a_different_target_scope(self):
+        result = self.executor.run(
+            problem="Fix the example function.",
+            project_path=self.project,
+            target_file="example.py",
+            old_text="return 'hello'",
+            new_text="return 'hello world'",
+            approval=self.make_approval(scope=str(self.project) + ":other.py"),
         )
         self.assertEqual(result["status"], "APPROVAL_REQUIRED")
         self.assertFalse(result["execution"])
