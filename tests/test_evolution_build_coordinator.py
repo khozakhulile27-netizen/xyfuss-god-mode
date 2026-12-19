@@ -138,6 +138,32 @@ class EvolutionBuildCoordinatorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.prepare()
 
+
+    def test_missing_provider_is_reported_without_execution(self):
+        result = self.coordinator.prepare_from_provider(
+            "security-policy", str(self.project)
+        )
+        self.assertEqual(result["status"], "PROVIDER_UNAVAILABLE")
+        self.assertEqual(len(self.executor.calls), 0)
+
+    def test_provider_proposal_still_requires_human_approval(self):
+        class FakeProvider:
+            def propose_change(self, context):
+                self_context = context["recommendation"]["id"]
+                return {
+                    "problem": "Implement the recommendation " + self_context,
+                    "target_file": "module.py",
+                    "old_text": "VALUE = 1",
+                    "new_text": "VALUE = 2",
+                }
+
+        self.coordinator.proposal_provider = FakeProvider()
+        result = self.coordinator.prepare_from_provider(
+            "security-policy", str(self.project)
+        )
+        self.assertEqual(result["status"], "AWAITING_HUMAN_APPROVAL")
+        self.assertEqual(len(self.executor.calls), 0)
+
     def test_unknown_recommendation_is_rejected(self):
         with self.assertRaises(ValueError):
             self.coordinator.prepare_change(
