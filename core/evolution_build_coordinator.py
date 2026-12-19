@@ -20,6 +20,7 @@ class EvolutionBuildCoordinator:
         coding_work_executor,
         approval_service,
         audit_log=None,
+        proposal_provider=None,
     ):
         if evolution_architect is None:
             raise ValueError("evolution_architect is required.")
@@ -31,6 +32,7 @@ class EvolutionBuildCoordinator:
         self.coding_work_executor = coding_work_executor
         self.approval_service = approval_service
         self.audit_log = audit_log
+        self.proposal_provider = proposal_provider
         self.pending_changes = {}
 
     @staticmethod
@@ -258,5 +260,9 @@ class EvolutionBuildCoordinator:
             "coding_executor_connected": self.coding_work_executor is not None,
             "approval_service_connected": self.approval_service is not None,
             "mode": "approval_gated_controlled_patch_execution",
-            "code_generation_provider": "not_configured",
+            "code_generation_provider": (
+                "configured"
+                if self.proposal_provider is not None
+                else "not_configured"
+            ),
         }
