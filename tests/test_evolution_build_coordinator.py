@@ -44,6 +44,7 @@ class EvolutionBuildCoordinatorTests(unittest.TestCase):
         self.workspace.mkdir()
         self.project = self.workspace / "project"
         self.project.mkdir()
+        (self.project / "tests").mkdir()
         self.target = self.project / "module.py"
         self.target.write_text("VALUE = 1\n", encoding="utf-8")
         self.approvals = ApprovalService(
