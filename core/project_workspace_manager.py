@@ -18,11 +18,14 @@ class ProjectWorkspaceManager:
     VALID_STATUSES = {"active", "archived"}
 
     def __init__(self, root_path="data/user_projects", audit_log=None):
-        self.root_path = Path(root_path).expanduser().resolve()
-        self.audit_log = audit_log
-        self.root_path.mkdir(parents=True, exist_ok=True)
-        if self.root_path.is_symlink() or not self.root_path.is_dir():
+        requested_root = Path(root_path).expanduser()
+        if requested_root.exists() and requested_root.is_symlink():
+            raise ValueError("Project workspace root cannot be a symbolic link.")
+        requested_root.mkdir(parents=True, exist_ok=True)
+        if requested_root.is_symlink() or not requested_root.is_dir():
             raise ValueError("Project workspace root must be a real directory.")
+        self.root_path = requested_root.resolve()
+        self.audit_log = audit_log
         try:
             self.root_path.chmod(0o700)
         except OSError:
