@@ -94,7 +94,7 @@ def specialist_message(agent_id, payload, consent_scope="test-only consent"):
     }
 
 
-def test_all_ten_new_agents_register_and_dispatch():
+def test_all_twelve_additional_agents_register_and_dispatch():
     agents = [
         CashAgent(), HealthAgent(), PoliticsCivicAgent(), GuidanceAgent(),
         SafetyAgent(), CodingEngineeringAgent(), ExecutionDeliveryAgent(),
