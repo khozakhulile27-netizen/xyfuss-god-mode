@@ -23,7 +23,7 @@ def main():
             try:
                 command = input("\nXyfuss> ").strip()
 
-                if normalised in ("exit", "quit"):
+                if command.lower() in ("exit", "quit"):
                     print("\nLeaving Xyfuss command mode.")
                     break
 
