@@ -61,14 +61,14 @@ def test_education_agent_requires_a_learning_goal():
         raise AssertionError("Expected an empty learning goal to be rejected")
 
 
-# Operational coverage for the ten additional specialist handlers.
+# Operational coverage for the twelve additional specialist handlers.
 from datetime import datetime, timezone
 from core.agent_catalog import build_default_agent_registry
 from core.agent_coordinator import AgentCoordinator
 from core.specialist_agents import (
     CashAgent, HealthAgent, PoliticsCivicAgent, GuidanceAgent, SafetyAgent,
     CodingEngineeringAgent, ExecutionDeliveryAgent, PaymentRevenueAgent,
-    MemoryLearningAgent, OpportunityVerificationAgent,
+    MemoryLearningAgent, OpportunityVerificationAgent, MarketingAgent, CustomerSupportAgent,
 )
 
 
@@ -94,11 +94,12 @@ def specialist_message(agent_id, payload, consent_scope="test-only consent"):
     }
 
 
-def test_all_ten_new_agents_register_and_dispatch():
+def test_all_twelve_additional_agents_register_and_dispatch():
     agents = [
         CashAgent(), HealthAgent(), PoliticsCivicAgent(), GuidanceAgent(),
         SafetyAgent(), CodingEngineeringAgent(), ExecutionDeliveryAgent(),
         PaymentRevenueAgent(), MemoryLearningAgent(), OpportunityVerificationAgent(),
+        MarketingAgent(), CustomerSupportAgent(),
     ]
     registry = build_default_agent_registry()
     coordinator = AgentCoordinator(registry, trusted_sender_ids=("central_intelligence",))
@@ -169,3 +170,41 @@ def test_memory_agent_requires_consent_and_does_not_persist():
     message["consent_scope"] = "Review supplied learning notes only"
     result = agent.handle(message)
     assert result["findings"][0]["persistence"] == "none"
+
+
+def test_marketing_agent_creates_a_bounded_campaign_plan_without_external_actions():
+    result = MarketingAgent().handle(specialist_message(
+        "marketing",
+        {"client_request": "Plan a campaign for a small online store", "task_context": {
+            "campaign_context": {
+                "product_or_service": "Laptop bags",
+                "target_audience": "Students and remote workers",
+                "campaign_objective": "Generate qualified store visits",
+                "channels": ["Facebook", "TikTok"],
+            }
+        }},
+    ))
+    finding = result["findings"][0]
+    assert result["agent_id"] == "marketing"
+    assert finding["execution_status"] == "planning_only"
+    assert finding["campaign_context_supplied"]["product_or_service"] == "Laptop bags"
+    assert finding["external_action_performed"] is False
+    assert any("guaranteed" in item.lower() for item in result["limitations"])
+
+
+def test_customer_support_agent_triages_shipping_and_never_sends_a_message():
+    result = CustomerSupportAgent().handle(specialist_message(
+        "customer_support",
+        {"client_request": "Help respond to a delayed parcel complaint", "task_context": {
+            "support_context": {
+                "issue_type": "shipping delay",
+                "customer_message": "My delivery is late",
+                "order_reference": "ORDER-123",
+            }
+        }},
+    ))
+    finding = result["findings"][0]
+    assert result["agent_id"] == "customer_support"
+    assert finding["suggested_category"] == "delivery_or_tracking_review"
+    assert finding["external_action_performed"] is False
+    assert "No message was sent" in " ".join(result["limitations"])

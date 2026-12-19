@@ -1,4 +1,4 @@
-"""Central Intelligence fan-out orchestration for the fourteen XYFUSS specialists.
+"""Central Intelligence fan-out orchestration for fifteen domain specialists and one cross-domain information agent.
 
 The orchestrator consults every catalogue identity, dispatches only to agents
 with registered handlers, and reports unavailable specialists explicitly.
@@ -43,7 +43,7 @@ class CentralIntelligence:
         return {"client_request": request, "task_context": dict(context)}
 
     def consult(self, client_request, context=None, consent_scope="Use supplied context for this request only"):
-        """Consult all fourteen identities and return an honest consolidated report.
+        """Consult fifteen domain specialists plus the cross-domain information agent.
 
         Active handlers are called through AgentCoordinator's validated message
         contract. Catalogue-only agents are represented as unavailable, never

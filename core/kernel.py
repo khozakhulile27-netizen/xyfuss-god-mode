@@ -125,6 +125,8 @@ from core.specialist_agents import (
     PaymentRevenueAgent,
     MemoryLearningAgent,
     OpportunityVerificationAgent,
+    MarketingAgent,
+    CustomerSupportAgent,
 )
 
 
@@ -1944,20 +1946,20 @@ class XyfussKernel:
         self.command_center.register(
             "specialists",
             self.show_specialists,
-            "List all fourteen specialist identities and their implementation status",
+            "List all fifteen domain specialists and the cross-domain information agent, with implementation status",
         )
 
         self.command_center.register(
             "consult all specialists",
             self.consult_all_specialists,
-            "Submit one client request to Central Intelligence for a fourteen-specialist consultation",
+            "Submit one client request to Central Intelligence for a full specialist consultation",
         )
 
         # -------------------------------------------------
         # SPECIALIST AGENTS / CENTRAL INTELLIGENCE DISPATCH
         # -------------------------------------------------
 
-        # Activate all fourteen specialist handlers. Public-search agents
+        # Activate fifteen domain specialists plus the cross-domain information agent. Public-search agents
         # share the configured provider but retain independent domain prompts.
         self.agent_registry = build_default_agent_registry()
         self.agent_coordinator = AgentCoordinator(
@@ -1992,6 +1994,8 @@ class XyfussKernel:
             "payment_revenue": PaymentRevenueAgent(),
             "memory_learning": MemoryLearningAgent(),
             "opportunity_verification": OpportunityVerificationAgent(self.searxng_search_provider),
+            "marketing": MarketingAgent(),
+            "customer_support": CustomerSupportAgent(),
         }
         active_agents = {
             "talent": self.talent_agent,
@@ -3749,7 +3753,7 @@ class XyfussKernel:
             aliases = self.agent_coordinator.handler_names(definition["agent_id"])
             print(f"  Handler names: {', '.join(aliases)}")
 
-        print("\nCentral Intelligence coordinates the specialists; it is not one of the fourteen.")
+        print("\nCentral Intelligence coordinates fifteen domain specialists and the cross-domain information agent; it is not counted as a specialist.")
         print("Catalogue status does not mean an agent is fully implemented.")
 
     def show_capabilities(self):

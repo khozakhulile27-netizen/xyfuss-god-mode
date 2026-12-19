@@ -190,16 +190,16 @@ def test_all_specialist_handler_aliases_resolve_without_changing_dispatch_ids():
     assert coordinator.get_handler("education") is education_handler
 
 
-def test_all_fourteen_specialists_have_three_documented_handler_names():
+def test_all_sixteen_registered_agents_have_three_documented_handler_names():
     from core.handler_names import SPECIALIST_HANDLER_NAMES
 
-    assert len(SPECIALIST_HANDLER_NAMES) == 14
+    assert len(SPECIALIST_HANDLER_NAMES) == 16
     assert all(len(names) == 3 for names in SPECIALIST_HANDLER_NAMES.values())
     assert len({
         alias
         for names in SPECIALIST_HANDLER_NAMES.values()
         for alias in names
-    }) == 42
+    }) == 48
 
 
 def test_handler_alias_does_not_replace_or_change_agent_identity():

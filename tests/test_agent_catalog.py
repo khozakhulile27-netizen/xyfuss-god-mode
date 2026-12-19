@@ -24,13 +24,16 @@ ADDITIONAL_SEVEN = {
     "world_information",
 }
 
+MARKETING_AND_SUPPORT = {"marketing", "customer_support"}
+DOMAIN_SPECIALISTS = ORIGINAL_SEVEN | (ADDITIONAL_SEVEN - {"world_information"}) | MARKETING_AND_SUPPORT
 
-def test_default_catalog_registers_all_fourteen_specialists():
+
+def test_default_catalog_registers_fifteen_specialists_and_one_general_agent():
     registry = build_default_agent_registry()
 
-    assert registry.count() == 14
+    assert registry.count() == 16
     assert {item["agent_id"] for item in registry.list_agents()} == (
-        ORIGINAL_SEVEN | ADDITIONAL_SEVEN
+        DOMAIN_SPECIALISTS | {"world_information"}
     )
 
 
@@ -42,19 +45,19 @@ def test_original_seven_agents_are_preserved():
     )
 
 
-def test_six_extensions_and_world_information_agent_are_additive():
+def test_domain_specialists_and_general_information_agent_are_registered():
     registry = build_default_agent_registry()
 
-    assert ADDITIONAL_SEVEN.issubset(
-        {item["agent_id"] for item in registry.list_agents()}
-    )
+    registered = {item["agent_id"] for item in registry.list_agents()}
+    assert DOMAIN_SPECIALISTS.issubset(registered)
+    assert "world_information" in registered
 
 
 def test_central_intelligence_is_not_counted_as_a_specialist():
     registry = build_default_agent_registry()
 
     assert not registry.exists("central_intelligence")
-    assert registry.count() == 14
+    assert registry.count() == 16
 
 
 def test_every_definition_has_contracts_and_limited_permissions():
@@ -70,8 +73,8 @@ def test_each_registry_build_is_independent():
     second = build_default_agent_registry()
     first.unregister("talent")
 
-    assert first.count() == 13
-    assert second.count() == 14
+    assert first.count() == 15
+    assert second.count() == 16
 
 
 def test_catalog_definitions_are_returned_as_copies():

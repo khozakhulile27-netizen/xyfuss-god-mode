@@ -71,6 +71,16 @@ SPECIALIST_HANDLER_NAMES = {
         "opportunity_verification_agent_handler",
         "xyfuss_opportunity_verification_handler",
     ),
+    "marketing": (
+        "handle_marketing",
+        "marketing_agent_handler",
+        "xyfuss_marketing_handler",
+    ),
+    "customer_support": (
+        "handle_customer_support",
+        "customer_support_agent_handler",
+        "xyfuss_customer_support_handler",
+    ),
     "world_information": (
         "handle_world_information",
         "world_information_agent_handler",

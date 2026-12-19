@@ -1,4 +1,4 @@
-"""Canonical catalogue for the fourteen XYFUSS specialist agents.
+"""Canonical catalogue for fifteen domain specialists and one cross-domain information agent.
 
 Central Intelligence is the coordinator and is intentionally not included in
 this specialist registry. Definitions are metadata; registration does not
@@ -114,6 +114,22 @@ _AGENT_DEFINITIONS = (
         "permissions": ["read:task_context", "read:opportunity_data", "read:public_sources"],
     },
     {
+        "agent_id": "marketing",
+        "name": "Marketing Agent",
+        "description": "Plans evidence-aware marketing campaigns, audience messaging, channel tests, and performance measures without publishing or spending.",
+        "input_schema": {"type": "object", "required": ["client_request"]},
+        "output_schema": {"type": "object", "required": ["planning_framework", "measurement_plan"]},
+        "permissions": ["read:task_context"],
+    },
+    {
+        "agent_id": "customer_support",
+        "name": "Customer Support Agent",
+        "description": "Structures customer-support triage, policy checks, safe response guidance, and escalation without accessing accounts or sending messages.",
+        "input_schema": {"type": "object", "required": ["client_request"]},
+        "output_schema": {"type": "object", "required": ["triage_steps", "response_guidance"]},
+        "permissions": ["read:task_context"],
+    },
+    {
         "agent_id": "world_information",
         "name": "World Information Agent",
         "description": "Researches general and cross-domain questions not owned by another specialist; searches available public sources worldwide, records URLs and timestamps, summarises findings, identifies uncertainty, and routes specialist-specific work to the relevant agent.",
@@ -125,7 +141,7 @@ _AGENT_DEFINITIONS = (
 
 
 def build_default_agent_registry():
-    """Build a fresh registry containing the fourteen specialist identities."""
+    """Build a fresh registry containing fifteen specialists and one general information agent."""
     registry = AgentRegistry()
     for definition in _AGENT_DEFINITIONS:
         registry.register(definition)
