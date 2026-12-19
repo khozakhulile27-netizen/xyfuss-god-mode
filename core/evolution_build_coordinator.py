@@ -108,6 +108,7 @@ class EvolutionBuildCoordinator:
         project, target, relative_target = self._resolve_project_and_target(
             project_path, target_file
         )
+        test_path = self._validate_test_path(project, test_path)
         current = target.read_text(encoding="utf-8")
         if current.count(old_text) != 1:
             raise ValueError(
@@ -220,6 +221,22 @@ class EvolutionBuildCoordinator:
         project, target, relative_target = self._resolve_project_and_target(
             proposal["project_path"], proposal["target_file"]
         )
+        try:
+            validated_test_path = self._validate_test_path(
+                project, proposal["test_path"]
+            )
+        except ValueError:
+            return {
+                "status": "BLOCKED",
+                "execution": False,
+                "reason": "The approved test path is no longer safe.",
+            }
+        if validated_test_path != proposal["test_path"]:
+            return {
+                "status": "BLOCKED",
+                "execution": False,
+                "reason": "The approved test path changed after proposal preparation.",
+            }
         current = target.read_text(encoding="utf-8")
         if (
             self._sha256(current) != proposal["target_content_sha256"]
