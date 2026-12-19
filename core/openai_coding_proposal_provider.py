@@ -82,8 +82,10 @@ class OpenAICompatibleCodingProposalProvider:
             "intelligence system. Return ONLY a JSON object with string fields "
             "problem, target_file, old_text, new_text, and optional test_path. "
             "Propose one small, reviewable Python text replacement inside the "
-            "provided project. target_file and test_path must be relative paths. "
-            "old_text must be an exact, non-empty snippet from the target file; "
+            "provided project. Use source_context as the only source of existing "
+            "code facts; choose target_file from those supplied paths. target_file "
+            "and test_path must be relative paths. old_text must be an exact, "
+            "non-empty snippet copied from that target file; "
             "new_text must be the complete replacement snippet. Do not propose "
             "shell commands, secrets, network access, dependency installation, "
             "deployment, or edits outside the project. If the context is "
@@ -95,6 +97,7 @@ class OpenAICompatibleCodingProposalProvider:
             "recommendation": recommendation,
             "project_path": context.get("project_path"),
             "repository_snapshot": snapshot,
+            "source_context": context.get("source_context", {}),
             "required_output": {
                 "problem": "why this change addresses the recommendation",
                 "target_file": "relative Python file path",
