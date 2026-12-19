@@ -127,7 +127,7 @@ test("the browser specialist handlers are generated from the shared versioned ma
   const browserIds = SPECIALIST_MANIFEST.specialists
     .filter(item => item.browser.enabled)
     .map(item => item.browser.agent_id);
-  const runtimeIds = specialistAgentDefinitions().map(item => item.agent_id);
+  const runtimeIds = specialistAgentDefinitions().map(item => item.name.replace("xyfuss_agent_", ""));
   assert.deepEqual(runtimeIds, browserIds);
   assert.equal(new Set(browserIds).size, browserIds.length);
 
