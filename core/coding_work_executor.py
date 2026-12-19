@@ -90,6 +90,12 @@ class CodingWorkExecutor:
             self.last_execution = result
             return result
 
+        if target_file is None or old_text is None or new_text is None:
+            raise ValueError(
+                "Approved coding execution requires target_file, "
+                "old_text, and new_text."
+            )
+
         approval_id = (
             approval.get("approval_id")
             if isinstance(approval, dict)
@@ -147,12 +153,6 @@ class CodingWorkExecutor:
             }
             self.last_execution = result
             return result
-
-        if target_file is None or old_text is None or new_text is None:
-            raise ValueError(
-                "Approved coding execution requires target_file, "
-                "old_text, and new_text."
-            )
 
         solver_approval = orchestrator.problem_solver.approve_repair(
             repair_plan=solver_result.get("repair_plan"),
