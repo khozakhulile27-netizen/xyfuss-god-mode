@@ -1,3 +1,4 @@
+from pathlib import Path
 from core.problem_intelligence import ProblemIntelligence
 from core.repository_intelligence import RepositoryIntelligence
 from core.solution_memory import SolutionMemory
@@ -472,44 +473,62 @@ class IntelligenceOrchestrator:
             else project_path
         )
 
+        approval_data = (
+            approval.get("approval", {})
+            if isinstance(approval, dict)
+            else {}
+        )
+        if approval_data.get("status") != "approved" or approval_data.get("approved") is not True:
+            return {
+                "success": False,
+                "reason": "Explicit approved repair record is required.",
+                "problem_solver": None,
+                "repair_engine": self.repair_engine.status(),
+            }
+
+        project_root = Path(effective_project_path).resolve()
+        resolved_target = (project_root / target_file).resolve()
+        try:
+            resolved_target.relative_to(project_root)
+        except ValueError as error:
+            raise ValueError(
+                "Controlled repair target must remain inside the project."
+            ) from error
+
+        self.prepare_repair(
+            problem=str(
+                approval.get("repair_plan", {})
+                .get("problem", {})
+                .get("problem", {})
+                .get("description", "Approved controlled change")
+            ),
+            target_file=str(resolved_target),
+            proposed_change=new_text,
+            reason="Approved exact-text repository change.",
+        )
+        self.repair_engine.approve()
+
         result = self.problem_solver.execute_controlled_change(
             approval=approval,
-            target_file=target_file,
+            target_file=str(resolved_target),
             old_text=old_text,
             new_text=new_text,
-            project_path=effective_project_path,
+            project_path=str(project_root),
         )
 
-        execution_data = result.get(
-            "execution",
-            {},
-        )
-
+        execution_data = result.get("execution", {})
         normalized_result = {
-            "success": bool(
-                execution_data.get(
-                    "executed",
-                    False,
-                )
-            ),
+            "success": bool(execution_data.get("executed", False)),
             "operation": result.get(
                 "operation",
                 "controlled_change_execution",
             ),
-            "target": result.get(
-                "target",
-                target_file,
-            ),
-            "backup": result.get(
-                "backup",
-            ),
+            "target": result.get("target", target_file),
+            "backup": result.get("backup"),
             "problem_solver_result": result,
         }
 
-        repair_record = self.record_repair_execution(
-            normalized_result
-        )
-
+        repair_record = self.record_repair_execution(normalized_result)
         return {
             "problem_solver": result,
             "repair_engine": repair_record,

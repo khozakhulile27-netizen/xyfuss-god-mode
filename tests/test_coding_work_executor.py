@@ -4,16 +4,37 @@ from pathlib import Path
 from unittest.mock import patch
 
 from core.coding_work_executor import CodingWorkExecutor
+from core.approval_service import ApprovalService
+
+
+class FakeProblemSolver:
+    def approve_repair(self, repair_plan=None, approved=False):
+        return {
+            "approval": {
+                "status": "approved" if approved else "awaiting_approval",
+                "approved": bool(approved),
+            },
+            "repair_plan": repair_plan,
+        }
 
 
 class FakeOrchestrator:
     def __init__(self, project_path=".", memory_path="data/memory.json"):
         self.project_path = project_path
         self.memory_path = memory_path
+        self.problem_solver = FakeProblemSolver()
 
     def solve(self, problem):
         return {
             "status": "SUCCESS",
+            "problem_solver_result": {
+                "status": "SUCCESS",
+                "repair_plan": {
+                    "planning": {
+                        "status": "planned",
+                    }
+                },
+            },
             "problem": {
                 "problem": {
                     "description": problem,
@@ -89,6 +110,12 @@ class FakeOrchestrator:
             "lesson": "Verified coding changes through project-test evidence.",
         }
 
+    def verify_repair(self, verification_result):
+        return {
+            "status": "VERIFIED" if verification_result.get("success") else "VERIFICATION_FAILED",
+            "verification": verification_result,
+        }
+
     def learn_verified_solution(
         self,
         problem,
@@ -117,6 +144,7 @@ class TestCodingWorkExecutor(unittest.TestCase):
 
         self.project = self.workspace / "coding_job"
         self.project.mkdir()
+        (self.project / "tests").mkdir()
 
         self.target = self.project / "example.py"
         self.target.write_text(
@@ -125,9 +153,29 @@ class TestCodingWorkExecutor(unittest.TestCase):
             encoding="utf-8",
         )
 
+        self.approvals = ApprovalService(
+            file_path=str(Path(self.temp_dir.name) / "approvals.json")
+        )
         self.executor = CodingWorkExecutor(
             workspace_path=self.workspace,
+            approval_service=self.approvals,
         )
+
+    def make_approval(self, scope=None):
+        request = self.approvals.create_request(
+            action="coding_test",
+            scope=scope or (str(self.project) + ":example.py"),
+            reason="Test controlled coding executor approval.",
+            risk="medium",
+            opportunity_id="coding-job-1",
+        )
+        decision = self.approvals.respond(request["token"], "accept")
+        self.assertTrue(decision["approved"])
+        return {
+            "approval_id": request["approval_id"],
+            "action": "coding_test",
+            "opportunity_id": "coding-job-1",
+        }
 
     def tearDown(self):
         self.temp_dir.cleanup()
@@ -177,7 +225,65 @@ class TestCodingWorkExecutor(unittest.TestCase):
             self.executor.run(
                 problem="Fix the example function.",
                 project_path=self.project,
-                approval={"approved": True},
+                approval=self.make_approval(),
+            )
+
+    @patch(
+        "core.coding_work_executor.IntelligenceOrchestrator",
+        FakeOrchestrator,
+    )
+    def test_rejects_forged_boolean_approval(self):
+        result = self.executor.run(
+            problem="Fix the example function.",
+            project_path=self.project,
+            target_file="example.py",
+            old_text="return 'hello'",
+            new_text="return 'hello world'",
+            approval={"approved": True},
+        )
+        self.assertEqual(result["status"], "APPROVAL_REQUIRED")
+        self.assertFalse(result["execution"])
+
+    @patch(
+        "core.coding_work_executor.IntelligenceOrchestrator",
+        FakeOrchestrator,
+    )
+    def test_rejects_approval_for_a_different_target_scope(self):
+        result = self.executor.run(
+            problem="Fix the example function.",
+            project_path=self.project,
+            target_file="example.py",
+            old_text="return 'hello'",
+            new_text="return 'hello world'",
+            approval=self.make_approval(scope=str(self.project) + ":other.py"),
+        )
+        self.assertEqual(result["status"], "APPROVAL_REQUIRED")
+        self.assertFalse(result["execution"])
+
+    def test_rejects_symlink_target_path(self):
+        other = self.project / "other.py"
+        other.write_text("VALUE = 1\\n", encoding="utf-8")
+        link = self.project / "linked.py"
+        link.symlink_to(other)
+        with self.assertRaises(ValueError):
+            self.executor.run(
+                problem="Change a controlled file.",
+                project_path=self.project,
+                target_file="linked.py",
+                old_text="VALUE = 1",
+                new_text="VALUE = 2",
+                approval=self.make_approval(scope=str(self.project) + ":linked.py"),
+            )
+
+    def test_rejects_parent_traversal_target_path(self):
+        with self.assertRaises(ValueError):
+            self.executor.run(
+                problem="Change a controlled file.",
+                project_path=self.project,
+                target_file="../outside.py",
+                old_text="VALUE = 1",
+                new_text="VALUE = 2",
+                approval=self.make_approval(scope=str(self.project) + ":../outside.py"),
             )
 
     @patch(
@@ -191,7 +297,7 @@ class TestCodingWorkExecutor(unittest.TestCase):
             target_file="example.py",
             old_text="return 'hello'",
             new_text="return 'hello world'",
-            approval={"approved": True},
+            approval=self.make_approval(),
         )
 
         self.assertEqual(result["status"], "COMPLETED_VERIFIED")

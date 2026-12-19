@@ -21,9 +21,11 @@ class CodingWorkExecutor:
         self,
         workspace_path="data/runtime_workspace",
         memory_path="data/memory.json",
+        approval_service=None,
     ):
         self.workspace_path = Path(workspace_path).resolve()
         self.memory_path = memory_path
+        self.approval_service = approval_service
         self.last_execution = None
 
     def _resolve_workspace(self, project_path):
@@ -47,6 +49,36 @@ class CodingWorkExecutor:
 
         return resolved
 
+    @staticmethod
+    def _validate_project_relative_path(project, value, label, expected_type=None):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(label + " must be a non-empty relative path.")
+        requested = Path(value)
+        if requested.is_absolute() or ".." in requested.parts:
+            raise ValueError(label + " must remain inside the selected project.")
+        unresolved = project / requested
+        cursor = unresolved
+        while cursor != project:
+            if cursor.is_symlink():
+                raise ValueError(label + " cannot contain symbolic links.")
+            cursor = cursor.parent
+        resolved = unresolved.resolve()
+        try:
+            relative = resolved.relative_to(project)
+        except ValueError as error:
+            raise ValueError(label + " must remain inside the selected project.") from error
+        if not resolved.exists():
+            raise ValueError(label + " does not exist inside the selected project.")
+        if expected_type == "file" and not resolved.is_file():
+            raise ValueError(label + " must be a regular file.")
+        if expected_type == "directory" and not resolved.is_dir():
+            raise ValueError(label + " must be a directory.")
+        if expected_type == "file_or_directory" and not (
+            resolved.is_file() or resolved.is_dir()
+        ):
+            raise ValueError(label + " must be a file or directory.")
+        return relative.as_posix()
+
     def run(
         self,
         problem,
@@ -69,6 +101,19 @@ class CodingWorkExecutor:
 
         project = self._resolve_workspace(project_path)
 
+        # Validate every supplied filesystem target before invoking the
+        # reasoning engine. Invalid paths must fail closed even when planning
+        # would otherwise return BLOCKED or require approval.
+        validated_target_file = None
+        validated_test_path = None
+        if target_file is not None:
+            validated_target_file = self._validate_project_relative_path(
+                project, target_file, "Target file", expected_type="file"
+            )
+            validated_test_path = self._validate_project_relative_path(
+                project, test_path, "Test path", expected_type="file_or_directory"
+            )
+
         orchestrator = IntelligenceOrchestrator(
             project_path=str(project),
             memory_path=self.memory_path,
@@ -76,7 +121,8 @@ class CodingWorkExecutor:
 
         plan = orchestrator.solve(str(problem))
 
-        if plan.get("status") != "SUCCESS":
+        solver_result = plan.get("problem_solver_result", {})
+        if solver_result.get("status") != "SUCCESS":
             result = {
                 "status": "BLOCKED",
                 "execution": False,
@@ -87,11 +133,26 @@ class CodingWorkExecutor:
             self.last_execution = result
             return result
 
-        if approval is None:
+        approval_id = (
+            approval.get("approval_id")
+            if isinstance(approval, dict)
+            else None
+        )
+        action = (
+            approval.get("action")
+            if isinstance(approval, dict)
+            else None
+        )
+        opportunity_id = (
+            approval.get("opportunity_id")
+            if isinstance(approval, dict)
+            else None
+        )
+        if self.approval_service is None or not approval_id or not action:
             result = {
                 "status": "APPROVAL_REQUIRED",
                 "execution": False,
-                "reason": "Explicit coding repair approval is required.",
+                "reason": "A shared ApprovalService record is required; boolean approval flags are not accepted.",
                 "project_path": str(project),
                 "problem_solver": plan,
             }
@@ -104,8 +165,74 @@ class CodingWorkExecutor:
                 "old_text, and new_text."
             )
 
+        target_file = validated_target_file
+        test_path = validated_test_path
+
+        approval_record = self.approval_service.get(approval_id)
+        expected_scope = str(project) + ":" + str(target_file)
+        if (
+            not isinstance(approval_record, dict)
+            or approval_record.get("scope") != expected_scope
+        ):
+            result = {
+                "status": "APPROVAL_REQUIRED",
+                "execution": False,
+                "reason": "Approval scope does not match the exact coding target.",
+                "project_path": str(project),
+                "problem_solver": plan,
+            }
+            self.last_execution = result
+            return result
+
+        approval_check = self.approval_service.validate(
+            approval_id=approval_id,
+            action=action,
+            opportunity_id=opportunity_id or "",
+        )
+        if not approval_check.get("valid"):
+            result = {
+                "status": "APPROVAL_REQUIRED",
+                "execution": False,
+                "reason": approval_check.get("reason", "Approval validation failed."),
+                "project_path": str(project),
+                "problem_solver": plan,
+            }
+            self.last_execution = result
+            return result
+
+        consumed = self.approval_service.consume(
+            approval_id=approval_id,
+            action=action,
+            opportunity_id=opportunity_id or "",
+        )
+        if not consumed.get("consumed"):
+            result = {
+                "status": "APPROVAL_REQUIRED",
+                "execution": False,
+                "reason": consumed.get("reason", "Approval could not be consumed."),
+                "project_path": str(project),
+                "problem_solver": plan,
+            }
+            self.last_execution = result
+            return result
+
+        solver_approval = orchestrator.problem_solver.approve_repair(
+            repair_plan=solver_result.get("repair_plan"),
+            approved=True,
+        )
+        if solver_approval.get("approval", {}).get("status") != "approved":
+            result = {
+                "status": "BLOCKED",
+                "execution": False,
+                "reason": "The internal repair approval gate rejected the plan.",
+                "project_path": str(project),
+                "problem_solver": plan,
+            }
+            self.last_execution = result
+            return result
+
         repair = orchestrator.execute_controlled_repair(
-            approval=approval,
+            approval=solver_approval,
             target_file=target_file,
             old_text=old_text,
             new_text=new_text,
@@ -125,12 +252,18 @@ class CodingWorkExecutor:
         verification = orchestrator.verify_python_file(target_file)
 
         if not verification.get("success", False):
+            repair_verification = orchestrator.verify_repair({
+                "success": False,
+                "reason": "Python compilation verification failed.",
+                "evidence": verification,
+            })
             result = {
                 "status": "COMPLETED_WITH_VERIFICATION_FAILURE",
                 "execution": True,
                 "project_path": str(project),
                 "repair": repair,
                 "verification": verification,
+                "repair_verification": repair_verification,
                 "test_path": test_path,
                 "tests": None,
                 "evidence_evaluation": None,
@@ -156,6 +289,13 @@ class CodingWorkExecutor:
             "evidence": tests,
             "evaluation": evidence_evaluation,
         }
+        repair_verification = orchestrator.verify_repair({
+            "success": bool(
+                verification_record["success"]
+                and verification_record["problem_resolved"]
+            ),
+            "evidence": verification_record,
+        })
 
         learning = orchestrator.learn_verified_solution(
             problem=str(problem),
@@ -190,6 +330,7 @@ class CodingWorkExecutor:
             "tests": tests,
             "evidence_evaluation": evidence_evaluation,
             "verification_record": verification_record,
+            "repair_verification": repair_verification,
             "learning": learning,
             "test_path": test_path,
         }
