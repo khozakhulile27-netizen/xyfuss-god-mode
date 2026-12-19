@@ -53,7 +53,23 @@ python scripts/train_xyfuss_coding_model.py \
 ```
 
 The output includes the fine-tuned model, tokenizer, checkpoints, and
-`training_manifest.json` with the held-out evaluation metrics.
+`training_manifest.json` with the base-model and fine-tuned evaluation metrics.
+
+## Activate the local model
+
+After reviewing the checkpoint and its evaluation, set the environment
+variable to the saved model directory:
+
+```bash
+export XYFUSS_CODING_MODEL_PATH=models/xyfuss-coding-v1/model
+```
+
+The kernel prefers this local XYFUSS checkpoint over the external
+OpenAI-compatible proposal adapter. The local adapter does not download
+models. Its generated patch remains untrusted and still passes through the
+existing coordinator, exact target checks, human approval, executor, tests,
+and evidence gates. If no local checkpoint is configured, the existing
+external adapter remains the optional bootstrap fallback.
 
 ## Before using a trained checkpoint
 
