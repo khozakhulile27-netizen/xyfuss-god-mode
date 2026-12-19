@@ -485,9 +485,23 @@ class IntelligenceOrchestrator:
                 "repair_engine": self.repair_engine.status(),
             }
 
+        project_root = Path(effective_project_path).resolve()
+        resolved_target = (project_root / target_file).resolve()
+        try:
+            resolved_target.relative_to(project_root)
+        except ValueError as error:
+            raise ValueError(
+                "Controlled repair target must remain inside the project."
+            ) from error
+
         self.prepare_repair(
-            problem=str(approval.get("repair_plan", {}).get("problem", {}).get("problem", {}).get("description", "Approved controlled change")),
-            target_file=target_file,
+            problem=str(
+                approval.get("repair_plan", {})
+                .get("problem", {})
+                .get("problem", {})
+                .get("description", "Approved controlled change")
+            ),
+            target_file=str(resolved_target),
             proposed_change=new_text,
             reason="Approved exact-text repository change.",
         )
@@ -495,10 +509,10 @@ class IntelligenceOrchestrator:
 
         result = self.problem_solver.execute_controlled_change(
             approval=approval,
-            target_file=target_file,
+            target_file=str(resolved_target),
             old_text=old_text,
             new_text=new_text,
-            project_path=effective_project_path,
+            project_path=str(project_root),
         )
 
         execution_data = result.get("execution", {})
