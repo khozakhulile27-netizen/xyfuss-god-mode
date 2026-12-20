@@ -262,3 +262,120 @@ A source credibility score is a review aid, not proof of truth or legitimacy.
 ## 11. Immediate next coding task
 
 Start with **Step 1: task-scoped event persistence and replay tests**. Do not modify the current public customer-intake behavior or expose task streams until client identity and tenant authorization are in place. Inspect the current TaskManager and storage conventions before selecting the final implementation location.
+
+
+## 12. Three-area access architecture
+
+This section extends the earlier two-screen client experience. XYFUSS will have three distinct access areas over one shared intelligence core. These areas must not share unrestricted routes, sessions, or data access.
+
+### 12.1 Public Opportunity Portal
+
+Purpose: let visitors discover opportunities before creating an account.
+
+Public visitors may:
+- Browse published funding programmes, grants, competitions, hackathons, challenges, and other approved opportunities.
+- Read public opportunity details, eligibility criteria, deadlines, source references, and known limitations.
+- Search and filter the published opportunity catalogue.
+
+An authenticated client may additionally:
+- Save opportunities to their own workspace.
+- Track their own eligibility checks, preparation tasks, deadlines, and application progress.
+- Store application drafts and private supporting documents in their authorized tenant scope.
+
+A public visitor must not read private applications, saved items, client records, uploaded documents, or another person's progress. Applying or submitting on a person's behalf requires explicit, recorded authorization for the specific application and action. XYFUSS must not invent personal facts, certify eligibility without evidence, or submit without the required approval.
+
+Suggested route family:
+- `GET /opportunities` — public published catalogue.
+- `GET /opportunities/{opportunity_id}` — public opportunity detail.
+- Authenticated client routes for saving, tracking, drafting, and managing applications must live under the client authorization boundary, not public endpoints.
+
+### 12.2 Authenticated Client Workspace
+
+Purpose: give each invited client or business a private place to work with XYFUSS.
+
+The workspace may provide, subject to implemented capabilities:
+- A client dashboard and natural-language request intake.
+- The client's own tasks, live activity, questions, approvals, and results.
+- The client's own saved opportunities and application preparation.
+- Permission-checked files and downloads.
+- Tenant administration features only for explicitly authorized tenant administrators.
+
+Suggested route family:
+- `/client/login`
+- `/client/invitations/accept`
+- `/client/dashboard`
+- `/client/tasks/{task_id}`
+- `/client/opportunities/{opportunity_id}`
+
+The current owner-issued invitation design remains the account-provisioning model: an owner-authorized action creates a single-use, time-limited invitation bound server-side to a specific email, customer, and tenant. Store only a hash of the invitation token. The invitee must never choose or submit their own `tenant_id` or `customer_id` as authority to join a workspace.
+
+Invitation creation must be reachable only through an owner-authenticated operation that verifies the active owner session and records an audit event. Do not expose the service method through a public route. Invitation delivery must use a secure, verified channel; do not put raw tokens in logs, analytics, public pages, or URLs that may be retained in browser history or referrer headers.
+
+### 12.3 Private Owner Control Centre
+
+Purpose: reserve system-wide control and sensitive administration for the platform owner.
+
+It may provide:
+- Agent and capability registration/health controls.
+- Client and tenant administration.
+- System configuration, integrations, credentials, and secret management.
+- Approval queues and high-risk execution controls.
+- Funding, challenge, and business operations across tenants where lawfully authorized.
+- Private diagnostics, security events, audit records, and platform-level reporting.
+
+Suggested route family: `/owner/...`.
+
+Every owner route must require the existing owner authentication boundary and explicit authorization for the requested operation. Client sessions must never be accepted as owner sessions. Owner passwords, API keys, private configuration, owner-only reports, and owner session material must never be included in client responses, client task context, or client-visible events.
+
+### 12.4 Shared core, separate trust boundaries
+
+The public portal, client workspace, and owner control centre may call shared XYFUSS services through explicit service interfaces. Shared intelligence does not mean shared authorization.
+
+Enforce these boundaries:
+- **Public visitor:** read only published public opportunity information and public platform information.
+- **Client member:** access only resources belonging to their authenticated identity and tenant, subject to resource-level permissions.
+- **Tenant administrator:** manage only their own tenant and its members/resources; never gain platform-owner privileges.
+- **Platform owner:** access platform administration through owner authentication and audited owner authorization.
+- **System agent/service:** receive only the tenant-scoped data and narrowly defined capabilities required for its assigned task; no ambient access to all tenants or owner secrets.
+
+Every task, event, evidence record, application, attachment, generated result, and download must be checked against the authenticated principal and tenant on every request. A task ID, file name, opaque URL, or knowledge of another record's identifier is never authorization. Apply the same checks to list, search, export, preview, polling, reconnect, cancellation, and download operations.
+
+Do not trust tenant IDs, requester IDs, roles, visibility, or ownership values supplied by a browser. Derive identity and tenant scope from the verified server-side session and stored records. Filter client activity by tenant membership and client visibility; tenant-admin and owner-only records require their corresponding server-side permissions.
+
+### 12.5 Session, transport, and download safeguards
+
+Production HTTP adapters must:
+- Serve authenticated areas over HTTPS only.
+- Use appropriately scoped sessions. Prefer server-managed sessions in cookies marked `HttpOnly`, `Secure`, and an appropriate `SameSite` policy; do not place bearer/session tokens in URLs or browser local storage.
+- Apply CSRF protection to state-changing requests when cookie authentication is used.
+- Rotate and expire sessions, invalidate them on logout, and rate-limit login, invitation acceptance, and sensitive operations.
+- Keep owner and client session namespaces and authorization checks separate.
+- Require multi-factor authentication for owner access before production exposure; consider optional MFA for client accounts.
+- Provide secure password reset, invitation expiry/revocation, and account recovery flows before production launch. These are not implied to exist merely because the identity service exists.
+- Return safe errors without leaking whether another tenant's resource exists.
+
+Private files must not be served from guessable public static paths. Downloads must pass the same identity, tenant, and resource permission checks as the original record. Use an authenticated streaming endpoint or short-lived, narrowly scoped signed download reference, with expiry and audit logging. Do not expose permanent public object-storage URLs for private client or owner files.
+
+The current identity service is a foundation, not a complete production authentication deployment. Its returned session token must be adapted safely by the HTTP layer; the current service alone does not establish secure cookie handling, CSRF protection, MFA, password reset, or multi-host session consistency.
+
+### 12.6 Web-first delivery and installability
+
+The first release should be a responsive web application usable in a mobile browser. Clients should not be required to install a native application to access their workspace or public opportunities.
+
+After the secure web experience is stable, XYFUSS may be made installable as a Progressive Web App (PWA), subject to tested session, cache, logout, and private-data handling. A native Android/iOS application is a later option based on demonstrated demand, not a prerequisite for the first client release.
+
+### 12.7 Revised implementation order and release gates
+
+The task activity store and owner-issued client identity foundation have been added to the repository, but their tests have not yet been executed in this workflow. Their existence does not mean the client dashboard or API is production-ready.
+
+The next implementation sequence is:
+1. **Authorization policy service:** define principals, roles, tenant/resource ownership checks, and deny-by-default decisions. Add unit tests for public, client, tenant-admin, owner, and system-agent boundaries, including cross-tenant denial.
+2. **Secure HTTP session adapter:** integrate client authentication without reusing owner sessions; add secure cookie/session handling, CSRF protections where applicable, rate limits, and route-level authorization tests.
+3. **Owner-only invitation workflow:** expose invitation creation only behind owner authentication and authorization; implement secure delivery/revocation and acceptance handling.
+4. **Client task API:** add task create/read/events/result/cancel endpoints only after authorization tests prove tenant isolation.
+5. **Client Workspace UI:** implement the responsive dashboard and truthful task activity view using server-authorized data.
+6. **Public Opportunity Portal:** publish only approved public opportunity data; keep personal tracking and applications behind client authorization.
+7. **Secure file delivery:** implement private uploads, previews, and downloads with resource-level authorization and audit records.
+8. **PWA readiness:** only after browser security, cache isolation, logout, and mobile usability tests.
+
+The three-area model and controls in this section are planned architecture, not claims of completed routes or deployed security controls. No client-facing release is permitted until cross-tenant, client-versus-owner, session, invitation, and private-file authorization tests pass.
