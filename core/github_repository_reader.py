@@ -82,7 +82,14 @@ class GitHubRepositoryReader:
         repository = self._validate_repository(repository)
         metadata = self._get_json("https://api.github.com/repos/" + repository)
         selected_branch = branch or metadata.get("default_branch")
-        if not selected_branch or "/" in selected_branch or selected_branch in {".", ".."}:
+        if (
+            not isinstance(selected_branch, str)
+            or not selected_branch
+            or selected_branch.startswith("/")
+            or selected_branch.endswith("/")
+            or any(part in {"", ".", ".."} for part in selected_branch.split("/"))
+            or any(char in selected_branch for char in "\\~^:?*[")
+        ):
             raise ValueError("A valid repository branch is required.")
         branch_data = self._get_json(
             "https://api.github.com/repos/" + repository + "/branches/" +
