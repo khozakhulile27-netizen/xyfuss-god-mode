@@ -100,6 +100,7 @@ from core.data_job_orchestrator import DataJobOrchestrator
 from core.web_data_extraction_executor import WebDataExtractionExecutor
 from core.project_understanding import ProjectUnderstandingEngine
 from core.repository_intelligence import RepositoryIntelligence
+from core.github_repository_reader import GitHubRepositoryReader
 from core.configuration import XyfussConfiguration
 from core.private_cloud import XyfussPrivateCloud
 from core.private_cloud_node import PrivateCloudNodeManager
@@ -983,6 +984,17 @@ class XyfussKernel:
         self.registry.register(
             "repository_intelligence",
             self.repository_intelligence
+        )
+
+        # -------------------------------------------------
+        # READ-ONLY REMOTE REPOSITORY SOURCE
+        # -------------------------------------------------
+
+        self.github_repository_reader = GitHubRepositoryReader()
+
+        self.registry.register(
+            "github_repository_reader",
+            self.github_repository_reader
         )
 
         # -------------------------------------------------
