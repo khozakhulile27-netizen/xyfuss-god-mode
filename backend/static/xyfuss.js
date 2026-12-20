@@ -1,4 +1,4 @@
-let sessionId = null;
+let sessionId = sessionStorage.getItem("xyfuss_session");
 
 function showAssistant() {
     document.getElementById("assistant").style.display = "block";
