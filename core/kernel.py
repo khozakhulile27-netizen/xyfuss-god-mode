@@ -19,6 +19,7 @@ from core.guardian import Guardian
 from core.backup_manager import BackupManager
 from core.audit_log import AuditLog
 from core.authentication import AuthenticationService
+from core.client_identity_service import ClientIdentityService
 from core.event_history import EventHistory
 from core.task_activity_store import TaskActivityStore
 from core.notification_service import NotificationService
@@ -224,6 +225,19 @@ class XyfussKernel:
         self.registry.register(
             "authentication",
             self.authentication
+        )
+
+        # -------------------------------------------------
+        # SEPARATE CLIENT IDENTITY BOUNDARY
+        # -------------------------------------------------
+        # Client credentials and sessions never reuse the
+        # owner/operator authentication service.
+        self.client_identity_service = ClientIdentityService(
+            audit_log=self.audit_log,
+        )
+        self.registry.register(
+            "client_identity_service",
+            self.client_identity_service
         )
 
         # -------------------------------------------------
