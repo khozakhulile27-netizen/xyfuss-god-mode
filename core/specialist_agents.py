@@ -226,9 +226,10 @@ class SafetyAgent(DomainSpecialistAgent):
 class CodingEngineeringAgent(DomainSpecialistAgent):
     agent_id, label = "coding_engineering", "Coding and Engineering Agent"
 
-    def __init__(self, repository_intelligence=None):
+    def __init__(self, repository_intelligence=None, remote_repository_analyzer=None):
         super().__init__()
         self.repository_intelligence = repository_intelligence
+        self.remote_repository_analyzer = remote_repository_analyzer
 
     def analyse(self, question, context):
         context = context if isinstance(context, dict) else {}
@@ -249,11 +250,34 @@ class CodingEngineeringAgent(DomainSpecialistAgent):
         ) or context.get("operation") == "repository_understanding"
 
         if wants_repository_understanding and self.repository_intelligence is not None:
-            project_path = context.get("project_path", ".")
+            remote_name = context.get("repository")
             try:
-                report = self.repository_intelligence.analyze(project_path)
+                if remote_name:
+                    if self.remote_repository_analyzer is None:
+                        raise RuntimeError("Remote repository analysis is not configured.")
+                    remote_result = self.remote_repository_analyzer.analyze(
+                        remote_name, branch=context.get("branch")
+                    )
+                    report = remote_result["analysis"]
+                    source_description = (
+                        "Derived from a bounded temporary snapshot of safe text files "
+                        "retrieved from the stated GitHub commit."
+                    )
+                    remote_metadata = {
+                        key: remote_result.get(key)
+                        for key in ("repository", "branch", "commit_sha", "tree_sha",
+                                    "coverage", "source_files", "read_only",
+                                    "code_executed", "snapshot_lifecycle")
+                    }
+                else:
+                    project_path = context.get("project_path", ".")
+                    report = self.repository_intelligence.analyze(project_path)
+                    source_description = (
+                        "Derived from files readable at the supplied local project path."
+                    )
+                    remote_metadata = None
                 summary = report.get("scan", {})
-                findings = [{
+                finding = {
                     "engineering_task": question,
                     "operation": "repository_understanding",
                     "status": "analysis_completed",
@@ -270,17 +294,23 @@ class CodingEngineeringAgent(DomainSpecialistAgent):
                     "entry_points": report.get("entry_points", []),
                     "investigation_priorities": report.get("investigation_priorities", []),
                     "evidence_boundary": (
-                        "Derived from files readable at the supplied local project path. "
-                        "This report does not prove runtime behaviour or inspect remote files."
+                        source_description + " Static inspection does not prove runtime behaviour "
+                        "or establish that every repository file was inspected."
                     ),
                     "execution_status": "read_only_analysis",
-                }]
+                }
+                if remote_metadata is not None:
+                    finding["remote_snapshot"] = remote_metadata
                 limitations = [
                     "Repository source was inspected as data; no repository code was executed or changed.",
                     "Runtime behaviour is not established by static inspection alone.",
-                    "Remote GitHub discovery and commit-pinned snapshots are not yet implemented.",
                 ]
-                return findings, [], limitations, []
+                if remote_metadata is not None:
+                    limitations.append(
+                        "Remote coverage is bounded; consult coverage.skipped_files and "
+                        "coverage.read_failures before treating this as a complete repository review."
+                    )
+                return [finding], [], limitations, []
             except Exception as exc:
                 return ([{
                     "engineering_task": question,
