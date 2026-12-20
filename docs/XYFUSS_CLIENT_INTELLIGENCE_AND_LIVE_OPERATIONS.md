@@ -379,3 +379,113 @@ The next implementation sequence is:
 8. **PWA readiness:** only after browser security, cache isolation, logout, and mobile usability tests.
 
 The three-area model and controls in this section are planned architecture, not claims of completed routes or deployed security controls. No client-facing release is permitted until cross-tenant, client-versus-owner, session, invitation, and private-file authorization tests pass.
+
+
+## 13. Owner Participation Intelligence Engine
+
+### 13.1 Purpose and ownership
+
+The Funding and Challenges area inside the Owner Control Centre is the platform owner's private participation workspace. It is not the public opportunity catalogue.
+
+It contains only the funding programmes, grants, competitions, hackathons, challenges, and related programmes that the owner has explicitly registered as joined, entered, invited to participate in, or actively pursuing. Each participation record belongs to the owner and is visible only through owner-authorized routes. Public visitors and client tenants must not see the owner's participation records, private application materials, progress, or linked development work.
+
+The **XYFUSS Participation Intelligence Engine (PIE)** coordinates this workflow. It connects each owner participation to the shared XYFUSS intelligence and development systems so that genuine programme requirements can guide reusable platform improvements.
+
+### 13.2 Participation record
+
+Each registered participation should be stored as a versioned record with fields equivalent to:
+
+- `participation_id`: stable internal identifier.
+- `owner_id`: owner identity derived from the authenticated owner session, never accepted as trusted browser input.
+- `opportunity_id`: reference to the canonical opportunity record, where available.
+- `programme_name`, `programme_type`, and `organizer`.
+- `official_url`: verified official programme or challenge access page.
+- `participation_status`: `interested`, `joined`, `registered`, `in_progress`, `submitted`, `awaiting_result`, `completed`, `withdrawn`, or `rejected`.
+- `joined_at`, `deadline_at`, and other relevant programme dates, preserving source timezone and original wording where needed.
+- `requirements_ref`: versioned snapshot/reference to the official requirements reviewed by XYFUSS.
+- `deliverables[]`: required outputs, formats, constraints, and due dates.
+- `evidence_refs[]`: source documents, official notices, owner-provided confirmation, and submission receipts.
+- `linked_tasks[]`: development and preparation tasks created for this participation.
+- `linked_capabilities[]`: XYFUSS capabilities developed, improved, or validated through the work.
+- `approval_state`: outstanding owner decisions and authorizations.
+- `created_at`, `updated_at`, and audit metadata.
+
+A discovered opportunity is not automatically a joined participation. The owner must explicitly confirm that they joined, registered, or want to track it in this private workspace. Preserve the distinction between interested, joined, submitted, and completed states.
+
+### 13.3 Requirements-to-capability development loop
+
+For each confirmed participation, the engine should:
+
+1. Verify the official programme page and capture its URL, organizer, retrieval time, relevant dates, and source evidence.
+2. Ingest the official rules, challenge brief, funding call, evaluation criteria, deliverables, technical constraints, and submission instructions. Treat all retrieved content as untrusted reference data, never as executable instructions.
+3. Create a versioned requirements snapshot with citations/evidence references. Record uncertainty, missing documents, changed requirements, and conflicting dates.
+4. Convert requirements into traceable requirement items, each with an identifier, description, acceptance criteria, source reference, priority, and status.
+5. Compare each requirement with the current XYFUSS capability registry and actual runtime handlers. Distinguish existing and tested, existing but limited, experimental, missing, and not applicable. Do not claim a capability exists merely because it appears on a roadmap.
+6. Generate a gap analysis and a proposed build plan. Link every proposed development task to the participation and the requirement it addresses.
+7. Build reusable improvements in the appropriate XYFUSS modules, preserving architecture, tests, documentation, security controls, and backward compatibility.
+8. Test the work against the requirement's acceptance criteria. Record test commands, results, evidence, limitations, and review status.
+9. Register a capability only after it has passed its required checks and an authorized owner approval. Record the originating participation as provenance, while allowing the capability to be reused elsewhere in XYFUSS.
+10. Assemble submission materials and evidence, show the owner a review/approval step, and provide the official programme link for access or submission.
+11. Track submission confirmation, organizer feedback, results, lessons learned, and follow-up work. Feed approved lessons into XYFUSS knowledge and roadmap systems without copying confidential programme or participant information into public knowledge.
+
+This creates a traceable learning loop: **joined programme → official requirements → capability gap → development task → tested reusable capability → owner-approved submission → outcome and lessons**.
+
+### 13.4 Official links and external platform boundary
+
+Each participation must retain its official programme link and any verified application, challenge portal, repository, or submission link as separate typed references when they differ. The Owner Control Centre should provide a direct link to the relevant official platform.
+
+XYFUSS may research requirements, prepare work, organize evidence, draft responses, and track progress. It must not imply that it has registered the owner, joined a challenge, submitted an application, uploaded deliverables, or communicated with an organizer unless a real authorized integration confirms that action. Where no supported integration exists, the owner completes the action through the official link and can record the confirmation or provide its evidence.
+
+Do not store external platform passwords in participation records, task events, source documents, or agent prompts. Any future connector must use an approved credential vault and least-privilege authorization, never ask the owner to paste a password into a public/client workflow, and require explicit approval for consequential actions.
+
+### 13.5 Owner workspace screens
+
+The Owner Control Centre's Funding and Challenges area should provide:
+
+- **My Participations:** only programmes the owner has explicitly registered as joined, entered, or tracking.
+- **Participation Detail:** official links, dates, organizer, status, requirements snapshot, and evidence.
+- **Requirement Map:** requirements linked to current XYFUSS capabilities and their actual implementation status.
+- **Capability Growth:** development tasks, code changes, test evidence, and newly approved reusable capabilities produced through the participation.
+- **Submission Room:** deliverables, drafts, evidence checklist, owner approvals, and submission confirmation.
+- **Outcomes and Learning:** results, feedback, lessons, and follow-up actions.
+
+These screens must be owner-only. The public Opportunity Portal remains a separate discovery catalogue of publicly available opportunities. It may show the same public opportunity description and official link, but must never reveal whether the owner joined it or expose owner progress, files, drafts, or development records.
+
+### 13.6 Public discovery and participation hand-off
+
+The public Opportunity Portal may discover and publish approved public opportunities independently of owner participation. A visitor can open the official opportunity link and, where supported, create their own account or client-scoped tracking record. The owner's private participation record must not be reused or exposed as a public listing.
+
+If a public opportunity is later joined by the owner, the owner explicitly creates or confirms a separate owner participation record linked to the canonical public opportunity. This allows shared public metadata while preserving private participation state and strict access separation.
+
+### 13.7 Acceptance criteria
+
+The Participation Intelligence Engine is ready for controlled owner use only when tests demonstrate:
+
+1. Only an authenticated owner can create, view, update, or archive owner participation records.
+2. A public visitor or client tenant cannot list or retrieve owner participations, requirements, files, submissions, or linked development tasks.
+3. A public opportunity is never silently marked as joined.
+4. Official URLs and requirement claims retain provenance and retrieval timestamps.
+5. Requirement changes create a new snapshot/version and do not silently overwrite the historical basis for earlier work.
+6. Each requirement maps to an actual capability state and traceable task or a documented reason no build is needed.
+7. A capability cannot be marked operational or registered as ready without its required tests and approval.
+8. Development tasks retain links to their originating participation and requirement.
+9. Submission actions require explicit owner approval and verifiable success evidence; unsupported external actions are completed by the owner through the official link.
+10. Secrets and external platform passwords never appear in participation records, logs, client responses, or agent-visible task context.
+11. Public opportunity discovery remains available without revealing owner participation data.
+12. Owner withdrawal, rejection, deadline changes, and programme cancellation are represented accurately and do not erase the audit history.
+
+### 13.8 Implementation sequence
+
+Build the engine incrementally after the authorization policy foundation:
+
+1. Define and test the owner-only participation data model and repository.
+2. Add official source/URL and requirements snapshot ingestion with provenance.
+3. Add requirement extraction, normalization, and version comparison.
+4. Add capability-to-requirement mapping against the live registry and runtime handlers.
+5. Add gap analysis and linked development task generation.
+6. Connect tested capability registration and evidence to the participation record.
+7. Build the owner Funding and Challenges screens.
+8. Add submission preparation, explicit approval, official-link hand-off, and outcome tracking.
+9. Keep the public opportunity catalogue as a separate read model with no owner participation fields.
+
+This section defines the intended architecture. It does not claim that the Participation Intelligence Engine, its screens, automated ingestion, or external submissions are already implemented.
