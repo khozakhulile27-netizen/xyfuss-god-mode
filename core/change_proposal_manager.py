@@ -253,6 +253,21 @@ class ChangeProposalManager:
             record["status"] = "applied_locally"
             record["applied_at"] = datetime.now(timezone.utc).isoformat()
             record["applied_by"] = owner_identity[:160]
-            self._persist(proposal_id, record)
+            try:
+                self._persist(proposal_id, record)
+            except Exception:
+                # Do not leave changed source files with an unrecorded outcome.
+                for target in reversed(written):
+                    fd, temp_name = tempfile.mkstemp(prefix=".xyfuss-rollback-", dir=str(target.parent))
+                    try:
+                        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                            handle.write(backups[target])
+                            handle.flush()
+                            os.fsync(handle.fileno())
+                        os.replace(temp_name, target)
+                    finally:
+                        if os.path.exists(temp_name):
+                            os.unlink(temp_name)
+                raise
         self._audit("proposal_applied_locally", {"proposal_id": proposal_id, "proposal_hash": expected_hash, "owner": owner_identity[:160]})
         return self.public_record(record)
