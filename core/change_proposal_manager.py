@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -26,18 +27,37 @@ class ChangeProposalManager:
     MAX_FILE_BYTES = 256 * 1024
     MAX_TOTAL_BYTES = 1024 * 1024
     ALLOWED_SUFFIXES = {".py", ".js", ".mjs", ".json", ".md", ".toml", ".yaml", ".yml", ".css", ".html", ".txt"}
-    BLOCKED_PARTS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".env"}
+    BLOCKED_PARTS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".env", ".xyfuss"}
     SECRET_PATTERN = re.compile(r"(-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,})")
 
-    def __init__(self, repository_root, storage_dir=None, audit_log=None):
+    def __init__(self, repository_root, storage_dir=None, audit_log=None, current_commit_reader=None):
         self.root = Path(repository_root).resolve()
         self.storage = Path(storage_dir or (self.root / ".xyfuss" / "change_proposals")).resolve()
         self.audit_log = audit_log
+        self.current_commit_reader = current_commit_reader or self._read_git_head
         self._lock = RLock()
 
     def _audit(self, event, data):
         if self.audit_log is not None:
             self.audit_log.record(event, category="change_proposal", data=data)
+
+    def _read_git_head(self):
+        """Read the checked-out commit using fixed, read-only Git arguments."""
+        try:
+            result = subprocess.run(
+                ["git", "rev-parse", "HEAD"],
+                cwd=str(self.root),
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=True,
+            )
+        except (OSError, subprocess.SubprocessError):
+            raise ChangeProposalError("The local repository commit could not be verified.")
+        commit = result.stdout.strip()
+        if not re.fullmatch(r"[0-9a-fA-F]{40,64}", commit):
+            raise ChangeProposalError("The local repository returned an invalid commit identifier.")
+        return commit
 
     @staticmethod
     def _sha(text):
@@ -180,8 +200,9 @@ class ChangeProposalManager:
             _, record = self._load(proposal_id)
             if record.get("status") != "approved" or record.get("proposal_hash") != expected_hash:
                 raise ChangeProposalError("Explicit approval for this exact proposal is required.")
-            if record.get("base_commit") != current_commit:
-                raise ChangeProposalError("Repository base commit changed; prepare a fresh proposal.")
+            actual_commit = self.current_commit_reader()
+            if record.get("base_commit") != current_commit or actual_commit != current_commit:
+                raise ChangeProposalError("Repository base commit changed or could not be verified; prepare a fresh proposal.")
             if record.get("approved_by") != owner_identity or record.get("approval_hash") != self._sha(record["proposal_hash"] + "|" + owner_identity):
                 raise ChangeProposalError("Approval identity does not match the authenticated owner.")
             targets, backups = [], {}
@@ -202,6 +223,9 @@ class ChangeProposalManager:
             written = []
             try:
                 for target, new in targets:
+                    expected = next(item["before_sha256"] for item in record["changes"] if (self.root / item["path"]) == target)
+                    if not target.is_file() or self._sha(target.read_text(encoding="utf-8")) != expected:
+                        raise ChangeProposalError("A target file changed during application; proposal is stale.")
                     fd, temp_name = tempfile.mkstemp(prefix=".xyfuss-change-", dir=str(target.parent))
                     try:
                         with os.fdopen(fd, "w", encoding="utf-8") as handle:
