@@ -123,11 +123,11 @@ class TaskActivityStore:
             if not isinstance(value, str) or not value.strip():
                 raise TaskActivityError(f"{field} must be a non-empty string.")
 
-        if actor_type not in self.ACTOR_TYPES:
+        if not isinstance(actor_type, str) or actor_type not in self.ACTOR_TYPES:
             raise TaskActivityError("actor_type is not supported.")
-        if status not in self.STATUSES:
+        if not isinstance(status, str) or status not in self.STATUSES:
             raise TaskActivityError("status is not supported.")
-        if visibility not in self.VISIBILITIES:
+        if not isinstance(visibility, str) or visibility not in self.VISIBILITIES:
             raise TaskActivityError("visibility is not supported.")
 
         if evidence_refs is None:
