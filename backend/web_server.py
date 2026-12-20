@@ -633,19 +633,19 @@ footer {
 <section class="hero">
     <h1>AI that helps you get things done.</h1>
     <p>
-        Xyfuss investigates, plans, executes, verifies and tracks
-        legitimate work through controlled AI workflows.
+        One central intelligence agent operates in two separate modes:
+        password-free client assistance and private owner development.
+        Each mode has its own permissions and protected workspace.
     </p>
 
     <div class="buttons">
         <button class="primary" onclick="showAssistant()">Get Started</button>
-        <button class="secondary" onclick="showLogin()">Operator Login</button>
-        <a class="button secondary" href="/capabilities">Capabilities</a>
+        <button class="secondary" onclick="showLogin()">Owner Development Login</button>
     </div>
 </section>
 
 <section id="assistant" class="panel">
-    <h2>How can Xyfuss help?</h2>
+    <h2>Client Assistance · Public Mode</h2>
     <p class="small">
         Choose what you want Xyfuss to help with.
     </p>
