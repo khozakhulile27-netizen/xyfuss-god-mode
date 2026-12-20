@@ -29,6 +29,90 @@ function toggleCustomerDetails() {
     }
 }
 
+async function discoverClientServices() {
+    const queryInput = document.getElementById("clientDiscoveryQuery");
+    const categoryInput = document.getElementById("clientDiscoveryCategory");
+    const results = document.getElementById("clientDiscoveryResults");
+    const query = queryInput.value.trim();
+
+    if (!query) {
+        results.textContent = "Enter what you are looking for.";
+        return;
+    }
+    if (query.length > 240) {
+        results.textContent = "Keep your search under 240 characters.";
+        return;
+    }
+
+    results.textContent = "Searching Xyfuss's public catalogue...";
+    try {
+        const response = await fetch("/customer/discover", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                query,
+                category: categoryInput.value || null
+            })
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            results.textContent = data.error || "Discovery is unavailable.";
+            return;
+        }
+
+        const currentCategory = categoryInput.value;
+        const categories = data.catalogue_categories || [];
+        categoryInput.replaceChildren();
+        const all = document.createElement("option");
+        all.value = "";
+        all.textContent = "All categories";
+        categoryInput.appendChild(all);
+        for (const category of categories) {
+            const option = document.createElement("option");
+            option.value = category;
+            option.textContent = category.replaceAll("_", " ");
+            categoryInput.appendChild(option);
+        }
+        categoryInput.value = categories.includes(currentCategory) ? currentCategory : "";
+
+        const heading = document.createElement("p");
+        heading.textContent = data.result_count + " matching catalogue item(s).";
+        results.replaceChildren(heading);
+
+        for (const item of (data.results || [])) {
+            const card = document.createElement("article");
+            card.className = "metric";
+            card.style.marginTop = "10px";
+            const title = document.createElement("h4");
+            title.textContent = item.name;
+            const detail = document.createElement("p");
+            detail.textContent = item.description || "No public description is available.";
+            const meta = document.createElement("p");
+            meta.className = "small";
+            meta.textContent = "Category: " + item.category +
+                " · Match: " + Math.round(item.match_score * 100) + "%" +
+                " · Status: " + item.availability.replaceAll("_", " ");
+            const next = document.createElement("p");
+            next.textContent = item.next_step;
+            card.append(title, detail, meta, next);
+            results.appendChild(card);
+        }
+
+        if (!(data.results || []).length) {
+            const empty = document.createElement("p");
+            empty.textContent = "No catalogue matches yet. Try another phrase or ask Xyfuss directly below.";
+            results.appendChild(empty);
+        }
+
+        const note = document.createElement("p");
+        note.className = "small";
+        note.textContent = (data.limitations || []).join(" ");
+        results.appendChild(note);
+    } catch (error) {
+        results.textContent = "Unable to connect to Xyfuss discovery.";
+    }
+}
+
 async function sendCustomerRequest() {
     const input = document.getElementById("customerRequest");
     const result = document.getElementById("assistantResult");
