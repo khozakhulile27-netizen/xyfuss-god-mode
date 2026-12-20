@@ -526,3 +526,27 @@ The public Opportunity Portal remains independently searchable. Public opportuni
 6. Expired and invalid links return safe responses without leaking private record existence.
 7. Tokens are not stored in plaintext, application logs, analytics, or client-visible event records.
 8. Collaborator/admin permissions require separate authenticated invitations and cannot be obtained from a view-only link.
+
+
+### 13.11 Dashboard entry gates and access messages
+
+The dashboard navigation must communicate the access method before a visitor attempts to enter a protected area. These labels are part of the product behavior:
+
+- **Funding & Challenges — “Link needed”**: opening this shared area requires a valid owner-issued access link. A person without the link sees a simple message such as: “Link needed. Ask the owner for an access link.” The link grants only the specific shared view and permissions encoded in its server-side share grant. It does not grant owner dashboard access or reveal the owner's complete private participation workspace.
+- **My Development — “Password required”**: this is a private owner development area. It requires owner authentication and password verification through the owner authentication boundary. A public visitor or client must not gain access by knowing a route, dashboard label, participation link, or client account password.
+
+The interface must not display, request, or reveal the owner's password in a public page, shared participation page, client workspace, URL, or browser-side configuration. Password verification happens only over HTTPS through the owner authentication flow; store only password hashes using the established authentication service. Do not reuse a shared access link as a password or treat a password prompt as proof of owner identity without validating the owner session.
+
+The Funding & Challenges entry gate and the per-participation share links are distinct:
+- The entry gate accepts an owner-issued link for the shared Funding & Challenges view.
+- Each participation may have its own narrower share link and allowlisted view.
+- A recipient must not use one participation link to enumerate or open the rest of the dashboard.
+- The owner retains a separate authenticated route to the full private Funding & Challenges management workspace.
+
+Required tests:
+1. Without a valid share link, Funding & Challenges displays “Link needed” and returns no private participation data.
+2. A valid link opens only the shared view granted by its server-side permission scope.
+3. An invalid, expired, or revoked link cannot enter the shared area.
+4. My Development displays “Password required” to unauthenticated visitors and reveals no development data.
+5. Only a verified owner session can access My Development; client identity and share links are rejected.
+6. Neither gate reveals secrets, tokens, or whether unrelated private records exist.
