@@ -13,7 +13,8 @@ class ChangeProposalManagerTests(unittest.TestCase):
         (self.root / "core").mkdir()
         (self.root / "core" / "sample.py").write_text("VALUE = 1\n", encoding="utf-8")
         self.manager = ChangeProposalManager(
-            self.root, storage_dir=Path(self.temp.name) / "proposals"
+            self.root, storage_dir=Path(self.temp.name) / "proposals",
+            current_commit_reader=lambda: "base-123",
         )
 
     def tearDown(self):
