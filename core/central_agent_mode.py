@@ -19,6 +19,7 @@ class CentralAgentModeController:
     CLIENT_OPERATIONS = frozenset({
         "submit_help_request",
         "qualify_public_opportunities",
+        "discover_public_services",
     })
     OWNER_OPERATIONS = frozenset({
         "inspect_repository",
