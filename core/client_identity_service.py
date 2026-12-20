@@ -9,15 +9,11 @@ from datetime import datetime, timedelta, timezone
 
 
 class ClientIdentityService:
-    """Separate, owner-approved identity boundary for business clients.
-
-    Registration is deliberately pending until an authenticated owner workflow
-    approves the account. This service does not reuse operator credentials.
-    Session tokens are returned once and only their hashes are persisted.
-    """
+    """Client identities bound to owner-issued, single-use business invitations."""
 
     VERSION = 1
     SESSION_HOURS = 12
+    INVITATION_HOURS = 72
 
     def __init__(self, file_path=None, audit_log=None, session_hours=SESSION_HOURS):
         if file_path is None:
@@ -27,7 +23,7 @@ class ClientIdentityService:
         self.audit_log = audit_log
         self.session_hours = int(session_hours)
         self._lock = threading.RLock()
-        self.data = {"version": self.VERSION, "clients": {}, "sessions": {}}
+        self.data = {"version": self.VERSION, "clients": {}, "sessions": {}, "invitations": {}}
         self._load()
 
     def _load(self):
@@ -35,7 +31,8 @@ class ClientIdentityService:
             return
         with open(self.file_path, "r", encoding="utf-8") as handle:
             loaded = json.load(handle)
-        if not isinstance(loaded, dict) or not isinstance(loaded.get("clients"), dict) or not isinstance(loaded.get("sessions"), dict):
+        required = ("clients", "sessions", "invitations")
+        if not isinstance(loaded, dict) or any(not isinstance(loaded.get(key), dict) for key in required):
             raise ValueError("Client identity store has an invalid structure.")
         self.data = loaded
 
@@ -77,10 +74,9 @@ class ClientIdentityService:
             "status": client["status"],
         }
 
-    def register_client(self, email, password, customer_id, tenant_id):
+    def create_invitation(self, email, customer_id, tenant_id):
+        """Owner-only operation: caller must authorize with operator auth first."""
         email = self._normalise_email(email)
-        if not isinstance(password, str) or len(password) < 12:
-            raise ValueError("Password must contain at least 12 characters.")
         if not isinstance(customer_id, str) or not customer_id.strip():
             raise ValueError("Customer ID is required.")
         if not isinstance(tenant_id, str) or not tenant_id.strip():
@@ -88,42 +84,62 @@ class ClientIdentityService:
         with self._lock:
             if any(item["email"] == email for item in self.data["clients"].values()):
                 raise ValueError("An account with this email already exists.")
+            token = secrets.token_urlsafe(32)
+            token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+            expires = datetime.now(timezone.utc) + timedelta(hours=self.INVITATION_HOURS)
+            invitation_id = "INV-" + uuid.uuid4().hex
+            self.data["invitations"][token_hash] = {
+                "invitation_id": invitation_id,
+                "email": email,
+                "customer_id": customer_id.strip(),
+                "tenant_id": tenant_id.strip(),
+                "expires_at": expires.isoformat(),
+                "used": False,
+            }
+            self._save()
+            self._audit("client_invitation_created", {
+                "invitation_id": invitation_id,
+                "tenant_id": tenant_id.strip(),
+                "customer_id": customer_id.strip(),
+            })
+            return {"invitation_token": token, "expires_at": expires.isoformat(), "invitation_id": invitation_id}
+
+    def accept_invitation(self, invitation_token, password):
+        if not isinstance(invitation_token, str) or not invitation_token:
+            raise ValueError("A valid invitation is required.")
+        if not isinstance(password, str) or len(password) < 12:
+            raise ValueError("Password must contain at least 12 characters.")
+        token_hash = hashlib.sha256(invitation_token.encode("utf-8")).hexdigest()
+        with self._lock:
+            invitation = self.data["invitations"].get(token_hash)
+            if invitation is None or invitation.get("used"):
+                raise ValueError("Invitation is invalid or has already been used.")
+            if datetime.fromisoformat(invitation["expires_at"]) <= datetime.now(timezone.utc):
+                self.data["invitations"].pop(token_hash, None)
+                self._save()
+                raise ValueError("Invitation has expired.")
+            if any(item["email"] == invitation["email"] for item in self.data["clients"].values()):
+                raise ValueError("An account with this email already exists.")
             salt = secrets.token_bytes(16)
             client_id = "CLI-" + uuid.uuid4().hex
             client = {
                 "client_id": client_id,
-                "tenant_id": tenant_id.strip(),
-                "customer_id": customer_id.strip(),
-                "email": email,
+                "tenant_id": invitation["tenant_id"],
+                "customer_id": invitation["customer_id"],
+                "email": invitation["email"],
                 "salt": salt.hex(),
                 "password_hash": self._password_hash(password, salt),
-                "status": "pending_owner_approval",
+                "status": "active",
                 "created_at": datetime.now(timezone.utc).isoformat(),
-                "approved_at": None,
+                "approved_at": datetime.now(timezone.utc).isoformat(),
             }
+            invitation["used"] = True
             self.data["clients"][client_id] = client
             self._save()
-            self._audit("client_registration_pending", {
+            self._audit("client_invitation_accepted", {
                 "client_id": client_id,
                 "tenant_id": client["tenant_id"],
                 "customer_id": client["customer_id"],
-            })
-            return self._public_identity(client)
-
-    def approve_client(self, client_id):
-        """Approve only from a separately authenticated owner-only route."""
-        with self._lock:
-            client = self.data["clients"].get(str(client_id))
-            if client is None:
-                raise KeyError("Client account was not found.")
-            if client["status"] != "pending_owner_approval":
-                raise ValueError("Only pending client accounts can be approved.")
-            client["status"] = "active"
-            client["approved_at"] = datetime.now(timezone.utc).isoformat()
-            self._save()
-            self._audit("client_account_approved", {
-                "client_id": client["client_id"],
-                "tenant_id": client["tenant_id"],
             })
             return self._public_identity(client)
 
@@ -135,16 +151,11 @@ class ClientIdentityService:
             client = next((item for item in self.data["clients"].values() if item["email"] == email), None)
             if client is None:
                 return None
-            salt = bytes.fromhex(client["salt"])
-            supplied = self._password_hash(password, salt)
+            supplied = self._password_hash(password, bytes.fromhex(client["salt"]))
             if not hmac.compare_digest(supplied, client["password_hash"]):
                 self._audit("client_login_failed", {"client_id": client["client_id"]})
                 return None
             if client["status"] != "active":
-                self._audit("client_login_blocked", {
-                    "client_id": client["client_id"],
-                    "status": client["status"],
-                })
                 return None
             token = secrets.token_urlsafe(32)
             token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
