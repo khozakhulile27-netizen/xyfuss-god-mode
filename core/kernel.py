@@ -1989,7 +1989,7 @@ class XyfussKernel:
             "politics_civic": PoliticsCivicAgent(self.searxng_search_provider),
             "guidance": GuidanceAgent(),
             "safety": SafetyAgent(self.searxng_search_provider),
-            "coding_engineering": CodingEngineeringAgent(),
+            "coding_engineering": CodingEngineeringAgent(self.repository_intelligence),
             "execution_delivery": ExecutionDeliveryAgent(),
             "payment_revenue": PaymentRevenueAgent(),
             "memory_learning": MemoryLearningAgent(),
