@@ -1405,7 +1405,7 @@ footer {
         except PermissionError as exc:
             self.send_json({"error": str(exc)}, 403)
             return
-        except ValueError as exc:
+        except (ValueError, RuntimeError) as exc:
             self.send_json({"error": str(exc)}, 400)
             return
         except Exception:
