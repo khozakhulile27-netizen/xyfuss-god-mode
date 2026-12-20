@@ -348,6 +348,122 @@ async function understandRepository() {
     }
 }
 
+let activeChangeProposal = null;
+
+async function ownerProposalRequest(action, payload) {
+    if (!sessionId) {
+        showLogin();
+        throw new Error("Owner sign-in is required.");
+    }
+    const response = await fetch("/api/owner/change-proposals/" + action, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-Xyfuss-Session": sessionId
+        },
+        body: JSON.stringify(payload)
+    });
+    const data = await response.json();
+    if (response.status === 401) {
+        sessionStorage.removeItem("xyfuss_session");
+        sessionId = null;
+        showLogin();
+        throw new Error("Owner session expired. Please sign in again.");
+    }
+    if (!response.ok) {
+        throw new Error(data.error || "Proposal operation failed.");
+    }
+    return data.proposal;
+}
+
+function renderChangeProposal(proposal, message) {
+    const result = document.getElementById("changeProposalResult");
+    result.replaceChildren();
+    const status = document.createElement("p");
+    status.textContent = message + "\nStatus: " + proposal.status +
+        "\nProposal ID: " + proposal.proposal_id +
+        "\nProposal SHA-256: " + proposal.proposal_hash +
+        "\nBase commit: " + proposal.base_commit;
+    result.appendChild(status);
+    for (const change of (proposal.changes || [])) {
+        const heading = document.createElement("h4");
+        heading.textContent = change.path;
+        const diff = document.createElement("pre");
+        diff.textContent = change.diff || "No textual difference.";
+        diff.style.whiteSpace = "pre-wrap";
+        diff.style.overflowWrap = "anywhere";
+        result.append(heading, diff);
+    }
+    document.getElementById("approveProposalButton").disabled =
+        proposal.status !== "prepared";
+    document.getElementById("applyProposalButton").disabled =
+        proposal.status !== "approved";
+}
+
+async function prepareChangeProposal() {
+    const result = document.getElementById("changeProposalResult");
+    const base_commit = document.getElementById("proposalBaseCommit").value.trim();
+    const reason = document.getElementById("proposalReason").value.trim();
+    const path = document.getElementById("proposalFilePath").value.trim();
+    const new_content = document.getElementById("proposalNewContent").value;
+    if (!base_commit || !reason || !path || !new_content) {
+        result.textContent = "Enter the base commit, reason, file path and complete proposed file content.";
+        return;
+    }
+    result.textContent = "Preparing a diff. Source files will not be changed...";
+    try {
+        activeChangeProposal = await ownerProposalRequest("prepare", {
+            base_commit, reason, changes: [{path, new_content}],
+            evidence: ["Owner supplied a proposed change for review."],
+            risks: ["Review compatibility and regression risk before approval."],
+            tests: ["Run relevant unit and integration tests after the agent build is complete."],
+            rollback: "Restore the pre-change backup created before local application."
+        });
+        renderChangeProposal(activeChangeProposal, "Proposal prepared only. No source file was changed.");
+    } catch (error) {
+        result.textContent = error.message;
+    }
+}
+
+async function approveChangeProposal() {
+    const result = document.getElementById("changeProposalResult");
+    if (!activeChangeProposal) {
+        result.textContent = "Prepare a proposal before approving.";
+        return;
+    }
+    result.textContent = "Recording your approval for this exact proposal hash...";
+    try {
+        activeChangeProposal = await ownerProposalRequest("approve", {
+            proposal_id: activeChangeProposal.proposal_id,
+            proposal_hash: activeChangeProposal.proposal_hash
+        });
+        renderChangeProposal(activeChangeProposal, "Exact proposal approved by the authenticated owner. Files are still unchanged.");
+    } catch (error) {
+        result.textContent = error.message;
+    }
+}
+
+async function applyChangeProposal() {
+    const result = document.getElementById("changeProposalResult");
+    if (!activeChangeProposal || activeChangeProposal.status !== "approved") {
+        result.textContent = "Only an explicitly approved proposal can be applied.";
+        return;
+    }
+    if (!window.confirm("Apply this approved change to the local repository now? This does not commit or push to GitHub.")) {
+        return;
+    }
+    result.textContent = "Revalidating the checked-out commit and file hashes before local application...";
+    try {
+        activeChangeProposal = await ownerProposalRequest("apply", {
+            proposal_id: activeChangeProposal.proposal_id,
+            proposal_hash: activeChangeProposal.proposal_hash
+        });
+        renderChangeProposal(activeChangeProposal, "Change applied locally. It has not been committed or pushed.");
+    } catch (error) {
+        result.textContent = error.message;
+    }
+}
+
 async function discoverProjectProspects() {
     const queryInput = document.getElementById("promotionQuery");
     const summary = document.getElementById("promotionSummary");
