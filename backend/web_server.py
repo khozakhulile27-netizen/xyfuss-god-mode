@@ -818,6 +818,8 @@ footer {
             return
 
         if self.path == "/capabilities":
+            if not self._authenticate_http_session():
+                return
             kernel = WEB_KERNEL
 
             registry = kernel.get_service("capability_registry")
@@ -915,6 +917,8 @@ footer {
             return
 
         if self.path == "/copilot/status":
+            if not self._authenticate_http_session():
+                return
             kernel = WEB_KERNEL
 
             bridge = kernel.get_service("copilot_bridge")
@@ -1326,12 +1330,11 @@ footer {
                 self.send_json({
                     "status": "processed",
                     "operation": "customer_assistance",
-                    "capability": "commerce_opportunity",
                     "message": (
                         "Xyfuss processed your request using its "
                         "read-only commercial opportunity qualification."
                     ),
-                    "result": result,
+                    "result_count": len(result) if isinstance(result, list) else 0,
                 })
                 return
 
@@ -1430,13 +1433,12 @@ footer {
             )
 
             self.send_json({
-                "status": result["status"],
+                "status": result.get("status", "received"),
                 "operation": "customer_work_intake",
                 "message": (
                     "Xyfuss received the customer work request. "
                     "It is awaiting owner review and approval."
                 ),
-                "result": result,
             })
             return
 
