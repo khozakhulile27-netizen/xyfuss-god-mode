@@ -226,10 +226,70 @@ class SafetyAgent(DomainSpecialistAgent):
 class CodingEngineeringAgent(DomainSpecialistAgent):
     agent_id, label = "coding_engineering", "Coding and Engineering Agent"
 
+    def __init__(self, repository_intelligence=None):
+        super().__init__()
+        self.repository_intelligence = repository_intelligence
+
     def analyse(self, question, context):
+        context = context if isinstance(context, dict) else {}
         repository = context.get("repository_context", {})
         if not isinstance(repository, dict):
             repository = {}
+
+        # Repository questions use the existing analysis engine. No duplicate
+        # scanner is created, and repository code is analysed but never executed.
+        wants_repository_understanding = any(
+            token in str(question).lower()
+            for token in (
+                "understand this repository", "understand xyfuss",
+                "analyse this repository", "analyze this repository",
+                "map this codebase", "explain this project",
+                "understand the code", "repository overview",
+            )
+        ) or context.get("operation") == "repository_understanding"
+
+        if wants_repository_understanding and self.repository_intelligence is not None:
+            project_path = context.get("project_path", ".")
+            try:
+                report = self.repository_intelligence.analyze(project_path)
+                summary = report.get("scan", {})
+                findings = [{
+                    "engineering_task": question,
+                    "operation": "repository_understanding",
+                    "status": "analysis_completed",
+                    "project": report.get("project", {}),
+                    "scan_summary": summary,
+                    "architecture_groups": {
+                        key: len(value)
+                        for key, value in report.get("architecture", {}).items()
+                    },
+                    "dependency_counts": {
+                        "internal": report.get("dependencies", {}).get("internal_count", 0),
+                        "external": report.get("dependencies", {}).get("external_count", 0),
+                    },
+                    "entry_points": report.get("entry_points", []),
+                    "investigation_priorities": report.get("investigation_priorities", []),
+                    "evidence_boundary": (
+                        "Derived from files readable at the supplied local project path. "
+                        "This report does not prove runtime behaviour or inspect remote files."
+                    ),
+                    "execution_status": "read_only_analysis",
+                }]
+                limitations = [
+                    "Repository source was inspected as data; no repository code was executed or changed.",
+                    "Runtime behaviour is not established by static inspection alone.",
+                    "Remote GitHub discovery and commit-pinned snapshots are not yet implemented.",
+                ]
+                return findings, [], limitations, []
+            except Exception as exc:
+                return ([{
+                    "engineering_task": question,
+                    "operation": "repository_understanding",
+                    "status": "analysis_failed",
+                    "error": _clean(exc, 500),
+                    "execution_status": "read_only_analysis",
+                }], [], ["The repository analysis engine reported an error; no code was changed."], [])
+
         findings = [{
             "engineering_task": question,
             "repository_context_supplied": bool(repository),
