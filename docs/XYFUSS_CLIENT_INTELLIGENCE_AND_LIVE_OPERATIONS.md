@@ -567,3 +567,18 @@ The policy is deny-by-default and defines checks for:
 **Important implementation boundary:** this policy module is not yet HTTP enforcement. It only protects requests when route handlers and service methods call it with principals created by trusted authentication adapters and resources loaded from server-side storage. Browser-supplied role, owner ID, tenant ID, permission, or share-grant claims must never be trusted. The view-only share-link repository/token verifier and dashboard routes are not implemented yet. Until those adapters exist, the dashboard gates are not live security controls.
 
 Initial tests have been authored but have not been executed in this workflow. The next task is to integrate the policy into the actual web request boundary and owner/client/share-link route handlers, then run the policy and regression suites before exposing any dashboard route.
+
+
+### 14.1 HTTP owner-boundary integration
+
+The web server's shared `_authenticate_http_session()` guard now performs two distinct checks before allowing protected owner API work:
+1. Validate the existing operator session using `AuthenticationService`.
+2. Resolve the registered `AuthorizationPolicy` and require `manage` permission on the `owner_dashboard` resource.
+
+If the authentication or authorization service is unavailable, the request fails closed. Invalid sessions receive an authentication error; policy denials receive a generic access-denied response. Responses from this guard use `Cache-Control: no-store`.
+
+The `/copilot/status` endpoint is now behind the same owner guard. Existing routes that already call `_authenticate_http_session()` inherit the policy check, including the owner dashboard, project-promotion status/discovery, copilot execution, and protected data operations.
+
+This integration protects the existing owner HTTP boundary. It does **not** yet implement public share-link validation, client-session route authorization, participation records, or the Funding & Challenges UI. Those must be built as separate route families using server-verified identities and server-loaded resource records. Public `/health` and published `/capabilities` remain intentionally public and must not expose private configuration or owner-only details.
+
+No live deployment verification or automated test run has been completed for this integration. Before production exposure, run the authorization policy tests and web-server regression tests, and verify that all owner data endpoints fail closed when either authentication or authorization is unavailable.
