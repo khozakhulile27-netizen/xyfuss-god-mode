@@ -489,3 +489,40 @@ Build the engine incrementally after the authorization policy foundation:
 9. Keep the public opportunity catalogue as a separate read model with no owner participation fields.
 
 This section defines the intended architecture. It does not claim that the Participation Intelligence Engine, its screens, automated ingestion, or external submissions are already implemented.
+
+
+### 13.9 Shareable participation links
+
+The owner may create a share link for an individual funding or challenge participation. **View-only sharing must work for anyone who has the link, without requiring an XYFUSS account.** This is an intentional, owner-controlled exception for the selected participation's shared view; it does not make the Owner Control Centre or the underlying participation record public.
+
+The owner controls sharing from the participation detail screen:
+- `Share Access` creates a separate share grant for that participation.
+- `View only` is the default link permission. A recipient can read only the fields and attachments explicitly selected for the shared view; they cannot edit, upload, approve, submit, or access owner controls.
+- The owner can choose which safe information is visible, such as programme name, organizer, official programme link, published requirements, selected milestones, and explicitly approved progress summaries.
+- Private application drafts, personal identity documents, private correspondence, credentials, owner-only notes, unapproved deliverables, internal agent diagnostics, and unrelated participations are excluded by default.
+- The share grant can have an expiry, can be revoked immediately, and can be regenerated. Revoking or rotating a link invalidates the previous token.
+- A share link must be scoped to one participation and one permission set. It must never act as a general dashboard login or grant access to other records.
+
+Security requirements:
+1. Generate a cryptographically random, high-entropy opaque token. Store only a cryptographic hash of the token; show the raw link only when created.
+2. Resolve the token to a narrowly scoped share grant on the server. Never accept a participation ID, tenant ID, role, or permission from the recipient as proof of access.
+3. Use a dedicated read-only response model that explicitly allowlists fields and attachments. Do not serialize the private participation record and attempt to hide fields in the browser.
+4. Use HTTPS, rate limiting, safe error responses, access audit events, and `Cache-Control: no-store` for private or owner-selected shared material. Avoid exposing tokens to analytics, logs, referrer headers, or third-party scripts.
+5. Shared pages should not be indexed by search engines by default. A link being unlisted is not a substitute for strong token entropy, expiry, revocation, and data minimization.
+6. Show a clear indication that the page is a shared view and identify the permission as view-only.
+7. Test that a revoked, expired, malformed, or rotated link cannot retrieve the shared data, and that changing a URL or identifier cannot escape the participation scope.
+
+Collaborator and administrator access are different from public view-only sharing. They require an authenticated account and a separately issued, owner-approved invitation with explicit participation-level permissions. A view-only link must never be upgraded into collaborator or administrator access by changing a browser parameter.
+
+The public Opportunity Portal remains independently searchable. Public opportunity pages expose only approved public programme information; a share link exposes only the owner-selected view of one participation. Neither reveals the owner's complete Funding and Challenges dashboard.
+
+### 13.10 Share-link acceptance tests
+
+1. A recipient can open a valid view-only link in a private/incognito browser without signing in.
+2. The recipient sees only the allowlisted information for the one shared participation.
+3. The recipient cannot edit, upload, submit, approve, or access the owner dashboard.
+4. The recipient cannot discover other participations by changing identifiers or URL paths.
+5. The owner can revoke or rotate the link, and the old link stops working.
+6. Expired and invalid links return safe responses without leaking private record existence.
+7. Tokens are not stored in plaintext, application logs, analytics, or client-visible event records.
+8. Collaborator/admin permissions require separate authenticated invitations and cannot be obtained from a view-only link.
