@@ -779,6 +779,31 @@ footer {
         </div>
     </div>
 
+    <div class="dashboard-section" id="changeProposalPanel">
+        <h3>Owner-Controlled Code Changes</h3>
+        <p class="small">
+            Prepare a reviewable diff first. Preparing never changes source files.
+            Approval is a separate owner action; application requires the same repository commit
+            and unchanged target files. Local application does not commit or push to GitHub.
+        </p>
+        <input id="proposalBaseCommit" type="text" maxlength="80"
+            placeholder="Base commit SHA from repository inspection">
+        <input id="proposalReason" type="text" maxlength="2000"
+            placeholder="Why is this change needed?">
+        <input id="proposalFilePath" type="text" maxlength="240"
+            placeholder="Repository file path, e.g. core/example.py">
+        <textarea id="proposalNewContent" rows="8"
+            placeholder="Complete proposed replacement file content"></textarea>
+        <div class="buttons" style="justify-content:flex-start;">
+            <button class="primary" onclick="prepareChangeProposal()">Prepare Diff</button>
+            <button class="secondary" onclick="approveChangeProposal()" id="approveProposalButton" disabled>Approve Exact Proposal</button>
+            <button class="secondary" onclick="applyChangeProposal()" id="applyProposalButton" disabled>Apply Approved Change Locally</button>
+        </div>
+        <div id="changeProposalResult" class="result" aria-live="polite">
+            No change proposal has been prepared.
+        </div>
+    </div>
+
     <div class="dashboard-section" id="projectPromotionPanel">
         <h3>Project Promotion Intelligence</h3>
         <p class="small">
