@@ -943,6 +943,23 @@ footer {
             self.send_json(dashboard)
             return
 
+        if self.path in (
+            "/api/owner/change-proposals/prepare",
+            "/api/owner/change-proposals/approve",
+            "/api/owner/change-proposals/apply",
+        ):
+            allowed, retry_after = self._check_rate_limit(API_RATE_LIMIT)
+            if not allowed:
+                self.send_json(
+                    {"error": "Too many proposal requests", "retry_after_seconds": retry_after},
+                    429,
+                    {"Retry-After": str(retry_after)},
+                )
+                return
+            action = self.path.rsplit("/", 1)[-1]
+            self._handle_owner_change_proposal(action)
+            return
+
         if self.path == "/api/owner/repository/understand":
             self.send_json({"error": "Use POST for repository analysis"}, 405)
             return
@@ -1289,6 +1306,87 @@ footer {
                 "error": "Copilot execution failed",
                 "detail": str(exc)
             }, 500)
+
+    def _handle_owner_change_proposal(self, action):
+        """Owner-only prepare, approve, and apply workflow for exact proposals."""
+        if not self._authenticate_http_session():
+            return
+        authentication = WEB_KERNEL.get_service("authentication")
+        session_id = self.headers.get("X-Xyfuss-Session")
+        identity = authentication.session_identity(session_id) if authentication else None
+        if not identity or identity.get("role") != "owner":
+            self.send_json({"error": "Owner development access required"}, 403)
+            return
+        mode_controller = WEB_KERNEL.get_service("central_agent_mode")
+        manager = WEB_KERNEL.get_service("change_proposal_manager")
+        if mode_controller is None or manager is None:
+            self.send_json({"error": "Owner proposal service unavailable"}, 503)
+            return
+        operation = {
+            "prepare": "prepare_change_proposal",
+            "approve": "approve_change_proposal",
+            "apply": "apply_approved_change",
+        }.get(action)
+        try:
+            mode_controller.require("owner_development", operation, owner_authenticated=True)
+        except PermissionError:
+            self.send_json({"error": "Owner development access required"}, 403)
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self.send_json({"error": "Invalid Content-Length"}, 400)
+            return
+        if length <= 0 or length > 1024 * 1024:
+            self.send_json({"error": "Request body must be between 1 byte and 1 MB"}, 400)
+            return
+        try:
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self.send_json({"error": "Request body must contain valid JSON"}, 400)
+            return
+        if not isinstance(payload, dict):
+            self.send_json({"error": "Request body must be a JSON object"}, 400)
+            return
+        try:
+            if action == "prepare":
+                base_commit = payload.get("base_commit")
+                if base_commit != manager.current_commit_reader():
+                    self.send_json({"error": "The supplied base commit does not match the checked-out repository"}, 409)
+                    return
+                result = manager.prepare(
+                    changes=payload.get("changes"),
+                    base_commit=base_commit,
+                    reason=payload.get("reason"),
+                    evidence=payload.get("evidence"),
+                    risks=payload.get("risks"),
+                    tests=payload.get("tests"),
+                    rollback=payload.get("rollback"),
+                )
+            elif action == "approve":
+                result = manager.approve(
+                    payload.get("proposal_id"),
+                    payload.get("proposal_hash"),
+                    identity["username"],
+                )
+            else:
+                current_commit = manager.current_commit_reader()
+                result = manager.apply(
+                    payload.get("proposal_id"),
+                    payload.get("proposal_hash"),
+                    current_commit,
+                    identity["username"],
+                )
+        except PermissionError as exc:
+            self.send_json({"error": str(exc)}, 403)
+            return
+        except ValueError as exc:
+            self.send_json({"error": str(exc)}, 400)
+            return
+        except Exception:
+            self.send_json({"error": "The proposal operation could not be completed"}, 500)
+            return
+        self.send_json({"status": result.get("status"), "proposal": result})
 
     def _handle_customer_discover(self):
         """Search the public Xyfuss catalogue without exposing internal services."""
