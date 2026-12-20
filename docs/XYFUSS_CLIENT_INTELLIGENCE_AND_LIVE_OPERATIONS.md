@@ -261,7 +261,7 @@ A source credibility score is a review aid, not proof of truth or legitimacy.
 
 ## 11. Immediate next coding task
 
-Start with **Step 1: task-scoped event persistence and replay tests**. Do not modify the current public customer-intake behavior or expose task streams until client identity and tenant authorization are in place. Inspect the current TaskManager and storage conventions before selecting the final implementation location.
+The task-scoped activity store, client identity foundation, and their initial tests have been added and registered, but the tests have not yet been executed in this workflow. The next coding task is **the authorization policy service described in Section 12.7, item 1**. Inspect the existing identity, task, and kernel contracts before implementation. Do not expose client task routes, invitation creation, or private task streams until authorization rules and cross-tenant denial tests are in place.
 
 
 ## 12. Three-area access architecture
