@@ -116,6 +116,7 @@ from core.education_agent import EducationAgent
 from core.central_intelligence import CentralIntelligence
 from core.central_agent_mode import CentralAgentModeController
 from core.change_proposal_manager import ChangeProposalManager
+from core.client_discovery_service import ClientDiscoveryService
 from core.research_evidence_agent import ResearchEvidenceAgent
 from core.world_information_agent import WorldInformationAgent
 from core.specialist_agents import (
@@ -569,6 +570,15 @@ class XyfussKernel:
         self.registry.register(
             "work_service_matcher",
             self.work_service_matcher
+        )
+
+        self.client_discovery_service = ClientDiscoveryService(
+            self.work_service_registry,
+            self.capability_registry,
+        )
+        self.registry.register(
+            "client_discovery_service",
+            self.client_discovery_service,
         )
 
         # -------------------------------------------------
