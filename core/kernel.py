@@ -20,6 +20,7 @@ from core.backup_manager import BackupManager
 from core.audit_log import AuditLog
 from core.authentication import AuthenticationService
 from core.client_identity_service import ClientIdentityService
+from core.authorization_policy import AuthorizationPolicy
 from core.event_history import EventHistory
 from core.task_activity_store import TaskActivityStore
 from core.notification_service import NotificationService
@@ -238,6 +239,19 @@ class XyfussKernel:
         self.registry.register(
             "client_identity_service",
             self.client_identity_service
+        )
+
+        # -------------------------------------------------
+        # CENTRAL AUTHORIZATION POLICY
+        # -------------------------------------------------
+        # All dashboard/API adapters must call this policy
+        # with server-authenticated principals and stored resources.
+        self.authorization_policy = AuthorizationPolicy(
+            audit_log=self.audit_log
+        )
+        self.registry.register(
+            "authorization_policy",
+            self.authorization_policy
         )
 
         # -------------------------------------------------
