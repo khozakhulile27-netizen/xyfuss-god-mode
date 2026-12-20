@@ -647,9 +647,21 @@ footer {
 <section id="assistant" class="panel">
     <h2>Client Assistance · Public Mode</h2>
     <p class="small">
-        Choose what you want Xyfuss to help with.
+        Search what you need. Xyfuss will look through its public service and capability catalogue.
+        You do not need an owner password.
     </p>
 
+    <div class="search-panel">
+        <input id="clientDiscoveryQuery" type="search"
+            placeholder="What are you looking for? e.g. data analysis, coding, job opportunities">
+        <select id="clientDiscoveryCategory">
+            <option value="">All categories</option>
+        </select>
+        <button class="primary" onclick="discoverClientServices()">Search Xyfuss</button>
+    </div>
+    <div id="clientDiscoveryResults" class="result" aria-live="polite"></div>
+
+    <p class="small">Or send a direct help request:</p>
     <select id="requestType" onchange="toggleCustomerDetails()">
         <option value="opportunity">Find legitimate opportunities</option>
         <option value="customer_work">Request Xyfuss work</option>
