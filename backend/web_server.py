@@ -1278,6 +1278,51 @@ footer {
                 "detail": str(exc)
             }, 500)
 
+    def _handle_customer_discover(self):
+        """Search the public Xyfuss catalogue without exposing internal services."""
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self.send_json({"error": "Invalid Content-Length"}, 400)
+            return
+        if length <= 0 or length > 8192:
+            self.send_json({"error": "Request body must be between 1 and 8192 bytes"}, 400)
+            return
+        try:
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self.send_json({"error": "Request body must contain valid JSON"}, 400)
+            return
+        if not isinstance(payload, dict):
+            self.send_json({"error": "Request body must be a JSON object"}, 400)
+            return
+        query = payload.get("query")
+        category = payload.get("category")
+        if not isinstance(query, str) or not query.strip() or len(query) > 240:
+            self.send_json({"error": "Enter a search phrase of up to 240 characters"}, 400)
+            return
+        if category is not None and (not isinstance(category, str) or len(category) > 80):
+            self.send_json({"error": "Invalid category"}, 400)
+            return
+        mode_controller = WEB_KERNEL.get_service("central_agent_mode")
+        discovery = WEB_KERNEL.get_service("client_discovery_service")
+        if mode_controller is None or discovery is None:
+            self.send_json({"error": "Public discovery is temporarily unavailable"}, 503)
+            return
+        try:
+            mode_controller.require("client_assistance", "discover_public_services")
+            result = discovery.search(query, category=category, limit=12)
+        except PermissionError:
+            self.send_json({"error": "Public discovery is not available in this mode"}, 403)
+            return
+        except ValueError as exc:
+            self.send_json({"error": str(exc)}, 400)
+            return
+        except Exception:
+            self.send_json({"error": "Xyfuss could not complete discovery right now"}, 500)
+            return
+        self.send_json({"status": "ok", **result})
+
     def _handle_customer_assist(self):
         """Handle the narrow public customer-assistance request."""
         try:
@@ -1958,6 +2003,18 @@ h1 {{
 
         if self.path == "/paystack/webhook":
             self._handle_paystack_webhook()
+            return
+
+        if self.path == "/customer/discover":
+            allowed, retry_after = self._check_rate_limit(API_RATE_LIMIT)
+            if not allowed:
+                self.send_json(
+                    {"error": "Too many discovery requests", "retry_after_seconds": retry_after},
+                    429,
+                    {"Retry-After": str(retry_after)},
+                )
+                return
+            self._handle_customer_discover()
             return
 
         if self.path == "/customer/assist":
