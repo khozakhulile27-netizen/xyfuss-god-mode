@@ -1,0 +1,145 @@
+import pytest
+
+from core.funding_opportunity_intelligence import FundingOpportunityIntelligence
+
+
+@pytest.fixture
+def intelligence():
+    return FundingOpportunityIntelligence()
+
+
+@pytest.fixture
+def eligible_call():
+    return {
+        "opportunity_id": "grant-001",
+        "title": "AI Prototype Development Grant",
+        "url": "https://funder.example.org/calls/ai-prototype",
+        "application_url": "https://funder.example.org/apply",
+        "source_type": "official_funder",
+        "source_verification": "verified",
+        "eligible_countries": ["South Africa", "Kenya"],
+        "eligible_applicant_types": ["company", "research institution"],
+        "geographic_scope": ["South Africa"],
+        "sectors": ["artificial intelligence", "digital technology"],
+        "supported_stages": ["prototype", "proof of concept"],
+        "funding_type": "grant",
+        "funding_amount": 500000,
+        "currency": "ZAR",
+        "deadline": "2027-03-31",
+    }
+
+
+def test_complete_strong_fit_is_shortlisted(intelligence, eligible_call):
+    result = intelligence.assess(eligible_call, as_of="2026-12-19")
+
+    assert result["status"] == "shortlist"
+    assert result["score"] == 100
+    assert result["eligibility"]["status"] == "eligible"
+    assert result["source_assessment"]["verified_official_source"] is True
+
+
+def test_unknown_eligibility_never_becomes_eligible(intelligence, eligible_call):
+    eligible_call.pop("eligible_applicant_types")
+    result = intelligence.assess(eligible_call, as_of="2026-12-19")
+
+    assert result["status"] == "review"
+    assert result["eligibility"]["status"] == "unknown"
+    assert "eligible_applicant_types" in result["unknowns"]
+
+
+def test_country_mismatch_is_blocked(intelligence, eligible_call):
+    profile = {"country": "Brazil"}
+    result = intelligence.assess(
+        eligible_call, applicant_profile=profile, as_of="2026-12-19"
+    )
+
+    assert result["status"] == "hold"
+    assert "applicant_country_not_eligible" in result["blocking_reasons"]
+
+
+def test_applicant_type_mismatch_is_blocked(intelligence, eligible_call):
+    profile = {"applicant_type": "individual"}
+    result = intelligence.assess(
+        eligible_call, applicant_profile=profile, as_of="2026-12-19"
+    )
+
+    assert result["status"] == "hold"
+    assert "applicant_type_not_eligible" in result["blocking_reasons"]
+
+
+def test_expired_deadline_is_blocked(intelligence, eligible_call):
+    eligible_call["deadline"] = "2026-12-18"
+    result = intelligence.assess(eligible_call, as_of="2026-12-19")
+
+    assert result["status"] == "hold"
+    assert "deadline_expired" in result["blocking_reasons"]
+
+
+def test_unverified_or_non_official_source_requires_review(
+    intelligence, eligible_call
+):
+    eligible_call["source_verification"] = "unverified"
+    result = intelligence.assess(eligible_call, as_of="2026-12-19")
+
+    assert result["status"] == "review"
+    assert "official_source_not_verified" in result["warnings"]
+
+
+def test_missing_deadline_requires_review(intelligence, eligible_call):
+    eligible_call["deadline"] = None
+    result = intelligence.assess(eligible_call, as_of="2026-12-19")
+
+    assert result["status"] == "review"
+    assert "deadline" in result["unknowns"]
+
+
+def test_invalid_url_is_held(intelligence, eligible_call):
+    eligible_call["url"] = "javascript:alert(1)"
+    result = intelligence.assess(eligible_call, as_of="2026-12-19")
+
+    assert result["status"] == "hold"
+    assert "invalid_opportunity" in result["warnings"]
+
+
+def test_rank_orders_shortlist_before_review_and_hold(
+    intelligence, eligible_call
+):
+    review_call = dict(eligible_call, opportunity_id="grant-002")
+    review_call["source_verification"] = "unverified"
+    expired_call = dict(eligible_call, opportunity_id="grant-003")
+    expired_call["deadline"] = "2026-12-18"
+
+    ranked = intelligence.rank(
+        [expired_call, review_call, eligible_call],
+        as_of="2026-12-19",
+    )
+
+    assert [item["status"] for item in ranked] == [
+        "shortlist", "review", "hold"
+    ]
+
+
+def test_assessment_does_not_mutate_opportunity(intelligence, eligible_call):
+    original = dict(eligible_call)
+    intelligence.assess(eligible_call, as_of="2026-12-19")
+
+    assert eligible_call == original
+
+
+def test_non_dictionary_input_is_safely_held(intelligence):
+    result = intelligence.assess(None, as_of="2026-12-19")
+
+    assert result["status"] == "hold"
+    assert "invalid_opportunity" in result["warnings"]
+
+
+def test_global_call_accepts_country_without_false_exclusion(
+    intelligence, eligible_call
+):
+    eligible_call["eligible_countries"] = ["Global"]
+    eligible_call["geographic_scope"] = "Worldwide"
+
+    result = intelligence.assess(eligible_call, as_of="2026-12-19")
+
+    assert result["eligibility"]["status"] == "eligible"
+    assert result["status"] == "shortlist"
