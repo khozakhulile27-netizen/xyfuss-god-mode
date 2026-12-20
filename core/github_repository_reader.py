@@ -4,6 +4,7 @@ import json
 import os
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 
 
@@ -12,6 +13,7 @@ class GitHubRepositoryReader:
 
     MAX_TREE_ENTRIES = 5000
     MAX_FILE_BYTES = 256 * 1024
+    MAX_RESPONSE_BYTES = 8 * 1024 * 1024
     ALLOWED_SUFFIXES = {
         ".py", ".md", ".rst", ".txt", ".json", ".toml", ".yaml", ".yml",
         ".ini", ".cfg", ".sh", ".bash", ".js", ".ts", ".tsx", ".jsx",
@@ -44,7 +46,7 @@ class GitHubRepositoryReader:
         request = urllib.request.Request(url, headers=headers)
         try:
             with self.opener(request, timeout=20) as response:
-                payload = response.read(self.MAX_FILE_BYTES * 4 + 1)
+                payload = response.read(self.MAX_RESPONSE_BYTES + 1)
         except urllib.error.HTTPError as exc:
             if exc.code == 404:
                 raise ValueError("GitHub repository resource was not found or is not accessible.") from exc
@@ -53,7 +55,7 @@ class GitHubRepositoryReader:
             raise RuntimeError("GitHub request failed with HTTP " + str(exc.code)) from exc
         except (urllib.error.URLError, TimeoutError) as exc:
             raise RuntimeError("GitHub could not be reached: " + str(exc)) from exc
-        if len(payload) > self.MAX_FILE_BYTES * 4:
+        if len(payload) > self.MAX_RESPONSE_BYTES:
             raise ValueError("GitHub response exceeded the configured size limit.")
         try:
             return json.loads(payload.decode("utf-8"))
@@ -136,7 +138,7 @@ class GitHubRepositoryReader:
         if result.get("encoding") != "base64" or not isinstance(result.get("content"), str):
             raise ValueError("GitHub did not return a base64 text file.")
         try:
-            raw = base64.b64decode(result["content"], validate=False)
+            raw = base64.b64decode("".join(result["content"].split()), validate=True)
             text = raw.decode("utf-8")
         except (ValueError, UnicodeDecodeError) as exc:
             raise ValueError("Repository file is not valid UTF-8 text.") from exc
