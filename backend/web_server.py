@@ -747,6 +747,26 @@ footer {
         </div>
     </div>
 
+    <div class="dashboard-section" id="repositoryUnderstandingPanel">
+        <h3>Continue Building · Repository Understanding</h3>
+        <p class="small">
+            Ask the central agent to inspect the Xyfuss repository using a bounded,
+            read-only snapshot. This does not execute or change code.
+        </p>
+        <input id="repositoryName" type="text" maxlength="200"
+            value="khozakhulile27-netizen/xyfuss-god-mode"
+            placeholder="owner/repository">
+        <input id="repositoryBranch" type="text" maxlength="255"
+            value="feature/central-owner-client-dashboard"
+            placeholder="Branch or commit">
+        <div class="buttons" style="justify-content:flex-start;">
+            <button class="primary" onclick="understandRepository()">Inspect Repository</button>
+        </div>
+        <div id="repositoryUnderstandingResult" class="result" aria-live="polite">
+            No repository inspection has been run.
+        </div>
+    </div>
+
     <div class="dashboard-section" id="projectPromotionPanel">
         <h3>Project Promotion Intelligence</h3>
         <p class="small">
