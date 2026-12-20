@@ -550,3 +550,20 @@ Required tests:
 4. My Development displays “Password required” to unauthenticated visitors and reveals no development data.
 5. Only a verified owner session can access My Development; client identity and share links are rejected.
 6. Neither gate reveals secrets, tokens, or whether unrelated private records exist.
+
+
+## 14. Authorization policy implementation status
+
+The first authorization policy implementation now exists at `core/authorization_policy.py`, with initial unit tests at `tests/test_authorization_policy.py`, and is registered in `XyfussKernel` as `authorization_policy`.
+
+The policy is deny-by-default and defines checks for:
+- Owner-only dashboard, My Development, owner participation records, submissions, private files, and credentials.
+- Funding & Challenges shared views, requiring a server-resolved, verified, unrevoked, unexpired, view-only share grant scoped to the exact participation.
+- Public published opportunity read access.
+- Client task/file/result access restricted to the authenticated tenant and requester, with tenant-admin scope limited to that tenant.
+- Participation collaborators with an explicit participation-level grant.
+- System agents restricted to an explicit capability allowlist.
+
+**Important implementation boundary:** this policy module is not yet HTTP enforcement. It only protects requests when route handlers and service methods call it with principals created by trusted authentication adapters and resources loaded from server-side storage. Browser-supplied role, owner ID, tenant ID, permission, or share-grant claims must never be trusted. The view-only share-link repository/token verifier and dashboard routes are not implemented yet. Until those adapters exist, the dashboard gates are not live security controls.
+
+Initial tests have been authored but have not been executed in this workflow. The next task is to integrate the policy into the actual web request boundary and owner/client/share-link route handlers, then run the policy and regression suites before exposing any dashboard route.
