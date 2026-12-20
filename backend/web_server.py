@@ -201,7 +201,34 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
         if not authentication.authenticate_session(session_id):
             self.send_json({
                 "error": "Authentication required"
-            }, 401)
+            }, 401, {"Cache-Control": "no-store"})
+            return False
+
+        # Authentication proves the operator session; authorization separately
+        # decides whether that identity may enter the owner control boundary.
+        policy = WEB_KERNEL.get_service("authorization_policy")
+        if policy is None:
+            self.send_json({
+                "error": "Authorization service unavailable"
+            }, 503, {"Cache-Control": "no-store"})
+            return False
+
+        principal = {
+            "role": "owner",
+            "principal_id": authentication.username,
+            "authenticated": True,
+            "owner_authenticated": True,
+        }
+        resource = {
+            "resource_type": "owner_dashboard",
+            "resource_id": "owner-control-centre",
+        }
+        try:
+            policy.require(principal, "manage", resource)
+        except PermissionError:
+            self.send_json({
+                "error": "Access denied"
+            }, 403, {"Cache-Control": "no-store"})
             return False
 
         return True
@@ -900,6 +927,9 @@ footer {
             return
 
         if self.path == "/copilot/status":
+            if not self._authenticate_http_session():
+                return
+
             kernel = WEB_KERNEL
 
             bridge = kernel.get_service("copilot_bridge")
