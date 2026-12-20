@@ -911,6 +911,10 @@ footer {
             self.send_json(dashboard)
             return
 
+        if self.path == "/api/owner/repository/understand":
+            self.send_json({"error": "Use POST for repository analysis"}, 405)
+            return
+
         if self.path == "/api/project-promotion/status":
             if not self._authenticate_http_session():
                 return
@@ -1744,6 +1748,94 @@ h1 {{
             )
             self.end_headers()
             self.wfile.write(body)
+            return
+
+        if self.path == "/api/owner/repository/understand":
+            allowed, retry_after = self._check_rate_limit(API_RATE_LIMIT)
+            if not allowed:
+                self.send_json(
+                    {"error": "Too many repository analysis requests",
+                     "retry_after_seconds": retry_after},
+                    429,
+                    {"Retry-After": str(retry_after)},
+                )
+                return
+            if not self._authenticate_http_session():
+                return
+
+            mode_controller = WEB_KERNEL.get_service("central_agent_mode")
+            if mode_controller is None:
+                self.send_json({"error": "Central agent mode policy unavailable"}, 503)
+                return
+            try:
+                mode_controller.require(
+                    "owner_development", "inspect_repository",
+                    owner_authenticated=True,
+                )
+            except PermissionError:
+                self.send_json({"error": "Owner development access required"}, 403)
+                return
+
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                self.send_json({"error": "Invalid Content-Length"}, 400)
+                return
+            if length <= 0 or length > 16384:
+                self.send_json({"error": "Request body must be between 1 and 16384 bytes"}, 400)
+                return
+            try:
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                self.send_json({"error": "Request body must contain valid JSON"}, 400)
+                return
+            if not isinstance(payload, dict):
+                self.send_json({"error": "Request body must be a JSON object"}, 400)
+                return
+
+            repository = payload.get("repository", "khozakhulile27-netizen/xyfuss-god-mode")
+            branch = payload.get("branch", "feature/central-owner-client-dashboard")
+            if not isinstance(repository, str) or len(repository) > 200:
+                self.send_json({"error": "repository must be a short owner/name string"}, 400)
+                return
+            if not isinstance(branch, str) or len(branch) > 255:
+                self.send_json({"error": "branch must be a short text value"}, 400)
+                return
+
+            analyzer = WEB_KERNEL.get_service("remote_repository_analyzer")
+            if analyzer is None:
+                self.send_json({"error": "Repository analysis service unavailable"}, 503)
+                return
+            try:
+                report = analyzer.analyze(repository.strip(), branch=branch.strip() or None)
+                analysis = report.get("analysis", {})
+                self.send_json({
+                    "status": "analysis_completed",
+                    "mode": "owner_development",
+                    "operation": "read_only_repository_understanding",
+                    "repository": report.get("repository"),
+                    "branch": report.get("branch"),
+                    "commit_sha": report.get("commit_sha"),
+                    "project": analysis.get("project", {}),
+                    "scan": analysis.get("scan", {}),
+                    "architecture": {
+                        key: len(value)
+                        for key, value in analysis.get("architecture", {}).items()
+                    },
+                    "dependencies": analysis.get("dependencies", {}),
+                    "entry_points": analysis.get("entry_points", []),
+                    "investigation_priorities": analysis.get("investigation_priorities", []),
+                    "coverage": report.get("coverage", {}),
+                    "read_only": report.get("read_only") is True,
+                    "code_executed": report.get("code_executed") is True,
+                    "snapshot_lifecycle": report.get("snapshot_lifecycle"),
+                    "notice": "Static repository inspection only. No files were changed and no code was executed.",
+                })
+            except Exception:
+                self.send_json({
+                    "status": "analysis_failed",
+                    "error": "Repository analysis could not be completed. Check the repository, branch and access.",
+                }, 400)
             return
 
         if self.path == "/api/project-promotion/discover":
