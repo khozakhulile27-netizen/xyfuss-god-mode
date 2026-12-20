@@ -202,6 +202,68 @@ async function loadDashboard() {
     }
 }
 
+async function understandRepository() {
+    const repository = document.getElementById("repositoryName").value.trim();
+    const branch = document.getElementById("repositoryBranch").value.trim();
+    const result = document.getElementById("repositoryUnderstandingResult");
+
+    if (!sessionId) {
+        result.textContent = "Owner sign-in is required for repository inspection.";
+        showLogin();
+        return;
+    }
+    if (!repository || repository.split("/").length !== 2) {
+        result.textContent = "Enter a repository in owner/name format.";
+        return;
+    }
+
+    result.textContent = "The central agent is inspecting a bounded read-only repository snapshot...";
+    try {
+        const response = await fetch("/api/owner/repository/understand", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-Xyfuss-Session": sessionId
+            },
+            body: JSON.stringify({repository, branch})
+        });
+        const data = await response.json();
+
+        if (response.status === 401) {
+            sessionStorage.removeItem("xyfuss_session");
+            sessionId = null;
+            result.textContent = "Your owner session expired. Please sign in again.";
+            showLogin();
+            return;
+        }
+        if (!response.ok) {
+            result.textContent = data.error || "Repository inspection failed.";
+            return;
+        }
+
+        const scan = data.scan || {};
+        const coverage = data.coverage || {};
+        const architecture = data.architecture || {};
+        result.textContent =
+            "Read-only analysis completed\n" +
+            "Repository: " + data.repository + "\n" +
+            "Branch: " + data.branch + "\n" +
+            "Commit: " + data.commit_sha + "\n" +
+            "Files downloaded: " + (coverage.downloaded_files ?? 0) + "\n" +
+            "Bytes inspected: " + (coverage.downloaded_bytes ?? 0) + "\n" +
+            "Architecture groups: " + JSON.stringify(architecture) + "\n" +
+            "Entry points: " + ((data.entry_points || []).length) + "\n" +
+            "Investigation priorities: " + ((data.investigation_priorities || []).length) + "\n" +
+            "Skipped files: " + ((coverage.skipped_files || []).length) + "\n" +
+            "Read failures: " + ((coverage.read_failures || []).length) + "\n" +
+            "Code executed: " + Boolean(data.code_executed) + "\n" +
+            "Read only: " + Boolean(data.read_only) + "\n\n" +
+            (data.notice || "");
+    } catch (error) {
+        result.textContent = "Unable to connect to repository analysis.";
+    }
+}
+
 async function discoverProjectProspects() {
     const queryInput = document.getElementById("promotionQuery");
     const summary = document.getElementById("promotionSummary");
