@@ -146,10 +146,11 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
             return
 
         try:
-            authenticated = authentication.login(
+            session_id = authentication.login_session(
                 username.strip(),
                 password,
             )
+            authenticated = session_id is not None
         except RuntimeError as exc:
             self.send_json({
                 "error": "Authentication unavailable",
@@ -166,8 +167,9 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
         self.send_json({
             "status": "ok",
             "authenticated": True,
-            "username": authentication.username,
-            "session_id": authentication.session_id,
+            "username": username.strip(),
+            "role": "owner",
+            "session_id": session_id,
         })
 
     def _handle_auth_logout(self):
@@ -180,7 +182,12 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
             }, 503)
             return
 
-        authentication.logout()
+        session_id = self.headers.get("X-Xyfuss-Session")
+        if not authentication.authenticate_session(session_id, required_role="owner"):
+            self.send_json({"error": "Authentication required"}, 401)
+            return
+
+        authentication.logout(session_id)
 
         self.send_json({
             "status": "ok",
@@ -199,7 +206,7 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
             }, 503)
             return False
 
-        if not authentication.authenticate_session(session_id):
+        if not authentication.authenticate_session(session_id, required_role="owner"):
             self.send_json({
                 "error": "Authentication required"
             }, 401)
@@ -684,9 +691,11 @@ footer {
 </section>
 
 <section id="login" class="panel login">
-    <h2>Operator Login</h2>
+    <h2>Owner Development · Private Control</h2>
     <p class="small">
-        Protected Xyfuss operations require authentication.
+        Owner-only access to continue building Xyfuss, review system intelligence,
+        approve proposed changes and manage protected operations. Client help does
+        not require this password.
     </p>
 
     <input id="username" type="text" placeholder="Username" autocomplete="username">
@@ -701,8 +710,13 @@ footer {
 </section>
 
 <section id="dashboard" class="panel dashboard">
-    <h2>Xyfuss Dashboard</h2>
-    <p class="small">Authenticated operator view.</p>
+    <h2>Continue Building Xyfuss</h2>
+    <p class="small">Central Xyfuss agent · Owner Development Mode · Private owner workspace.</p>
+    <div class="dashboard-section">
+        <h3>One Agent · Two Operating Modes</h3>
+        <p><strong>Owner Development:</strong> private authenticated controls for building, reviewing and approving Xyfuss changes.</p>
+        <p><strong>Client Assistance:</strong> public help without an owner password. Client requests remain separate from owner controls.</p>
+    </div>
 
     <div class="dashboard-grid">
         <div class="metric">
@@ -764,8 +778,8 @@ footer {
     </div>
 
     <div class="card">
-        <h2>AI Assistance</h2>
-        <p>Connect customer requests to Xyfuss intelligence and controlled execution.</p>
+        <h2>Client Assistance</h2>
+        <p>Public help from the central Xyfuss agent. No owner password is requested; private development controls remain unavailable.</p>
     </div>
 
     <div class="card">
