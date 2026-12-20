@@ -20,6 +20,7 @@ from core.backup_manager import BackupManager
 from core.audit_log import AuditLog
 from core.authentication import AuthenticationService
 from core.event_history import EventHistory
+from core.task_activity_store import TaskActivityStore
 from core.notification_service import NotificationService
 from core.scheduler import Scheduler
 from core.plugin_manager import PluginManager
@@ -234,6 +235,18 @@ class XyfussKernel:
         self.registry.register(
             "event_history",
             self.event_history
+        )
+
+        # -------------------------------------------------
+        # TASK-SCOPED CLIENT ACTIVITY
+        # -------------------------------------------------
+        # Durable event records are separate from general
+        # owner event history and are queried by task/tenant.
+        self.task_activity_store = TaskActivityStore()
+
+        self.registry.register(
+            "task_activity_store",
+            self.task_activity_store
         )
 
         # -------------------------------------------------
