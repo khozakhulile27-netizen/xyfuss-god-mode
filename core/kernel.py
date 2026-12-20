@@ -101,6 +101,7 @@ from core.web_data_extraction_executor import WebDataExtractionExecutor
 from core.project_understanding import ProjectUnderstandingEngine
 from core.repository_intelligence import RepositoryIntelligence
 from core.github_repository_reader import GitHubRepositoryReader
+from core.remote_repository_analyzer import RemoteRepositoryAnalyzer
 from core.configuration import XyfussConfiguration
 from core.private_cloud import XyfussPrivateCloud
 from core.private_cloud_node import PrivateCloudNodeManager
@@ -995,6 +996,15 @@ class XyfussKernel:
         self.registry.register(
             "github_repository_reader",
             self.github_repository_reader
+        )
+
+        self.remote_repository_analyzer = RemoteRepositoryAnalyzer(
+            self.github_repository_reader,
+            self.repository_intelligence,
+        )
+        self.registry.register(
+            "remote_repository_analyzer",
+            self.remote_repository_analyzer
         )
 
         # -------------------------------------------------
@@ -2001,7 +2011,7 @@ class XyfussKernel:
             "politics_civic": PoliticsCivicAgent(self.searxng_search_provider),
             "guidance": GuidanceAgent(),
             "safety": SafetyAgent(self.searxng_search_provider),
-            "coding_engineering": CodingEngineeringAgent(self.repository_intelligence),
+            "coding_engineering": CodingEngineeringAgent(\n                self.repository_intelligence, self.remote_repository_analyzer\n            ),
             "execution_delivery": ExecutionDeliveryAgent(),
             "payment_revenue": PaymentRevenueAgent(),
             "memory_learning": MemoryLearningAgent(),
