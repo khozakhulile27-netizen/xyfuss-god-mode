@@ -60,6 +60,30 @@
       </div>
     </section>
 
+    <section id="agent-collaboration" class="section">
+      <div class="section-heading">
+        <div><p class="eyebrow">CENTRAL INTELLIGENCE · AGENT RELAY</p><h2>Let specialists work together.</h2></div>
+        <p>Sign in as owner, choose registered agents, and send one task through a sequential, recorded handoff. Each active specialist receives the previous specialist's structured findings as context.</p>
+      </div>
+      <div class="playground-shell">
+        <form id="agent-collaboration-form" class="playground-form">
+          <label for="agent-collaboration-task">Task for XYFUSS</label>
+          <textarea id="agent-collaboration-task" rows="4" maxlength="4000" placeholder="Describe the problem you want the specialists to analyse…" required></textarea>
+          <label for="agent-collaboration-agents">Specialist IDs, in handoff order</label>
+          <input id="agent-collaboration-agents" value="cash,marketing,execution_delivery" maxlength="500">
+          <p class="playground-hint">Example: cash,marketing,execution_delivery. Use registered specialist IDs. Maximum 8 per run. Owner sign-in is required.</p>
+          <button class="playground-submit" id="agent-collaboration-run" type="submit">Run coordinated collaboration</button>
+          <p id="agent-collaboration-state" class="playground-hint" role="status">Waiting for an owner-authorized task.</p>
+        </form>
+        <section class="playground-result" aria-live="polite">
+          <div class="playground-result-head"><span class="agent-status">HANDOFF REPORT</span><span id="agent-collaboration-result-state">NOT STARTED</span></div>
+          <h3 id="agent-collaboration-result-title">One task. Multiple specialists.</h3>
+          <p id="agent-collaboration-result-summary">Results and handoff trace will appear here.</p>
+          <pre id="agent-collaboration-result-output" class="playground-output">No collaboration has been run.</pre>
+        </section>
+      </div>
+    </section>
+
     <section id="opportunities" class="section">
       <div class="section-heading">
         <div><p class="eyebrow">OPPORTUNITY EXPLORER</p><h2>Start with evidence.</h2></div>
