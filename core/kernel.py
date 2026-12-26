@@ -234,12 +234,35 @@ class XyfussKernel:
         # PERSISTENT CHALLENGE REGISTER
         # -------------------------------------------------
         self.challenge_registry = ChallengeRegistry(
-            Path("data/challenges.sqlite3")
+            Path(__file__).resolve().parent.parent / "data" / "challenges.sqlite3"
         )
         self.registry.register(
             "challenge_registry",
             self.challenge_registry
         )
+        # Bootstrap known active challenge work from the existing project history
+        # only when the register is empty. Missing official URLs/deadlines remain blank.
+        if not self.challenge_registry.list():
+            self.challenge_registry.create(
+                "Open Agentic Web Hackathon",
+                organiser="Open Agentic Web",
+                status="joined",
+                summary=(
+                    "Known active XYFUSS hackathon work. Official challenge URL, "
+                    "deadline, full requirements, and submission evidence still need "
+                    "to be added and verified by the owner."
+                ),
+            )
+            self.challenge_registry.create(
+                "Novartis Featured Code Competition — Breast Cancer Progression Prediction",
+                organiser="Novartis",
+                status="joined",
+                summary=(
+                    "Known competition work in the XYFUSS project history. Official "
+                    "challenge URL, deadline, full requirements, and submission "
+                    "evidence still need to be added and verified by the owner."
+                ),
+            )
 
         # -------------------------------------------------
         # EVENT HISTORY
