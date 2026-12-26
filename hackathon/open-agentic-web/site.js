@@ -247,3 +247,53 @@ function setupChallengeRegister() {
   loadMyChallenges();
 }
 setupChallengeRegister();
+
+
+async function loadSystemIntegrationStatus() {
+  const state = document.querySelector("#system-health-state");
+  const title = document.querySelector("#system-health-title");
+  const summary = document.querySelector("#system-health-summary");
+  const details = document.querySelector("#system-health-details");
+  if (!state || !title || !summary || !details) return;
+
+  try {
+    const response = await fetch("/api/system/status", {headers: {"Accept": "application/json"}});
+    const report = await response.json();
+    if (!response.ok) throw new Error(report.error || "System status is unavailable.");
+
+    const agents = report.agents || {};
+    const communication = report.communication || {};
+    const components = report.components || {};
+    state.textContent = String(report.status || "unknown").toUpperCase();
+    title.textContent = report.status === "connected"
+      ? "Shared-kernel integration checks passed"
+      : "Some integration checks need attention";
+    summary.textContent =
+      (report.services?.registered ?? 0) + " shared services · " +
+      (agents.handlers_active ?? 0) + "/" + (agents.registered ?? 0) +
+      " registered specialist handlers active · " +
+      (communication.event_types ?? 0) + " event types observed.";
+
+    const list = document.createElement("ul");
+    for (const [name, available] of Object.entries(components)) {
+      const item = document.createElement("li");
+      item.textContent = name.replaceAll("_", " ") + ": " + (available ? "available" : "missing");
+      list.append(item);
+    }
+    details.replaceChildren(list);
+
+    if (Array.isArray(report.limitations) && report.limitations.length) {
+      const note = document.createElement("p");
+      note.className = "playground-hint";
+      note.textContent = report.limitations.join(" ");
+      details.append(note);
+    }
+  } catch (error) {
+    state.textContent = "UNAVAILABLE";
+    title.textContent = "Live integration status could not be loaded";
+    summary.textContent = error instanceof Error ? error.message : "Unexpected status error.";
+    details.replaceChildren();
+  }
+}
+
+loadSystemIntegrationStatus();
