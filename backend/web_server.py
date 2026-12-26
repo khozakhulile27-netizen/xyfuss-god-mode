@@ -886,6 +886,20 @@ footer {
             })
             return
 
+        if self.path == "/api/challenges":
+            if not self._authenticate_http_session():
+                return
+            registry = WEB_KERNEL.get_service("challenge_registry")
+            if registry is None:
+                self.send_json({"error": "Challenge register unavailable"}, 503)
+                return
+            self.send_json({
+                "status": "ok",
+                "challenges": registry.list(),
+                "total": len(registry.list()),
+            })
+            return
+
         if self.path == "/api/dashboard":
             if not self._authenticate_http_session():
                 return
@@ -1849,6 +1863,41 @@ h1 {{
                 "records_mutated": False,
                 "publishing_performed": False,
             })
+            return
+
+        if self.path == "/api/challenges":
+            allowed, retry_after = self._check_rate_limit(API_RATE_LIMIT)
+            if not allowed:
+                self.send_json({"error": "Too many challenge requests"}, 429,
+                               {"Retry-After": str(retry_after)})
+                return
+            if not self._authenticate_http_session():
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 16000:
+                    self.send_json({"error": "Request body size is invalid"}, 400)
+                    return
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                if not isinstance(payload, dict):
+                    raise ValueError("Request body must be an object")
+                registry = WEB_KERNEL.get_service("challenge_registry")
+                challenge_id = str(payload.get("challenge_id", "")).strip()
+                if registry is None:
+                    self.send_json({"error": "Challenge register unavailable"}, 503)
+                    return
+                changes = {key: payload[key] for key in (
+                    "status", "requirements", "deliverables", "evidence"
+                ) if key in payload}
+                if not challenge_id or not changes:
+                    self.send_json({"error": "challenge_id and update fields are required"}, 400)
+                    return
+                updated = registry.update(challenge_id, **changes)
+                self.send_json({"status": "ok", "challenge": updated})
+            except KeyError:
+                self.send_json({"error": "Challenge not found"}, 404)
+            except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                self.send_json({"error": str(exc)}, 400)
             return
 
         if self.path == "/stripe/webhook":
