@@ -886,6 +886,14 @@ footer {
             })
             return
 
+        if self.path == "/api/system/status":
+            report = WEB_KERNEL.get_service("system_integration_report")
+            if report is None:
+                self.send_json({"status": "unavailable"}, 503)
+                return
+            self.send_json(report.generate())
+            return
+
         if self.path == "/api/challenges":
             if not self._authenticate_http_session():
                 return
