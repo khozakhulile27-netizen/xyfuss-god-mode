@@ -87,3 +87,117 @@ function startSpecialistPlayground() {
 }
 
 startSpecialistPlayground();
+
+
+async function loadMyChallenges() {
+  const state = document.querySelector("#challenge-register-state");
+  const title = document.querySelector("#challenge-register-title");
+  const summary = document.querySelector("#challenge-register-summary");
+  const list = document.querySelector("#challenge-register-list");
+  if (!state || !summary || !list) return;
+  const session = sessionStorage.getItem("xyfuss_session");
+  if (!session) {
+    state.textContent = "SIGN IN REQUIRED";
+    summary.textContent = "Sign in with your existing XYFUSS owner account to view private challenge records.";
+    list.replaceChildren();
+    return;
+  }
+  state.textContent = "LOADING";
+  summary.textContent = "Loading saved challenge records…";
+  list.replaceChildren();
+  try {
+    const response = await fetch("/api/challenges", {
+      headers: {"X-Xyfuss-Session": session}
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      state.textContent = response.status === 401 ? "SESSION EXPIRED" : "UNAVAILABLE";
+      summary.textContent = data.error || "Challenge records could not be loaded.";
+      return;
+    }
+    state.textContent = "OWNER ACCESS";
+    title.textContent = "Saved challenges (" + data.total + ")";
+    summary.textContent = data.total
+      ? "These are the challenge records currently saved in the XYFUSS register."
+      : "No challenge records have been saved yet.";
+    for (const item of data.challenges || []) {
+      const card = document.createElement("article");
+      card.className = "metric";
+      card.style.marginTop = "12px";
+      const heading = document.createElement("h3");
+      heading.textContent = item.title;
+      card.appendChild(heading);
+      const status = document.createElement("p");
+      status.className = "small";
+      status.textContent = "Status: " + item.status.replaceAll("_", " ");
+      card.appendChild(status);
+      if (item.organiser) {
+        const organiser = document.createElement("p");
+        organiser.textContent = "Organiser: " + item.organiser;
+        card.appendChild(organiser);
+      }
+      if (item.deadline) {
+        const deadline = document.createElement("p");
+        deadline.textContent = "Deadline: " + item.deadline;
+        card.appendChild(deadline);
+      }
+      if (item.source_url) {
+        try {
+          const url = new URL(item.source_url);
+          if (url.protocol === "https:" || url.protocol === "http:") {
+            const link = document.createElement("a");
+            link.href = url.href;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "Open official challenge page";
+            card.appendChild(link);
+          }
+        } catch (_) {}
+      }
+      const materials = document.createElement("p");
+      materials.textContent = "Requirements: " + item.requirements.length +
+        " · Deliverables: " + item.deliverables.length +
+        " · Evidence items: " + item.evidence.length;
+      card.appendChild(materials);
+      list.appendChild(card);
+    }
+  } catch (_) {
+    state.textContent = "CONNECTION ERROR";
+    summary.textContent = "Unable to connect to the XYFUSS challenge register.";
+  }
+}
+
+function setupChallengeRegister() {
+  const loginButton = document.querySelector("#challenge-owner-login");
+  const refreshButton = document.querySelector("#challenge-refresh");
+  if (loginButton) loginButton.addEventListener("click", async () => {
+    const username = document.querySelector("#challenge-owner-username").value.trim();
+    const password = document.querySelector("#challenge-owner-password").value;
+    const summary = document.querySelector("#challenge-register-summary");
+    if (!username || !password) {
+      summary.textContent = "Enter your existing XYFUSS owner username and password.";
+      return;
+    }
+    summary.textContent = "Authenticating…";
+    try {
+      const response = await fetch("/auth/login", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({username, password})
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        summary.textContent = data.error || "Owner sign-in failed.";
+        return;
+      }
+      sessionStorage.setItem("xyfuss_session", data.session_id);
+      document.querySelector("#challenge-owner-password").value = "";
+      await loadMyChallenges();
+    } catch (_) {
+      summary.textContent = "Unable to connect to XYFUSS authentication.";
+    }
+  });
+  if (refreshButton) refreshButton.addEventListener("click", loadMyChallenges);
+  loadMyChallenges();
+}
+setupChallengeRegister();
