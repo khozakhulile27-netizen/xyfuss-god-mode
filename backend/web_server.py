@@ -1882,15 +1882,30 @@ h1 {{
                 if not isinstance(payload, dict):
                     raise ValueError("Request body must be an object")
                 registry = WEB_KERNEL.get_service("challenge_registry")
-                challenge_id = str(payload.get("challenge_id", "")).strip()
                 if registry is None:
                     self.send_json({"error": "Challenge register unavailable"}, 503)
+                    return
+                challenge_id = str(payload.get("challenge_id", "")).strip()
+                if not challenge_id:
+                    title = payload.get("title")
+                    if not isinstance(title, str) or not title.strip():
+                        self.send_json({"error": "title is required to add a challenge"}, 400)
+                        return
+                    created = registry.create(
+                        title,
+                        source_url=str(payload.get("source_url", "")),
+                        organiser=str(payload.get("organiser", "")),
+                        deadline=str(payload.get("deadline", "")),
+                        summary=str(payload.get("summary", "")),
+                        status="joined",
+                    )
+                    self.send_json({"status": "ok", "challenge": created}, 201)
                     return
                 changes = {key: payload[key] for key in (
                     "status", "requirements", "deliverables", "evidence"
                 ) if key in payload}
-                if not challenge_id or not changes:
-                    self.send_json({"error": "challenge_id and update fields are required"}, 400)
+                if not changes:
+                    self.send_json({"error": "update fields are required"}, 400)
                     return
                 updated = registry.update(challenge_id, **changes)
                 self.send_json({"status": "ok", "challenge": updated})
