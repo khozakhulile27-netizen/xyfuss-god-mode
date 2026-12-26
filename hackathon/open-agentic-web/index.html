@@ -92,6 +92,16 @@
           <input id="challenge-owner-password" type="password" autocomplete="current-password" placeholder="Owner password">
           <button class="playground-submit" id="challenge-owner-login" type="button">Sign in to view my challenges</button>
           <button class="playground-submit" id="challenge-refresh" type="button">Refresh challenge list</button>
+          <h3>Add a challenge you have joined</h3>
+          <label for="challenge-new-title">Challenge name</label>
+          <input id="challenge-new-title" placeholder="Competition or hackathon name">
+          <label for="challenge-new-url">Official challenge URL</label>
+          <input id="challenge-new-url" type="url" placeholder="https://…">
+          <label for="challenge-new-organiser">Organiser</label>
+          <input id="challenge-new-organiser" placeholder="Organiser name">
+          <label for="challenge-new-deadline">Deadline (if known)</label>
+          <input id="challenge-new-deadline" placeholder="Date and time, if known">
+          <button class="playground-submit" id="challenge-add" type="button">Save joined challenge</button>
           <p class="playground-hint">Challenge records are private and require owner authentication. No challenge is submitted or changed by viewing this page.</p>
         </section>
         <section class="playground-result" aria-live="polite">
