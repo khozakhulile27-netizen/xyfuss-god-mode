@@ -20,6 +20,7 @@ from core.backup_manager import BackupManager
 from core.audit_log import AuditLog
 from core.authentication import AuthenticationService
 from core.challenge_registry import ChallengeRegistry
+from core.system_integration_report import SystemIntegrationReport
 from core.event_history import EventHistory
 from core.notification_service import NotificationService
 from core.scheduler import Scheduler
@@ -2051,6 +2052,9 @@ class XyfussKernel:
             list_default_agent_definitions(),
         )
         self.registry.register("central_intelligence", self.central_intelligence)
+
+        self.system_integration_report = SystemIntegrationReport(self)
+        self.registry.register("system_integration_report", self.system_integration_report)
 
         print(
             "\nAll core services started successfully."
