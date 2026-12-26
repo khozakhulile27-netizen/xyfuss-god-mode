@@ -8,7 +8,8 @@ import time
 from collections import defaultdict, deque
 from threading import Lock
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
+import mimetypes
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -208,6 +209,68 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
         return True
 
     def do_GET(self):
+        # Public challenge console. This route deliberately does not require
+        # owner or developer authentication; protected operations remain gated
+        # by their own backend endpoints.
+        request_path = unquote(urlparse(self.path).path)
+        challenge_prefix = "/challenge-console/"
+        challenge_root = (PROJECT_ROOT / "hackathon" / "open-agentic-web").resolve()
+
+        if request_path == "/challenge-console":
+            self.send_response(302)
+            self.send_header("Location", "/challenge-console/")
+            self.end_headers()
+            return
+
+        if request_path == "/challenge-console/":
+            challenge_index = challenge_root / "index.html"
+            try:
+                body = challenge_index.read_bytes()
+            except OSError:
+                self.send_error(503, "Public challenge console is unavailable")
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        if request_path.startswith(challenge_prefix):
+            relative_path = request_path[len(challenge_prefix):]
+            candidate = (challenge_root / relative_path).resolve()
+            try:
+                candidate.relative_to(challenge_root)
+            except ValueError:
+                self.send_error(404, "Challenge asset not found")
+                return
+            if not candidate.is_file():
+                self.send_error(404, "Challenge asset not found")
+                return
+            try:
+                body = candidate.read_bytes()
+            except OSError:
+                self.send_error(404, "Challenge asset not found")
+                return
+            content_type, _ = mimetypes.guess_type(str(candidate))
+            if candidate.suffix == ".js":
+                content_type = "text/javascript"
+            self.send_response(200)
+            self.send_header(
+                "Content-Type",
+                (content_type or "application/octet-stream") + (
+                    "; charset=utf-8" if content_type and (
+                        content_type.startswith("text/") or
+                        content_type in ("application/javascript", "text/javascript")
+                    ) else ""
+                ),
+            )
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if self.path == "/favicon.ico":
             body = b"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 <rect width="64" height="64" rx="12" fill="#080d18"/>
@@ -632,6 +695,7 @@ footer {
 
     <div class="buttons">
         <button class="primary" onclick="showAssistant()">Get Started</button>
+        <a class="button secondary" href="/challenge-console/">Challenge XYFUSS</a>
         <button class="secondary" onclick="showLogin()">Operator Login</button>
         <a class="button secondary" href="/capabilities">Capabilities</a>
     </div>
