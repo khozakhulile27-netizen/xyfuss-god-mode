@@ -79,6 +79,30 @@
       <p class="ecosystem-notice" id="ecosystem-notice">All 15 browser specialist roles are registered as executable read-only website actions. Central Intelligence can route work to these bounded handlers, which return domain-specific structured plans. They do not browse independently, access private accounts, or perform external side effects.</p>
     </section>
 
+    <section id="my-challenges" class="section playground-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">OWNER CHALLENGE REGISTER</p><h2>My joined challenges.</h2></div>
+        <p>Your saved challenge records, progress, and review materials. Sign in with your existing XYFUSS owner account to view private records.</p>
+      </div>
+      <div class="playground-shell">
+        <section class="playground-form">
+          <label for="challenge-owner-username">Owner username</label>
+          <input id="challenge-owner-username" autocomplete="username" placeholder="XYFUSS owner username">
+          <label for="challenge-owner-password">Owner password</label>
+          <input id="challenge-owner-password" type="password" autocomplete="current-password" placeholder="Owner password">
+          <button class="playground-submit" id="challenge-owner-login" type="button">Sign in to view my challenges</button>
+          <button class="playground-submit" id="challenge-refresh" type="button">Refresh challenge list</button>
+          <p class="playground-hint">Challenge records are private and require owner authentication. No challenge is submitted or changed by viewing this page.</p>
+        </section>
+        <section class="playground-result" aria-live="polite">
+          <div class="playground-result-head"><span class="agent-status">CHALLENGE REGISTER</span><span id="challenge-register-state">SIGN IN REQUIRED</span></div>
+          <h3 id="challenge-register-title">Your challenge history</h3>
+          <p id="challenge-register-summary">Sign in to load saved challenge records.</p>
+          <div id="challenge-register-list"></div>
+        </section>
+      </div>
+    </section>
+
     <section id="playground" class="section playground-section">
       <div class="section-heading">
         <div><p class="eyebrow">AUTONOMOUS CHALLENGE INTELLIGENCE</p><h2>Give XYFUSS a challenge.</h2></div>
