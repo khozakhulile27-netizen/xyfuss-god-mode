@@ -170,6 +170,52 @@ async function loadMyChallenges() {
 function setupChallengeRegister() {
   const loginButton = document.querySelector("#challenge-owner-login");
   const refreshButton = document.querySelector("#challenge-refresh");
+  const addButton = document.querySelector("#challenge-add");
+  if (addButton) addButton.addEventListener("click", async () => {
+    const session = sessionStorage.getItem("xyfuss_session");
+    const title = document.querySelector("#challenge-new-title").value.trim();
+    const source_url = document.querySelector("#challenge-new-url").value.trim();
+    const organiser = document.querySelector("#challenge-new-organiser").value.trim();
+    const deadline = document.querySelector("#challenge-new-deadline").value.trim();
+    const summary = document.querySelector("#challenge-register-summary");
+    if (!session) {
+      summary.textContent = "Sign in as owner before saving a challenge.";
+      return;
+    }
+    if (!title) {
+      summary.textContent = "Enter the challenge name first.";
+      return;
+    }
+    if (source_url) {
+      try {
+        const parsed = new URL(source_url);
+        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error();
+      } catch (_) {
+        summary.textContent = "Enter a valid http or https official challenge URL.";
+        return;
+      }
+    }
+    summary.textContent = "Saving joined challenge…";
+    try {
+      const response = await fetch("/api/challenges", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "X-Xyfuss-Session": session},
+        body: JSON.stringify({title, source_url, organiser, deadline})
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        summary.textContent = data.error || "Challenge could not be saved.";
+        return;
+      }
+      document.querySelector("#challenge-new-title").value = "";
+      document.querySelector("#challenge-new-url").value = "";
+      document.querySelector("#challenge-new-organiser").value = "";
+      document.querySelector("#challenge-new-deadline").value = "";
+      await loadMyChallenges();
+    } catch (_) {
+      summary.textContent = "Unable to save challenge because the server could not be reached.";
+    }
+  });
   if (loginButton) loginButton.addEventListener("click", async () => {
     const username = document.querySelector("#challenge-owner-username").value.trim();
     const password = document.querySelector("#challenge-owner-password").value;
