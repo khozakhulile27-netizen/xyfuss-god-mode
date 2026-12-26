@@ -2050,6 +2050,8 @@ class XyfussKernel:
         self.central_intelligence = CentralIntelligence(
             self.agent_coordinator,
             list_default_agent_definitions(),
+            event_bus=self.event_bus,
+            audit_log=self.audit_log,
         )
         self.registry.register("central_intelligence", self.central_intelligence)
 
