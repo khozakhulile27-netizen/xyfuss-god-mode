@@ -19,6 +19,7 @@ from core.guardian import Guardian
 from core.backup_manager import BackupManager
 from core.audit_log import AuditLog
 from core.authentication import AuthenticationService
+from core.challenge_registry import ChallengeRegistry
 from core.event_history import EventHistory
 from core.notification_service import NotificationService
 from core.scheduler import Scheduler
@@ -227,6 +228,17 @@ class XyfussKernel:
         self.registry.register(
             "authentication",
             self.authentication
+        )
+
+        # -------------------------------------------------
+        # PERSISTENT CHALLENGE REGISTER
+        # -------------------------------------------------
+        self.challenge_registry = ChallengeRegistry(
+            Path("data/challenges.sqlite3")
+        )
+        self.registry.register(
+            "challenge_registry",
+            self.challenge_registry
         )
 
         # -------------------------------------------------
