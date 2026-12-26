@@ -894,6 +894,56 @@ footer {
             self.send_json(report.generate())
             return
 
+        if self.path == "/api/agents/collaborate":
+            allowed, retry_after = self._check_rate_limit(API_RATE_LIMIT)
+            if not allowed:
+                self.send_json({"error": "Too many collaboration requests"}, 429,
+                               {"Retry-After": str(retry_after)})
+                return
+            if not self._authenticate_http_session():
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 24000:
+                    self.send_json({"error": "Request body size is invalid"}, 400)
+                    return
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                if not isinstance(payload, dict):
+                    raise ValueError("Request body must be an object")
+                request_text = payload.get("client_request")
+                agent_ids = payload.get("agent_ids")
+                context = payload.get("context", {})
+                if not isinstance(request_text, str) or not request_text.strip() or len(request_text) > 4000:
+                    self.send_json({"error": "client_request must contain 1 to 4000 characters"}, 400)
+                    return
+                if not isinstance(agent_ids, list) or not 1 <= len(agent_ids) <= 8:
+                    self.send_json({"error": "agent_ids must contain between 1 and 8 selected agents"}, 400)
+                    return
+                if not isinstance(context, dict):
+                    self.send_json({"error": "context must be an object"}, 400)
+                    return
+                intelligence = WEB_KERNEL.get_service("central_intelligence")
+                if intelligence is None:
+                    self.send_json({"error": "Central Intelligence is unavailable"}, 503)
+                    return
+                result = intelligence.collaborate(
+                    request_text,
+                    agent_ids,
+                    context=context,
+                    consent_scope="Owner-authorized internal analysis for this request only",
+                )
+                self.send_json({
+                    "status": result["status"],
+                    "collaboration": result,
+                    "external_action_performed": False,
+                    "submission_performed": False,
+                })
+            except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                self.send_json({"error": str(exc)}, 400)
+            except Exception as exc:
+                self.send_json({"error": "Collaboration failed", "detail": str(exc)}, 500)
+            return
+
         if self.path == "/api/challenges":
             if not self._authenticate_http_session():
                 return
