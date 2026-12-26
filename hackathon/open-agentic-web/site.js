@@ -297,3 +297,75 @@ async function loadSystemIntegrationStatus() {
 }
 
 loadSystemIntegrationStatus();
+
+
+function setupAgentCollaboration() {
+  const form = document.querySelector("#agent-collaboration-form");
+  const state = document.querySelector("#agent-collaboration-state");
+  const resultState = document.querySelector("#agent-collaboration-result-state");
+  const title = document.querySelector("#agent-collaboration-result-title");
+  const summary = document.querySelector("#agent-collaboration-result-summary");
+  const output = document.querySelector("#agent-collaboration-result-output");
+  const submit = document.querySelector("#agent-collaboration-run");
+  if (!form || !state || !resultState || !title || !summary || !output || !submit) return;
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const session = sessionStorage.getItem("xyfuss_session");
+    if (!session) {
+      state.textContent = "Sign in with your owner account in the Challenge Centre first.";
+      resultState.textContent = "OWNER SIGN-IN REQUIRED";
+      return;
+    }
+    const client_request = document.querySelector("#agent-collaboration-task").value.trim();
+    const agent_ids = document.querySelector("#agent-collaboration-agents").value
+      .split(",").map(value => value.trim()).filter(Boolean);
+    if (!client_request) {
+      state.textContent = "Describe the task first.";
+      return;
+    }
+    if (!agent_ids.length || agent_ids.length > 8) {
+      state.textContent = "Select between 1 and 8 registered specialist IDs.";
+      return;
+    }
+
+    submit.disabled = true;
+    state.textContent = "Central Intelligence is coordinating the selected specialists…";
+    resultState.textContent = "RUNNING";
+    title.textContent = "Specialists are reviewing the task";
+    summary.textContent = "Structured handoffs are being recorded.";
+    output.textContent = "Waiting for the coordinated report…";
+    try {
+      const response = await fetch("/api/agents/collaborate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Xyfuss-Session": session
+        },
+        body: JSON.stringify({client_request, agent_ids})
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Collaboration could not be completed.");
+      const report = data.collaboration || {};
+      resultState.textContent = String(report.status || data.status || "unknown").toUpperCase();
+      title.textContent = "Central Intelligence returned a coordinated report";
+      summary.textContent =
+        (report.agents_completed_or_partial ?? 0) + " of " +
+        (report.agent_count ?? agent_ids.length) +
+        " selected specialists completed or partially completed their handoff. " +
+        "External actions and submissions were not performed.";
+      output.textContent = JSON.stringify(report, null, 2);
+      state.textContent = "Collaboration finished. Review every finding and limitation before acting.";
+    } catch (error) {
+      resultState.textContent = "FAILED";
+      title.textContent = "The collaboration could not complete";
+      summary.textContent = error instanceof Error ? error.message : "Unexpected collaboration error.";
+      output.textContent = "No successful coordinated report was returned.";
+      state.textContent = "Check owner sign-in, selected agent IDs, and server availability.";
+    } finally {
+      submit.disabled = false;
+    }
+  });
+}
+
+setupAgentCollaboration();
