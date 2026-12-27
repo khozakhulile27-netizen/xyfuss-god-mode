@@ -38,6 +38,16 @@ def test_kernel_constructs_and_boots_with_isolated_storage(monkeypatch, tmp_path
     assert kernel.registry.exists("client_identity_service")
     assert kernel.registry.exists("authorization_policy")
     assert kernel.registry.exists("task_activity_store")
+    assert kernel.registry.exists("funding_opportunity_intelligence")
+    funding_assessment = kernel.get_service("funding_opportunity_intelligence").assess(
+        {
+            "title": "Example funding call",
+            "url": "https://example.org/funding",
+        },
+        as_of="2026-12-27",
+    )
+    assert funding_assessment["status"] == "review"
+    assert funding_assessment["source_assessment"]["verified_official_source"] is False
 
     talent_result = kernel.delegate_agent_task(
         recipient_agent="talent",
