@@ -332,6 +332,8 @@ class KernelConversationGateway:
                     "specialist_failures": failures,
                     "reports": reports,
                     "limitations": collaboration.get("limitations", []),
+                    "evidence_review": collaboration.get("evidence_review", {}),
+                    "conflict_review": collaboration.get("conflict_review", {}),
                 }
             else:
                 consult_kwargs = {
@@ -380,6 +382,8 @@ class KernelConversationGateway:
                     "agents_completed_or_partial": report.get("collaboration", {}).get(
                         "agents_completed_or_partial", 0
                     ),
+                    "evidence_review": report.get("collaboration", {}).get("evidence_review", {}),
+                    "conflict_review": report.get("collaboration", {}).get("conflict_review", {}),
                 }
                 if isinstance(report.get("collaboration"), dict)
                 else None
