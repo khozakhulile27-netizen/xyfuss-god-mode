@@ -44,7 +44,10 @@ class TaskActivityStore:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = RLock()
         if not self.path.exists():
-            self.path.touch()
+            descriptor = os.open(str(self.path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            os.close(descriptor)
+        if os.name == "posix":
+            os.chmod(self.path, 0o600)
 
     @staticmethod
     def _utc_now():
