@@ -26,6 +26,12 @@ class TestClientIdentityService(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_identity_store_permissions_are_owner_only_on_posix(self):
+        if os.name != "posix":
+            self.skipTest("POSIX file permissions are not available")
+        self.invite()
+        self.assertEqual(stat.S_IMODE(self.path.stat().st_mode), 0o600)
+
     def invite(self):
         return self.service.create_invitation(
             "owner@business.co.za", "CUS-1", "TENANT-1"
