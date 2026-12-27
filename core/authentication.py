@@ -3,6 +3,7 @@ import hmac
 import json
 import os
 import secrets
+import time
 from datetime import datetime
 
 
@@ -18,6 +19,8 @@ class AuthenticationService:
     - Track failed authentication attempts.
     - Never store plaintext passwords.
     """
+
+    SESSION_TTL_SECONDS = 8 * 60 * 60
 
     def __init__(
         self,
@@ -38,6 +41,7 @@ class AuthenticationService:
 
         self.authenticated = False
         self.session_id = None
+        self.session_expires_at = None
         self.username = None
         self.failed_attempts = 0
 
@@ -338,6 +342,7 @@ class AuthenticationService:
         self.authenticated = True
         self.username = stored_username
         self.session_id = secrets.token_urlsafe(32)
+        self.session_expires_at = time.monotonic() + self.SESSION_TTL_SECONDS
 
         self._audit(
             "authentication_success",
@@ -354,6 +359,7 @@ class AuthenticationService:
 
         self.authenticated = False
         self.session_id = None
+        self.session_expires_at = None
         self.username = None
 
         self._audit(
@@ -374,7 +380,11 @@ class AuthenticationService:
         if not isinstance(session_id, str) or not session_id:
             return False
 
-        if self.session_id is None:
+        if self.session_id is None or self.session_expires_at is None:
+            return False
+
+        if time.monotonic() >= self.session_expires_at:
+            self.logout()
             return False
 
         return hmac.compare_digest(
@@ -392,10 +402,8 @@ class AuthenticationService:
         return {"username": username, "role": "owner"}
 
     def require_authentication(self):
-        if not self.authenticated:
-            raise PermissionError(
-                "Authentication required."
-            )
+        if not self.authenticate_session(self.session_id):
+            raise PermissionError("Authentication required.")
 
         return True
 
@@ -405,5 +413,7 @@ class AuthenticationService:
             "authenticated": self.authenticated,
             "username": self.username,
             "failed_attempts": self.failed_attempts,
-            "session_active": self.session_id is not None,
+            "session_active": self.session_id is not None
+            and self.session_expires_at is not None
+            and time.monotonic() < self.session_expires_at,
         }
