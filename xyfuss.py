@@ -123,12 +123,8 @@ Central Intelligence coordinates all 14 specialists.
 
 
 def assistant():
-
-    print("\n🤖 Xyfuss Assistant")
-
-    question = input("Ask me: ")
-
-    print("Learning request:", question)
+    """Use the same kernel-wide conversation gateway as the online assistant."""
+    kernel.command_center.execute("talk")
 
 
 

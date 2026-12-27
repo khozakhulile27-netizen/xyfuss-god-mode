@@ -7,7 +7,6 @@
   <meta name="theme-color" content="#101827">
   <title>XYFUSS · Open Agent Network</title>
   <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./dist/app.js"></script>
   <script type="module" src="./site.js"></script>
 </head>
 <body>
@@ -48,6 +47,43 @@
       </div>
     </section>
 
+    <section id="system-health" class="section">
+      <div class="section-heading">
+        <div><p class="eyebrow">LIVE SYSTEM INTEGRATION</p><h2>One kernel. Shared intelligence.</h2></div>
+        <p>This read-only status view checks the running kernel, agent registry, specialist handlers, event bus, challenge register, and audit service. It reports actual wiring rather than a marketing claim.</p>
+      </div>
+      <div class="playground-result" aria-live="polite">
+        <div class="playground-result-head"><span class="agent-status">XYFUSS SYSTEM STATUS</span><span id="system-health-state">CHECKING</span></div>
+        <h3 id="system-health-title">Checking connected components…</h3>
+        <p id="system-health-summary">Reading the live system integration report.</p>
+        <div id="system-health-details"></div>
+      </div>
+    </section>
+
+    <section id="agent-collaboration" class="section">
+      <div class="section-heading">
+        <div><p class="eyebrow">CENTRAL INTELLIGENCE · AGENT RELAY</p><h2>Let specialists work together.</h2></div>
+        <p>Sign in as owner, choose registered agents, and send one task through a sequential, recorded handoff. Each active specialist receives the previous specialist's structured findings as context.</p>
+      </div>
+      <div class="playground-shell">
+        <form id="agent-collaboration-form" class="playground-form">
+          <label for="agent-collaboration-task">Task for XYFUSS</label>
+          <textarea id="agent-collaboration-task" rows="4" maxlength="4000" placeholder="Describe the problem you want the specialists to analyse…" required></textarea>
+          <label for="agent-collaboration-agents">Specialist IDs, in handoff order</label>
+          <input id="agent-collaboration-agents" value="cash,marketing,execution_delivery" maxlength="500">
+          <p class="playground-hint">Example: cash,marketing,execution_delivery. Use registered specialist IDs. Maximum 8 per run. Owner sign-in is required.</p>
+          <button class="playground-submit" id="agent-collaboration-run" type="submit">Run coordinated collaboration</button>
+          <p id="agent-collaboration-state" class="playground-hint" role="status">Waiting for an owner-authorized task.</p>
+        </form>
+        <section class="playground-result" aria-live="polite">
+          <div class="playground-result-head"><span class="agent-status">HANDOFF REPORT</span><span id="agent-collaboration-result-state">NOT STARTED</span></div>
+          <h3 id="agent-collaboration-result-title">One task. Multiple specialists.</h3>
+          <p id="agent-collaboration-result-summary">Results and handoff trace will appear here.</p>
+          <pre id="agent-collaboration-result-output" class="playground-output">No collaboration has been run.</pre>
+        </section>
+      </div>
+    </section>
+
     <section id="opportunities" class="section">
       <div class="section-heading">
         <div><p class="eyebrow">OPPORTUNITY EXPLORER</p><h2>Start with evidence.</h2></div>
@@ -78,6 +114,40 @@
         <p class="agent-loading">Loading the XYFUSS agent directory…</p>
       </div>
       <p class="ecosystem-notice" id="ecosystem-notice">All 15 browser specialist roles are registered as executable read-only website actions. Central Intelligence can route work to these bounded handlers, which return domain-specific structured plans. They do not browse independently, access private accounts, or perform external side effects.</p>
+    </section>
+
+    <section id="my-challenges" class="section playground-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">OWNER CHALLENGE REGISTER</p><h2>My joined challenges.</h2></div>
+        <p>Your saved challenge records, progress, and review materials. Sign in with your existing XYFUSS owner account to view private records.</p>
+      </div>
+      <div class="playground-shell">
+        <section class="playground-form">
+          <label for="challenge-owner-username">Owner username</label>
+          <input id="challenge-owner-username" autocomplete="username" placeholder="XYFUSS owner username">
+          <label for="challenge-owner-password">Owner password</label>
+          <input id="challenge-owner-password" type="password" autocomplete="current-password" placeholder="Owner password">
+          <button class="playground-submit" id="challenge-owner-login" type="button">Sign in to view my challenges</button>
+          <button class="playground-submit" id="challenge-refresh" type="button">Refresh challenge list</button>
+          <h3>Add a challenge you have joined</h3>
+          <label for="challenge-new-title">Challenge name</label>
+          <input id="challenge-new-title" placeholder="Competition or hackathon name">
+          <label for="challenge-new-url">Official challenge URL</label>
+          <input id="challenge-new-url" type="url" placeholder="https://…">
+          <label for="challenge-new-organiser">Organiser</label>
+          <input id="challenge-new-organiser" placeholder="Organiser name">
+          <label for="challenge-new-deadline">Deadline (if known)</label>
+          <input id="challenge-new-deadline" placeholder="Date and time, if known">
+          <button class="playground-submit" id="challenge-add" type="button">Save joined challenge</button>
+          <p class="playground-hint">Challenge records are private and require owner authentication. No challenge is submitted or changed by viewing this page.</p>
+        </section>
+        <section class="playground-result" aria-live="polite">
+          <div class="playground-result-head"><span class="agent-status">CHALLENGE REGISTER</span><span id="challenge-register-state">SIGN IN REQUIRED</span></div>
+          <h3 id="challenge-register-title">Your challenge history</h3>
+          <p id="challenge-register-summary">Sign in to load saved challenge records.</p>
+          <div id="challenge-register-list"></div>
+        </section>
+      </div>
     </section>
 
     <section id="playground" class="section playground-section">

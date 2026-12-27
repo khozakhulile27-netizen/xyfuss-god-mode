@@ -8,7 +8,8 @@ import time
 from collections import defaultdict, deque
 from threading import Lock
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
+import mimetypes
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -36,6 +37,7 @@ MAX_REQUEST_BODY_BYTES = 5 * 1024 * 1024
 RATE_LIMIT_WINDOW_SECONDS = 60
 LOGIN_RATE_LIMIT = 5
 API_RATE_LIMIT = 60
+ASSISTANT_RATE_LIMIT = 8
 
 _RATE_LIMIT_EVENTS = defaultdict(deque)
 _RATE_LIMIT_LOCK = Lock()
@@ -208,6 +210,68 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
         return True
 
     def do_GET(self):
+        # Public challenge console. This route deliberately does not require
+        # owner or developer authentication; protected operations remain gated
+        # by their own backend endpoints.
+        request_path = unquote(urlparse(self.path).path)
+        challenge_prefix = "/challenge-console/"
+        challenge_root = (PROJECT_ROOT / "hackathon" / "open-agentic-web").resolve()
+
+        if request_path == "/challenge-console":
+            self.send_response(302)
+            self.send_header("Location", "/challenge-console/")
+            self.end_headers()
+            return
+
+        if request_path == "/challenge-console/":
+            challenge_index = challenge_root / "index.html"
+            try:
+                body = challenge_index.read_bytes()
+            except OSError:
+                self.send_error(503, "Public challenge console is unavailable")
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        if request_path.startswith(challenge_prefix):
+            relative_path = request_path[len(challenge_prefix):]
+            candidate = (challenge_root / relative_path).resolve()
+            try:
+                candidate.relative_to(challenge_root)
+            except ValueError:
+                self.send_error(404, "Challenge asset not found")
+                return
+            if not candidate.is_file():
+                self.send_error(404, "Challenge asset not found")
+                return
+            try:
+                body = candidate.read_bytes()
+            except OSError:
+                self.send_error(404, "Challenge asset not found")
+                return
+            content_type, _ = mimetypes.guess_type(str(candidate))
+            if candidate.suffix == ".js":
+                content_type = "text/javascript"
+            self.send_response(200)
+            self.send_header(
+                "Content-Type",
+                (content_type or "application/octet-stream") + (
+                    "; charset=utf-8" if content_type and (
+                        content_type.startswith("text/") or
+                        content_type in ("application/javascript", "text/javascript")
+                    ) else ""
+                ),
+            )
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if self.path == "/favicon.ico":
             body = b"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 <rect width="64" height="64" rx="12" fill="#080d18"/>
@@ -632,6 +696,7 @@ footer {
 
     <div class="buttons">
         <button class="primary" onclick="showAssistant()">Get Started</button>
+        <a class="button secondary" href="/challenge-console/">Challenge XYFUSS</a>
         <button class="secondary" onclick="showLogin()">Operator Login</button>
         <a class="button secondary" href="/capabilities">Capabilities</a>
     </div>
@@ -644,6 +709,7 @@ footer {
     </p>
 
     <select id="requestType" onchange="toggleCustomerDetails()">
+        <option value="conversation">Talk with XYFUSS</option>
         <option value="opportunity">Find legitimate opportunities</option>
         <option value="customer_work">Request Xyfuss work</option>
     </select>
@@ -819,6 +885,78 @@ footer {
             self.send_json({
                 "status": "ok",
                 "capabilities": capabilities
+            })
+            return
+
+        if self.path == "/api/system/status":
+            report = WEB_KERNEL.get_service("system_integration_report")
+            if report is None:
+                self.send_json({"status": "unavailable"}, 503)
+                return
+            self.send_json(report.generate())
+            return
+
+        if self.path == "/api/agents/collaborate":
+            allowed, retry_after = self._check_rate_limit(API_RATE_LIMIT)
+            if not allowed:
+                self.send_json({"error": "Too many collaboration requests"}, 429,
+                               {"Retry-After": str(retry_after)})
+                return
+            if not self._authenticate_http_session():
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 24000:
+                    self.send_json({"error": "Request body size is invalid"}, 400)
+                    return
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                if not isinstance(payload, dict):
+                    raise ValueError("Request body must be an object")
+                request_text = payload.get("client_request")
+                agent_ids = payload.get("agent_ids")
+                context = payload.get("context", {})
+                if not isinstance(request_text, str) or not request_text.strip() or len(request_text) > 4000:
+                    self.send_json({"error": "client_request must contain 1 to 4000 characters"}, 400)
+                    return
+                if not isinstance(agent_ids, list) or not 1 <= len(agent_ids) <= 8:
+                    self.send_json({"error": "agent_ids must contain between 1 and 8 selected agents"}, 400)
+                    return
+                if not isinstance(context, dict):
+                    self.send_json({"error": "context must be an object"}, 400)
+                    return
+                intelligence = WEB_KERNEL.get_service("central_intelligence")
+                if intelligence is None:
+                    self.send_json({"error": "Central Intelligence is unavailable"}, 503)
+                    return
+                result = intelligence.collaborate(
+                    request_text,
+                    agent_ids,
+                    context=context,
+                    consent_scope="Owner-authorized internal analysis for this request only",
+                )
+                self.send_json({
+                    "status": result["status"],
+                    "collaboration": result,
+                    "external_action_performed": False,
+                    "submission_performed": False,
+                })
+            except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                self.send_json({"error": str(exc)}, 400)
+            except Exception as exc:
+                self.send_json({"error": "Collaboration failed", "detail": str(exc)}, 500)
+            return
+
+        if self.path == "/api/challenges":
+            if not self._authenticate_http_session():
+                return
+            registry = WEB_KERNEL.get_service("challenge_registry")
+            if registry is None:
+                self.send_json({"error": "Challenge register unavailable"}, 503)
+                return
+            self.send_json({
+                "status": "ok",
+                "challenges": registry.list(),
+                "total": len(registry.list()),
             })
             return
 
@@ -1446,6 +1584,48 @@ footer {
             return
 
     def do_POST(self):
+        if self.path == "/api/assistant/chat":
+            allowed, retry_after = self._check_rate_limit(ASSISTANT_RATE_LIMIT)
+            if not allowed:
+                self.send_json(
+                    {"error": "Too many assistant requests", "retry_after_seconds": retry_after},
+                    429,
+                    {"Retry-After": str(retry_after)},
+                )
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 24000:
+                    self.send_json({"error": "Request body size is invalid"}, 400)
+                    return
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                if not isinstance(payload, dict):
+                    raise ValueError("Request body must be a JSON object.")
+                message = payload.get("message")
+                if not isinstance(message, str) or not message.strip() or len(message) > 4000:
+                    self.send_json(
+                        {"error": "message must contain between 1 and 4000 characters"},
+                        400,
+                    )
+                    return
+                gateway = WEB_KERNEL.get_service("conversation_gateway")
+                if gateway is None:
+                    self.send_json({"error": "XYFUSS conversation gateway is unavailable"}, 503)
+                    return
+                result = gateway.respond(
+                    message,
+                    conversation_id=payload.get("conversation_id"),
+                )
+                self.send_json(result)
+            except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                self.send_json({"error": str(exc)}, 400)
+            except Exception:
+                self.send_json(
+                    {"error": "XYFUSS could not complete the conversation right now."},
+                    500,
+                )
+            return
+
         if self.path == "/auth/login":
             allowed, retry_after = self._check_rate_limit(LOGIN_RATE_LIMIT)
             if not allowed:
@@ -1785,6 +1965,56 @@ h1 {{
                 "records_mutated": False,
                 "publishing_performed": False,
             })
+            return
+
+        if self.path == "/api/challenges":
+            allowed, retry_after = self._check_rate_limit(API_RATE_LIMIT)
+            if not allowed:
+                self.send_json({"error": "Too many challenge requests"}, 429,
+                               {"Retry-After": str(retry_after)})
+                return
+            if not self._authenticate_http_session():
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 16000:
+                    self.send_json({"error": "Request body size is invalid"}, 400)
+                    return
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                if not isinstance(payload, dict):
+                    raise ValueError("Request body must be an object")
+                registry = WEB_KERNEL.get_service("challenge_registry")
+                if registry is None:
+                    self.send_json({"error": "Challenge register unavailable"}, 503)
+                    return
+                challenge_id = str(payload.get("challenge_id", "")).strip()
+                if not challenge_id:
+                    title = payload.get("title")
+                    if not isinstance(title, str) or not title.strip():
+                        self.send_json({"error": "title is required to add a challenge"}, 400)
+                        return
+                    created = registry.create(
+                        title,
+                        source_url=str(payload.get("source_url", "")),
+                        organiser=str(payload.get("organiser", "")),
+                        deadline=str(payload.get("deadline", "")),
+                        summary=str(payload.get("summary", "")),
+                        status="joined",
+                    )
+                    self.send_json({"status": "ok", "challenge": created}, 201)
+                    return
+                changes = {key: payload[key] for key in (
+                    "status", "requirements", "deliverables", "evidence"
+                ) if key in payload}
+                if not changes:
+                    self.send_json({"error": "update fields are required"}, 400)
+                    return
+                updated = registry.update(challenge_id, **changes)
+                self.send_json({"status": "ok", "challenge": updated})
+            except KeyError:
+                self.send_json({"error": "Challenge not found"}, 404)
+            except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                self.send_json({"error": str(exc)}, 400)
             return
 
         if self.path == "/stripe/webhook":

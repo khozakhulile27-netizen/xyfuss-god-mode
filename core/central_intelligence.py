@@ -16,13 +16,15 @@ class CentralIntelligenceError(ValueError):
 class CentralIntelligence:
     """Coordinate one client request across the canonical specialist catalogue."""
 
-    def __init__(self, agent_coordinator, agent_definitions):
+    def __init__(self, agent_coordinator, agent_definitions, event_bus=None, audit_log=None):
         if agent_coordinator is None:
             raise ValueError("agent_coordinator is required.")
         if not isinstance(agent_definitions, (list, tuple)) or not agent_definitions:
             raise ValueError("agent_definitions must be a non-empty list or tuple.")
         self.agent_coordinator = agent_coordinator
         self.agent_definitions = tuple(dict(item) for item in agent_definitions)
+        self.event_bus = event_bus
+        self.audit_log = audit_log
 
     @staticmethod
     def _timestamp():
@@ -305,3 +307,208 @@ class CentralIntelligence:
         if not consent:
             return {"accepted": False, "status": "consent_required", "persisted": False}
         return {"accepted": True, "status": "received_for_review", "feedback": feedback, "persisted": False}
+
+
+    def collaborate(
+        self,
+        client_request,
+        agent_ids,
+        context=None,
+        consent_scope="Use supplied context for this request only",
+    ):
+        """Relay one bounded task through selected agents in sequence.
+
+        Central Intelligence mediates every handoff. The next agent receives
+        prior structured reports in task_context. This is sequential,
+        in-process collaboration, not autonomous agent-to-agent networking.
+        """
+        if not isinstance(client_request, str) or not client_request.strip():
+            raise CentralIntelligenceError("client_request must be a non-empty string.")
+        if not isinstance(agent_ids, (list, tuple)) or not agent_ids:
+            raise CentralIntelligenceError("agent_ids must be a non-empty list or tuple.")
+        if context is None:
+            context = {}
+        if not isinstance(context, dict):
+            raise CentralIntelligenceError("context must be a dictionary.")
+        if not isinstance(consent_scope, str) or not consent_scope.strip():
+            raise CentralIntelligenceError("consent_scope must be a non-empty string.")
+
+        selected = []
+        for agent_id in agent_ids:
+            if not isinstance(agent_id, str) or not self.agent_coordinator.agent_registry.exists(agent_id):
+                raise CentralIntelligenceError("Every selected agent must be registered.")
+            if agent_id in selected:
+                raise CentralIntelligenceError("Duplicate agent IDs are not allowed.")
+            selected.append(agent_id)
+
+        task_id = "ci-collab-" + uuid4().hex
+        request = client_request.strip()
+        reports = []
+        trace = []
+        previous_agent = None
+
+        def publish(event_name, data):
+            if self.event_bus is not None:
+                self.event_bus.publish(event_name, data)
+
+        def audit(event_name, data):
+            if self.audit_log is not None:
+                self.audit_log.record(event_name, category="agent_collaboration", data=data)
+
+        audit("collaboration.started", {
+            "task_id": task_id,
+            "agent_ids": selected,
+            "agent_count": len(selected),
+        })
+        publish("collaboration.started", {"task_id": task_id, "agent_ids": selected})
+
+        for index, agent_id in enumerate(selected, start=1):
+            if not self.agent_coordinator.has_handler(agent_id):
+                report = {
+                    "agent_id": agent_id,
+                    "status": "not_implemented",
+                    "summary": "No runtime handler is registered; this step was not executed.",
+                    "findings": [],
+                    "limitations": ["The selected agent has no active handler."],
+                    "risk_flags": [],
+                    "requires_human_approval": False,
+                }
+                reports.append(report)
+                trace.append({"step": index, "sender": previous_agent or "central_intelligence",
+                              "recipient": agent_id, "status": report["status"]})
+                publish("agent.collaboration.unavailable", {
+                    "task_id": task_id, "agent_id": agent_id, "step": index,
+                })
+                continue
+
+            shared_context = dict(context)
+            shared_context["prior_agent_reports"] = [
+                {
+                    "agent_id": item.get("agent_id"),
+                    "status": item.get("status"),
+                    "summary": item.get("summary"),
+                    "findings": item.get("findings", []),
+                    "limitations": item.get("limitations", []),
+                    "risk_flags": item.get("risk_flags", []),
+                }
+                for item in reports
+            ]
+            payload = self._payload_for(agent_id, request, shared_context)
+            if agent_id == "education":
+                payload["task_context"] = shared_context
+            elif agent_id == "talent":
+                payload["prior_agent_reports"] = shared_context["prior_agent_reports"]
+            else:
+                payload["task_context"] = shared_context
+
+            sender = previous_agent or "central_intelligence"
+            message = {
+                "schema_version": "1.0",
+                "message_id": "ci-msg-" + uuid4().hex,
+                "task_id": task_id,
+                "sender_agent": sender,
+                "recipient_agent": agent_id,
+                "message_type": "task.request",
+                "created_at": self._timestamp(),
+                "purpose": (
+                    "Continue the coordinated task using prior specialist findings."
+                    if previous_agent else
+                    "Start a bounded sequential specialist collaboration."
+                ),
+                "payload": payload,
+                "evidence": context.get("evidence", []) if isinstance(context.get("evidence", []), list) else [],
+                "limitations": [
+                    "Central Intelligence mediates this in-process handoff.",
+                    "Prior reports are supplied context, not independently verified facts.",
+                    "No external action may be performed by this collaboration flow.",
+                ],
+                "requested_action": "Analyse the request and supplied prior reports; return structured findings only.",
+                "sensitivity": str(context.get("sensitivity", "personal")),
+                "consent_scope": consent_scope.strip(),
+            }
+            publish("agent.collaboration.message_sent", {
+                "task_id": task_id, "sender": sender, "recipient": agent_id, "step": index,
+            })
+            try:
+                response = self.agent_coordinator.dispatch(message)
+                report = {
+                    "agent_id": agent_id,
+                    "status": response["status"],
+                    "summary": response["summary"],
+                    "findings": response["findings"],
+                    "limitations": response["limitations"],
+                    "risk_flags": response["risk_flags"],
+                    "recommended_next_step": response["recommended_next_step"],
+                    "requires_human_approval": response["requires_human_approval"],
+                }
+                previous_agent = agent_id
+                publish("agent.collaboration.response_received", {
+                    "task_id": task_id, "agent_id": agent_id, "status": response["status"], "step": index,
+                })
+            except Exception as exc:
+                report = {
+                    "agent_id": agent_id,
+                    "status": "failed",
+                    "summary": "The selected specialist could not complete this handoff.",
+                    "findings": [],
+                    "limitations": [str(exc)],
+                    "risk_flags": [{"type": "handler_failure", "severity": "review"}],
+                    "requires_human_approval": False,
+                }
+                publish("agent.collaboration.failed", {
+                    "task_id": task_id, "agent_id": agent_id, "error_type": type(exc).__name__, "step": index,
+                })
+
+            reports.append(report)
+            trace.append({
+                "step": index,
+                "sender": sender,
+                "recipient": agent_id,
+                "status": report["status"],
+                "findings_forwarded_to_next_agent": index < len(selected),
+            })
+            audit("collaboration.agent_step", {
+                "task_id": task_id,
+                "sender": sender,
+                "recipient": agent_id,
+                "status": report["status"],
+                "step": index,
+            })
+
+        statuses = [item["status"] for item in reports]
+        completed = sum(status in {"completed", "partial"} for status in statuses)
+        result = {
+            "task_id": task_id,
+            "coordinator": "central_intelligence",
+            "execution_mode": "sequential_mediated_agent_handoffs",
+            "status": "completed" if completed == len(reports) else "partial",
+            "client_request": request,
+            "agent_count": len(selected),
+            "agents_completed_or_partial": completed,
+            "handoff_trace": trace,
+            "reports": reports,
+            "combined_findings": [
+                {"agent_id": item["agent_id"], "finding": finding}
+                for item in reports for finding in item.get("findings", [])
+            ],
+            "requires_human_approval": any(
+                item.get("requires_human_approval", False) for item in reports
+            ),
+            "limitations": [
+                "Agents communicate through Central Intelligence; they do not establish unrestricted direct network connections.",
+                "Prior findings are context, not independently verified facts.",
+                "This flow is sequential and in-process; continuous or distributed execution is not enabled.",
+                "External actions and submissions remain outside this flow and require separate owner approval.",
+            ],
+            "created_at": self._timestamp(),
+        }
+        publish("collaboration.completed", {
+            "task_id": task_id, "status": result["status"], "agent_count": len(selected),
+        })
+        audit("collaboration.completed", {
+            "task_id": task_id,
+            "status": result["status"],
+            "agent_count": len(selected),
+            "agents_completed_or_partial": completed,
+        })
+        return result

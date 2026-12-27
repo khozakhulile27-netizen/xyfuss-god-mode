@@ -19,6 +19,8 @@ from core.guardian import Guardian
 from core.backup_manager import BackupManager
 from core.audit_log import AuditLog
 from core.authentication import AuthenticationService
+from core.challenge_registry import ChallengeRegistry
+from core.system_integration_report import SystemIntegrationReport
 from core.event_history import EventHistory
 from core.notification_service import NotificationService
 from core.scheduler import Scheduler
@@ -112,6 +114,8 @@ from core.agent_coordinator import AgentCoordinator
 from core.talent_agent import TalentAgent
 from core.education_agent import EducationAgent
 from core.central_intelligence import CentralIntelligence
+from core.conversation_gateway import KernelConversationGateway
+from core.kernel_service_router import KernelServiceRouter
 from core.research_evidence_agent import ResearchEvidenceAgent
 from core.world_information_agent import WorldInformationAgent
 from core.specialist_agents import (
@@ -228,6 +232,40 @@ class XyfussKernel:
             "authentication",
             self.authentication
         )
+
+        # -------------------------------------------------
+        # PERSISTENT CHALLENGE REGISTER
+        # -------------------------------------------------
+        self.challenge_registry = ChallengeRegistry(
+            Path(__file__).resolve().parent.parent / "data" / "challenges.sqlite3"
+        )
+        self.registry.register(
+            "challenge_registry",
+            self.challenge_registry
+        )
+        # Bootstrap known active challenge work from the existing project history
+        # only when the register is empty. Missing official URLs/deadlines remain blank.
+        if not self.challenge_registry.list():
+            self.challenge_registry.create(
+                "Open Agentic Web Hackathon",
+                organiser="Open Agentic Web",
+                status="joined",
+                summary=(
+                    "Known active XYFUSS hackathon work. Official challenge URL, "
+                    "deadline, full requirements, and submission evidence still need "
+                    "to be added and verified by the owner."
+                ),
+            )
+            self.challenge_registry.create(
+                "Novartis Featured Code Competition — Breast Cancer Progression Prediction",
+                organiser="Novartis",
+                status="joined",
+                summary=(
+                    "Known competition work in the XYFUSS project history. Official "
+                    "challenge URL, deadline, full requirements, and submission "
+                    "evidence still need to be added and verified by the owner."
+                ),
+            )
 
         # -------------------------------------------------
         # EVENT HISTORY
@@ -1955,6 +1993,12 @@ class XyfussKernel:
             "Submit one client request to Central Intelligence for a full specialist consultation",
         )
 
+        self.command_center.register(
+            "talk",
+            self.talk_to_xyfuss,
+            "Talk naturally with XYFUSS through the kernel and specialist agents",
+        )
+
         # -------------------------------------------------
         # SPECIALIST AGENTS / CENTRAL INTELLIGENCE DISPATCH
         # -------------------------------------------------
@@ -2014,8 +2058,27 @@ class XyfussKernel:
         self.central_intelligence = CentralIntelligence(
             self.agent_coordinator,
             list_default_agent_definitions(),
+            event_bus=self.event_bus,
+            audit_log=self.audit_log,
         )
         self.registry.register("central_intelligence", self.central_intelligence)
+
+        # Read-only request router connects natural-language intent to existing services.
+        self.kernel_service_router = KernelServiceRouter(self.registry)
+        self.registry.register("kernel_service_router", self.kernel_service_router)
+
+        # One human-facing conversation entry point into the existing kernel.
+        self.conversation_gateway = KernelConversationGateway(
+            central_intelligence=self.central_intelligence,
+            service_registry=self.registry,
+            event_bus=self.event_bus,
+            capability_registry=self.capability_registry,
+            service_router=self.kernel_service_router,
+        )
+        self.registry.register("conversation_gateway", self.conversation_gateway)
+
+        self.system_integration_report = SystemIntegrationReport(self)
+        self.registry.register("system_integration_report", self.system_integration_report)
 
         print(
             "\nAll core services started successfully."
@@ -3732,6 +3795,28 @@ class XyfussKernel:
         print("\n===== CENTRAL INTELLIGENCE LIMITATIONS =====")
         for limitation in report["limitations"]:
             print(f"- {limitation}")
+
+    def talk_to_xyfuss(self):
+        """Receive one natural-language message and return the kernel-wide report."""
+        message = input("\nTalk to XYFUSS: ").strip()
+        if not message:
+            print("\nPlease enter a message so XYFUSS can understand what you need.")
+            return
+        try:
+            result = self.conversation_gateway.respond(message)
+        except Exception as error:
+            print(f"\nXYFUSS could not complete the conversation: {error}")
+            return
+        print("\n===== XYFUSS RESPONSE =====")
+        print(result["answer"])
+        print(
+            f"\nSpecialists consulted: {result['specialists_consulted']} "
+            f"| Active handlers: {result['specialists_with_handlers']}"
+        )
+        if result["limitations"]:
+            print("\nSystem limitations:")
+            for limitation in result["limitations"]:
+                print(f"- {limitation}")
 
     def show_specialists(self):
         """List the canonical specialist identities and current handler status."""
