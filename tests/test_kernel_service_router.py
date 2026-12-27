@@ -160,3 +160,39 @@ def test_employment_requests_route_to_private_aggregate_status_only():
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FakeShopifyChannel:
+    def status(self):
+        return {
+            "version": 1,
+            "provider": "shopify",
+            "mode": "read_only",
+            "configured": False,
+            "connected": False,
+            "shop_domain": "private-shop.myshopify.com",
+            "api_version": "2026-10",
+            "write_operations_enabled": False,
+            "protected_customer_data_required": True,
+            "protected_customer_data_level": 1,
+            "order_history_window_days": 60,
+        }
+
+
+class CommerceRegistry(FakeRegistry):
+    def get(self, name):
+        return {"shopify_commerce_channel": FakeShopifyChannel()}.get(name) or super().get(name)
+
+
+def test_commerce_routing_reports_shopify_read_only_configuration_without_private_domain():
+    router = KernelServiceRouter(CommerceRegistry())
+    result = router.inspect_request("Check the Shopify store and product catalog.")
+    shopify = result["groups"]["commerce"]["shopify_commerce_channel"]
+
+    assert shopify["provider"] == "shopify"
+    assert shopify["mode"] == "read_only"
+    assert shopify["configured"] is False
+    assert shopify["connected"] is False
+    assert shopify["write_operations_enabled"] is False
+    assert "shop_domain" not in shopify
+    assert "private-shop.myshopify.com" not in str(result)
