@@ -735,7 +735,7 @@ footer {
 <div class="container">
 
 <nav>
-    <div class="logo">Xyfuss</div>
+    <div class="logo"><span class="brand-mark" aria-hidden="true">X</span>XYFUSS <span class="small">GOD MODE</span></div>
     <div class="status">● Online</div>
 </nav>
 
@@ -819,7 +819,7 @@ footer {
 </section>
 
 <section id="dashboard" class="panel dashboard">
-    <h2>Xyfuss Dashboard</h2>
+    <h2><span class="brand-mark" aria-hidden="true">X</span> XYFUSS Command Dashboard</h2>
     <p class="small">Authenticated operator view. Your control centre for XYFUSS intelligence and verified work.</p>
 
     <div class="dashboard-nav" aria-label="Dashboard screens">
