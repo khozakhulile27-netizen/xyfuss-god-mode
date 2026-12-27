@@ -2414,6 +2414,24 @@ class XyfussKernel:
         )
         self.registry.register("central_intelligence", self.central_intelligence)
 
+        # One central intelligence, with strict separation between public
+        # client assistance and authenticated private owner development.
+        from core.central_agent_mode import CentralAgentModeController
+        self.central_agent_mode = CentralAgentModeController(
+            central_intelligence=self.central_intelligence,
+            audit_log=self.audit_log,
+        )
+        self.registry.register("central_agent_mode", self.central_agent_mode)
+
+        # Proposals are prepared without source writes and only applied after
+        # explicit owner approval bound to the current repository and file hashes.
+        from core.change_proposal_manager import ChangeProposalManager
+        self.change_proposal_manager = ChangeProposalManager(
+            repository_root=Path(__file__).resolve().parents[1],
+            audit_log=self.audit_log,
+        )
+        self.registry.register("change_proposal_manager", self.change_proposal_manager)
+
         # Explainable intent planner selects relevant registered specialists.
         self.conversation_intent_planner = ConversationIntentPlanner(agent_definitions)
         self.registry.register("conversation_intent_planner", self.conversation_intent_planner)
