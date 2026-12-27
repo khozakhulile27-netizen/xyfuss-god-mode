@@ -26,6 +26,7 @@ class KernelConversationGateway:
         service_registry,
         event_bus=None,
         capability_registry=None,
+        service_router=None,
     ):
         if central_intelligence is None:
             raise ValueError("central_intelligence is required.")
@@ -35,6 +36,7 @@ class KernelConversationGateway:
         self.service_registry = service_registry
         self.event_bus = event_bus
         self.capability_registry = capability_registry
+        self.service_router = service_router
         # Bounded process-local context; conversation text is not persisted to disk.
         self._conversations = OrderedDict()
 
@@ -60,7 +62,7 @@ class KernelConversationGateway:
             self.event_bus.publish(event_name, payload)
 
     @staticmethod
-    def _human_response(request, report):
+    def _human_response(request, report, service_context=None):
         reports = report.get("reports", [])
         usable = [
             item for item in reports
@@ -120,6 +122,26 @@ class KernelConversationGateway:
                     for item in failed
                 )
             )
+
+        if isinstance(service_context, dict) and service_context.get("groups"):
+            lines.append("")
+            lines.append("Relevant kernel services checked (read-only):")
+            for group_name, services in service_context["groups"].items():
+                available = [
+                    name for name, details in services.items()
+                    if isinstance(details, dict)
+                    and details.get("status") not in {"unavailable", "inspection_failed"}
+                ]
+                missing = [
+                    name for name, details in services.items()
+                    if isinstance(details, dict)
+                    and details.get("status") in {"unavailable", "inspection_failed"}
+                ]
+                lines.append(
+                    f"- {group_name}: "
+                    + (", ".join(available) if available else "no service data available")
+                    + (f"; unavailable: {', '.join(missing)}" if missing else "")
+                )
 
         if not usable:
             lines.extend([
@@ -191,6 +213,12 @@ class KernelConversationGateway:
                 except Exception:
                     integration_snapshot = {"status": "unavailable"}
 
+        service_context = (
+            self.service_router.inspect_request(request)
+            if self.service_router is not None
+            else {"status": "not_configured", "groups": {}, "limitations": []}
+        )
+
         task_context = {
             "conversation_id": conversation_id,
             "conversation_mode": "full_specialist_consultation",
@@ -199,6 +227,7 @@ class KernelConversationGateway:
             "kernel_services": inventory["registered_services"],
             "kernel_capabilities": inventory["registered_capabilities"],
             "kernel_integration_snapshot": integration_snapshot,
+            "relevant_kernel_service_context": service_context,
             "provided_context": dict(context),
         }
 
@@ -223,7 +252,7 @@ class KernelConversationGateway:
                 "XYFUSS could not complete the specialist consultation."
             ) from exc
 
-        answer = self._human_response(request, report)
+        answer = self._human_response(request, report, service_context)
         history = previous_turns + [
             {"role": "user", "content": request},
             {"role": "assistant", "content": answer},
@@ -252,6 +281,7 @@ class KernelConversationGateway:
                 if isinstance(integration_snapshot, dict)
                 else {}
             ),
+            "relevant_kernel_service_context": service_context,
             "limitations": list(report.get("limitations", [])) + [
                 "This is a local, handler-based specialist conversation, not unrestricted human-like understanding.",
                 "No external message, payment, application, publication, deployment, or submission was performed.",
