@@ -149,11 +149,32 @@ class KernelConversationGateway:
 
         inventory = self._component_inventory()
         conversation_id = "xyfuss-conversation-" + uuid4().hex
+        integration_snapshot = None
+        getter = getattr(self.service_registry, "get", None)
+        if callable(getter):
+            integration_service = getter("system_integration_report")
+            generate = getattr(integration_service, "generate", None)
+            if callable(generate):
+                try:
+                    snapshot = generate()
+                    if isinstance(snapshot, dict):
+                        integration_snapshot = {
+                            "status": snapshot.get("status"),
+                            "components": snapshot.get("components", {}),
+                            "services": snapshot.get("services", {}),
+                            "agents": snapshot.get("agents", {}),
+                            "communication": snapshot.get("communication", {}),
+                            "limitations": snapshot.get("limitations", []),
+                        }
+                except Exception:
+                    integration_snapshot = {"status": "unavailable"}
+
         task_context = {
             "conversation_id": conversation_id,
             "conversation_mode": "full_specialist_consultation",
             "kernel_services": inventory["registered_services"],
             "kernel_capabilities": inventory["registered_capabilities"],
+            "kernel_integration_snapshot": integration_snapshot,
             "provided_context": dict(context),
         }
 
