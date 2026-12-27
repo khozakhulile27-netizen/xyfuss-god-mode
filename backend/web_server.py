@@ -307,6 +307,17 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
 
+        # Public judge-demo alias; serves the same challenge app without
+        # exposing owner-only APIs or creating a second application runtime.
+        if request_path == "/public-agentic-demo":
+            self.send_response(302)
+            self.send_header("Location", "/public-agentic-demo/")
+            self.end_headers()
+            return
+        if request_path == "/public-agentic-demo/":
+            request_path = "/challenge-console/"
+        elif request_path.startswith("/public-agentic-demo/"):
+            request_path = "/challenge-console/" + request_path[len("/public-agentic-demo/"):]
         challenge_prefix = "/challenge-console/"
         challenge_root = (PROJECT_ROOT / "hackathon" / "open-agentic-web").resolve()
 
