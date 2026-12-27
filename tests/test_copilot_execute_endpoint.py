@@ -139,6 +139,29 @@ class TestCopilotExecuteEndpoint(unittest.TestCase):
             "Authentication required",
         )
 
+    def test_copilot_status_requires_authenticated_owner_session(self):
+        self.authentication.logout()
+        status, body = self._request("GET", "/copilot/status")
+        self.assertEqual(status, 401)
+        self.assertEqual(body["error"], "Authentication required")
+
+        self.assertTrue(self.authentication.login(
+            "endpoint-test-user",
+            "endpoint-test-password-123",
+        ))
+        session_id = self.authentication.session_id
+        status, body = self._request(
+            "GET",
+            "/copilot/status",
+            headers={"X-Xyfuss-Session": session_id},
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(any(
+            event.get("event") == "authorization_allowed"
+            for event in self.audit_log.logs
+        ))
+        self.authentication.logout()
+
     def test_copilot_execute_work_discovery(self):
         authenticated = self.authentication.login(
             "endpoint-test-user",
