@@ -387,7 +387,7 @@ async function understandRepository() {
             result.textContent = data.error || "Repository inspection failed.";
             return;
         }
-        document.getElementById("proposalBaseCommit").value = data.commit_sha || "";
+        document.getElementById("proposalBaseCommit").value = data.local_repository_commit || "";
         const coverage = data.coverage || {};
         result.textContent =
             "Read-only analysis completed\n" +
