@@ -30,6 +30,9 @@ class ShopifyCommerceChannelTests(unittest.TestCase):
         self.assertEqual(status["mode"], "read_only")
         self.assertFalse(status["write_operations_enabled"])
         self.assertNotIn("access_token", status)
+        self.assertTrue(status["protected_customer_data_required"])
+        self.assertEqual(status["protected_customer_data_level"], 1)
+        self.assertEqual(status["order_history_window_days"], 60)
 
     def test_rejects_invalid_shop_domain(self):
         channel = ShopifyCommerceChannel(
@@ -58,7 +61,7 @@ class ShopifyCommerceChannelTests(unittest.TestCase):
             }
         }))
         channel = ShopifyCommerceChannel(
-            shop_domain="glamour-store-9065.myshopify.com",
+            shop_domain="xyfuss-test-store.myshopify.com",
             access_token="secret-token",
             opener=opener,
         )
@@ -105,7 +108,7 @@ class ShopifyCommerceChannelTests(unittest.TestCase):
             }
         }))
         channel = ShopifyCommerceChannel(
-            shop_domain="glamour-store-9065.myshopify.com",
+            shop_domain="xyfuss-test-store.myshopify.com",
             access_token="secret-token",
             opener=opener,
         )
@@ -119,7 +122,7 @@ class ShopifyCommerceChannelTests(unittest.TestCase):
 
     def test_page_size_is_bounded(self):
         channel = ShopifyCommerceChannel(
-            shop_domain="glamour-store-9065.myshopify.com",
+            shop_domain="xyfuss-test-store.myshopify.com",
             access_token="secret-token",
         )
         for value in (0, 51, True, "10"):
@@ -132,7 +135,7 @@ class ShopifyCommerceChannelTests(unittest.TestCase):
             "errors": [{"message": "Access denied for orders field."}]
         }))
         channel = ShopifyCommerceChannel(
-            shop_domain="glamour-store-9065.myshopify.com",
+            shop_domain="xyfuss-test-store.myshopify.com",
             access_token="do-not-leak-this",
             opener=opener,
         )
