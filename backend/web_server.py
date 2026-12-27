@@ -852,57 +852,81 @@ footer {
 
     <div class="dashboard-nav" aria-label="Dashboard screens">
         <button class="secondary" aria-current="page" data-view="overview" onclick="setDashboardView('overview')">Overview</button>
-        <button class="secondary" data-view="funding" onclick="setDashboardView('funding')">Funding &amp; Challenges</button>
+        <button class="secondary" data-view="funding" onclick="setDashboardView('funding')">Funding</button>
+        <button class="secondary" data-view="challenges" onclick="setDashboardView('challenges')">Challenges</button>
         <button class="secondary" data-view="operations" onclick="setDashboardView('operations')">Live Operations</button>
         <button class="secondary" data-view="improvement" onclick="setDashboardView('improvement')">Intelligence Improvement</button>
     </div>
 
     <section id="fundingView" class="dashboard-section" style="display:none;">
-        <h3>Funding &amp; Challenges</h3>
-        <p class="small">Discover opportunities, inspect requirements, match existing XYFUSS capabilities and prepare judge-ready evidence. No application is submitted automatically.</p>
+        <h3>Funding</h3>
+        <p class="small">Your private funding workspace. Track applications, requirements, deadlines, evidence and next actions. No application is submitted automatically.</p>
         <div class="dashboard-grid">
-            <div class="metric"><span>Registered challenges</span><strong id="challengeTotal">—</strong></div>
-            <div class="metric"><span>Tracked opportunities</span><strong id="fundingOpportunityTotal">—</strong></div>
+            <div class="metric"><span>Tracked funding opportunities</span><strong id="fundingOpportunityTotal">—</strong></div>
+            <div class="metric"><span>Funding records</span><strong>Owner-controlled</strong></div>
             <div class="metric"><span>Build policy</span><strong>Evidence first</strong></div>
         </div>
         <div class="buttons" style="justify-content:flex-start;">
-            <button class="primary" onclick="loadFundingChallenges()">Refresh opportunities</button>
+            <button class="primary" onclick="loadFunding()">Refresh funding</button>
+            <a class="button secondary" href="https://funding.tia.org.za/gateway" target="_blank" rel="noopener noreferrer">Open TIA Funding Portal</a>
+            <a class="button secondary" href="https://crm.tia.org.za/clientportal/" target="_blank" rel="noopener noreferrer">Open TIA CRM</a>
+        </div>
+        <div class="operation-list" aria-label="Funding records">
+            <article class="operation-item">
+                <strong>Technology Innovation Agency (TIA) — Existing XYFUSS Statement of Interest</strong>
+                <p class="small">Continue the existing application. The project register records TIA acknowledgement and an awaiting-feedback status; this does not mean approval or an award. Do not create a duplicate application unless TIA instructs you to do so.</p>
+                <p class="small"><strong>Owner evidence to maintain:</strong> official portal status, TIA correspondence, applicant/entity eligibility, proof of concept, technical and commercial validation, IP position, costed milestones, financial projections and risk mitigations.</p>
+                <p class="small"><strong>Next action:</strong> check the official portal and request confirmation of the current screening/assessment stage, outstanding information and next expected update. Keep application numbers and private documents inside the authenticated owner workspace and official TIA portal.</p>
+                <a href="https://funding.tia.org.za/gateway" target="_blank" rel="noopener noreferrer">TIA Funding Portal</a>
+            </article>
+            <article class="operation-item">
+                <strong>Future funding opportunities</strong>
+                <p class="small">Reserved space. New opportunities can be added here after XYFUSS checks the official call, eligibility, deadline, required documents and evidence. Unverified calls must remain marked for review.</p>
+            </article>
+        </div>
+        <div id="fundingStatus" class="result" aria-live="polite">Funding records are ready for owner review.</div>
+    </section>
+
+    <section id="challengesView" class="dashboard-section" style="display:none;">
+        <h3>Challenges</h3>
+        <p class="small">Three separate challenge workspaces. Each must meet its own organiser's rules, technical requirements and submission evidence. Your owner dashboard remains private.</p>
+        <div class="dashboard-grid">
+            <div class="metric"><span>Registered challenges</span><strong id="challengeTotal">—</strong></div>
+            <div class="metric"><span>Submission policy</span><strong>Owner approval</strong></div>
+            <div class="metric"><span>Future capacity</span><strong>Open-ended</strong></div>
+        </div>
+        <div class="buttons" style="justify-content:flex-start;">
+            <button class="primary" onclick="loadChallenges()">Refresh challenges</button>
             <a class="button secondary" href="/challenge-console/">Open challenge console</a>
         </div>
-        <div class="operation-list" aria-label="Tracked competitions and funding">
+        <div class="operation-list" aria-label="Your three challenge projects">
             <article class="operation-item">
-                <strong>1. Kaggle — PetFinder.my: AI Fur Good</strong>
-                <p class="small">User-reported participation: joined. Build a working digital fundraising system for animal shelters and rescuers, powered by data science or machine learning. The model must do real work and the running costs should be affordable for PetFinder.my, shelters and rescuers.</p>
-                <p class="small"><strong>Published dates:</strong> enter by 21 February 2027; final submission 28 February 2027. Confirm your Kaggle account's actual entry status.</p>
-                <p class="small"><strong>What the organisers ask for:</strong> a standalone website/mobile app or an add-on to PetFinder.my; demonstrate how supplied, external or synthetic data is used and how outputs are produced; show the fundraising workflow working end to end. Tracks include the main fundraising system, low-cost deployment, community engagement with abuse filtering, and useful premium/donation features.</p>
-                <p class="small"><strong>XYFUSS work plan:</strong> inspect the official competition data and rules; select one measurable fundraising use case; build a reproducible data/model pipeline; test prediction or ranking quality; demonstrate a real donation/fundraising journey without processing real payments; measure hosting and inference costs; prepare screenshots, explanation and submission evidence.</p>
-                <p class="small"><strong>Repository connection:</strong> no Kaggle-specific implementation or competition record was found in the checked branch during this update. Do not count this challenge as technically integrated until its dataset, code, tests and submission evidence are linked here.</p>
-                <a href="https://www.kaggle.com/competitions/petfinder-ai-fur-good" target="_blank" rel="noopener noreferrer">Open Kaggle — AI Fur Good</a>
-                <span class="small">Status is user-reported; Kaggle entry and project submission are not independently verified.</span>
+                <strong>1. Cognizant — Open Agentic Web Challenge</strong>
+                <p class="small">Build and publish a conforming open-agentic website: public network JSON, browser runtime, working user/agent interface, HTTPS availability and judge-ready access. Complete the official live conformance and partner checks before submission.</p>
+                <p class="small"><strong>Submission:</strong> public site URL, English project description, public YouTube demo under two minutes with you personally explaining it, and website screenshots. Deadline: 11 January 2027, 18:00 South Africa time.</p>
+                <a href="https://cognizant-agenticweb.devpost.com/" target="_blank" rel="noopener noreferrer">Official Devpost challenge</a> ·
+                <a href="https://cognizant-agenticweb.devpost.com/rules" target="_blank" rel="noopener noreferrer">Official rules</a> ·
+                <a href="https://github.com/cognizant-ai-labs/agentic-web" target="_blank" rel="noopener noreferrer">Technical specification</a>
             </article>
             <article class="operation-item">
-                <strong>2. Cognizant — Open Agentic Web Challenge</strong>
-                <p class="small">XYFUSS project: Open Agentic Web Network. Repository documentation reports code integrated into main, but the Devpost submission is not complete and public HTTPS deployment/conformance have not been verified.</p>
-                <p class="small"><strong>Deadline:</strong> 11 January 2027 at 08:00 Pacific / 16:00 UTC / 18:00 South Africa time. Judging: 11–18 January 2027.</p>
-                <p class="small"><strong>Stage 1 — mandatory conformance:</strong> publicly accessible HTTPS website; public conforming JSON agent-network file; browser runtime; working interface; publicly accessible and free for judges to test through the judging period. The project must use standard web technologies and conform to the published open agentic web specification.</p>
-                <p class="small"><strong>Submission package:</strong> public website URL; English project description; public YouTube demo under 2 minutes showing the running browser project and personally explained by the entrant; one or more screenshots. The demo must not use unlicensed third-party marks or copyrighted material.</p>
-                <p class="small"><strong>Stage 2 — four equally weighted criteria:</strong> technological implementation; coherent product design; credible real-world impact; and originality/quality of the idea. Judges first apply a pass/fail conformance gate.</p>
-                <p class="small"><strong>XYFUSS next actions:</strong> deploy the site; run the official full browser conformance check and partner/CORS check; verify the public manifest, network, runtime and interaction; test visitor-controlled model-key handling and consent; capture screenshots; record the demo; submit on Devpost. Local unit tests alone do not prove live conformance.</p>
-                <p class="small"><strong>Existing project files:</strong> <code>hackathon/open-agentic-web/README.md</code>, <code>agent-manifest.json</code>, <code>xyfuss_opportunity_network.network.json</code> and the public bridge. Use the README validation checklist.</p>
-                <a href="https://cognizant-agenticweb.devpost.com/" target="_blank" rel="noopener noreferrer">Open Open Agentic Web on Devpost</a>
-                <span class="small">Official rules: <a href="https://cognizant-agenticweb.devpost.com/rules" target="_blank" rel="noopener noreferrer">read the rules</a>. Specification: <a href="https://github.com/cognizant-ai-labs/agentic-web" target="_blank" rel="noopener noreferrer">Cognizant AI Labs repository</a>.</span>
+                <strong>2. Kaggle — PetFinder.my: AI Fur Good</strong>
+                <p class="small">Build a working digital fundraising product for shelters and rescuers with a meaningful, reproducible data-science/ML component. The public Kaggle notebook must run end to end, show validation and error analysis, and explain the data provenance. Do not scrape the live PetFinder site or app; do not build physical merchandise or logistics.</p>
+                <p class="small"><strong>Submission:</strong> Kaggle write-up up to 1,500 words, public notebook, live project link and public GitHub repository where applicable, cover image/screenshots, YouTube walkthrough up to three minutes, and transparent hosting/inference cost per 1,000 users versus expected funds raised. Final deadline: 28 February 2027; entry acceptance deadline: 21 February 2027.</p>
+                <a href="https://www.kaggle.com/competitions/petfinder-ai-fur-good" target="_blank" rel="noopener noreferrer">Official Kaggle competition</a> ·
+                <a href="https://www.petfinder.my/AIFurGood" target="_blank" rel="noopener noreferrer">Organiser's brief</a>
             </article>
             <article class="operation-item">
-                <strong>3. Technology Innovation Agency (TIA) — Existing XYFUSS Statement of Interest</strong>
-                <p class="small">Status recorded in the project register as owner-reported under assessment. This is not an approval or funding award. Continue the existing application; do not create a duplicate SOI unless TIA gives written instructions.</p>
-                <p class="small"><strong>What TIA requires:</strong> demonstrate an eligible South African applicant; valid South African citizenship/permanent-residency documentation or eligible registered entity; CIPC registration where applicable; CSD registration unless exempt; compliant tax status; contractual capacity; and primary technology development in South Africa. The project must align with TIA's innovation mandate and provide credible proof-of-concept, feasibility and impact evidence.</p>
-                <p class="small"><strong>Application evidence to prepare:</strong> clear technology/problem statement; proof-of-concept and reproducible demo; market/user validation; technical and commercial feasibility; IP ownership/licensing position; project execution plan with milestones, costs, deliverables and TRL; financial projections; risk mitigations; and national/economic/social benefits. If invited to full application, the TIA portal guide identifies the Due Diligence Checklist, Financial Projections and Project Execution Plan as mandatory uploads.</p>
-                <p class="small"><strong>XYFUSS next actions:</strong> sign in to the existing portal; check the exact application status and outstanding tasks; ask TIA which assessment stage is active, whether more information is needed, what the applicant must do next and the expected update timeline; keep the case/reference number and private documents inside the official portal.</p>
-                <a href="https://funding.tia.org.za/gateway" target="_blank" rel="noopener noreferrer">Open TIA Funding Portal</a>
-                <span class="small">Formal enquiries and tracking: <a href="https://crm.tia.org.za/clientportal/" target="_blank" rel="noopener noreferrer">TIA CRM portal</a>. Checklist: <a href="https://www.tia.org.za/application-checklist/" target="_blank" rel="noopener noreferrer">TIA application checklist</a>.</span>
+                <strong>3. Novartis — Breast Cancer Progression Prediction</strong>
+                <p class="small">A separate clinical-data machine-learning competition: predict/rank the relative risk of earlier disease worsening using the permitted early clinical records. Build a reproducible, leakage-aware notebook, validate with the competition metric and report subgroup performance and limitations. This is a research prediction task, not a clinical decision tool.</p>
+                <p class="small"><strong>Submission:</strong> use the official Kaggle competition's notebook, data, evaluation metric, submission format and code-competition runtime rules. Entry/team-merger deadline: 11 March 2027; final submission deadline: 18 March 2027. Confirm exact metric and current rules in Kaggle before training.</p>
+                <a href="https://www.kaggle.com/competitions/novartis-breastcancer" target="_blank" rel="noopener noreferrer">Official Kaggle competition</a>
+            </article>
+            <article class="operation-item">
+                <strong>Future challenges</strong>
+                <p class="small">Reserved capacity. Add a new challenge only after its official instructions, eligibility, dates, required deliverables and submission rules have been checked. Each future entry gets its own isolated project, checklist, evidence and status.</p>
             </article>
         </div>
-        <div id="fundingStatus" class="result" aria-live="polite">Loading registered challenges…</div>
+        <div id="challengeStatus" class="result" aria-live="polite">Loading your registered challenge records…</div>
         <div id="challengeResults" class="operation-list"></div>
     </section>
 
