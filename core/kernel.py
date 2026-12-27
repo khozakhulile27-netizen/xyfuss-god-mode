@@ -423,6 +423,16 @@ class XyfussKernel:
         }
         for challenge in known_challenges:
             existing = existing_challenges.get(challenge["title"].casefold())
+            if existing is None and challenge["title"].startswith("Novartis"):
+                # Older bootstrap used a longer Novartis title; reuse that row.
+                existing = next(
+                    (
+                        item for item in existing_challenges.values()
+                        if "novartis" in item.get("title", "").casefold()
+                        and "breast cancer" in item.get("title", "").casefold()
+                    ),
+                    None,
+                )
             if existing is None:
                 self.challenge_registry.create(
                     challenge["title"],
@@ -437,8 +447,11 @@ class XyfussKernel:
                     item for item in created
                     if item["title"].casefold() == challenge["title"].casefold()
                 )
-            # Fill missing metadata without overwriting owner progress or evidence.
+            # Normalize the legacy Novartis label and fill metadata without
+            # overwriting owner progress or evidence.
             changes = {}
+            if existing.get("title") != challenge["title"]:
+                changes["title"] = challenge["title"]
             for field in ("organiser", "source_url", "deadline", "summary"):
                 if not existing.get(field):
                     changes[field] = challenge[field]
