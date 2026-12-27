@@ -25,6 +25,24 @@ WEB_KERNEL = XyfussKernel()
 HOST = "0.0.0.0"
 PORT = int(os.environ.get("PORT", 8080))
 
+# Bounded, process-local activity stream for the authenticated Operations screen.
+_OPERATION_ACTIVITY = deque(maxlen=250)
+
+
+def _record_operation_event(event_name, data=None):
+    safe = data if isinstance(data, dict) else {}
+    _OPERATION_ACTIVITY.append({
+        "event": str(event_name)[:120],
+        "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "task_id": str(safe.get("task_id", ""))[:100],
+        "agent_id": str(safe.get("agent_id", safe.get("recipient", "")))[:80],
+        "status": str(safe.get("status", ""))[:40],
+        "step": safe.get("step") if isinstance(safe.get("step"), int) else None,
+    })
+
+
+WEB_KERNEL.event_bus.subscribe_all(_record_operation_event)
+
 # Maximum time a client may keep an HTTP connection waiting for data.
 # This prevents slow/incomplete requests from occupying server threads indefinitely.
 REQUEST_TIMEOUT_SECONDS = 30
@@ -663,6 +681,40 @@ button, .button {
     padding: 18px;
 }
 
+.dashboard-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 20px 0;
+}
+.dashboard-nav button[aria-current="page"] {
+    outline: 2px solid #8ff0b0;
+    background: #183b35;
+}
+.operation-list {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+}
+.operation-item {
+    border: 1px solid #263451;
+    background: #111a2e;
+    border-radius: 10px;
+    padding: 12px;
+}
+.operation-item strong { display: block; margin-bottom: 5px; }
+.brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    margin-right: 9px;
+    border: 1px solid #8ff0b0;
+    border-radius: 10px;
+    color: #8ff0b0;
+    font-weight: 900;
+}
 .dashboard-section h3 {
     margin-top: 0;
     margin-bottom: 8px;
@@ -768,7 +820,43 @@ footer {
 
 <section id="dashboard" class="panel dashboard">
     <h2>Xyfuss Dashboard</h2>
-    <p class="small">Authenticated operator view.</p>
+    <p class="small">Authenticated operator view. Your control centre for XYFUSS intelligence and verified work.</p>
+
+    <div class="dashboard-nav" aria-label="Dashboard screens">
+        <button class="secondary" aria-current="page" data-view="overview" onclick="setDashboardView('overview')">Overview</button>
+        <button class="secondary" data-view="funding" onclick="setDashboardView('funding')">Funding &amp; Challenges</button>
+        <button class="secondary" data-view="operations" onclick="setDashboardView('operations')">Live Operations</button>
+    </div>
+
+    <section id="fundingView" class="dashboard-section" style="display:none;">
+        <h3>Funding &amp; Challenges</h3>
+        <p class="small">Discover opportunities, inspect requirements, match existing XYFUSS capabilities and prepare judge-ready evidence. No application is submitted automatically.</p>
+        <div class="dashboard-grid">
+            <div class="metric"><span>Registered challenges</span><strong id="challengeTotal">—</strong></div>
+            <div class="metric"><span>Tracked opportunities</span><strong id="fundingOpportunityTotal">—</strong></div>
+            <div class="metric"><span>Build policy</span><strong>Evidence first</strong></div>
+        </div>
+        <div class="buttons" style="justify-content:flex-start;">
+            <button class="primary" onclick="loadFundingChallenges()">Refresh opportunities</button>
+            <a class="button secondary" href="/challenge-console/">Open challenge console</a>
+        </div>
+        <div id="fundingStatus" class="result" aria-live="polite">Loading registered challenges…</div>
+        <div id="challengeResults" class="operation-list"></div>
+    </section>
+
+    <section id="operationsView" class="dashboard-section" style="display:none;">
+        <h3>Live Operations</h3>
+        <p class="small">A separate activity screen showing events emitted by the running XYFUSS kernel. This is a bounded, in-memory stream for the current server session.</p>
+        <div class="dashboard-grid">
+            <div class="metric"><span>Events displayed</span><strong id="operationEventTotal">0</strong></div>
+            <div class="metric"><span>Stream</span><strong id="operationStreamStatus">Connecting</strong></div>
+        </div>
+        <div class="buttons" style="justify-content:flex-start;">
+            <button class="primary" onclick="refreshOperations()">Refresh activity</button>
+        </div>
+        <div id="operationStatus" class="result" aria-live="polite">Connecting to the kernel event stream…</div>
+        <div id="operationEvents" class="operation-list"></div>
+    </section>
 
     <div class="dashboard-grid">
         <div class="metric">
@@ -957,6 +1045,16 @@ footer {
                 "status": "ok",
                 "challenges": registry.list(),
                 "total": len(registry.list()),
+            })
+            return
+
+        if self.path == "/api/operations/activity":
+            if not self._authenticate_http_session():
+                return
+            self.send_json({
+                "status": "ok",
+                "events": list(_OPERATION_ACTIVITY)[-80:],
+                "retention": "Most recent 250 events in this server process; not durable history.",
             })
             return
 
