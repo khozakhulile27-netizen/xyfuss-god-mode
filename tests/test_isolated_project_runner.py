@@ -101,7 +101,7 @@ def test_run_uses_pinned_image_and_owner_scoped_workspace(tmp_path, monkeypatch)
     assert result["success"] is True
     assert result["network_disabled"] is True
     assert result["os_level_isolation_guarantee"] is False
-    assert processes[0].command[-2:] == [IMAGE, "python", "--version"]
+    assert processes[0].command[-3:] == [IMAGE, "python", "--version"]
     assert runner.run(project["project_id"], "other-owner", ["true"]) is None
 
 
