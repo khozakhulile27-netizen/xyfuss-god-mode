@@ -156,12 +156,31 @@ class TestMissionApprovalBinding(unittest.TestCase):
         return mission
 
     def test_approval_cannot_be_reused_by_another_mission(self):
-        opportunity = self.opportunities.register(
-            opportunity_id="opp-mission-binding-test",
-            title="Test-only data quality opportunity",
+        opportunity_a = self.opportunities.register(
+            opportunity_id="opp-mission-binding-test-a",
+            title="Test-only data quality opportunity A",
             source="local-security-test",
             description="A synthetic opportunity used only for testing.",
-            url="https://example.com/test-only",
+            url="https://example.com/test-only-a",
+            metadata={
+                "geographic_eligibility": "eligible",
+                "service_match": {
+                    "match": True,
+                    "service": "data_quality",
+                    "executor": "data_job_orchestrator",
+                },
+                "requirement_specification": {
+                    "investigation_status": "complete",
+                    "confidence": "HIGH",
+                },
+            },
+        )
+        opportunity_b = self.opportunities.register(
+            opportunity_id="opp-mission-binding-test-b",
+            title="Test-only data quality opportunity B",
+            source="local-security-test",
+            description="A second synthetic opportunity used only for testing.",
+            url="https://example.com/test-only-b",
             metadata={
                 "geographic_eligibility": "eligible",
                 "service_match": {
@@ -176,17 +195,11 @@ class TestMissionApprovalBinding(unittest.TestCase):
             },
         )
 
-        self.opportunities.update_status(
-            opportunity["opportunity_id"],
-            "accepted",
-        )
+        self.opportunities.update_status(opportunity_a["opportunity_id"], "accepted")
+        self.opportunities.update_status(opportunity_b["opportunity_id"], "accepted")
 
-        mission_a = self._create_authorized_mission(
-            opportunity["opportunity_id"]
-        )
-        mission_b = self._create_authorized_mission(
-            opportunity["opportunity_id"]
-        )
+        mission_a = self._create_authorized_mission(opportunity_a["opportunity_id"])
+        mission_b = self._create_authorized_mission(opportunity_b["opportunity_id"])
 
         inputs = {"input_path": "test-only-input.csv"}
 
