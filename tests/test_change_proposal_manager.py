@@ -68,7 +68,7 @@ class ChangeProposalManagerTests(unittest.TestCase):
             self.manager.apply(proposal["proposal_id"], approved["proposal_hash"], "new-base", "owner")
         (self.root / "core/sample.py").write_text("VALUE = 9\n")
         with self.assertRaises(ChangeProposalError):
-            self.manager.apply(proposal["proposal_id"], proposal["proposal_hash"], "base-123", "owner")
+            self.manager.apply(proposal["proposal_id"], approved["proposal_hash"], "base-123", "owner")
 
     def test_tampered_proposal_is_rejected_before_approval(self):
         proposal = self.prepare()
