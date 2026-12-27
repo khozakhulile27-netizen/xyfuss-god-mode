@@ -15,7 +15,7 @@ The target platform is modular and domain-extensible. It must not claim global c
 1. **User interaction layer** — web, CLI, API and future client interfaces. Collect only task-relevant information and explain system limitations.
 2. **Human Understanding Intelligence** — translate a user's request into a structured goal, constraints, preferences, sensitivity, consent scope and unresolved questions. Ask one focused clarification at a time when required.
 3. **Central Intelligence** — plan bounded tasks, select eligible specialists, dispatch validated messages, collect results, resolve conflicts, synthesize evidence-backed responses and determine the next safe step.
-4. **Specialist agent layer (13 agents)** — Cash; Health; Politics and Civic; Guidance; Talent; Safety; Research and Evidence; Coding and Engineering; Execution and Delivery; Payment and Revenue; Memory and Learning; Opportunity Verification; Education. Central Intelligence is separate and is not counted among the 13.
+4. **Specialist agent layer (16 agents)** — Cash; Health; Politics and Civic; Guidance; Talent; Safety; Research and Evidence; Coding and Engineering; Execution and Delivery; Marketing; Customer Support; Payment and Revenue; Memory and Learning; Opportunity Verification; Education; World Information. Central Intelligence is separate and is not counted among the 16.
 5. **Shared intelligence services** — Global Search Intelligence, evidence/provenance, knowledge and World Model, memory, opportunity intelligence, problem solving, policy, approvals, audit and learning.
 6. **Controlled action layer** — service adapters and execution coordinators. Every consequential action must pass policy, approval and runtime authorization checks appropriate to the action.
 7. **Observability and governance** — audit records, trace IDs, status, limitations, errors, metrics, privacy controls and reproducible tests.
@@ -35,7 +35,7 @@ The inspected architecture branch contains these relevant foundations. Reuse the
 - `core/guardian.py`: ownership, audit, integrity and authentication-related authorization boundary.
 - Existing evidence, opportunity, memory, knowledge, service registry, task manager, approval, delivery and payment components should be mapped before adding new implementations.
 
-The catalogue contains 13 specialist identities, but the inspected kernel currently activates only Talent and Education handlers. A catalogue entry is not proof that an agent is implemented or operational.
+The shared specialist manifest contains 16 specialist identities, but the inspected kernel currently activates only Talent and Education handlers. A catalogue entry is not proof that an agent is implemented or operational.
 
 ## 4. Central Intelligence v1 responsibilities
 
@@ -92,7 +92,7 @@ Separate user-approved preferences, task/session context, verified knowledge, ep
 
 ## 6. Specialist activation standard
 
-A specialist is not complete merely because it has a name or catalogue record. Each of the 13 agents must have:
+A specialist is not complete merely because it has a name or catalogue record. Each of the 16 specialists must have:
 - a written responsibility boundary and exclusions;
 - capability declarations and input/output schemas;
 - a handler implementation;
@@ -179,7 +179,7 @@ Add API boundaries, tenant isolation, authentication/authorization, rate limits,
 
 ## 10. Non-goals and honest claims
 
-This blueprint does not assert that all 13 agents, global search, the World Model, advanced memory, autonomous work execution, production security or large-scale infrastructure are already complete.
+This blueprint does not assert that all 16 specialists, global search, the World Model, advanced memory, autonomous work execution, production security or large-scale infrastructure are already complete.
 
 The hackathon Open Agentic Web application remains a bounded opportunity-review demonstration. It must not be presented as the entire God Mode platform.
 
