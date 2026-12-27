@@ -97,6 +97,7 @@ class ChangeProposalManagerTests(unittest.TestCase):
         record = json.loads(path.read_text(encoding="utf-8"))
         record["changes"][0]["new_content"] = "VALUE = 999\n"
         record["changes"][0]["after_sha256"] = self.manager._sha(record["changes"][0]["new_content"])
+        record["content_hash"] = self.manager._proposal_content_digest(record)
         record["proposal_hash"] = self.manager._proposal_digest(record)
         path.write_text(json.dumps(record), encoding="utf-8")
         with self.assertRaisesRegex(ChangeProposalError, "diff does not match"):
