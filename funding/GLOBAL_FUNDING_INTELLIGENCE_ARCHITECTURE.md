@@ -1,6 +1,6 @@
 # XYFUSS Global Funding Intelligence
 
-**Status:** Foundation capability added on the `feature/global-funding-intelligence` branch. The assessment engine is implemented as a pure domain component; discovery-provider integration, persistent tracking, scheduling and application workflow integration remain future work.
+**Status:** The provider-neutral assessment engine is integrated into the shared kernel and registered as `funding_opportunity_intelligence`. It is a pure domain component; discovery-provider integration, persistent funding-call tracking, scheduling and application workflow integration remain future work.
 
 ## Purpose
 
@@ -41,6 +41,7 @@ Recommended fields:
 Applicant profile fields:
 
 - `country`, `applicant_type`, `stage`, `sectors`.
+- Missing or explicitly unknown profile facts must remain unknown. The engine must not infer a company, individual, prototype stage, country, or eligibility from a generic default.
 
 Use ISO-8601 date strings for deadlines. Preserve the original source text and source URL in the evidence store; do not rely on a score alone.
 
