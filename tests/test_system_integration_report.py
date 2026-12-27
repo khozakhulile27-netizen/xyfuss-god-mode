@@ -39,6 +39,10 @@ class FakeServiceRegistry:
         "job_seeker_registry": object(),
         "job_opportunity_bridge": object(),
         "no_matric_opportunity_engine": object(),
+        "client_discovery_service": object(),
+        "github_repository_reader": object(),
+        "remote_repository_analyzer": object(),
+        "repository_intelligence": object(),
         "approval_service": object(),
         "audit_log": object(),
     }
@@ -71,6 +75,11 @@ class SystemIntegrationReportTests(unittest.TestCase):
         self.assertTrue(report["components"]["job_seeker_registry"])
         self.assertTrue(report["components"]["job_opportunity_bridge"])
         self.assertTrue(report["components"]["no_matric_opportunity_engine"])
+        self.assertTrue(report["components"]["client_discovery_service"])
+        self.assertTrue(report["components"]["github_repository_reader"])
+        self.assertTrue(report["components"]["remote_repository_analyzer"])
+        self.assertIn("remote_repository_and_client_discovery", report["layers"])
+        self.assertEqual(report["layers"]["remote_repository_and_client_discovery"]["status"], "connected")
         self.assertIn("employment_and_fair_opportunity", report["layers"])
         self.assertEqual(report["layers"]["employment_and_fair_opportunity"]["status"], "connected")
         self.assertIn("project_build_and_evolution", report["layers"])

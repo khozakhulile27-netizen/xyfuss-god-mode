@@ -51,6 +51,9 @@ class SystemIntegrationReport:
             "event_bus": event_bus is not None,
             "challenge_registry": "challenge_registry" in services,
             "opportunity_delivery_intelligence": "opportunity_delivery_intelligence" in services,
+            "client_discovery_service": "client_discovery_service" in services,
+            "github_repository_reader": "github_repository_reader" in services,
+            "remote_repository_analyzer": "remote_repository_analyzer" in services,
             "job_seeker_registry": "job_seeker_registry" in services,
             "job_opportunity_bridge": "job_opportunity_bridge" in services,
             "no_matric_opportunity_engine": "no_matric_opportunity_engine" in services,
@@ -103,6 +106,10 @@ class SystemIntegrationReport:
             "employment_and_fair_opportunity": (
                 "work_hunter", "job_seeker_registry", "job_opportunity_bridge",
                 "no_matric_opportunity_engine", "audit_log",
+            ),
+            "remote_repository_and_client_discovery": (
+                "client_discovery_service", "github_repository_reader",
+                "remote_repository_analyzer", "repository_intelligence",
             ),
             "project_build_and_evolution": (
                 "project_workspace_manager", "project_intake", "multi_file_change_engine",
