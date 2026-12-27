@@ -182,6 +182,7 @@ class KernelConversationGateway:
                         integration_snapshot = {
                             "status": snapshot.get("status"),
                             "components": snapshot.get("components", {}),
+                            "layers": snapshot.get("layers", {}),
                             "services": snapshot.get("services", {}),
                             "agents": snapshot.get("agents", {}),
                             "communication": snapshot.get("communication", {}),
@@ -246,6 +247,11 @@ class KernelConversationGateway:
             "reports": report.get("reports", []),
             "connected_kernel_services": inventory["registered_services"],
             "connected_capabilities": inventory["registered_capabilities"],
+            "connected_kernel_layers": (
+                integration_snapshot.get("layers", {})
+                if isinstance(integration_snapshot, dict)
+                else {}
+            ),
             "limitations": list(report.get("limitations", [])) + [
                 "This is a local, handler-based specialist conversation, not unrestricted human-like understanding.",
                 "No external message, payment, application, publication, deployment, or submission was performed.",
