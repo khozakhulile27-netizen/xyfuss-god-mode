@@ -908,6 +908,7 @@ footer {
     <section id="fundingView" class="dashboard-section" style="display:none;">
         <h3>Funding</h3>
         <p class="small">Your private funding workspace. Track applications, requirements, deadlines, evidence and next actions. No application is submitted automatically.</p>
+        <p class="small">For judges and external reviewers, share the public read-only showcase. Your private application records remain protected.</p>
         <div class="dashboard-grid">
             <div class="metric"><span>Tracked funding opportunities</span><strong id="fundingOpportunityTotal">—</strong></div>
             <div class="metric"><span>Funding records</span><strong>Owner-controlled</strong></div>
@@ -917,6 +918,7 @@ footer {
             <button class="primary" onclick="loadFunding()">Refresh funding</button>
             <a class="button secondary" href="https://funding.tia.org.za/gateway" target="_blank" rel="noopener noreferrer">Open TIA Funding Portal</a>
             <a class="button secondary" href="https://crm.tia.org.za/clientportal/" target="_blank" rel="noopener noreferrer">Open TIA CRM</a>
+            <a class="button secondary" href="/showcase/#funding" target="_blank" rel="noopener noreferrer">Public funding showcase for judges ↗</a>
         </div>
         <div class="operation-list" aria-label="Funding records">
             <article class="operation-item">
@@ -937,6 +939,7 @@ footer {
     <section id="challengesView" class="dashboard-section" style="display:none;">
         <h3>Challenges</h3>
         <p class="small">Three separate challenge workspaces. Each must meet its own organiser's rules, technical requirements and submission evidence. Your owner dashboard remains private.</p>
+        <p class="small">Share the public showcase with judges; it contains curated project information and links, not owner credentials or private challenge records.</p>
         <div class="dashboard-grid">
             <div class="metric"><span>Registered challenges</span><strong id="challengeTotal">—</strong></div>
             <div class="metric"><span>Submission policy</span><strong>Owner approval</strong></div>
@@ -944,7 +947,8 @@ footer {
         </div>
         <div class="buttons" style="justify-content:flex-start;">
             <button class="primary" onclick="loadChallenges()">Refresh challenges</button>
-            <a class="button secondary" href="/challenge-console/">Open challenge console</a>
+            <a class="button secondary" href="/challenge-console/">Open Open Agentic Web demo</a>
+            <a class="button secondary" href="/showcase/#challenges" target="_blank" rel="noopener noreferrer">Public challenge showcase for judges ↗</a>
         </div>
         <div class="operation-list" aria-label="Your three challenge projects">
             <article class="operation-item">
