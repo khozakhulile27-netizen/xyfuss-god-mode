@@ -14,6 +14,8 @@ Fail-closed principle:
 uncertainty or missing required evidence results in approval or hold.
 """
 
+from core.work_execution_safety import is_bounty_opportunity, bounty_execution_block
+
 
 class WorkExecutionPolicy:
     VERSION = "1.0"
@@ -123,6 +125,19 @@ class WorkExecutionPolicy:
             decision = {
                 "decision": self.HOLD,
                 "reason": "Opportunity metadata is missing.",
+            }
+            self.last_decision = decision
+            return decision
+
+        if is_bounty_opportunity(opportunity):
+            blocked = bounty_execution_block(
+                str(opportunity.get("opportunity_id", "")).strip()
+            )
+            decision = {
+                "decision": self.HOLD,
+                "reason": blocked["reason"],
+                "opportunity_id": blocked["opportunity_id"],
+                "required_controls": blocked["required_controls"],
             }
             self.last_decision = decision
             return decision
