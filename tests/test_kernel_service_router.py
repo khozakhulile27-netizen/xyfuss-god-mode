@@ -158,10 +158,6 @@ def test_employment_requests_route_to_private_aggregate_status_only():
     assert "email" not in str(result).lower()
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class FakeShopifyChannel:
     def status(self):
         return {
@@ -196,3 +192,7 @@ def test_commerce_routing_reports_shopify_read_only_configuration_without_privat
     assert shopify["write_operations_enabled"] is False
     assert "shop_domain" not in shopify
     assert "private-shop.myshopify.com" not in str(result)
+
+
+if __name__ == "__main__":
+    unittest.main()
