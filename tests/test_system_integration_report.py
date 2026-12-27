@@ -35,6 +35,8 @@ class FakeServiceRegistry:
         "evolution_architect": object(),
         "evolution_build_coordinator": object(),
         "coding_work_executor": object(),
+        "approval_service": object(),
+        "audit_log": object(),
     }
 
 
