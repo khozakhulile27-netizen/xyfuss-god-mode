@@ -86,8 +86,9 @@ class TestGitHubRepositoryReader(unittest.TestCase):
         opener = FakeOpener({
             "/repos/acme/private": {"private": True, "default_branch": "main"},
         })
-        with self.assertRaises(ValueError, match="Private repositories"):
+        with self.assertRaises(ValueError) as context:
             GitHubRepositoryReader(opener=opener).discover("acme/private")
+        self.assertIn("Private repositories", str(context.exception))
         self.assertEqual(len(opener.urls), 1)
 
 
