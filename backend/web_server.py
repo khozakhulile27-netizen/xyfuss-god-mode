@@ -1582,6 +1582,45 @@ footer {
             return
 
     def do_POST(self):
+        if self.path == "/api/assistant/chat":
+            allowed, retry_after = self._check_rate_limit(API_RATE_LIMIT)
+            if not allowed:
+                self.send_json(
+                    {"error": "Too many assistant requests", "retry_after_seconds": retry_after},
+                    429,
+                    {"Retry-After": str(retry_after)},
+                )
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 24000:
+                    self.send_json({"error": "Request body size is invalid"}, 400)
+                    return
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                if not isinstance(payload, dict):
+                    raise ValueError("Request body must be a JSON object.")
+                message = payload.get("message")
+                if not isinstance(message, str) or not message.strip() or len(message) > 4000:
+                    self.send_json(
+                        {"error": "message must contain between 1 and 4000 characters"},
+                        400,
+                    )
+                    return
+                gateway = WEB_KERNEL.get_service("conversation_gateway")
+                if gateway is None:
+                    self.send_json({"error": "XYFUSS conversation gateway is unavailable"}, 503)
+                    return
+                result = gateway.respond(message)
+                self.send_json(result)
+            except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                self.send_json({"error": str(exc)}, 400)
+            except Exception:
+                self.send_json(
+                    {"error": "XYFUSS could not complete the conversation right now."},
+                    500,
+                )
+            return
+
         if self.path == "/auth/login":
             allowed, retry_after = self._check_rate_limit(LOGIN_RATE_LIMIT)
             if not allowed:
