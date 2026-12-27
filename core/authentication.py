@@ -154,7 +154,7 @@ class AuthenticationService:
         )
 
     def is_authenticated(self):
-        return self.authenticated
+        return self.authenticate_session(self.session_id)
 
     # -------------------------------------------------
     # INITIAL SETUP
@@ -408,12 +408,11 @@ class AuthenticationService:
         return True
 
     def status(self):
+        active = self.is_authenticated()
         return {
             "configured": self.is_configured(),
-            "authenticated": self.authenticated,
-            "username": self.username,
+            "authenticated": active,
+            "username": self.username if active else None,
             "failed_attempts": self.failed_attempts,
-            "session_active": self.session_id is not None
-            and self.session_expires_at is not None
-            and time.monotonic() < self.session_expires_at,
+            "session_active": active,
         }
