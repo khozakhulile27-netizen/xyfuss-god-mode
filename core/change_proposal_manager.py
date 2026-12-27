@@ -269,7 +269,7 @@ class ChangeProposalManager:
             # Preserve the pre-approval digest as the approval subject. The
             # lifecycle digest changes after approval, so it cannot itself be
             # the stable input to the approval binding.
-            record["approved_content_hash"] = record["proposal_hash"]
+            record["approved_content_hash"] = record["content_hash"]
             record["approval_hash"] = self._sha(record["approved_content_hash"] + "|" + owner_identity)
             # Bind the approval identity and state into the hash returned to the owner.
             record["proposal_hash"] = self._proposal_digest(record)
