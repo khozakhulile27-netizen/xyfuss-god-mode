@@ -919,7 +919,7 @@ footer {
 
     <section id="developmentView" class="dashboard-section" style="display:none;">
         <h3>Repository Understanding &amp; Owner-Controlled Changes</h3>
-        <p class="small">Central Intelligence inspects a bounded repository snapshot in read-only mode. Code changes are prepared as reviewable diffs, then separately approved by you. Applying a proposal changes local files only; it does not commit, push, deploy or submit anything.</p>
+        <p class="small">Central Intelligence can inspect a selected repository in bounded read-only mode. Code-change proposals target this local XYFUSS checkout only. Changes are prepared as reviewable diffs, then separately approved by you. Applying a proposal changes local files only; it does not commit, push, deploy or submit anything.</p>
         <div class="operation-item">
             <strong>1. Inspect a repository</strong>
             <p class="small">Review architecture, dependencies, entry points, scan coverage and investigation priorities. No code is executed.</p>
