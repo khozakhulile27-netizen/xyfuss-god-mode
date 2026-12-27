@@ -57,7 +57,7 @@ async function sendCustomerRequest() {
                 return;
             }
             result.textContent = data.answer || "XYFUSS received your message.";
-            result.textContent += "\\n\\nSpecialists consulted: " +
+            result.textContent += "\n\nSpecialists consulted: "
                 (data.specialists_consulted ?? 0) +
                 " · Active handlers: " + (data.specialists_with_handlers ?? 0);
             return;
