@@ -827,6 +827,7 @@ footer {
         <button class="secondary" aria-current="page" data-view="overview" onclick="setDashboardView('overview')">Overview</button>
         <button class="secondary" data-view="funding" onclick="setDashboardView('funding')">Funding &amp; Challenges</button>
         <button class="secondary" data-view="operations" onclick="setDashboardView('operations')">Live Operations</button>
+        <button class="secondary" data-view="improvement" onclick="setDashboardView('improvement')">Intelligence Improvement</button>
     </div>
 
     <section id="fundingView" class="dashboard-section" style="display:none;">
@@ -859,6 +860,22 @@ footer {
         <div id="operationEvents" class="operation-list"></div>
     </section>
 
+    <section id="improvementView" class="dashboard-section" style="display:none;">
+        <h3>XYFUSS Intelligence Improvement</h3>
+        <p class="small">Owner-only, read-only assessment workflow. This screen is an ordered roadmap; audit results must be collected from verified runtime evidence before XYFUSS can claim a capability is present.</p>
+        <div class="operation-list">
+            <article class="operation-item"><strong>1. Model and Provider Audit</strong><p class="small">Identify the configured model, provider, inference entry point and configuration source. Never display secrets or credentials.</p><span>Audit implementation pending</span></article>
+            <article class="operation-item"><strong>2. Knowledge and Memory Audit</strong><p class="small">Inspect existing Memory, GlobalLearningPipeline, verified knowledge and retrieval connections without creating a duplicate memory system.</p><span>Audit implementation pending</span></article>
+            <article class="operation-item"><strong>3. Performance and Evaluation</strong><p class="small">Inspect available tests, evaluation datasets, benchmarks, recorded failures and measurable performance gaps.</p><span>Audit implementation pending</span></article>
+            <article class="operation-item"><strong>4. Hardware and Compute Audit</strong><p class="small">Inspect available CPU, RAM, GPU and storage metadata. Do not assume this device can train a model.</p><span>Audit implementation pending</span></article>
+            <article class="operation-item"><strong>5. Identified Weaknesses</strong><p class="small">List limitations only when supported by repository or runtime evidence; mark unknowns clearly.</p><span>Requires audit evidence</span></article>
+            <article class="operation-item"><strong>6. Improvement Recommendations</strong><p class="small">Compare prompt, retrieval, memory, data curation, model selection and fine-tuning options with dependencies, costs, risks and expected benefits.</p><span>Requires audit evidence</span></article>
+            <article class="operation-item"><strong>7. Training Readiness</strong><p class="small">Check model access, dataset quality, evaluation baseline, compute, storage and rollback readiness before any fine-tuning.</p><span>Not assessed</span></article>
+            <article class="operation-item"><strong>8. Improvement Plan</strong><p class="small">Prepare a sequenced plan with prerequisites, resource estimates, validation criteria and rollback strategy.</p><span>Not prepared</span></article>
+            <article class="operation-item"><strong>9. Approval and Testing</strong><p class="small">Require owner approval before training, installing packages, spending money, changing models, changing permissions or deploying. Compare before and after results in isolation.</p><span>Approval required for consequential changes</span></article>
+        </div>
+        <div class="result" aria-live="polite">No audit has been run. This dashboard section does not claim that model training or fine-tuning is currently available.</div>
+    </section>
     <section id="overviewView">
     <div class="dashboard-grid">
         <div class="metric">
