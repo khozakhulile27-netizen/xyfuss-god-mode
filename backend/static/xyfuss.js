@@ -357,6 +357,7 @@ function setDashboardView(view) {
     const views = {
         overview: document.getElementById("overviewView"),
         funding: document.getElementById("fundingView"),
+        challenges: document.getElementById("challengesView"),
         operations: document.getElementById("operationsView"),
         improvement: document.getElementById("improvementView")
     };
@@ -370,7 +371,8 @@ function setDashboardView(view) {
             button.removeAttribute("aria-current");
         }
     });
-    if (view === "funding") loadFundingChallenges();
+    if (view === "funding") loadFunding();
+    if (view === "challenges") loadChallenges();
     if (view === "operations") {
         refreshOperations();
         startOperationsPolling();
@@ -379,41 +381,41 @@ function setDashboardView(view) {
     }
 }
 
-async function loadFundingChallenges() {
+function loadFunding() {
     const status = document.getElementById("fundingStatus");
+    status.textContent = "Three funding pathways are tracked: the existing TIA application, TIA–TuksNovation and DELTAS Africa. Eligibility and application progress must be verified individually; no award or approval is assumed.";
+}
+
+async function loadChallenges() {
+    const status = document.getElementById("challengeStatus");
     const results = document.getElementById("challengeResults");
     if (!sessionId) {
-        status.textContent = "Sign in to inspect funding and challenge records.";
+        status.textContent = "Sign in to inspect private challenge records.";
         showLogin();
         return;
     }
-    status.textContent = "Reading registered challenge records and dashboard opportunity totals…";
+    status.textContent = "Reading registered challenge records…";
     results.replaceChildren();
     try {
-        const headers = {"X-Xyfuss-Session": sessionId};
-        const [challengeResponse, dashboardResponse] = await Promise.all([
-            fetch("/api/challenges", {headers}),
-            fetch("/api/dashboard", {headers})
-        ]);
-        const challengesData = await challengeResponse.json();
-        const dashboardData = await dashboardResponse.json();
-        if (challengeResponse.status === 401 || dashboardResponse.status === 401) {
+        const response = await fetch("/api/challenges", {
+            headers: {"X-Xyfuss-Session": sessionId}
+        });
+        const data = await response.json();
+        if (response.status === 401) {
             sessionStorage.removeItem("xyfuss_session");
             sessionId = null;
             showLogin();
             return;
         }
-        if (!challengeResponse.ok) {
-            status.textContent = challengesData.error || "Challenge records are unavailable.";
+        if (!response.ok) {
+            status.textContent = data.error || "Challenge records are unavailable.";
             return;
         }
-        const challenges = Array.isArray(challengesData.challenges) ? challengesData.challenges : [];
+        const challenges = Array.isArray(data.challenges) ? data.challenges : [];
         document.getElementById("challengeTotal").textContent = challenges.length;
-        document.getElementById("fundingOpportunityTotal").textContent =
-            dashboardData.opportunities?.total ?? "—";
         status.textContent = challenges.length
-            ? "Registered challenge records loaded. Review each record before using it in an application."
-            : "No challenge records are currently registered. The challenge console is available for existing challenge workflows. Live external funding discovery is not yet connected to this screen.";
+            ? "Registered challenge records loaded. The three project briefs above remain separate; review evidence before changing any status."
+            : "No challenge records are registered yet. The three project workspaces and future challenge slot are ready.";
         for (const challenge of challenges) {
             const card = document.createElement("article");
             card.className = "operation-item";
@@ -425,18 +427,18 @@ async function loadFundingChallenges() {
             detail.textContent = [
                 challenge.status ? "Status: " + challenge.status : "",
                 challenge.deadline ? "Deadline: " + challenge.deadline : "",
-                challenge.source ? "Source: " + challenge.source : ""
+                challenge.organiser ? "Organiser: " + challenge.organiser : ""
             ].filter(Boolean).join(" · ") || "No additional challenge metadata supplied.";
             card.appendChild(detail);
-            if (challenge.url) {
+            if (challenge.source_url) {
                 try {
-                    const url = new URL(challenge.url);
+                    const url = new URL(challenge.source_url);
                     if (url.protocol === "https:" || url.protocol === "http:") {
                         const link = document.createElement("a");
                         link.href = url.href;
                         link.target = "_blank";
                         link.rel = "noopener noreferrer";
-                        link.textContent = "Open opportunity source";
+                        link.textContent = "Open official challenge source";
                         card.appendChild(link);
                     }
                 } catch (_) {}
@@ -451,7 +453,7 @@ async function loadFundingChallenges() {
             results.appendChild(card);
         }
     } catch (error) {
-        status.textContent = "Unable to load funding and challenge records.";
+        status.textContent = "Unable to load registered challenge records.";
     }
 }
 

@@ -77,7 +77,18 @@ Before submitting, complete and verify every item below:
 - The two layers are both in the repository, but their specialist catalogues are not yet identical. A shared manifest and explicit mapping should be the next integration task; do not silently claim full parity.
 - The challenge app's public network and browser runtime must be tested against the exact upstream specification before judging. Passing local unit tests does not prove that the live site conforms.
 
-## 3. `spec-rego` — possible make.fun coding challenge
+## 3. Novartis — Breast Cancer Progression Prediction
+
+- **Platform:** Kaggle — https://www.kaggle.com/competitions/novartis-breastcancer
+- **Organizer:** Novartis.
+- **Task:** rank relative risk of earlier breast-cancer progression/worsening from permitted early clinical records.
+- **Published dates:** competition start 17 December 2026; entry and team-merger deadline 11 March 2027; final submission deadline 18 March 2027 (11:59 PM UTC).
+- **Participation status:** recorded as joined in the XYFUSS challenge register; Kaggle account/rules acceptance must still be confirmed by the owner.
+- **Repository status:** no competition-specific dataset pipeline, trained model, validation results or accepted submission was located in the checked branch on 27 December 2026.
+- **Required work:** read the official data dictionary, evaluation metric, submission schema and code-competition runtime rules; profile data without exposing patient records; build a reproducible baseline and leakage-aware model; report metric, error analysis and limitations; produce the exact Kaggle submission format.
+- **Safety:** clinical data must not be copied into public repository files, logs or documentation. Predictions are for competition evaluation only, not diagnosis, treatment or clinical decision-making.
+
+## 4. `spec-rego` — possible make.fun coding challenge
 
 - **Repository:** https://github.com/khozakhulile27-netizen/spec-rego
 - **Campaign page described in its README:** https://make.fun/desk/spec-rego
@@ -85,7 +96,7 @@ Before submitting, complete and verify every item below:
 - Repository inventory at this review found only the `main` branch and no pull requests.
 - **Participation status is unconfirmed.** Treat this as a candidate contribution project, not a confirmed entered competition or guaranteed paid opportunity.
 
-If the user is actively participating, preserve the campaign's strict contribution rules:
+Participation status is unconfirmed; keep this as a candidate opportunity, not one of the three recorded joined challenges. If the user later confirms active participation, preserve the campaign's strict contribution rules:
 
 1. Read `DESIGN.md` and follow its layer and import contracts.
 2. Work only on a leaf whose parent dependencies have landed and whose wave has been posted.
@@ -96,7 +107,7 @@ If the user is actively participating, preserve the campaign's strict contributi
 
 Keep `spec-rego` separate from the XYFUSS runtime. XYFUSS may track it as an external coding opportunity and retain reusable engineering lessons, but should not copy the whole Rego implementation into the core kernel.
 
-## 4. Next execution order
+## 5. Next execution order
 
 1. Resolve GitHub Pages configuration and publish the Open Agentic Web project.
 2. Run the official live-site conformance and partner checks; fix every reported failure.
