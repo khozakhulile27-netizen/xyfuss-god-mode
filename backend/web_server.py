@@ -2126,6 +2126,15 @@ footer {
 
     def do_POST(self):
         if self.path == "/api/assistant/chat":
+            mode_controller = WEB_KERNEL.get_service("central_agent_mode")
+            if mode_controller is None:
+                self.send_json({"error": "Central agent mode policy unavailable"}, 503)
+                return
+            try:
+                mode_controller.require("client_assistance", "submit_help_request")
+            except PermissionError:
+                self.send_json({"error": "Public client assistance is unavailable in this mode"}, 403)
+                return
             allowed, retry_after = self._check_rate_limit(ASSISTANT_RATE_LIMIT)
             if not allowed:
                 self.send_json(
@@ -2609,6 +2618,15 @@ h1 {{
             return
 
         if self.path == "/customer/assist":
+            mode_controller = WEB_KERNEL.get_service("central_agent_mode")
+            if mode_controller is None:
+                self.send_json({"error": "Central agent mode policy unavailable"}, 503)
+                return
+            try:
+                mode_controller.require("client_assistance", "submit_help_request")
+            except PermissionError:
+                self.send_json({"error": "Public client assistance is unavailable in this mode"}, 403)
+                return
             allowed, retry_after = self._check_rate_limit(API_RATE_LIMIT)
             if not allowed:
                 self.send_json(
