@@ -28,6 +28,17 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: hackathon/open-agentic-web/package-lock.json
+
+      - name: Build Open Agentic Web runtime and application
+        working-directory: hackathon/open-agentic-web
+        run: bash build.sh
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
