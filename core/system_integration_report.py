@@ -45,6 +45,7 @@ class SystemIntegrationReport:
             "central_intelligence": getattr(kernel, "central_intelligence", None) is not None,
             "conversation_gateway": "conversation_gateway" in services,
             "kernel_service_router": "kernel_service_router" in services,
+            "conversation_intent_planner": "conversation_intent_planner" in services,
             "agent_registry": agent_registry is not None,
             "agent_coordinator": coordinator is not None,
             "event_bus": event_bus is not None,
@@ -56,6 +57,7 @@ class SystemIntegrationReport:
             "central_intelligence",
             "conversation_gateway",
             "kernel_service_router",
+            "conversation_intent_planner",
             "agent_registry",
             "agent_coordinator",
             "event_bus",
@@ -72,7 +74,7 @@ class SystemIntegrationReport:
             "intelligence_and_evidence": (
                 "intelligence_engine", "intelligence_orchestrator",
                 "evidence_engine", "repository_intelligence",
-                "central_intelligence", "conversation_gateway",
+                "central_intelligence", "conversation_gateway", "conversation_intent_planner",
             ),
             "agent_communication": (
                 "agent_registry", "agent_coordinator", "event_bus",
