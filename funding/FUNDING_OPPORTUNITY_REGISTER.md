@@ -12,6 +12,7 @@
 |---|---|---|---|
 | Existing Technology Innovation Agency (TIA) Statement of Interest | TIA acknowledged receipt of the SOI; applicant is awaiting screening feedback. Screening completion, assessment approval and funding are not confirmed. | Existing route; do not create a duplicate application unless TIA instructs the applicant to do so | Follow up through the existing TIA portal/CRM after the published office reopening and ask when screening feedback is expected and whether anything is required from the applicant |
 | Kaggle — PetFinder.my: AI Fur Good | User-reported as joined; Kaggle entry and submission status not independently verified | Build a working, low-cost digital fundraising system for animal shelters and rescuers using data science or machine learning | Confirm Kaggle entry, inspect competition data/rules, select one fundraising use case and build a reproducible tested prototype; enter by 21 February 2027 and submit by 28 February 2027 |
+| Novartis — Breast Cancer Progression Prediction | Recorded as joined; owner must confirm Kaggle rules acceptance | Build a leakage-aware clinical-data model that ranks relative risk of earlier disease worsening using the permitted early records | Confirm entry/rules acceptance; inspect the official data dictionary, metric, submission schema and code runtime; build a reproducible baseline/model and validate before 18 March 2027 |
 | TIA–TuksNovation Pre-Seed and Seed Fund 2026/27 | Open call; closing date 10 January 2027 | Potential direct venture-development route for AI/digital technology, prototype development, validation and commercialisation | Confirm current eligibility, applicant/partner-network requirements, grant range, required documents and application method with TuksNovation before submitting |
 | DELTAS Africa Platform — Track D | Open EOI window: 18 December 2026 to 19 February 2027, 14:00 EAT (13:00 SAST) | Strategic research partnership route, not a solo software-company grant | Find an eligible African research-institution lead, senior PI, two to four funded partner institutions in different African countries, and a public/policy stakeholder |
 
@@ -28,6 +29,17 @@
 - User-reported status: joined. Confirm the actual entry and team status in the user's Kaggle account; do not mark the challenge as submitted until Kaggle confirms receipt.
 - Repository check on 27 December 2026 did not locate a Kaggle-specific project implementation, dataset manifest, training/evaluation code or submission evidence in this branch. The dashboard therefore tracks the opportunity, but Kaggle engineering integration remains to be built and linked.
 - Suggested XYFUSS work sequence: inspect the official competition data and rules; choose one evidence-backed fundraising use case; document data provenance and licences; build a reproducible model/data pipeline; evaluate against a held-out split and meaningful baseline; demonstrate a safe end-to-end fundraising workflow without processing real payments; measure inference/hosting costs; prepare a reproducible demo and submission package.
+
+### Novartis — Breast Cancer Progression Prediction
+
+- Official Kaggle competition: https://www.kaggle.com/competitions/novartis-breastcancer
+- Competition objective: rank relative risk of earlier breast-cancer progression/worsening from permitted early clinical records.
+- Published dates: competition start 17 December 2026; entry and team-merger deadline 11 March 2027; final submission deadline 18 March 2027 at 23:59 UTC.
+- Participation is recorded in the challenge registry as joined; confirm that the owner accepted the official Kaggle rules before the entry deadline.
+- Before modelling, read the official competition data dictionary, evaluation metric, submission format and code-competition execution/runtime restrictions. These exact details must not be guessed.
+- Build a reproducible baseline and leakage-aware model, validate with the official metric, report errors/limitations, and generate the exact submission schema.
+- Keep raw clinical data out of public repository files, issue trackers and logs. This is a competition prediction task, not a clinical decision-support system or medical advice.
+- Repository status on 27 December 2026: no Novartis-specific dataset pipeline, model, validation result or accepted submission had been verified.
 
 ### Existing TIA SOI: status and communication
 
