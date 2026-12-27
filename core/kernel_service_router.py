@@ -11,6 +11,12 @@ class KernelServiceRouter:
         "memory": ("memory",),
         "tasks": ("task_manager",),
         "opportunities": ("work_hunter", "opportunity_intelligence"),
+        "funding": ("funding_opportunity_intelligence", "evidence_engine"),
+        "employment": (
+            "work_hunter", "job_seeker_registry", "job_opportunity_bridge",
+            "no_matric_opportunity_engine",
+        ),
+        "commerce": ("shopify_commerce_channel",),
         "evidence": ("evidence_engine",),
         "projects": ("project_tracker", "project_understanding", "repository_intelligence"),
         "challenges": ("challenge_registry",),
@@ -22,7 +28,16 @@ class KernelServiceRouter:
     KEYWORDS = {
         "memory": ("remember", "memory", "recall", "forget", "learned"),
         "tasks": ("task", "todo", "to-do", "deadline", "progress", "work plan"),
-        "opportunities": ("opportunity", "job", "work", "freelance", "funding", "grant", "hiring"),
+        "opportunities": ("opportunity", "work", "freelance", "hiring"),
+        "funding": (
+            "funding", "grant", "bursary", "accelerator", "seed fund",
+            "research funding", "investment",
+        ),
+        "employment": (
+            "job", "employment", "job seeker", "jobseeker", "no matric",
+            "without matric", "matric", "vacancy", "job application",
+        ),
+        "commerce": ("commerce", "shopify"),
         "evidence": ("evidence", "verify", "verification", "proof", "source", "fact", "legitimate"),
         "projects": ("project", "repository", "repo", "code", "architecture", "module", "xyfuss"),
         "challenges": ("challenge", "competition", "hackathon", "submission"),
@@ -84,9 +99,13 @@ class KernelServiceRouter:
                         "total": len(records),
                         "by_status": counts,
                     }
-                elif service_name in {"work_hunter", "opportunity_intelligence",
-                                      "evidence_engine", "project_understanding",
-                                      "repository_intelligence"}:
+                elif service_name in {
+                    "work_hunter", "opportunity_intelligence",
+                    "funding_opportunity_intelligence", "job_seeker_registry",
+                    "job_opportunity_bridge", "no_matric_opportunity_engine",
+                    "shopify_commerce_channel", "evidence_engine", "project_understanding",
+                    "repository_intelligence",
+                }:
                     method = getattr(service, "status", None)
                     if not callable(method):
                         results[service_name] = {"status": "status_method_unavailable"}
@@ -99,6 +118,46 @@ class KernelServiceRouter:
                     elif service_name == "opportunity_intelligence":
                         results[service_name] = self._status_fields(
                             snapshot, ("available", "total", "by_status")
+                        )
+                    elif service_name == "shopify_commerce_channel":
+                        results[service_name] = self._status_fields(
+                            snapshot, (
+                                "version", "provider", "mode", "configured", "connected",
+                                "api_version", "write_operations_enabled",
+                                "protected_customer_data_required",
+                                "protected_customer_data_level", "order_history_window_days",
+                            )
+                        )
+                    elif service_name == "funding_opportunity_intelligence":
+                        results[service_name] = self._status_fields(
+                            snapshot, (
+                                "version", "status", "mode", "discovery_enabled",
+                                "source_verification_enabled",
+                                "application_submission_enabled", "external_actions_enabled",
+                            )
+                        )
+                    elif service_name == "job_seeker_registry":
+                        results[service_name] = self._status_fields(
+                            snapshot, (
+                                "version", "status", "job_seeker_count",
+                                "active_consent_count", "application_count",
+                                "placement_count", "external_actions_enabled",
+                            )
+                        )
+                    elif service_name == "job_opportunity_bridge":
+                        results[service_name] = self._status_fields(
+                            snapshot, (
+                                "version", "status", "external_actions_enabled",
+                                "vacancy_verification_claimed",
+                                "no_matric_assessment_integrated",
+                            )
+                        )
+                    elif service_name == "no_matric_opportunity_engine":
+                        results[service_name] = self._status_fields(
+                            snapshot, (
+                                "version", "status", "purpose", "mode",
+                                "work_hunter_integration_enabled", "external_actions_enabled",
+                            )
                         )
                     elif service_name == "evidence_engine":
                         results[service_name] = self._status_fields(

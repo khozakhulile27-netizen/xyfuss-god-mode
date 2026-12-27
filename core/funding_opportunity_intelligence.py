@@ -16,6 +16,18 @@ class FundingOpportunityIntelligence:
     VALID_STATUSES = {"shortlist", "review", "monitor", "hold"}
     VALID_ELIGIBILITY = {"eligible", "ineligible", "unknown"}
 
+    def status(self):
+        """Describe the safe scope of this assessment component."""
+        return {
+            "version": self.VERSION,
+            "status": "ready",
+            "mode": "structured_assessment_only",
+            "discovery_enabled": False,
+            "source_verification_enabled": False,
+            "application_submission_enabled": False,
+            "external_actions_enabled": False,
+        }
+
     # Never infer legal applicant type, maturity stage, or eligibility from
     # a generic default. Missing applicant facts must remain unknown.
     DEFAULT_PROFILE = {

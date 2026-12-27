@@ -145,3 +145,18 @@ def test_corrupt_store_is_not_overwritten(tmp_path):
             ["Python"], ["remote"], consent_to_data_processing=True,
         )
     assert path.read_text(encoding="utf-8") == "{broken"
+
+
+def test_status_reports_aggregate_counts_without_personal_data(tmp_path):
+    registry = make_registry(tmp_path)
+    seeker = make_seeker(registry)
+    registry.add_application(seeker["job_seeker_id"], "vac-status", "Employer", "Analyst")
+
+    status = registry.status()
+    assert status["status"] == "ready"
+    assert status["job_seeker_count"] == 1
+    assert status["active_consent_count"] == 1
+    assert status["application_count"] == 1
+    assert status["placement_count"] == 0
+    assert "candidate@example.com" not in str(status)
+    assert "Test Candidate" not in str(status)

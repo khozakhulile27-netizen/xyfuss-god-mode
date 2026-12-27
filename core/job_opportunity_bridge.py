@@ -69,4 +69,5 @@ class JobOpportunityBridge:
             "status": "ready",
             "external_actions_enabled": False,
             "vacancy_verification_claimed": False,
+            "no_matric_assessment_integrated": False,
         }
