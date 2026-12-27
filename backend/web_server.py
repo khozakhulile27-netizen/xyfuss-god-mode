@@ -858,6 +858,7 @@ footer {
         <div id="operationEvents" class="operation-list"></div>
     </section>
 
+    <section id="overviewView">
     <div class="dashboard-grid">
         <div class="metric">
             <span>Customers</span>
@@ -904,6 +905,8 @@ footer {
         </div>
         <div id="promotionResults"></div>
     </div>
+
+    </section>
 
     <div class="buttons" style="justify-content:flex-start;">
         <button class="secondary" onclick="loadDashboard()">Refresh Dashboard</button>
