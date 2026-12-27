@@ -14,6 +14,8 @@ Fail-closed principle:
 uncertainty or missing required evidence results in approval or hold.
 """
 
+from core.work_execution_safety import is_bounty_opportunity, bounty_execution_block
+
 
 class WorkExecutionPolicy:
     VERSION = "1.0"
