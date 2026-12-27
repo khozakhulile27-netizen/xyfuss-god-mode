@@ -90,6 +90,36 @@ class TestAutonomousWorkOrchestrator(unittest.TestCase):
         self.assertEqual(recovered["attempt_count"], 0)
         self.assertIn("inspect execution", recovered["next_action"])
 
+    def test_restart_during_payment_reconciliation_requires_provider_review(self):
+        mission = self.orchestrator.create_mission(
+            "opp-payment-recovery", "commerce"
+        )
+        for state in (
+            "INVESTIGATING",
+            "QUALIFIED",
+            "MISSION_PREPARED",
+            "APPROVAL_PENDING",
+            "AUTHORIZED",
+            "EXECUTING",
+            "VERIFYING",
+            "DELIVERED",
+            "PAYMENT_DUE",
+            "PAYMENT_PENDING",
+            "PAYMENT_RECEIVED",
+            "RECONCILING",
+        ):
+            self.orchestrator.transition(mission["mission_id"], state)
+
+        restarted = AutonomousWorkOrchestrator(self.mission_file)
+        recovered = restarted.get_mission(mission["mission_id"])
+        self.assertEqual(recovered["state"], "RECOVERING")
+        self.assertEqual(recovered["interrupted_state"], "RECONCILING")
+        self.assertEqual(
+            recovered["blocker"], "payment_reconciliation_requires_provider_review"
+        )
+        self.assertIn("trusted provider", recovered["next_action"])
+        self.assertEqual(recovered["attempt_count"], 0)
+
     def test_failed_atomic_replace_preserves_existing_mission_file(self):
         import unittest.mock
         mission = self.orchestrator.create_mission("opp-atomic-save", "coding")
