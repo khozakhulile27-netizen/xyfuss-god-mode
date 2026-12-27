@@ -332,6 +332,7 @@ class XyfussKernel:
 
         # Separate client credentials and sessions from owner/operator auth.
         self.client_identity_service = ClientIdentityService(
+            file_path=str(Path.cwd() / "data" / "client_identities.json"),
             audit_log=self.audit_log,
         )
         self.registry.register(
@@ -349,7 +350,9 @@ class XyfussKernel:
         )
 
         # Durable task events are isolated by task and tenant.
-        self.task_activity_store = TaskActivityStore()
+        self.task_activity_store = TaskActivityStore(
+            filename=str(Path.cwd() / "data" / "task_activity.jsonl"),
+        )
         self.registry.register(
             "task_activity_store",
             self.task_activity_store
