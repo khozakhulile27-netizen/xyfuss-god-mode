@@ -1,4 +1,6 @@
 import json
+import os
+import stat
 import tempfile
 import unittest
 from pathlib import Path
@@ -61,6 +63,15 @@ class TestAuthenticationService(unittest.TestCase):
 
         events = [record["event"] for record in self.audit_log.records]
         self.assertIn("authentication_identity_created", events)
+
+    def test_authentication_store_is_owner_only_on_posix(self):
+        if os.name != "posix":
+            self.skipTest("POSIX file permissions are not available")
+        self.authentication.setup("operator@example.com", "correct-password")
+        self.assertEqual(
+            stat.S_IMODE(self.auth_path.stat().st_mode),
+            0o600,
+        )
 
     def test_setup_rejects_short_password(self):
         with self.assertRaisesRegex(
@@ -205,6 +216,30 @@ class TestAuthenticationService(unittest.TestCase):
             "Password must contain at least 8 characters.",
         ):
             self.authentication.reset_password("short")
+
+    def test_session_identity_is_derived_from_validated_session(self):
+        self.authentication.setup("operator@example.com", "correct-password")
+        self.assertTrue(self.authentication.login("operator@example.com", "correct-password"))
+        session_id = self.authentication.session_id
+        self.assertEqual(
+            self.authentication.session_identity(session_id),
+            {"username": "operator@example.com", "role": "owner"},
+        )
+        self.assertIsNone(self.authentication.session_identity("not-a-session"))
+        self.authentication.logout()
+        self.assertIsNone(self.authentication.session_identity(session_id))
+
+    def test_session_expires_and_cannot_be_reused(self):
+        self.authentication.setup("operator@example.com", "correct-password")
+        self.assertTrue(self.authentication.login("operator@example.com", "correct-password"))
+        session_id = self.authentication.session_id
+        self.authentication.session_expires_at = 0
+
+        self.assertFalse(self.authentication.is_authenticated())
+        self.assertFalse(self.authentication.authenticate_session(session_id))
+        self.assertIsNone(self.authentication.session_id)
+        self.assertIsNone(self.authentication.session_identity(session_id))
+        self.assertFalse(self.authentication.status()["session_active"])
 
     def test_logout_invalidates_session(self):
         self.authentication.setup(

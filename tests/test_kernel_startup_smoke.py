@@ -35,6 +35,10 @@ def test_kernel_constructs_and_boots_with_isolated_storage(monkeypatch, tmp_path
     assert len(kernel.specialist_agents) == 12
     assert kernel.registry.exists("agent_registry")
     assert kernel.registry.exists("agent_coordinator")
+    assert kernel.registry.exists("central_agent_mode")
+    assert kernel.registry.exists("change_proposal_manager")
+    assert kernel.central_agent_mode.status()["agent_identity"] == "central_xyfuss_agent"
+    assert kernel.change_proposal_manager.root.is_dir()
     assert kernel.registry.exists("client_identity_service")
     assert kernel.registry.exists("authorization_policy")
     assert kernel.registry.exists("task_activity_store")

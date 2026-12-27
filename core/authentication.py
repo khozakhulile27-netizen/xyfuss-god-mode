@@ -3,6 +3,8 @@ import hmac
 import json
 import os
 import secrets
+import tempfile
+import time
 from datetime import datetime
 
 
@@ -18,6 +20,8 @@ class AuthenticationService:
     - Track failed authentication attempts.
     - Never store plaintext passwords.
     """
+
+    SESSION_TTL_SECONDS = 8 * 60 * 60
 
     def __init__(
         self,
@@ -38,6 +42,7 @@ class AuthenticationService:
 
         self.authenticated = False
         self.session_id = None
+        self.session_expires_at = None
         self.username = None
         self.failed_attempts = 0
 
@@ -94,23 +99,23 @@ class AuthenticationService:
         if folder:
             os.makedirs(folder, exist_ok=True)
 
-        temporary_path = self.file_path + ".tmp"
-
-        with open(
-            temporary_path,
-            "w",
-            encoding="utf-8",
-        ) as file:
-            json.dump(
-                self.data,
-                file,
-                indent=4,
-            )
-
-        os.replace(
-            temporary_path,
-            self.file_path,
+        descriptor, temporary_path = tempfile.mkstemp(
+            prefix=".authentication-",
+            dir=folder or ".",
         )
+        try:
+            with os.fdopen(descriptor, "w", encoding="utf-8") as file:
+                json.dump(self.data, file, indent=4)
+                file.flush()
+                os.fsync(file.fileno())
+            if os.name == "posix":
+                os.chmod(temporary_path, 0o600)
+            os.replace(temporary_path, self.file_path)
+            if os.name == "posix":
+                os.chmod(self.file_path, 0o600)
+        finally:
+            if os.path.exists(temporary_path):
+                os.unlink(temporary_path)
 
     # -------------------------------------------------
     # AUDIT
@@ -150,7 +155,7 @@ class AuthenticationService:
         )
 
     def is_authenticated(self):
-        return self.authenticated
+        return self.authenticate_session(self.session_id)
 
     # -------------------------------------------------
     # INITIAL SETUP
@@ -338,6 +343,7 @@ class AuthenticationService:
         self.authenticated = True
         self.username = stored_username
         self.session_id = secrets.token_urlsafe(32)
+        self.session_expires_at = time.monotonic() + self.SESSION_TTL_SECONDS
 
         self._audit(
             "authentication_success",
@@ -354,6 +360,7 @@ class AuthenticationService:
 
         self.authenticated = False
         self.session_id = None
+        self.session_expires_at = None
         self.username = None
 
         self._audit(
@@ -374,7 +381,11 @@ class AuthenticationService:
         if not isinstance(session_id, str) or not session_id:
             return False
 
-        if self.session_id is None:
+        if self.session_id is None or self.session_expires_at is None:
+            return False
+
+        if time.monotonic() >= self.session_expires_at:
+            self.logout()
             return False
 
         return hmac.compare_digest(
@@ -382,19 +393,27 @@ class AuthenticationService:
             self.session_id,
         )
 
+    def session_identity(self, session_id):
+        """Return the server-authenticated owner identity for a valid session."""
+        if not self.authenticate_session(session_id):
+            return None
+        username = self.username
+        if not isinstance(username, str) or not username:
+            return None
+        return {"username": username, "role": "owner"}
+
     def require_authentication(self):
-        if not self.authenticated:
-            raise PermissionError(
-                "Authentication required."
-            )
+        if not self.authenticate_session(self.session_id):
+            raise PermissionError("Authentication required.")
 
         return True
 
     def status(self):
+        active = self.is_authenticated()
         return {
             "configured": self.is_configured(),
-            "authenticated": self.authenticated,
-            "username": self.username,
+            "authenticated": active,
+            "username": self.username if active else None,
             "failed_attempts": self.failed_attempts,
-            "session_active": self.session_id is not None,
+            "session_active": active,
         }

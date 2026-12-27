@@ -2,6 +2,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
 import os
+import re
 from html import escape
 import sys
 import time
@@ -24,7 +25,7 @@ from core.kernel import XyfussKernel
 WEB_KERNEL = XyfussKernel()
 
 
-HOST = "0.0.0.0"
+HOST = os.environ.get("XYFUSS_HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", 8080))
 
 # Bounded, process-local activity stream for the authenticated Operations screen.
@@ -75,6 +76,14 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
+
+        supplied_headers = {
+            str(name).lower() for name in (extra_headers or {})
+        }
+        if "cache-control" not in supplied_headers:
+            self.send_header("Cache-Control", "no-store")
+        if "pragma" not in supplied_headers:
+            self.send_header("Pragma", "no-cache")
 
         if extra_headers:
             for name, value in extra_headers.items():
@@ -200,6 +209,11 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
             self.send_json({
                 "error": "Authentication service unavailable"
             }, 503)
+            return
+
+        session_id = self.headers.get("X-Xyfuss-Session")
+        if not authentication.authenticate_session(session_id):
+            self.send_json({"error": "Authentication required"}, 401)
             return
 
         authentication.logout()
@@ -826,24 +840,24 @@ footer {
 </nav>
 
 <section class="hero">
-    <h1>AI that helps you get things done.</h1>
+    <h1>One central intelligence. Two operating modes.</h1>
     <p>
-        Xyfuss investigates, plans, executes, verifies and tracks
-        legitimate work through controlled AI workflows.
+        Public Client Assistance helps people explore services and ask for support.
+        Private Owner Development lets the owner inspect, improve and manage XYFUSS
+        through authenticated, evidence-led controls.
     </p>
 
     <div class="buttons">
         <button class="primary" onclick="showAssistant()">Get Started</button>
         <a class="button secondary" href="/challenge-console/">Challenge XYFUSS</a>
-        <button class="secondary" onclick="showLogin()">Operator Login</button>
-        <a class="button secondary" href="/capabilities">Capabilities</a>
+        <button class="secondary" onclick="showLogin()">Owner Development Login</button>
     </div>
 </section>
 
 <section id="assistant" class="panel">
-    <h2>How can Xyfuss help?</h2>
+    <h2>Client Assistance · Public Mode</h2>
     <p class="small">
-        Choose what you want Xyfuss to help with.
+        Ask for help without an owner password. Public requests cannot access private owner controls.
     </p>
 
     <select id="requestType" onchange="toggleCustomerDetails()">
@@ -888,9 +902,9 @@ footer {
 </section>
 
 <section id="login" class="panel login">
-    <h2>Operator Login</h2>
+    <h2>Owner Development · Private Control</h2>
     <p class="small">
-        Protected Xyfuss operations require authentication.
+        Sign in to inspect repositories, prepare and approve code changes, and manage protected XYFUSS operations.
     </p>
 
     <input id="username" type="text" placeholder="Username" autocomplete="username">
@@ -905,16 +919,46 @@ footer {
 </section>
 
 <section id="dashboard" class="panel dashboard">
-    <h2><span class="brand-mark" aria-hidden="true">X</span> XYFUSS Command Dashboard</h2>
-    <p class="small">Authenticated operator view. Your control centre for XYFUSS intelligence and verified work.</p>
+    <h2><span class="brand-mark" aria-hidden="true">X</span> XYFUSS Owner Dashboard</h2>
+    <p class="small">Private Owner Development Mode. Repository changes, funding records, challenges and system controls remain behind your authenticated session.</p>
 
     <div class="dashboard-nav" aria-label="Dashboard screens">
         <button class="secondary" aria-current="page" data-view="overview" onclick="setDashboardView('overview')">Overview</button>
         <button class="secondary" data-view="funding" onclick="setDashboardView('funding')">Funding</button>
         <button class="secondary" data-view="challenges" onclick="setDashboardView('challenges')">Challenges</button>
+        <button class="secondary" data-view="development" onclick="setDashboardView('development')">Repository &amp; Changes</button>
         <button class="secondary" data-view="operations" onclick="setDashboardView('operations')">Live Operations</button>
         <button class="secondary" data-view="improvement" onclick="setDashboardView('improvement')">Intelligence Improvement</button>
     </div>
+
+    <section id="developmentView" class="dashboard-section" style="display:none;">
+        <h3>Repository Understanding &amp; Owner-Controlled Changes</h3>
+        <p class="small">Central Intelligence can inspect a selected repository in bounded read-only mode. Code-change proposals target this local XYFUSS checkout only. Changes are prepared as reviewable diffs, then separately approved by you. Applying a proposal changes local files only; it does not commit, push, deploy or submit anything.</p>
+        <div class="operation-item">
+            <strong>1. Inspect a repository</strong>
+            <p class="small">Review architecture, dependencies, entry points, scan coverage and investigation priorities. No code is executed.</p>
+            <input id="repositoryName" type="text" maxlength="200" value="khozakhulile27-netizen/xyfuss-god-mode" placeholder="owner/repository">
+            <input id="repositoryBranch" type="text" maxlength="255" value="main" placeholder="Branch or commit">
+            <div class="buttons" style="justify-content:flex-start;">
+                <button class="primary" onclick="understandRepository()">Inspect Repository</button>
+            </div>
+            <div id="repositoryUnderstandingResult" class="result" aria-live="polite">No repository inspection has been run.</div>
+        </div>
+        <div class="operation-item">
+            <strong>2. Prepare and review a code-change proposal</strong>
+            <p class="small">Preparation never changes source files. The exact proposal hash, old/new file hashes, diff and base commit are checked again before approval and local application.</p>
+            <input id="proposalBaseCommit" type="text" maxlength="80" placeholder="Base commit SHA — fill this from repository inspection">
+            <input id="proposalReason" type="text" maxlength="2000" placeholder="Why is this change needed?">
+            <input id="proposalFilePath" type="text" maxlength="240" placeholder="Repository file path, e.g. core/example.py">
+            <textarea id="proposalNewContent" rows="8" placeholder="Complete proposed replacement file content"></textarea>
+            <div class="buttons" style="justify-content:flex-start;">
+                <button class="primary" onclick="prepareChangeProposal()">Prepare Diff</button>
+                <button class="secondary" onclick="approveChangeProposal()" id="approveProposalButton" disabled>Approve Exact Proposal</button>
+                <button class="secondary" onclick="applyChangeProposal()" id="applyProposalButton" disabled>Apply Approved Change Locally</button>
+            </div>
+            <div id="changeProposalResult" class="result" aria-live="polite">No change proposal has been prepared.</div>
+        </div>
+    </section>
 
     <section id="fundingView" class="dashboard-section" style="display:none;">
         <h3>Funding</h3>
@@ -1137,6 +1181,20 @@ footer {
             return
 
         if self.path == "/capabilities":
+            if not self._authenticate_http_session():
+                return
+            mode_controller = WEB_KERNEL.get_service("central_agent_mode")
+            if mode_controller is None:
+                self.send_json({"error": "Central agent mode policy unavailable"}, 503)
+                return
+            try:
+                mode_controller.require(
+                    "owner_development", "manage_system",
+                    owner_authenticated=True,
+                )
+            except PermissionError:
+                self.send_json({"error": "Owner development access required"}, 403)
+                return
             kernel = WEB_KERNEL
 
             registry = kernel.get_service("capability_registry")
@@ -1258,6 +1316,19 @@ footer {
             if not self._authenticate_http_session():
                 return
 
+            mode_controller = WEB_KERNEL.get_service("central_agent_mode")
+            if mode_controller is None:
+                self.send_json({"error": "Central agent mode policy unavailable"}, 503)
+                return
+            try:
+                mode_controller.require(
+                    "owner_development", "view_owner_dashboard",
+                    owner_authenticated=True,
+                )
+            except PermissionError:
+                self.send_json({"error": "Owner development access required"}, 403)
+                return
+
             kernel = WEB_KERNEL
 
             commerce = kernel.get_service("commerce_opportunity")
@@ -1312,6 +1383,10 @@ footer {
             }
 
             self.send_json(dashboard)
+            return
+
+        if self.path == "/api/owner/repository/understand":
+            self.send_json({"error": "Use POST for repository analysis"}, 405)
             return
 
         if self.path == "/api/project-promotion/status":
@@ -1880,8 +1955,186 @@ footer {
             }, 500)
             return
 
+    def _authenticated_owner_identity(self):
+        """Return an identity derived only from the validated server session."""
+        if not self._authenticate_http_session():
+            return None
+        authentication = WEB_KERNEL.get_service("authentication")
+        session_id = self.headers.get("X-Xyfuss-Session")
+        identity = authentication.session_identity(session_id) if authentication else None
+        if not identity or identity.get("role") != "owner":
+            self.send_json({"error": "Owner development access required"}, 403)
+            return None
+        return identity
+
+    def _handle_owner_change_proposal(self, action):
+        """Prepare, approve, or apply an exact owner-approved local change."""
+        identity = self._authenticated_owner_identity()
+        if identity is None:
+            return
+        mode_controller = WEB_KERNEL.get_service("central_agent_mode")
+        manager = WEB_KERNEL.get_service("change_proposal_manager")
+        if mode_controller is None or manager is None:
+            self.send_json({"error": "Owner proposal service unavailable"}, 503)
+            return
+        operation = {
+            "prepare": "prepare_change_proposal",
+            "approve": "approve_change_proposal",
+            "apply": "apply_approved_change",
+        }.get(action)
+        if operation is None:
+            self.send_json({"error": "Unknown proposal operation"}, 404)
+            return
+        try:
+            mode_controller.require("owner_development", operation, owner_authenticated=True)
+        except PermissionError:
+            self.send_json({"error": "Owner development access required"}, 403)
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self.send_json({"error": "Invalid Content-Length"}, 400)
+            return
+        if length <= 0 or length > 1024 * 1024:
+            self.send_json({"error": "Request body must be between 1 byte and 1 MB"}, 400)
+            return
+        try:
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self.send_json({"error": "Request body must contain valid JSON"}, 400)
+            return
+        if not isinstance(payload, dict):
+            self.send_json({"error": "Request body must be a JSON object"}, 400)
+            return
+        try:
+            if action == "prepare":
+                base_commit = payload.get("base_commit")
+                if not isinstance(base_commit, str) or base_commit != manager.current_commit_reader():
+                    self.send_json({"error": "The supplied base commit does not match the checked-out repository"}, 409)
+                    return
+                result = manager.prepare(
+                    changes=payload.get("changes"),
+                    base_commit=base_commit,
+                    reason=payload.get("reason"),
+                    evidence=payload.get("evidence"),
+                    risks=payload.get("risks"),
+                    tests=payload.get("tests"),
+                    rollback=payload.get("rollback"),
+                )
+            elif action == "approve":
+                result = manager.approve(
+                    payload.get("proposal_id"),
+                    payload.get("proposal_hash"),
+                    identity["username"],
+                )
+            else:
+                result = manager.apply(
+                    payload.get("proposal_id"),
+                    payload.get("proposal_hash"),
+                    manager.current_commit_reader(),
+                    identity["username"],
+                )
+        except PermissionError as exc:
+            self.send_json({"error": str(exc)}, 403)
+            return
+        except (ValueError, RuntimeError) as exc:
+            self.send_json({"error": str(exc)}, 400)
+            return
+        except Exception:
+            self.send_json({"error": "The proposal operation could not be completed"}, 500)
+            return
+        self.send_json({"status": result.get("status"), "proposal": result})
+
+    def _handle_owner_repository_understand(self):
+        """Run a bounded, read-only repository inspection for the authenticated owner."""
+        identity = self._authenticated_owner_identity()
+        if identity is None:
+            return
+        mode_controller = WEB_KERNEL.get_service("central_agent_mode")
+        if mode_controller is None:
+            self.send_json({"error": "Central agent mode policy unavailable"}, 503)
+            return
+        try:
+            mode_controller.require("owner_development", "inspect_repository", owner_authenticated=True)
+        except PermissionError:
+            self.send_json({"error": "Owner development access required"}, 403)
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self.send_json({"error": "Invalid Content-Length"}, 400)
+            return
+        if length <= 0 or length > 16384:
+            self.send_json({"error": "Request body must be between 1 and 16384 bytes"}, 400)
+            return
+        try:
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self.send_json({"error": "Request body must contain valid JSON"}, 400)
+            return
+        if not isinstance(payload, dict):
+            self.send_json({"error": "Request body must be a JSON object"}, 400)
+            return
+        repository = payload.get("repository", "khozakhulile27-netizen/xyfuss-god-mode")
+        branch = payload.get("branch", "main")
+        if (
+            not isinstance(repository, str)
+            or len(repository) > 200
+            or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository.strip())
+        ):
+            self.send_json({"error": "repository must use owner/name format"}, 400)
+            return
+        if not isinstance(branch, str) or len(branch) > 255:
+            self.send_json({"error": "branch must be a short text value"}, 400)
+            return
+        analyzer = WEB_KERNEL.get_service("remote_repository_analyzer")
+        change_manager = WEB_KERNEL.get_service("change_proposal_manager")
+        if analyzer is None or change_manager is None:
+            self.send_json({"error": "Repository analysis service unavailable"}, 503)
+            return
+        try:
+            report = analyzer.analyze(repository.strip(), branch=branch.strip() or None)
+            analysis = report.get("analysis", {})
+            coverage = report.get("coverage", {})
+            self.send_json({
+                "status": "analysis_completed",
+                "mode": "owner_development",
+                "operation": "read_only_repository_understanding",
+                "repository": report.get("repository"),
+                "branch": report.get("branch"),
+                "commit_sha": report.get("commit_sha"),
+                "local_repository_commit": change_manager.current_commit_reader(),
+                "project": analysis.get("project", {}),
+                "scan": analysis.get("scan", {}),
+                "architecture": {
+                    key: len(value) for key, value in analysis.get("architecture", {}).items()
+                },
+                "dependencies": analysis.get("dependencies", {}),
+                "entry_points": analysis.get("entry_points", []),
+                "investigation_priorities": analysis.get("investigation_priorities", []),
+                "coverage": coverage,
+                "read_only": report.get("read_only") is True,
+                "code_executed": report.get("code_executed") is True,
+                "snapshot_lifecycle": report.get("snapshot_lifecycle"),
+                "notice": "Static repository inspection only. No files were changed and no code was executed.",
+            })
+        except Exception:
+            self.send_json({
+                "status": "analysis_failed",
+                "error": "Repository analysis could not be completed. Check the repository, branch and access.",
+            }, 400)
+
     def do_POST(self):
         if self.path == "/api/assistant/chat":
+            mode_controller = WEB_KERNEL.get_service("central_agent_mode")
+            if mode_controller is None:
+                self.send_json({"error": "Central agent mode policy unavailable"}, 503)
+                return
+            try:
+                mode_controller.require("client_assistance", "submit_help_request")
+            except PermissionError:
+                self.send_json({"error": "Public client assistance is unavailable in this mode"}, 403)
+                return
             allowed, retry_after = self._check_rate_limit(ASSISTANT_RATE_LIMIT)
             if not allowed:
                 self.send_json(
@@ -1941,6 +2194,35 @@ footer {
 
         if self.path == "/auth/logout":
             self._handle_auth_logout()
+            return
+
+        if self.path in (
+            "/api/owner/change-proposals/prepare",
+            "/api/owner/change-proposals/approve",
+            "/api/owner/change-proposals/apply",
+        ):
+            allowed, retry_after = self._check_rate_limit(API_RATE_LIMIT)
+            if not allowed:
+                self.send_json(
+                    {"error": "Too many proposal requests", "retry_after_seconds": retry_after},
+                    429,
+                    {"Retry-After": str(retry_after)},
+                )
+                return
+            action = self.path.rsplit("/", 1)[-1]
+            self._handle_owner_change_proposal(action)
+            return
+
+        if self.path == "/api/owner/repository/understand":
+            allowed, retry_after = self._check_rate_limit(API_RATE_LIMIT)
+            if not allowed:
+                self.send_json(
+                    {"error": "Too many repository analysis requests", "retry_after_seconds": retry_after},
+                    429,
+                    {"Retry-After": str(retry_after)},
+                )
+                return
+            self._handle_owner_repository_understand()
             return
 
         if self.path == "/approval/decision":
@@ -2336,6 +2618,15 @@ h1 {{
             return
 
         if self.path == "/customer/assist":
+            mode_controller = WEB_KERNEL.get_service("central_agent_mode")
+            if mode_controller is None:
+                self.send_json({"error": "Central agent mode policy unavailable"}, 503)
+                return
+            try:
+                mode_controller.require("client_assistance", "submit_help_request")
+            except PermissionError:
+                self.send_json({"error": "Public client assistance is unavailable in this mode"}, 403)
+                return
             allowed, retry_after = self._check_rate_limit(API_RATE_LIMIT)
             if not allowed:
                 self.send_json(
@@ -2774,6 +3065,11 @@ def main():
     print("      XYFUSS ONLINE SERVER")
     print("===================================")
     print(f"Listening on http://{HOST}:{PORT}")
+    if HOST not in {"127.0.0.1", "localhost", "::1"}:
+        print(
+            "SECURITY WARNING: Remote HTTP binding is enabled. "
+            "Expose this server only behind a trusted HTTPS reverse proxy."
+        )
 
     server = ThreadingHTTPServer(
         (HOST, PORT),

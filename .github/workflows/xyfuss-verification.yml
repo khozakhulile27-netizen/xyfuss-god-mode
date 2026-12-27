@@ -6,6 +6,10 @@ on:
   push:
     branches: [main, "integration/**", "feature/**"]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -32,6 +36,9 @@ jobs:
 
       - name: Compile Python modules
         run: python -m compileall -q core tests
+
+      - name: Check owner dashboard JavaScript syntax
+        run: node --check backend/static/xyfuss.js
 
       - name: Check patch whitespace
         run: git diff --check origin/main...HEAD
