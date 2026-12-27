@@ -65,7 +65,7 @@ function makeCard(item: DemoOpportunity): HTMLElement {
   return article;
 }
 
-function makeAgentCard(agent: AgentDirectory["specialists"][number]): HTMLElement {
+function makeAgentCard(agent: AgentDirectory["specialists"][number], index: number): HTMLElement {
   const article = document.createElement("article");
   article.className = "agent-card";
   const top = document.createElement("div");
@@ -74,13 +74,7 @@ function makeAgentCard(agent: AgentDirectory["specialists"][number]): HTMLElemen
   title.textContent = agent.name;
   const number = document.createElement("span");
   number.className = "agent-number";
-  number.textContent = String(agent.id === "education" ? 1 :
-    agent.id === "cash" ? 2 : agent.id === "health" ? 3 :
-    agent.id === "politics" ? 4 : agent.id === "guidance" ? 5 :
-    agent.id === "talent" ? 6 : agent.id === "safety" ? 7 :
-    agent.id === "research_evidence" ? 8 : agent.id === "coding_engineering" ? 9 :
-    agent.id === "execution_delivery" ? 10 : agent.id === "payment_revenue" ? 11 :
-    agent.id === "memory_learning" ? 12 : 13).padStart(2, "0");
+  number.textContent = String(index).padStart(2, "0");
   top.append(number, title);
   const role = document.createElement("p");
   role.textContent = agent.role;
@@ -90,7 +84,6 @@ function makeAgentCard(agent: AgentDirectory["specialists"][number]): HTMLElemen
   article.append(top, role, status);
   return article;
 }
-
 const grid = document.querySelector<HTMLElement>("#opportunity-grid");
 if (grid) examples.forEach(item => grid.append(makeCard(item)));
 
@@ -105,14 +98,18 @@ async function loadAgentDirectory(): Promise<void> {
     const response = await fetch("./xyfuss-agent-ecosystem.json", { cache: "no-cache" });
     if (!response.ok) throw new Error("Agent directory request failed: " + response.status);
     const directory = await response.json() as AgentDirectory;
-    if (directory.specialists.length !== 13 || directory.agent_count !== 14) {
-      throw new Error("Agent directory count does not match the 14-agent architecture.");
+    if (
+      directory.specialists.length !== 15 ||
+      directory.specialist_count !== 15 ||
+      directory.agent_count !== 16
+    ) {
+      throw new Error("Agent directory count does not match the 15-browser-specialist architecture.");
     }
     if (coordinatorName) coordinatorName.textContent = directory.coordinator.name;
     if (coordinatorRole) coordinatorRole.textContent = directory.coordinator.role;
     if (total) total.textContent = String(directory.agent_count);
     if (notice) notice.textContent = directory.execution_notice;
-    agentGrid.replaceChildren(...directory.specialists.map(makeAgentCard));
+    agentGrid.replaceChildren(...directory.specialists.map((agent, index) => makeAgentCard(agent, index + 1)));
   } catch (error) {
     console.error("XYFUSS agent directory failed to load", error);
     agentGrid.textContent = "The agent directory could not load. Please refresh the page.";
