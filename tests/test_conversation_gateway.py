@@ -38,8 +38,24 @@ class FakeCentralIntelligence:
         }
 
 
+class FakeIntegrationReport:
+    def generate(self):
+        return {
+            "status": "connected",
+            "components": {"conversation_gateway": True},
+            "layers": {"foundation": {"status": "connected"}},
+            "services": {"registered": 3},
+            "agents": {"registered": 2, "handlers_active": 2},
+            "communication": {"event_bus_available": True},
+            "limitations": [],
+        }
+
+
 class FakeRegistry:
     services = {"kernel": object(), "memory": object(), "event_bus": object()}
+
+    def get(self, name):
+        return FakeIntegrationReport() if name == "system_integration_report" else None
 
 
 class FakeCapabilities:
@@ -79,6 +95,8 @@ def test_conversation_routes_to_central_intelligence_and_returns_plain_language(
     assert "memory" in result["connected_kernel_services"]
     assert intelligence.calls[0][0] == "Can you help me understand my next step?"
     assert intelligence.calls[0][1]["conversation_mode"] == "full_specialist_consultation"
+    assert intelligence.calls[0][1]["kernel_integration_snapshot"]["layers"]["foundation"]["status"] == "connected"
+    assert "foundation" in result["connected_kernel_layers"]
     assert [name for name, _ in events.events] == [
         "conversation.received",
         "conversation.responded",
