@@ -11,6 +11,7 @@ import json
 import os
 import re
 import subprocess
+import stat
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -154,9 +155,11 @@ class ChangeProposalManager:
         return path, data
 
     def _persist(self, proposal_id, data):
-        self.storage.mkdir(parents=True, exist_ok=True)
+        self.storage.mkdir(parents=True, exist_ok=True, mode=0o700)
         if self.storage.is_symlink():
             raise ChangeProposalError("Proposal storage cannot be a symbolic link.")
+        if os.name == "posix":
+            os.chmod(self.storage, 0o700)
         fd, temp_name = tempfile.mkstemp(prefix=".proposal-", dir=str(self.storage))
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
@@ -268,7 +271,7 @@ class ChangeProposalManager:
                 raise ChangeProposalError("Repository base commit changed or could not be verified; prepare a fresh proposal.")
             if record.get("approved_by") != owner_identity or record.get("approval_hash") != self._sha(record["proposal_hash"] + "|" + owner_identity):
                 raise ChangeProposalError("Approval identity does not match the authenticated owner.")
-            targets, backups = [], {}
+            targets, backups, file_modes = [], {}, {}
             for item in record["changes"]:
                 target = self._safe_path(item["path"])
                 if not target.is_file():
@@ -278,18 +281,33 @@ class ChangeProposalManager:
                     raise ChangeProposalError("A target file changed; proposal is stale.")
                 targets.append((target, item["new_content"]))
                 backups[target] = current
+                file_modes[target] = stat.S_IMODE(target.stat().st_mode)
             backup_root = self.storage / "backups"
             backup_dir = backup_root / proposal_id
             if backup_root.is_symlink() or backup_dir.is_symlink():
                 raise ChangeProposalError("Proposal backup storage cannot be a symbolic link.")
-            backup_dir.mkdir(parents=True, exist_ok=True)
+            backup_root.mkdir(parents=True, exist_ok=True, mode=0o700)
+            backup_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+            if os.name == "posix":
+                os.chmod(backup_root, 0o700)
+                os.chmod(backup_dir, 0o700)
             if self.storage.resolve() not in backup_dir.resolve().parents:
                 raise ChangeProposalError("Proposal backup storage escapes its configured directory.")
             for target, old in backups.items():
                 relative = target.relative_to(self.root).as_posix()
                 backup_name = self._sha(relative) + ".bak"
                 backup_path = backup_dir / backup_name
-                backup_path.write_text(old, encoding="utf-8")
+                # Backups may contain private source data or credentials that
+                # predate the proposal scanner. Create them exclusively at 0600.
+                descriptor = os.open(
+                    str(backup_path),
+                    os.O_CREAT | os.O_EXCL | os.O_WRONLY,
+                    0o600,
+                )
+                with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+                    handle.write(old)
+                    handle.flush()
+                    os.fsync(handle.fileno())
             written = []
             try:
                 for target, new in targets:
@@ -302,6 +320,8 @@ class ChangeProposalManager:
                             handle.write(new)
                             handle.flush()
                             os.fsync(handle.fileno())
+                        if os.name == "posix":
+                            os.chmod(temp_name, file_modes[target])
                         os.replace(temp_name, target)
                         written.append(target)
                     finally:
@@ -315,6 +335,8 @@ class ChangeProposalManager:
                             handle.write(backups[target])
                             handle.flush()
                             os.fsync(handle.fileno())
+                        if os.name == "posix":
+                            os.chmod(temp_name, file_modes[target])
                         os.replace(temp_name, target)
                     finally:
                         if os.path.exists(temp_name):
