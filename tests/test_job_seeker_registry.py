@@ -103,6 +103,37 @@ def test_placement_requires_offer_or_hired_status(tmp_path):
         )
 
 
+def test_status_update_rolls_back_history_when_persistence_fails(tmp_path, monkeypatch):
+    registry = make_registry(tmp_path)
+    seeker = make_seeker(registry)
+    app = registry.add_application(seeker["job_seeker_id"], "vac-rollback", "Employer", "Analyst")
+    before = registry.list_applications()[0]["status_history"]
+
+    def fail_save():
+        raise OSError("disk unavailable")
+
+    monkeypatch.setattr(registry, "save", fail_save)
+    with pytest.raises(OSError, match="disk unavailable"):
+        registry.update_application_status(app["application_id"], "interview")
+
+    restored = registry.applications[app["application_id"]]
+    assert restored["status"] == "discovered"
+    assert restored["status_history"] == before
+
+
+def test_non_finite_employer_fee_is_rejected(tmp_path):
+    registry = make_registry(tmp_path)
+    seeker = make_seeker(registry)
+    app = registry.add_application(seeker["job_seeker_id"], "vac-nan", "Employer", "Analyst")
+    registry.update_application_status(app["application_id"], "offer")
+    with pytest.raises(ValueError, match="finite amount"):
+        registry.confirm_placement(
+            app["application_id"], employer_confirmed=True,
+            employer_fee_agreed=True, evidence_reference="owner-reported",
+            fee_amount=float("nan"),
+        )
+
+
 def test_corrupt_store_is_not_overwritten(tmp_path):
     path = tmp_path / "employment.json"
     path.write_text("{broken", encoding="utf-8")
