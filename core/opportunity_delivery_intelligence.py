@@ -333,6 +333,28 @@ class OpportunityDeliveryIntelligence:
         evidence = challenge.get("evidence", [])
         evidence = evidence if isinstance(evidence, list) else []
         artifacts = [item for item in evidence if isinstance(item, dict) and item.get("kind") == "artifact"]
+        # Re-check previously recorded hashes at report time so a file changed
+        # after its first integrity check cannot remain marked ready.
+        evidence_changed = False
+        for artifact in artifacts:
+            if artifact.get("status") != "integrity_verified":
+                continue
+            artifact_path = Path(artifact.get("path", ""))
+            current_hash = None
+            if artifact_path.is_file():
+                digest = hashlib.sha256()
+                with artifact_path.open("rb") as stream:
+                    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                        digest.update(chunk)
+                current_hash = digest.hexdigest()
+            still_matches = current_hash is not None and current_hash == artifact.get("sha256")
+            if not still_matches:
+                artifact["verified"] = False
+                artifact["status"] = "missing" if current_hash is None else "integrity_mismatch"
+                artifact["verified_at"] = self._now()
+                evidence_changed = True
+        if evidence_changed:
+            self.challenge_registry.update(challenge_id, evidence=evidence)
         validations = [item for item in evidence if isinstance(item, dict) and item.get("kind") == "validation"]
         demos = [item for item in evidence if isinstance(item, dict) and item.get("kind") == "demo_smoke_test"]
         journeys = [item for item in evidence if isinstance(item, dict) and item.get("kind") == "demo_journey_test"]
