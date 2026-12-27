@@ -226,15 +226,26 @@ class AutonomousWorkOrchestrator:
             self.missions = data
             interrupted = False
             for mission in self.missions:
-                if mission["state"] in {"EXECUTING", "VERIFYING"}:
-                    mission["interrupted_state"] = mission["state"]
+                interrupted_state = mission["state"]
+                if interrupted_state in {"EXECUTING", "VERIFYING", "RECONCILING"}:
+                    mission["interrupted_state"] = interrupted_state
                     mission["state"] = "RECOVERING"
-                    mission["last_error"] = (
-                        "Process restarted during an in-flight execution; "
-                        "inspect execution and delivery evidence before retrying."
-                    )
-                    mission["blocker"] = "process_restart_requires_recovery_review"
-                    mission["next_action"] = "inspect execution evidence before any retry"
+                    if interrupted_state == "RECONCILING":
+                        mission["last_error"] = (
+                            "Process restarted during payment reconciliation; "
+                            "recheck trusted provider evidence before recording an outcome."
+                        )
+                        mission["blocker"] = "payment_reconciliation_requires_provider_review"
+                        mission["next_action"] = (
+                            "verify payment status with the trusted provider before recording an outcome"
+                        )
+                    else:
+                        mission["last_error"] = (
+                            "Process restarted during an in-flight execution; "
+                            "inspect execution and delivery evidence before retrying."
+                        )
+                        mission["blocker"] = "process_restart_requires_recovery_review"
+                        mission["next_action"] = "inspect execution evidence before any retry"
                     mission["updated_at"] = self._now()
                     interrupted = True
             if interrupted:
