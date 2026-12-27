@@ -194,6 +194,12 @@ def test_rank_orders_shortlist_before_review_and_hold(
 
     ranked = intelligence.rank(
         [expired_call, review_call, eligible_call],
+        applicant_profile={
+            "country": "South Africa",
+            "applicant_type": "company",
+            "stage": "prototype",
+            "sectors": ["artificial intelligence", "software", "digital technology"],
+        },
         as_of="2026-12-19",
     )
 
@@ -222,7 +228,14 @@ def test_global_call_accepts_country_without_false_exclusion(
     eligible_call["eligible_countries"] = ["Global"]
     eligible_call["geographic_scope"] = "Worldwide"
 
-    result = intelligence.assess(eligible_call, as_of="2026-12-19")
+    result = intelligence.assess(
+        eligible_call,
+        applicant_profile={
+            "applicant_type": "company",
+            "sectors": ["artificial intelligence", "digital technology"],
+        },
+        as_of="2026-12-19",
+    )
 
     assert result["eligibility"]["status"] == "eligible"
     assert result["status"] == "shortlist"
