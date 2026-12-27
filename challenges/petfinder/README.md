@@ -1,8 +1,8 @@
 # PetFinder.my — AI Fur Good
 
-**Official competition:** https://www.kaggle.com/competitions/petfinder-ai-fur-good  
-**Organiser brief:** https://www.petfinder.my/AIFurGood  
-**Final deadline:** 28 February 2027, 23:59 UTC  
+**Official competition:** https://www.kaggle.com/competitions/petfinder-ai-fur-good
+**Organiser brief:** https://www.petfinder.my/AIFurGood
+**Final deadline:** 28 February 2027, 23:59 UTC
 **Entry/team-merger deadline:** 21 February 2027, 23:59 UTC
 
 ## Competition objective
