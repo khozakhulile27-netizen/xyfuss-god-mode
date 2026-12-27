@@ -136,6 +136,13 @@ class ProjectPreviewRuntime:
         if workspace is None:
             return None
 
+        # Reject symbolic links before static verification: Path.is_file() follows
+        # symlinks, so the verifier alone must not decide whether an asset is safe.
+        for asset_name in self.STATIC_FILES:
+            asset = workspace / asset_name
+            if asset.is_symlink():
+                raise ValueError("Verified static asset cannot be a symbolic link: " + asset_name)
+
         existing = self._sessions.get(project_id)
         if existing and existing["customer_id"] == str(customer_id).strip():
             if existing["process"].poll() is None and time.monotonic() < existing["expires_at"]:
