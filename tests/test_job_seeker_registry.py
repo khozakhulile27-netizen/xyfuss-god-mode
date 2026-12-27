@@ -1,4 +1,5 @@
 import json
+import copy
 
 import pytest
 
@@ -107,7 +108,7 @@ def test_status_update_rolls_back_history_when_persistence_fails(tmp_path, monke
     registry = make_registry(tmp_path)
     seeker = make_seeker(registry)
     app = registry.add_application(seeker["job_seeker_id"], "vac-rollback", "Employer", "Analyst")
-    before = registry.list_applications()[0]["status_history"]
+    before = copy.deepcopy(registry.list_applications()[0]["status_history"])
 
     def fail_save():
         raise OSError("disk unavailable")
