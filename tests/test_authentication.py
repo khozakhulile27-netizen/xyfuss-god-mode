@@ -1,4 +1,6 @@
 import json
+import os
+import stat
 import tempfile
 import unittest
 from pathlib import Path
@@ -61,6 +63,15 @@ class TestAuthenticationService(unittest.TestCase):
 
         events = [record["event"] for record in self.audit_log.records]
         self.assertIn("authentication_identity_created", events)
+
+    def test_authentication_store_is_owner_only_on_posix(self):
+        if os.name != "posix":
+            self.skipTest("POSIX file permissions are not available")
+        self.authentication.setup("operator@example.com", "correct-password")
+        self.assertEqual(
+            stat.S_IMODE(self.auth_path.stat().st_mode),
+            0o600,
+        )
 
     def test_setup_rejects_short_password(self):
         with self.assertRaisesRegex(
