@@ -61,10 +61,6 @@ class KernelServiceRouterTests(unittest.TestCase):
         self.assertEqual(router.inspect_request(" ")["status"], "skipped")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class FakeFundingIntelligence:
     def status(self):
         return {
@@ -155,3 +151,7 @@ def test_employment_requests_route_to_private_aggregate_status_only():
     assert employment["job_opportunity_bridge"]["vacancy_verification_claimed"] is False
     assert employment["no_matric_opportunity_engine"]["purpose"] == "fair_opportunity_assessment"
     assert "email" not in str(result).lower()
+
+
+if __name__ == "__main__":
+    unittest.main()
