@@ -84,6 +84,20 @@ class ClientIdentityService:
         with self._lock:
             if any(item["email"] == email for item in self.data["clients"].values()):
                 raise ValueError("An account with this email already exists.")
+            now = datetime.now(timezone.utc)
+            for invitation in self.data["invitations"].values():
+                if invitation.get("used"):
+                    continue
+                if invitation.get("email") != email:
+                    continue
+                try:
+                    expires_at = datetime.fromisoformat(invitation["expires_at"])
+                except (KeyError, TypeError, ValueError):
+                    # Fail closed: malformed pending invitations reserve the address
+                    # until an owner explicitly repairs the identity store.
+                    raise ValueError("A pending invitation already exists for this email.")
+                if expires_at > now:
+                    raise ValueError("A pending invitation already exists for this email.")
             token = secrets.token_urlsafe(32)
             token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
             expires = datetime.now(timezone.utc) + timedelta(hours=self.INVITATION_HOURS)
