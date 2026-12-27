@@ -93,20 +93,20 @@ class ChangeProposalManagerTests(unittest.TestCase):
         proposal = self.prepare()
         path = self._record_path(proposal)
         record = json.loads(path.read_text(encoding="utf-8"))
-        record["changes"][0]["new_content"] = "VALUE = 999\\n"
+        record["changes"][0]["new_content"] = "VALUE = 999\n"
         record["changes"][0]["after_sha256"] = self.manager._sha(record["changes"][0]["new_content"])
         record["proposal_hash"] = self.manager._proposal_digest(record)
         path.write_text(json.dumps(record), encoding="utf-8")
         with self.assertRaisesRegex(ChangeProposalError, "diff does not match"):
             self.manager.approve(proposal["proposal_id"], record["proposal_hash"], "owner")
-        self.assertEqual("VALUE = 1\\n", (self.root / "core/sample.py").read_text())
+        self.assertEqual("VALUE = 1\n", (self.root / "core/sample.py").read_text())
 
     def test_apply_requires_a_nonempty_authenticated_owner_identity(self):
         proposal = self.prepare()
         self.manager.approve(proposal["proposal_id"], proposal["proposal_hash"], "owner")
         with self.assertRaisesRegex(ChangeProposalError, "Authenticated owner identity"):
             self.manager.apply(proposal["proposal_id"], proposal["proposal_hash"], "base-123", None)
-        self.assertEqual("VALUE = 1\\n", (self.root / "core/sample.py").read_text())
+        self.assertEqual("VALUE = 1\n", (self.root / "core/sample.py").read_text())
 
     def test_path_traversal_and_secret_content_are_rejected(self):
         with self.assertRaises(ChangeProposalError):
