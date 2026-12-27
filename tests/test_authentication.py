@@ -206,6 +206,18 @@ class TestAuthenticationService(unittest.TestCase):
         ):
             self.authentication.reset_password("short")
 
+    def test_session_identity_is_derived_from_validated_session(self):
+        self.authentication.setup("operator@example.com", "correct-password")
+        self.assertTrue(self.authentication.login("operator@example.com", "correct-password"))
+        session_id = self.authentication.session_id
+        self.assertEqual(
+            self.authentication.session_identity(session_id),
+            {"username": "operator@example.com", "role": "owner"},
+        )
+        self.assertIsNone(self.authentication.session_identity("not-a-session"))
+        self.authentication.logout()
+        self.assertIsNone(self.authentication.session_identity(session_id))
+
     def test_logout_invalidates_session(self):
         self.authentication.setup(
             "operator@example.com",
