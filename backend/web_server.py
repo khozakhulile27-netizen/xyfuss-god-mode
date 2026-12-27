@@ -1288,6 +1288,19 @@ footer {
             if not self._authenticate_http_session():
                 return
 
+            mode_controller = WEB_KERNEL.get_service("central_agent_mode")
+            if mode_controller is None:
+                self.send_json({"error": "Central agent mode policy unavailable"}, 503)
+                return
+            try:
+                mode_controller.require(
+                    "owner_development", "view_owner_dashboard",
+                    owner_authenticated=True,
+                )
+            except PermissionError:
+                self.send_json({"error": "Owner development access required"}, 403)
+                return
+
             kernel = WEB_KERNEL
 
             commerce = kernel.get_service("commerce_opportunity")
