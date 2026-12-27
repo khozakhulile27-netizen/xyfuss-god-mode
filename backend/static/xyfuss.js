@@ -357,7 +357,8 @@ function setDashboardView(view) {
     const views = {
         overview: document.getElementById("overviewView"),
         funding: document.getElementById("fundingView"),
-        operations: document.getElementById("operationsView")
+        operations: document.getElementById("operationsView"),
+        improvement: document.getElementById("improvementView")
     };
     for (const [name, element] of Object.entries(views)) {
         if (element) element.style.display = name === view ? "block" : "none";
