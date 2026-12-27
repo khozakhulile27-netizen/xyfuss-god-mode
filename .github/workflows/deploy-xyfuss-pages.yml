@@ -35,8 +35,11 @@ jobs:
 
       - name: Assemble public competition website and judge portfolio
         run: |
-          mkdir -p hackathon/open-agentic-web/portfolio
+          mkdir -p /tmp/xyfuss-public-agentic-demo
+          cp -R hackathon/open-agentic-web/. /tmp/xyfuss-public-agentic-demo/
+          mkdir -p hackathon/open-agentic-web/portfolio hackathon/open-agentic-web/public-agentic-demo
           cp -R public/showcase/. hackathon/open-agentic-web/portfolio/
+          cp -R /tmp/xyfuss-public-agentic-demo/. hackathon/open-agentic-web/public-agentic-demo/
       - name: Upload competition website
         uses: actions/upload-pages-artifact@v3
         with:
