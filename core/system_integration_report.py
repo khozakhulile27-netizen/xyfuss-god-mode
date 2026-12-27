@@ -43,6 +43,7 @@ class SystemIntegrationReport:
         components = {
             "service_registry": registry is not None,
             "central_intelligence": getattr(kernel, "central_intelligence", None) is not None,
+            "conversation_gateway": "conversation_gateway" in services,
             "agent_registry": agent_registry is not None,
             "agent_coordinator": coordinator is not None,
             "event_bus": event_bus is not None,
@@ -52,6 +53,7 @@ class SystemIntegrationReport:
         required = (
             "service_registry",
             "central_intelligence",
+            "conversation_gateway",
             "agent_registry",
             "agent_coordinator",
             "event_bus",
