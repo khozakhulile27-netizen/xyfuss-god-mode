@@ -7,9 +7,9 @@
     "role": "Coordinates specialist agents, routes tasks, combines evidence-backed findings, and applies shared safety and human-approval rules.",
     "status": "architecture_showcase"
   },
-  "agent_count": 14,
-  "specialist_count": 13,
-  "execution_notice": "All 13 specialist roles are registered as executable, read-only website actions. Central Intelligence is the browser front agent and routes requests to one or more specialist handlers. The handlers produce bounded structured plans; they do not browse independently or perform external side effects.",
+  "agent_count": 16,
+  "specialist_count": 15,
+  "execution_notice": "All 15 browser specialist roles are registered as executable, read-only website actions. Central Intelligence is the browser front agent and routes requests to one or more specialist handlers. The handlers produce bounded structured plans; they do not browse independently or perform external side effects. The separate Python manifest defines 16 specialist identities, including one kernel-only specialist that is not exposed as a browser handler.",
   "specialists": [
     {
       "id": "education",
@@ -78,6 +78,20 @@
       "id": "execution_delivery",
       "name": "Execution & Delivery Agent",
       "role": "Break approved goals into tasks, track progress, and coordinate deliverables under human control.",
+      "generation": "specialist_expansion",
+      "status": "executable_read_only_handler"
+    },
+    {
+      "id": "marketing",
+      "name": "Marketing Agent",
+      "role": "Marketing strategy, customer acquisition, campaign planning, and measurable growth recommendations.",
+      "generation": "specialist_expansion",
+      "status": "executable_read_only_handler"
+    },
+    {
+      "id": "customer_support",
+      "name": "Customer Support Agent",
+      "role": "Customer service workflows, response standards, escalation paths, and feedback operations.",
       "generation": "specialist_expansion",
       "status": "executable_read_only_handler"
     },
