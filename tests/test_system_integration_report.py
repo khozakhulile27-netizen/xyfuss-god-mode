@@ -35,6 +35,7 @@ class FakeServiceRegistry:
         "evolution_architect": object(),
         "evolution_build_coordinator": object(),
         "coding_work_executor": object(),
+        "work_hunter": object(),
         "job_seeker_registry": object(),
         "job_opportunity_bridge": object(),
         "no_matric_opportunity_engine": object(),
