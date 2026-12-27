@@ -138,11 +138,15 @@ class KernelServiceRouter:
                             snapshot, (
                                 "version", "status", "external_actions_enabled",
                                 "vacancy_verification_claimed",
+                                "no_matric_assessment_integrated",
                             )
                         )
                     elif service_name == "no_matric_opportunity_engine":
                         results[service_name] = self._status_fields(
-                            snapshot, ("version", "status", "purpose", "external_actions_enabled")
+                            snapshot, (
+                                "version", "status", "purpose", "mode",
+                                "work_hunter_integration_enabled", "external_actions_enabled",
+                            )
                         )
                     elif service_name == "evidence_engine":
                         results[service_name] = self._status_fields(
