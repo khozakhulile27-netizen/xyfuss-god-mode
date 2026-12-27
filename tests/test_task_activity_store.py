@@ -9,6 +9,13 @@ from core.task_activity_store import TaskActivityError, TaskActivityStore
 
 
 class TestTaskActivityStore(unittest.TestCase):
+    def test_activity_store_permissions_are_owner_only_on_posix(self):
+        if os.name != "posix":
+            self.skipTest("POSIX file permissions are not available")
+        with tempfile.TemporaryDirectory() as directory:
+            store = self.make_store(directory)
+            self.assertEqual(stat.S_IMODE(store.path.stat().st_mode), 0o600)
+
     def make_store(self, directory):
         return TaskActivityStore(str(Path(directory) / "task_activity.jsonl"))
 
