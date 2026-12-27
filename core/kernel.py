@@ -69,6 +69,7 @@ from core.paystack_payment_provider import PaystackPaymentProvider
 from core.paystack_payment_gateway import PaystackPaymentGateway
 from core.order_store import OrderStore
 from core.opportunity_intelligence import OpportunityIntelligence
+from core.funding_opportunity_intelligence import FundingOpportunityIntelligence
 from core.customer_intelligence import CustomerIntelligence
 from core.customer_work_intake import CustomerWorkIntake
 from core.lead_generation import LeadGenerationEngine
@@ -1104,6 +1105,17 @@ class XyfussKernel:
         self.registry.register(
             "opportunity_intelligence",
             self.opportunity_intelligence
+        )
+
+        # -------------------------------------------------
+        # FUNDING OPPORTUNITY INTELLIGENCE
+        # -------------------------------------------------
+
+        self.funding_opportunity_intelligence = FundingOpportunityIntelligence()
+
+        self.registry.register(
+            "funding_opportunity_intelligence",
+            self.funding_opportunity_intelligence
         )
 
         # -------------------------------------------------
