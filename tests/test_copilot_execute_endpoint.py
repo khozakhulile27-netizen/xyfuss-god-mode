@@ -254,12 +254,14 @@ class TestCopilotExecuteEndpoint(unittest.TestCase):
             "response": "Public client assistance is available.",
             "conversation_id": "public-test-conversation",
         }
-        with patch.object(gateway, "respond", return_value=expected) as mocked:
-            status, body = self._request(
-                "POST",
-                "/api/assistant/chat",
-                {"message": "Can you help me understand XYFUSS?"},
-            )
+        handler_class = self.server.RequestHandlerClass
+        with patch.object(handler_class, "_check_rate_limit", return_value=(True, None)):
+            with patch.object(gateway, "respond", return_value=expected) as mocked:
+                status, body = self._request(
+                    "POST",
+                    "/api/assistant/chat",
+                    {"message": "Can you help me understand XYFUSS?"},
+                )
         self.assertEqual(status, 200)
         self.assertEqual(body, expected)
         mocked.assert_called_once_with(
