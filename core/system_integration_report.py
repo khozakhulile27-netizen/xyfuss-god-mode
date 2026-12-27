@@ -62,11 +62,46 @@ class SystemIntegrationReport:
         )
         ready = all(components[name] for name in required) and len(active) == len(definitions)
 
+        layer_services = {
+            "foundation": (
+                "event_bus", "memory", "task_manager", "configuration",
+                "audit_log", "guardian", "backup_manager",
+            ),
+            "intelligence_and_evidence": (
+                "intelligence_engine", "intelligence_orchestrator",
+                "evidence_engine", "repository_intelligence",
+                "central_intelligence", "conversation_gateway",
+            ),
+            "agent_communication": (
+                "agent_registry", "agent_coordinator", "event_bus",
+                "central_intelligence", "conversation_gateway",
+            ),
+            "opportunity_and_delivery": (
+                "work_hunter", "work_opportunity_discovery_coordinator",
+                "work_lifecycle_coordinator", "work_execution_coordinator",
+                "work_delivery_verifier", "approval_service",
+            ),
+            "interfaces_and_control": (
+                "command_center", "copilot_bridge", "system_integration_report",
+                "authentication", "guardian",
+            ),
+        }
+        layers = {}
+        for layer_name, service_names in layer_services.items():
+            connected = [name for name in service_names if name in services and services[name] is not None]
+            missing = [name for name in service_names if name not in connected]
+            layers[layer_name] = {
+                "status": "connected" if not missing else "partial",
+                "connected": connected,
+                "missing": missing,
+            }
+
         return {
             "status": "connected" if ready else "partial",
             "system": "XYFUSS-GOD-MODE",
             "architecture": "shared-kernel",
             "components": components,
+            "layers": layers,
             "services": {"registered": len(services)},
             "agents": {
                 "registered": len(definitions),
