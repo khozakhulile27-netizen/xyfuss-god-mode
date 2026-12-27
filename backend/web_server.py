@@ -24,7 +24,7 @@ from core.kernel import XyfussKernel
 WEB_KERNEL = XyfussKernel()
 
 
-HOST = "0.0.0.0"
+HOST = os.environ.get("XYFUSS_HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", 8080))
 
 # Bounded, process-local activity stream for the authenticated Operations screen.
@@ -75,6 +75,14 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
+
+        supplied_headers = {
+            str(name).lower() for name in (extra_headers or {})
+        }
+        if "cache-control" not in supplied_headers:
+            self.send_header("Cache-Control", "no-store")
+        if "pragma" not in supplied_headers:
+            self.send_header("Pragma", "no-cache")
 
         if extra_headers:
             for name, value in extra_headers.items():
@@ -3033,6 +3041,11 @@ def main():
     print("      XYFUSS ONLINE SERVER")
     print("===================================")
     print(f"Listening on http://{HOST}:{PORT}")
+    if HOST not in {"127.0.0.1", "localhost", "::1"}:
+        print(
+            "SECURITY WARNING: Remote HTTP binding is enabled. "
+            "Expose this server only behind a trusted HTTPS reverse proxy."
+        )
 
     server = ThreadingHTTPServer(
         (HOST, PORT),
