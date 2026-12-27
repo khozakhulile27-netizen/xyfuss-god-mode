@@ -1,4 +1,6 @@
 import json
+import os
+import stat
 import tempfile
 import unittest
 from pathlib import Path
@@ -130,6 +132,41 @@ class ChangeProposalManagerTests(unittest.TestCase):
             self.skipTest("Symlinks are unavailable on this platform.")
         with self.assertRaisesRegex(ChangeProposalError, "symbolic links"):
             ChangeProposalManager(self.root, storage_dir=link)
+
+    def test_proposal_and_backup_storage_are_private_on_posix(self):
+        if os.name != "posix":
+            self.skipTest("POSIX file permissions are not available")
+        proposal = self.prepare()
+        proposal_path = self._record_path(proposal)
+        self.assertEqual(stat.S_IMODE(self.storage.stat().st_mode), 0o700)
+        self.assertEqual(stat.S_IMODE(proposal_path.stat().st_mode), 0o600)
+
+        approved = self.manager.approve(
+            proposal["proposal_id"], proposal["proposal_hash"], "owner"
+        )
+        self.manager.apply(
+            proposal["proposal_id"], approved["proposal_hash"], "base-123", "owner"
+        )
+        backup_dir = self.storage / "backups" / proposal["proposal_id"]
+        backup_files = list(backup_dir.glob("*.bak"))
+        self.assertEqual(len(backup_files), 1)
+        self.assertEqual(stat.S_IMODE((self.storage / "backups").stat().st_mode), 0o700)
+        self.assertEqual(stat.S_IMODE(backup_dir.stat().st_mode), 0o700)
+        self.assertEqual(stat.S_IMODE(backup_files[0].stat().st_mode), 0o600)
+
+    def test_apply_preserves_original_source_permissions(self):
+        if os.name != "posix":
+            self.skipTest("POSIX file permissions are not available")
+        target = self.root / "core" / "sample.py"
+        target.chmod(0o750)
+        proposal = self.prepare()
+        approved = self.manager.approve(
+            proposal["proposal_id"], proposal["proposal_hash"], "owner"
+        )
+        self.manager.apply(
+            proposal["proposal_id"], approved["proposal_hash"], "base-123", "owner"
+        )
+        self.assertEqual(stat.S_IMODE(target.stat().st_mode), 0o750)
 
     def test_path_traversal_and_secret_content_are_rejected(self):
         with self.assertRaises(ChangeProposalError):
