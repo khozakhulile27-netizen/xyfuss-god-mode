@@ -243,6 +243,35 @@ class TestCopilotExecuteEndpoint(unittest.TestCase):
         self.assertIn("base commit", body["error"])
         self.authentication.logout()
 
+    def test_public_assistant_chat_uses_client_mode_without_owner_login(self):
+        gateway = self.kernel.get_service("conversation_gateway")
+        expected = {
+            "status": "ok",
+            "response": "Public client assistance is available.",
+            "conversation_id": "public-test-conversation",
+        }
+        with patch.object(gateway, "respond", return_value=expected) as mocked:
+            status, body = self._request(
+                "POST",
+                "/api/assistant/chat",
+                {"message": "Can you help me understand XYFUSS?"},
+            )
+        self.assertEqual(status, 200)
+        self.assertEqual(body, expected)
+        mocked.assert_called_once_with(
+            "Can you help me understand XYFUSS?",
+            conversation_id=None,
+        )
+
+    def test_private_dashboard_and_capabilities_require_owner_session(self):
+        status, body = self._request("GET", "/api/dashboard")
+        self.assertEqual(status, 401)
+        self.assertEqual(body["error"], "Authentication required")
+
+        status, body = self._request("GET", "/capabilities")
+        self.assertEqual(status, 401)
+        self.assertEqual(body["error"], "Authentication required")
+
     def test_copilot_execute_requires_authentication(self):
         status, body = self._request(
             "POST",
