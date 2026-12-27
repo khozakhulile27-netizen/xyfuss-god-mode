@@ -1,4 +1,4 @@
-let sessionId = null;
+let sessionId = sessionStorage.getItem("xyfuss_session");
 let conversationId = sessionStorage.getItem("xyfuss_conversation_id");
 
 function showAssistant() {
