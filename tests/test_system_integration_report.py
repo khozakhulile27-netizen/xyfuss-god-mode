@@ -25,6 +25,18 @@ class FakeServiceRegistry:
         "conversation_gateway": object(),
         "kernel_service_router": object(),
         "conversation_intent_planner": object(),
+        "project_workspace_manager": object(),
+        "project_intake": object(),
+        "multi_file_change_engine": object(),
+        "web_app_scaffold_builder": object(),
+        "project_verification_engine": object(),
+        "project_preview_runtime": object(),
+        "isolated_project_runner": object(),
+        "evolution_architect": object(),
+        "evolution_build_coordinator": object(),
+        "coding_work_executor": object(),
+        "approval_service": object(),
+        "audit_log": object(),
     }
 
 
@@ -47,6 +59,13 @@ class SystemIntegrationReportTests(unittest.TestCase):
         self.assertTrue(report["components"]["conversation_gateway"])
         self.assertTrue(report["components"]["kernel_service_router"])
         self.assertTrue(report["components"]["conversation_intent_planner"])
+        self.assertTrue(report["components"]["project_workspace_manager"])
+        self.assertTrue(report["components"]["project_preview_runtime"])
+        self.assertTrue(report["components"]["isolated_project_runner"])
+        self.assertTrue(report["components"]["evolution_architect"])
+        self.assertTrue(report["components"]["evolution_build_coordinator"])
+        self.assertIn("project_build_and_evolution", report["layers"])
+        self.assertEqual(report["layers"]["project_build_and_evolution"]["status"], "connected")
         self.assertIn("foundation", report["layers"])
         self.assertIn("agent_communication", report["layers"])
         self.assertTrue(report["communication"]["central_dispatch_available"])

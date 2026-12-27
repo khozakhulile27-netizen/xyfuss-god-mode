@@ -51,6 +51,16 @@ class SystemIntegrationReport:
             "event_bus": event_bus is not None,
             "challenge_registry": "challenge_registry" in services,
             "opportunity_delivery_intelligence": "opportunity_delivery_intelligence" in services,
+            "project_workspace_manager": "project_workspace_manager" in services,
+            "project_intake": "project_intake" in services,
+            "multi_file_change_engine": "multi_file_change_engine" in services,
+            "web_app_scaffold_builder": "web_app_scaffold_builder" in services,
+            "project_verification_engine": "project_verification_engine" in services,
+            "project_preview_runtime": "project_preview_runtime" in services,
+            "isolated_project_runner": "isolated_project_runner" in services,
+            "evolution_architect": "evolution_architect" in services,
+            "evolution_build_coordinator": "evolution_build_coordinator" in services,
+            "coding_proposal_provider": "coding_proposal_provider" in services,
             "audit_log": "audit_log" in services,
         }
         required = (
@@ -86,6 +96,13 @@ class SystemIntegrationReport:
                 "work_hunter", "work_opportunity_discovery_coordinator",
                 "work_lifecycle_coordinator", "work_execution_coordinator",
                 "work_delivery_verifier", "approval_service",
+            ),
+            "project_build_and_evolution": (
+                "project_workspace_manager", "project_intake", "multi_file_change_engine",
+                "web_app_scaffold_builder", "project_verification_engine",
+                "project_preview_runtime", "isolated_project_runner",
+                "evolution_architect", "evolution_build_coordinator",
+                "coding_work_executor", "approval_service", "audit_log",
             ),
             "interfaces_and_control": (
                 "command_center", "copilot_bridge", "kernel_service_router", "system_integration_report",
