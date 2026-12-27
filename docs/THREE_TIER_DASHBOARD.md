@@ -36,3 +36,21 @@ Not allowed: approve or apply proposals, edit owner settings, view secrets, mana
 4. Add the separately authenticated Developer Dashboard.
 5. Keep the Owner Dashboard last in the navigation and enforce owner-only approvals.
 6. Add route-level authorization tests and browser-level smoke tests before deployment.
+
+
+## Kernel-wide conversation and service routing
+
+The public-facing assistant uses one `KernelConversationGateway` connected to the existing shared kernel and Central Intelligence. It preserves a bounded process-local conversation context for follow-up turns and publishes conversation lifecycle events through the shared EventBus.
+
+A `KernelServiceRouter` selects relevant existing services from the person's request and adds read-only service context to the specialist consultation. The initial adapters provide aggregate status/count information for memory, tasks, opportunities, evidence, projects, challenges, delivery, security, and system health.
+
+Privacy and execution boundaries:
+
+- Public conversation routing does not expose memory contents, task descriptions, customer records, credentials, or payment data.
+- The service router calls only explicitly implemented read-only inspection paths; it does not mutate records or execute actions.
+- Specialist summaries remain assessments, not proof. Evidence verification remains a separate workflow.
+- Any future capability execution must use the existing Copilot Bridge, Guardian authorization, approval service, and audit controls. The public chat route must not bypass those controls.
+- Missing or failing services are reported as unavailable or inspection failures rather than being represented as connected.
+- Conversation history is bounded and held in process memory; it is not durable memory and is not shared across server restarts.
+
+The service router is an incremental integration layer, not a claim that every catalogue agent or every registered service is fully implemented.
