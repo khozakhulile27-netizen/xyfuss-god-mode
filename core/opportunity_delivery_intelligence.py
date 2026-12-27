@@ -209,12 +209,23 @@ class OpportunityDeliveryIntelligence:
         })
         return record
 
-    def record_validation(self, challenge_id, name, execution_evidence, check_type="execution"):
+    def record_validation(self, challenge_id, name, execution_evidence, check_type="project_test_execution"):
         """Evaluate evidence produced by a real controlled check; never infer from a claim alone."""
         challenge = self._get(challenge_id)
         if not isinstance(execution_evidence, dict):
             raise TypeError("execution_evidence must be a dictionary.")
-        evaluation = self.evidence_evaluator.evaluate(execution_evidence)
+        if check_type == "project_test_execution":
+            evaluation = self.evidence_evaluator.evaluate_problem(
+                problem="Verify that the project test suite passes without regression failures.",
+                evidence=execution_evidence,
+                check_type=check_type,
+            )
+            evaluation = {
+                **evaluation,
+                "sufficient": evaluation.get("problem_resolved") is True,
+            }
+        else:
+            evaluation = self.evidence_evaluator.evaluate(execution_evidence)
         record = {
             "evidence_id": "validation_" + hashlib.sha256(
                 (str(challenge_id) + str(name) + self._now()).encode("utf-8")
