@@ -145,6 +145,104 @@ class TestCopilotExecuteEndpoint(unittest.TestCase):
         self.assertFalse(self.authentication.authenticate_session(session_id))
         self.assertFalse(body["authenticated"])
 
+    def test_owner_repository_inspection_rejects_unauthenticated_request(self):
+        analyzer = self.kernel.get_service("remote_repository_analyzer")
+        with patch.object(analyzer, "analyze") as mocked_analyze:
+            status, body = self._request(
+                "POST",
+                "/api/owner/repository/understand",
+                {
+                    "repository": "khozakhulile27-netizen/xyfuss-god-mode",
+                    "branch": "main",
+                    "owner_authenticated": True,
+                    "username": "forged-owner",
+                },
+            )
+        self.assertEqual(status, 401)
+        self.assertEqual(body["error"], "Authentication required")
+        mocked_analyze.assert_not_called()
+
+    def test_owner_repository_inspection_is_read_only_and_session_gated(self):
+        self.assertTrue(self.authentication.login(
+            "endpoint-test-user", "endpoint-test-password-123"
+        ))
+        session_id = self.authentication.session_id
+        analyzer = self.kernel.get_service("remote_repository_analyzer")
+        report = {
+            "repository": "example/project",
+            "branch": "main",
+            "commit_sha": "remote-commit",
+            "analysis": {
+                "project": {"name": "Example"},
+                "scan": {"files": 1},
+                "architecture": {"core": ["kernel.py"]},
+                "dependencies": {},
+                "entry_points": ["app.py"],
+                "investigation_priorities": ["Review entry point"],
+            },
+            "coverage": {
+                "downloaded_files": 1,
+                "downloaded_bytes": 128,
+                "skipped_files": [],
+                "read_failures": [],
+            },
+            "read_only": True,
+            "code_executed": False,
+            "snapshot_lifecycle": "closed",
+        }
+        with patch.object(analyzer, "analyze", return_value=report) as mocked:
+            status, body = self._request(
+                "POST",
+                "/api/owner/repository/understand",
+                {"repository": "example/project", "branch": "main"},
+                headers={"X-Xyfuss-Session": session_id},
+            )
+        self.assertEqual(status, 200)
+        self.assertEqual(body["status"], "analysis_completed")
+        self.assertTrue(body["read_only"])
+        self.assertFalse(body["code_executed"])
+        self.assertEqual(body["commit_sha"], "remote-commit")
+        self.assertEqual(
+            body["local_repository_commit"],
+            self.kernel.get_service("change_proposal_manager").current_commit_reader(),
+        )
+        mocked.assert_called_once_with("example/project", branch="main")
+        self.authentication.logout()
+
+    def test_owner_change_proposal_prepare_rejects_unauthenticated_request(self):
+        status, body = self._request(
+            "POST",
+            "/api/owner/change-proposals/prepare",
+            {
+                "base_commit": "forged",
+                "reason": "Test",
+                "changes": [],
+                "owner_authenticated": True,
+                "username": "forged-owner",
+            },
+        )
+        self.assertEqual(status, 401)
+        self.assertEqual(body["error"], "Authentication required")
+
+    def test_owner_change_proposal_requires_the_current_local_commit(self):
+        self.assertTrue(self.authentication.login(
+            "endpoint-test-user", "endpoint-test-password-123"
+        ))
+        session_id = self.authentication.session_id
+        status, body = self._request(
+            "POST",
+            "/api/owner/change-proposals/prepare",
+            {
+                "base_commit": "not-the-current-commit",
+                "reason": "Test stale base rejection",
+                "changes": [],
+            },
+            headers={"X-Xyfuss-Session": session_id},
+        )
+        self.assertEqual(status, 409)
+        self.assertIn("base commit", body["error"])
+        self.authentication.logout()
+
     def test_copilot_execute_requires_authentication(self):
         status, body = self._request(
             "POST",
