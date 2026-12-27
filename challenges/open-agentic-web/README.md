@@ -26,7 +26,7 @@ Stage one is a pass/fail conformance gate. Stage two evaluates technological imp
 
 ## Existing XYFUSS implementation
 
-The primary implementation is in `hackathon/open-agentic-web/`. Its README documents the browser runtime, manifest/network files, public read-only bridge, specialist actions and local build process. The code integration into `main` is not proof of a successful public deployment or live conformance.
+The primary implementation is in `hackathon/open-agentic-web/`. Its README documents the browser runtime, manifest/network files, public read-only bridge, specialist actions and local build process. GitHub Actions successfully deployed the GitHub Pages artifact on 27 December 2026. This confirms the deployment job, not live browser usability or official conformance; those still require separate checks.
 
 ## Remaining delivery sequence
 
@@ -43,13 +43,14 @@ The primary implementation is in `hackathon/open-agentic-web/`. Its README docum
 ## Current verified build status
 
 - Existing browser implementation and local tests are documented in the repository.
-- The previous deployment attempt did not establish a verified public HTTPS site.
+- GitHub Pages deployment succeeded on 27 December 2026. The published base URL is `https://khozakhulile27-netizen.github.io/xyfuss-god-mode/`, with the portfolio at `/portfolio/` and the public judge demo at `/public-agentic-demo/`. Complete a browser smoke test before claiming the pages are independently verified.
 - No successful live conformance result or completed Devpost submission has been verified.
 - The public project can be available to judges without exposing the private XYFUSS owner dashboard or its data. Keep judge-facing access limited to the public challenge project.
 
 ## Acceptance gates
 
-- [ ] Public HTTPS deployment is live.
+- [x] GitHub Pages deployment workflow completed successfully (27 December 2026).
+- [ ] Browser smoke test confirms the public pages, network JSON and runtime load.
 - [ ] Public network JSON and runtime load from the deployed site.
 - [ ] Official full conformance check passes.
 - [ ] Partner/CORS check passes.
