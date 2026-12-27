@@ -14,6 +14,7 @@ remain outside this coordinator unless explicitly approved and supported.
 """
 
 from core.work_delivery_contract import WorkDeliveryContract
+from core.work_execution_safety import is_bounty_opportunity, bounty_execution_block
 
 
 class WorkExecutionCoordinator:
@@ -107,6 +108,16 @@ class WorkExecutionCoordinator:
         opportunity_id = str(
             opportunity.get("opportunity_id", "")
         ).strip()
+
+        if is_bounty_opportunity(opportunity):
+            blocked = bounty_execution_block(opportunity_id)
+            return {
+                "authorized": False,
+                "status": blocked["status"],
+                "reason": blocked["reason"],
+                "opportunity_id": opportunity_id,
+                "required_controls": blocked["required_controls"],
+            }
 
         if not opportunity_id:
             return {
@@ -361,6 +372,9 @@ class WorkExecutionCoordinator:
             raise ValueError(
                 "opportunity_id is required"
             )
+
+        if is_bounty_opportunity(opportunity):
+            return bounty_execution_block(opportunity_id)
 
         if opportunity.get("status") not in {"accepted", "working"}:
             return {
