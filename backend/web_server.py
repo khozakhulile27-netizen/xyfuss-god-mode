@@ -10,13 +10,13 @@ from collections import defaultdict, deque
 from threading import Lock
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
-from backend.public_showcase import resolve_showcase_asset
 import mimetypes
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from backend.public_showcase import resolve_showcase_asset
 from core.kernel import XyfussKernel
 
 # One persistent Kernel for the lifetime of the web server.
