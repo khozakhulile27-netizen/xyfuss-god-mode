@@ -45,11 +45,11 @@ class CentralIntelligence:
         return {"client_request": request, "task_context": dict(context)}
 
     def consult(self, client_request, context=None, consent_scope="Use supplied context for this request only", selected_agent_ids=None):
-        """Consult fifteen domain specialists plus the cross-domain information agent.
+        """Consult all specialists by default or a validated selected subset.
 
         Active handlers are called through AgentCoordinator's validated message
         contract. Catalogue-only agents are represented as unavailable, never
-        as fabricated findings.
+        as fabricated findings. Selection changes dispatch scope, not permissions.
         """
         if not isinstance(client_request, str) or not client_request.strip():
             raise CentralIntelligenceError("client_request must be a non-empty string.")
