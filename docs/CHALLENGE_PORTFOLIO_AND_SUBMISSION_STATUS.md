@@ -1,11 +1,34 @@
 # XYFUSS Challenge Portfolio and Submission Status
 
-**Reviewed:** 18 December 2026
+**Reviewed:** 27 December 2026
 **Primary repository:** `khozakhulile27-netizen/xyfuss-god-mode`
 
 This register distinguishes completed code integration from external challenge submission. A merged pull request is not the same as a completed competition submission.
 
-## 1. Cognizant Open Agentic Web Challenge
+## 1. Kaggle — PetFinder.my: AI Fur Good
+
+- **Platform:** Kaggle — https://www.kaggle.com/competitions/petfinder-ai-fur-good
+- **Organiser:** PetFinder.my.
+- **Task:** build a working digital fundraising system powered by data science or machine learning to help animal shelters and rescuers raise funds for animal care.
+- **Published dates:** entry deadline 21 February 2027; final submission deadline 28 February 2027.
+- **Allowed product forms:** standalone website/mobile app or an add-on, plugin or service integrated with PetFinder.my.
+- **Data:** provided PetFinder.my starter datasets, external data, synthetic data or a combination; explain how the data is used and how outputs are produced.
+- **Quality constraints:** the model must do meaningful work and inference/hosting costs should remain affordable for PetFinder.my, shelters and rescuers.
+- **Award tracks:** main digital fundraising system; low-cost deployment; community engagement with abuse/bot filtering; and premium features useful to pet owners.
+- **Participation status:** user-reported as joined; Kaggle account entry and team status have not been independently verified.
+- **Repository status:** no Kaggle-specific implementation, dataset manifest, model/evaluation pipeline or submission evidence was located in the checked branch on 27 December 2026. Do not claim engineering integration or submission completion yet.
+
+### Proposed build and evidence sequence
+
+1. Confirm the Kaggle competition entry and read the current competition rules, dataset description, licences and submission format.
+2. Select one narrow fundraising problem and define measurable success criteria.
+3. Create a documented dataset manifest with provenance, permitted use and data-quality checks.
+4. Build a reproducible baseline and model pipeline; separate training, validation and final evaluation data.
+5. Demonstrate a working fundraising experience and explain the model's actual contribution. Use a simulated payment journey unless a permitted, authorised payment integration is explicitly approved.
+6. Measure model quality, inference/hosting cost, accessibility, privacy and abuse resistance.
+7. Prepare the required competition submission and verify Kaggle's receipt before changing status to submitted.
+
+## 2. Cognizant Open Agentic Web Challenge
 
 - **Platform:** Devpost — https://cognizant-agenticweb.devpost.com/
 - **Organizer:** Cognizant, with Cognizant AI Lab and ecosystem partners.
@@ -54,7 +77,7 @@ Before submitting, complete and verify every item below:
 - The two layers are both in the repository, but their specialist catalogues are not yet identical. A shared manifest and explicit mapping should be the next integration task; do not silently claim full parity.
 - The challenge app's public network and browser runtime must be tested against the exact upstream specification before judging. Passing local unit tests does not prove that the live site conforms.
 
-## 2. `spec-rego` — possible make.fun coding challenge
+## 3. `spec-rego` — possible make.fun coding challenge
 
 - **Repository:** https://github.com/khozakhulile27-netizen/spec-rego
 - **Campaign page described in its README:** https://make.fun/desk/spec-rego
@@ -73,7 +96,7 @@ If the user is actively participating, preserve the campaign's strict contributi
 
 Keep `spec-rego` separate from the XYFUSS runtime. XYFUSS may track it as an external coding opportunity and retain reusable engineering lessons, but should not copy the whole Rego implementation into the core kernel.
 
-## 3. Next execution order
+## 4. Next execution order
 
 1. Resolve GitHub Pages configuration and publish the Open Agentic Web project.
 2. Run the official live-site conformance and partner checks; fix every reported failure.
@@ -82,7 +105,7 @@ Keep `spec-rego` separate from the XYFUSS runtime. XYFUSS may track it as an ext
 5. Submit the Devpost entry before 11 January 2027, 18:00 South Africa time.
 6. Confirm whether `spec-rego` is an active campaign the user intends to pursue before selecting a leaf or opening a pull request.
 
-## 4. Safety and truthfulness
+## 5. Safety and truthfulness
 
 - Never claim the Devpost entry is submitted until the submission page confirms it.
 - Never claim the live website passes conformance until the official check reports PASS against the public URL.
