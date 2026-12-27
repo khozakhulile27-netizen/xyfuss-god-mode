@@ -58,6 +58,15 @@ class FakeRegistry:
         return FakeIntegrationReport() if name == "system_integration_report" else None
 
 
+class FakeServiceRouter:
+    def inspect_request(self, request):
+        return {
+            "status": "completed",
+            "groups": {"tasks": {"task_manager": {"status": "available", "total": 2}}},
+            "limitations": ["Read-only aggregate data only."],
+        }
+
+
 class FakeCapabilities:
     capabilities = {"system_status": object(), "project_status": object()}
 
@@ -78,6 +87,7 @@ def build_gateway():
         FakeRegistry(),
         event_bus=events,
         capability_registry=FakeCapabilities(),
+        service_router=FakeServiceRouter(),
     )
     return gateway, intelligence, events
 
@@ -93,6 +103,9 @@ def test_conversation_routes_to_central_intelligence_and_returns_plain_language(
     assert "Guidance Agent" in result["answer"]
     assert "Not yet available: Health Agent" in result["answer"]
     assert "memory" in result["connected_kernel_services"]
+    assert result["relevant_kernel_service_context"]["groups"]["tasks"]["task_manager"]["total"] == 2
+    assert "Relevant kernel services checked (read-only):" in result["answer"]
+    assert intelligence.calls[0][1]["relevant_kernel_service_context"]["status"] == "completed"
     assert intelligence.calls[0][0] == "Can you help me understand my next step?"
     assert intelligence.calls[0][1]["conversation_mode"] == "full_specialist_consultation"
     assert intelligence.calls[0][1]["kernel_integration_snapshot"]["layers"]["foundation"]["status"] == "connected"
