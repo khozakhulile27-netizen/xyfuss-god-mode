@@ -261,7 +261,7 @@ A source credibility score is a review aid, not proof of truth or legitimacy.
 
 ## 11. Immediate next coding task
 
-The task-scoped activity store, separate client identity/session foundation, and deny-by-default authorization policy have now been added and registered in the current kernel. The shared owner HTTP boundary also invokes the authorization policy after validating the existing owner session. These are foundation components, not a complete client workspace: client task routes, invitation-management routes, share-link verification, tenant-scoped task APIs, and the live client UI remain unimplemented. Do not expose those routes or private task streams until server-side identity resolution, authorization enforcement, cross-tenant denial tests, and the complete regression suite have passed.
+The task-scoped activity store, separate client identity/session foundation, and deny-by-default authorization policy have been added and registered in the current kernel. The shared owner HTTP boundary invokes the authorization policy after validating the existing owner session. PR #81 passed the complete Python verification suite (974 passed, 1 skipped, 80 subtests passed). These are foundation components, not a complete client workspace: client task routes, invitation-management routes, share-link verification, tenant-scoped task APIs, and the live client UI remain unimplemented. Do not expose those routes or private task streams until server-side identity resolution, route-level authorization, cross-tenant denial tests, and the complete regression suite for those routes have passed.
 
 
 ## 12. Three-area access architecture
@@ -366,10 +366,10 @@ After the secure web experience is stable, XYFUSS may be made installable as a P
 
 ### 12.7 Revised implementation order and release gates
 
-The task activity store and owner-issued client identity foundation have been added to the repository, but their tests have not yet been executed in this workflow. Their existence does not mean the client dashboard or API is production-ready.
+The task activity store, owner-issued client identity foundation, and deny-by-default authorization policy are registered in the current kernel. Their unit, integration, kernel-wiring, owner-route, and regression tests passed in PR #81 (974 passed, 1 skipped, 80 subtests passed). Their existence does not mean the client dashboard or API is production-ready; no client-facing task routes or secure client HTTP session adapter have been released.
 
 The next implementation sequence is:
-1. **Authorization policy service:** define principals, roles, tenant/resource ownership checks, and deny-by-default decisions. Add unit tests for public, client, tenant-admin, owner, and system-agent boundaries, including cross-tenant denial.
+1. **Authorization policy service — foundation complete:** principals, roles, tenant/resource ownership checks, deny-by-default decisions, and unit tests for public, client, tenant-admin, owner, and system-agent boundaries are registered and passing. Route-by-route tenant isolation remains a release gate.
 2. **Secure HTTP session adapter:** integrate client authentication without reusing owner sessions; add secure cookie/session handling, CSRF protections where applicable, rate limits, and route-level authorization tests.
 3. **Owner-only invitation workflow:** expose invitation creation only behind owner authentication and authorization; implement secure delivery/revocation and acceptance handling.
 4. **Client task API:** add task create/read/events/result/cancel endpoints only after authorization tests prove tenant isolation.
