@@ -83,7 +83,7 @@ class KernelConversationGateway:
             "I received your message:",
             request,
             "",
-            "I sent it through XYFUSS Central Intelligence to the registered specialist agents.",
+            "I sent it through XYFUSS Central Intelligence to the relevant registered specialists selected for this request.",
         ]
 
         if usable:
@@ -230,7 +230,11 @@ class KernelConversationGateway:
         task_context = {
             "conversation_id": conversation_id,
             "conversation_routing_plan": routing_plan,
-            "conversation_mode": "full_specialist_consultation",
+            "conversation_mode": (
+                "intent_routed_specialist_consultation"
+                if isinstance(routing_plan, dict)
+                else "full_specialist_consultation"
+            ),
             "conversation_history": previous_turns,
             "turn_count": turn_count,
             "kernel_services": inventory["registered_services"],
