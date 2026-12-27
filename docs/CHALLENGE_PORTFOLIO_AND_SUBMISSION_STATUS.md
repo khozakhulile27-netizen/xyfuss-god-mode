@@ -48,7 +48,7 @@ This register distinguishes completed code integration from external challenge s
 - The challenge workflow passed specialist/challenge tests and TypeScript compilation on the final integration revision.
 - The Python verification workflow, including module compilation, patch-whitespace checks and the complete test suite, passed on the final integration revision.
 - The network JSON and canonical HOCON definitions were aligned to the same 15-handler challenge configuration.
-- The Pages deployment workflow failed during GitHub Pages configuration. It has been made manual-only while repository Pages settings and permissions are verified. **No public HTTPS deployment has been verified yet.**
+- GitHub Pages deployment succeeded on 27 December 2026 from merge commit `1b3d2259e63242e27953773bbb637794f8623360`. GitHub Actions reported deployment success and the Pages environment URL as `https://khozakhulile27-netizen.github.io/xyfuss-god-mode/`. The artifact publishes the challenge site at the root, the public portfolio at `/portfolio/`, and the judge demo at `/public-agentic-demo/`. A successful deployment is not proof of live browser conformance; the public URLs still need smoke testing and official conformance/partner checks.
 - The official live-site conformance check has not yet been run against a public URL.
 - The Devpost submission has not yet been made.
 
@@ -74,7 +74,7 @@ Before submitting, complete and verify every item below:
 
 - The Python kernel currently describes 14 specialist identities, with Central Intelligence as a separate coordinating layer.
 - The browser challenge contains 15 bounded, deterministic, read-only specialist handlers. These are not 15 independent autonomous LLM sessions.
-- The two layers are both in the repository, but their specialist catalogues are not yet identical. A shared manifest and explicit mapping should be the next integration task; do not silently claim full parity.
+- The Python kernel and browser challenge load the shared versioned `specialist-manifest.json`. It defines 15 browser-facing specialist handlers and 16 Python identities, including one Python/kernel-only World Information specialist. Central Intelligence is a coordinator, not an additional specialist. The 15 browser handlers are deterministic, bounded, read-only handlers—not 15 independent autonomous LLM sessions.
 - The challenge app's public network and browser runtime must be tested against the exact upstream specification before judging. Passing local unit tests does not prove that the live site conforms.
 
 ## 3. Novartis — Breast Cancer Progression Prediction
@@ -109,7 +109,7 @@ Keep `spec-rego` separate from the XYFUSS runtime. XYFUSS may track it as an ext
 
 ## 5. Next execution order
 
-1. Resolve GitHub Pages configuration and publish the Open Agentic Web project.
+1. Smoke-test the deployed GitHub Pages site, portfolio, public demo, manifest/network JSON and static assets from a browser.
 2. Run the official live-site conformance and partner checks; fix every reported failure.
 3. Align the Python and browser specialist catalogues through a shared, versioned manifest.
 4. Prepare the project description, screenshots and a personally recorded sub-two-minute YouTube demonstration.
