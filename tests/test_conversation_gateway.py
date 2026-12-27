@@ -104,6 +104,23 @@ def test_empty_or_oversized_messages_are_rejected_before_dispatch():
     assert intelligence.calls == []
 
 
+def test_conversation_remembers_recent_turns_in_bounded_session_context():
+    gateway, intelligence, _ = build_gateway()
+
+    first = gateway.respond("My project is XYFUSS.")
+    second = gateway.respond(
+        "What should I do next?",
+        conversation_id=first["conversation_id"],
+    )
+
+    assert second["conversation_id"] == first["conversation_id"]
+    assert second["turn_count"] == 2
+    history = intelligence.calls[1][1]["conversation_history"]
+    assert history[0] == {"role": "user", "content": "My project is XYFUSS."}
+    assert history[1]["role"] == "assistant"
+    assert "XYFUSS" in history[1]["content"]
+
+
 def test_non_dictionary_context_is_rejected():
     gateway, intelligence, _ = build_gateway()
 
