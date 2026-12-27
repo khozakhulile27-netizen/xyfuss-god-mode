@@ -72,7 +72,7 @@ Before submitting, complete and verify every item below:
 
 ### Engineering notes and remaining integration
 
-- The Python kernel currently describes 14 specialist identities, with Central Intelligence as a separate coordinating layer.
+- The canonical architecture defines 15 domain specialists, with Central Intelligence as a separate coordinating layer. The Python runtime registers those 15 specialists plus one kernel-only World Information handler; the browser challenge exposes the 15 domain specialists.
 - The browser challenge contains 15 bounded, deterministic, read-only specialist handlers. These are not 15 independent autonomous LLM sessions.
 - The Python kernel and browser challenge load the shared versioned `specialist-manifest.json`. It defines 15 browser-facing specialist handlers and 16 Python identities, including one Python/kernel-only World Information specialist. Central Intelligence is a coordinator, not an additional specialist. The 15 browser handlers are deterministic, bounded, read-only handlers—not 15 independent autonomous LLM sessions.
 - The challenge app's public network and browser runtime must be tested against the exact upstream specification before judging. Passing local unit tests does not prove that the live site conforms.
