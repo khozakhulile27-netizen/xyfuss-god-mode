@@ -37,7 +37,7 @@ class KernelServiceRouter:
             "job", "employment", "job seeker", "jobseeker", "no matric",
             "without matric", "matric", "vacancy", "job application",
         ),
-        "commerce": ("commerce", "shopify", "store", "product catalog", "orders"),
+        "commerce": ("commerce", "shopify", "product catalog", "orders"),
         "evidence": ("evidence", "verify", "verification", "proof", "source", "fact", "legitimate"),
         "projects": ("project", "repository", "repo", "code", "architecture", "module", "xyfuss"),
         "challenges": ("challenge", "competition", "hackathon", "submission"),
