@@ -218,6 +218,17 @@ class TestAuthenticationService(unittest.TestCase):
         self.authentication.logout()
         self.assertIsNone(self.authentication.session_identity(session_id))
 
+    def test_session_expires_and_cannot_be_reused(self):
+        self.authentication.setup("operator@example.com", "correct-password")
+        self.assertTrue(self.authentication.login("operator@example.com", "correct-password"))
+        session_id = self.authentication.session_id
+        self.authentication.session_expires_at = 0
+
+        self.assertFalse(self.authentication.authenticate_session(session_id))
+        self.assertIsNone(self.authentication.session_id)
+        self.assertIsNone(self.authentication.session_identity(session_id))
+        self.assertFalse(self.authentication.status()["session_active"])
+
     def test_logout_invalidates_session(self):
         self.authentication.setup(
             "operator@example.com",
