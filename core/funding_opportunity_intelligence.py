@@ -149,15 +149,15 @@ class FundingOpportunityIntelligence:
 
         if not isinstance(eligible_countries, list) or not eligible_countries:
             unknowns.append("eligible_countries")
-        elif profile_country in unknown_profile_values:
-            unknowns.append("applicant_country")
-        elif not (
-            {"global", "worldwide", "international"}
-            & {cls._normal(value) for value in eligible_countries}
-        ) and profile_country not in {
-            cls._normal(value) for value in eligible_countries
-        }:
-            reasons.append("applicant_country_not_eligible")
+        else:
+            allowed_countries = {cls._normal(value) for value in eligible_countries}
+            global_scope = bool(
+                {"global", "worldwide", "international"} & allowed_countries
+            )
+            if not global_scope and profile_country in unknown_profile_values:
+                unknowns.append("applicant_country")
+            elif not global_scope and profile_country not in allowed_countries:
+                reasons.append("applicant_country_not_eligible")
 
         if not isinstance(eligible_types, list) or not eligible_types:
             unknowns.append("eligible_applicant_types")
@@ -192,7 +192,10 @@ class FundingOpportunityIntelligence:
             {cls._normal(x) for x in sectors}
             & {cls._normal(x) for x in profile_sectors}
         )
-        stage_match = profile_stage in {cls._normal(x) for x in stages}
+        stage_match = (
+            profile_stage not in {"", "unknown", "not provided", "unspecified"}
+            and profile_stage in {cls._normal(x) for x in stages}
+        )
 
         geography = opportunity.get("geographic_scope")
         country = cls._normal(profile.get("country"))
@@ -201,7 +204,10 @@ class FundingOpportunityIntelligence:
         ) else {cls._normal(geography)}
         geography_match = bool(
             {"global", "worldwide", "international"} & geography_values
-        ) or country in geography_values
+        ) or (
+            country not in {"", "unknown", "not provided", "unspecified"}
+            and country in geography_values
+        )
 
         return {
             "sector_fit": 35 if sector_match else 0,
