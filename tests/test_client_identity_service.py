@@ -1,5 +1,7 @@
 import json
 import tempfile
+import os
+import stat
 import unittest
 from pathlib import Path
 
