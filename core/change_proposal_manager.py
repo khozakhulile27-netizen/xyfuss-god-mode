@@ -103,8 +103,18 @@ class ChangeProposalManager:
                 raise ChangeProposalError("Proposal file contents are malformed.")
             if self._sha(old) != item.get("before_sha256"):
                 raise ChangeProposalError("Stored original file content does not match its hash.")
+            if len(old.encode("utf-8")) > self.MAX_FILE_BYTES or len(new.encode("utf-8")) > self.MAX_FILE_BYTES:
+                raise ChangeProposalError("Stored proposal content exceeds the file size limit.")
+            if self.SECRET_PATTERN.search(new):
+                raise ChangeProposalError("Potential secret material detected in stored proposal.")
             if self._sha(new) != item.get("after_sha256"):
                 raise ChangeProposalError("Stored proposed file content does not match its hash.")
+            expected_diff = "".join(difflib.unified_diff(
+                old.splitlines(True), new.splitlines(True),
+                fromfile="a/" + relative, tofile="b/" + relative,
+            ))
+            if item.get("diff") != expected_diff:
+                raise ChangeProposalError("Stored proposal diff does not match its proposed file content.")
 
     def _safe_path(self, relative):
         if not isinstance(relative, str) or not relative or len(relative) > 240:
@@ -130,6 +140,8 @@ class ChangeProposalManager:
     def _load(self, proposal_id):
         if not isinstance(proposal_id, str) or not re.fullmatch(r"[0-9a-f]{32}", proposal_id):
             raise ChangeProposalError("Unknown proposal.")
+        if self.storage.is_symlink():
+            raise ChangeProposalError("Proposal storage cannot be a symbolic link.")
         path = self.storage / (proposal_id + ".json")
         if path.is_symlink() or not path.is_file():
             raise ChangeProposalError("Unknown proposal.")
@@ -240,6 +252,8 @@ class ChangeProposalManager:
 
     def apply(self, proposal_id, expected_hash, current_commit, owner_identity):
         """Apply only an approved, unchanged proposal; rollback all files on write failure."""
+        if not isinstance(owner_identity, str) or not owner_identity.strip():
+            raise ChangeProposalError("Authenticated owner identity is required.")
         with self._lock:
             _, record = self._load(proposal_id)
             self._validate_proposal_integrity(record, expected_hash)
@@ -260,10 +274,17 @@ class ChangeProposalManager:
                     raise ChangeProposalError("A target file changed; proposal is stale.")
                 targets.append((target, item["new_content"]))
                 backups[target] = current
-            backup_dir = self.storage / "backups" / proposal_id
+            backup_root = self.storage / "backups"
+            backup_dir = backup_root / proposal_id
+            if backup_root.is_symlink() or backup_dir.is_symlink():
+                raise ChangeProposalError("Proposal backup storage cannot be a symbolic link.")
             backup_dir.mkdir(parents=True, exist_ok=True)
+            if self.storage.resolve() not in backup_dir.resolve().parents:
+                raise ChangeProposalError("Proposal backup storage escapes its configured directory.")
             for target, old in backups.items():
-                backup_path = backup_dir / (target.relative_to(self.root).as_posix().replace("/", "__") + ".bak")
+                relative = target.relative_to(self.root).as_posix()
+                backup_name = self._sha(relative) + ".bak"
+                backup_path = backup_dir / backup_name
                 backup_path.write_text(old, encoding="utf-8")
             written = []
             try:
