@@ -180,6 +180,13 @@ class CommerceRegistry(FakeRegistry):
         return {"shopify_commerce_channel": FakeShopifyChannel()}.get(name) or super().get(name)
 
 
+def test_restore_requests_do_not_false_route_to_commerce():
+    router = KernelServiceRouter(CommerceRegistry())
+    result = router.inspect_request("Restore my project backup.")
+    assert "commerce" not in result["groups"]
+    assert "projects" in result["groups"]
+
+
 def test_commerce_routing_reports_shopify_read_only_configuration_without_private_domain():
     router = KernelServiceRouter(CommerceRegistry())
     result = router.inspect_request("Check the Shopify store and product catalog.")
