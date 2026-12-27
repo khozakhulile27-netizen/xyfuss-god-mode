@@ -169,7 +169,18 @@ class TaskActivityStore:
                         "correlation_id": correlation_id,
                         "visibility": visibility,
                     }
-                    if all(record.get(key) == value for key, value in candidate.items()):
+                    # When callers omit occurred_at, the store assigns it.
+                    # A retry of the same event must therefore remain idempotent
+                    # even though a fresh wall-clock timestamp would differ.
+                    comparison = dict(candidate)
+                    existing_comparison = dict(record)
+                    if occurred_at is None:
+                        comparison.pop("occurred_at", None)
+                        existing_comparison.pop("occurred_at", None)
+                    if all(
+                        existing_comparison.get(key) == value
+                        for key, value in comparison.items()
+                    ):
                         return dict(record)
                     raise TaskActivityError("event_id already exists with different content.")
 
