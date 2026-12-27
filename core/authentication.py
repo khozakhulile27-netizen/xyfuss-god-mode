@@ -382,6 +382,15 @@ class AuthenticationService:
             self.session_id,
         )
 
+    def session_identity(self, session_id):
+        """Return the server-authenticated owner identity for a valid session."""
+        if not self.authenticate_session(session_id):
+            return None
+        username = self.username
+        if not isinstance(username, str) or not username:
+            return None
+        return {"username": username, "role": "owner"}
+
     def require_authentication(self):
         if not self.authenticated:
             raise PermissionError(
