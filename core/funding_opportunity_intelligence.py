@@ -16,11 +16,13 @@ class FundingOpportunityIntelligence:
     VALID_STATUSES = {"shortlist", "review", "monitor", "hold"}
     VALID_ELIGIBILITY = {"eligible", "ineligible", "unknown"}
 
+    # Never infer legal applicant type, maturity stage, or eligibility from
+    # a generic default. Missing applicant facts must remain unknown.
     DEFAULT_PROFILE = {
-        "country": "South Africa",
-        "applicant_type": "company",
-        "stage": "prototype",
-        "sectors": ["artificial intelligence", "software", "digital technology"],
+        "country": "",
+        "applicant_type": "",
+        "stage": "",
+        "sectors": [],
     }
 
     def assess(self, opportunity, applicant_profile=None, as_of=None):
@@ -141,19 +143,27 @@ class FundingOpportunityIntelligence:
         eligible_countries = opportunity.get("eligible_countries")
         eligible_types = opportunity.get("eligible_applicant_types")
 
+        profile_country = cls._normal(profile.get("country"))
+        profile_type = cls._normal(profile.get("applicant_type"))
+        unknown_profile_values = {"", "unknown", "not provided", "unspecified"}
+
         if not isinstance(eligible_countries, list) or not eligible_countries:
             unknowns.append("eligible_countries")
+        elif profile_country in unknown_profile_values:
+            unknowns.append("applicant_country")
         elif not (
             {"global", "worldwide", "international"}
             & {cls._normal(value) for value in eligible_countries}
-        ) and cls._normal(profile.get("country")) not in {
+        ) and profile_country not in {
             cls._normal(value) for value in eligible_countries
         }:
             reasons.append("applicant_country_not_eligible")
 
         if not isinstance(eligible_types, list) or not eligible_types:
             unknowns.append("eligible_applicant_types")
-        elif cls._normal(profile.get("applicant_type")) not in {
+        elif profile_type in unknown_profile_values:
+            unknowns.append("applicant_type")
+        elif profile_type not in {
             cls._normal(value) for value in eligible_types
         }:
             reasons.append("applicant_type_not_eligible")
