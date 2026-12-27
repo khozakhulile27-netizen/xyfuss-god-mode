@@ -282,3 +282,21 @@ class JobSeekerRegistry:
 
     def list_placements(self):
         return [dict(item) for item in self.placements.values()]
+
+    def status(self):
+        """Return aggregate employment-network health without exposing PII."""
+        active_consent = sum(
+            1 for record in self.job_seekers.values()
+            if isinstance(record, dict)
+            and record.get("consent_to_data_processing") is True
+            and record.get("status") == "active"
+        )
+        return {
+            "version": self.VERSION,
+            "status": "ready" if self.load_error is None else "unavailable",
+            "job_seeker_count": len(self.job_seekers),
+            "active_consent_count": active_consent,
+            "application_count": len(self.applications),
+            "placement_count": len(self.placements),
+            "external_actions_enabled": False,
+        }
