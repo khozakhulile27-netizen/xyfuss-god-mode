@@ -7,6 +7,36 @@ from core.conversation_gateway import (
 class FakeCentralIntelligence:
     def __init__(self):
         self.calls = []
+        self.collaboration_calls = []
+
+    def collaborate(self, request, agent_ids, context=None, consent_scope=None):
+        self.collaboration_calls.append((request, agent_ids, context, consent_scope))
+        reports = [
+            {
+                "agent_id": agent_id,
+                "status": "completed",
+                "summary": agent_id + " completed its review.",
+                "findings": [{"summary": agent_id + " shared a structured finding."}],
+                "limitations": [],
+                "risk_flags": [],
+                "requires_human_approval": False,
+            }
+            for agent_id in agent_ids
+        ]
+        return {
+            "task_id": "ci-collab-test",
+            "execution_mode": "sequential_mediated_agent_handoffs",
+            "status": "completed",
+            "agent_count": len(agent_ids),
+            "agents_completed_or_partial": len(reports),
+            "handoff_trace": [
+                {"step": index, "sender": "central_intelligence" if index == 1 else agent_ids[index - 2],
+                 "recipient": agent_id, "status": "completed"}
+                for index, agent_id in enumerate(agent_ids, start=1)
+            ],
+            "reports": reports,
+            "limitations": ["Sequential in-process collaboration only."],
+        }
 
     def consult(self, request, context=None, consent_scope=None, selected_agent_ids=None):
         self.calls.append((request, context, consent_scope, selected_agent_ids))
@@ -188,3 +218,39 @@ def test_gateway_passes_planned_specialists_to_central_intelligence():
     assert result["specialists_consulted"] == 2
     assert "Specialists selected for this request:" in result["answer"]
     assert "Guidance Agent" in result["answer"]
+
+
+
+class MultiIntentPlanner:
+    def plan(self, request):
+        return {
+            "status": "planned",
+            "selected_agent_ids": ["guidance", "health"],
+            "selected_specialists": [
+                {"agent_id": "guidance", "name": "Guidance Agent"},
+                {"agent_id": "health", "name": "Health Agent"},
+            ],
+            "selection_reasons": {
+                "guidance": ["plan"],
+                "health": ["health"],
+            },
+            "requires_clarification": False,
+            "limitations": ["Keyword routing is deterministic."],
+        }
+
+
+def test_gateway_uses_central_intelligence_collaboration_for_multiple_specialists():
+    gateway, intelligence, events = build_gateway(intent_planner=MultiIntentPlanner())
+
+    result = gateway.respond("Help me make a plan about my health.")
+
+    assert intelligence.collaboration_calls
+    assert intelligence.collaboration_calls[0][1] == ["guidance", "health"]
+    assert intelligence.calls == []
+    assert result["status"] == "completed"
+    assert result["collaboration"]["execution_mode"] == "sequential_mediated_agent_handoffs"
+    assert len(result["collaboration"]["handoff_trace"]) == 2
+    assert "collaborated in sequence" in result["answer"]
+    assert "Guidance Agent" in result["answer"]
+    assert "Health Agent" in result["answer"]
+    assert result["external_action_performed"] is False
