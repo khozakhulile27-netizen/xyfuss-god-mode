@@ -54,3 +54,12 @@ Privacy and execution boundaries:
 - Conversation history is bounded and held in process memory; it is not durable memory and is not shared across server restarts.
 
 The service router is an incremental integration layer, not a claim that every catalogue agent or every registered service is fully implemented.
+
+
+## Intent-aware specialist routing
+
+The kernel conversation gateway uses `ConversationIntentPlanner` and the canonical specialist manifest to select a focused group of specialists for each request. The planner returns the selected agent IDs, matched domains, selection reasons, and explicit limitations. Central Intelligence validates the selected IDs and dispatches only that subset. Existing callers that omit a selection retain the original all-specialist consultation behavior.
+
+The first routing implementation is deterministic keyword matching. It is explainable and testable, but it is not a generative language-understanding model and may miss unusual phrasing. General requests fall back to Guidance and World Information. Consequential-action language can add the Safety specialist, but this does not authorize the action. Authentication, Guardian authorization, scoped owner approval, audit logging, and execution verification remain separate controls.
+
+The live system integration report includes the conversation intent planner as a required kernel component.
