@@ -82,6 +82,14 @@ def test_selected_agents_receive_a_mediated_sequential_handoff():
     assert received[1][1]["sender_agent"] == "cash"
     assert received[1][1]["payload"]["task_context"]["prior_agent_reports"][0]["agent_id"] == "cash"
     assert len(result["combined_findings"]) == 2
+    assert received[1][1]["payload"]["task_context"]["peer_review_instruction"]
+    assert received[1][1]["payload"]["task_context"]["prior_agent_reports"][0]["findings"]
+    assert result["evidence_review"]["items_reviewed"] == 2
+    assert result["evidence_review"]["verified"] is False
+    assert result["evidence_review"]["status"] == "source_check_required"
+    assert result["conflict_review"]["conflict_count"] == 0
+    assert any(name == "collaboration.evidence_reviewed" for name, _ in events.events)
+    assert any(item[0] == "collaboration.evidence_reviewed" for item in audit.entries)
     assert any(name == "agent.collaboration.message_sent" for name, _ in events.events)
     assert any(item[0] == "collaboration.completed" for item in audit.entries)
 
@@ -114,3 +122,26 @@ def test_empty_collaboration_request_is_rejected():
 
     with pytest.raises(CentralIntelligenceError):
         intelligence.collaborate(" ", ["cash"])
+
+
+
+def test_explicit_agent_contradictions_are_reported_for_review():
+    intelligence, received, events, audit = build_collaborator()
+
+    # Replace the second specialist handler with one that reports an explicit
+    # contradiction to be surfaced, not automatically resolved.
+    def second_with_contradiction(message):
+        result = response("marketing", message)
+        result["contradictions"] = [
+            {"with_agent": "cash", "claim": "The estimated margin differs."}
+        ]
+        return result
+
+    intelligence.agent_coordinator.unregister_handler("marketing")
+    intelligence.agent_coordinator.register_handler("marketing", second_with_contradiction)
+
+    result = intelligence.collaborate("Review the opportunity.", ["cash", "marketing"])
+
+    assert result["conflict_review"]["conflict_count"] == 1
+    assert result["conflict_review"]["conflicts"][0]["agent_id"] == "marketing"
+    assert result["evidence_review"]["verified"] is False

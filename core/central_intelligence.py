@@ -413,9 +413,15 @@ class CentralIntelligence:
                     "findings": item.get("findings", []),
                     "limitations": item.get("limitations", []),
                     "risk_flags": item.get("risk_flags", []),
+                    "contradictions": item.get("contradictions", []),
                 }
                 for item in reports
             ]
+            shared_context["peer_review_instruction"] = (
+                "Review the prior specialists' findings critically. Identify which points "
+                "your own expertise can support, which remain unsupported, and any explicit "
+                "contradictions. Do not treat another agent's statement as verified evidence."
+            )
             payload = self._payload_for(agent_id, request, shared_context)
             if agent_id == "education":
                 payload["task_context"] = shared_context
@@ -434,7 +440,7 @@ class CentralIntelligence:
                 "message_type": "task.request",
                 "created_at": self._timestamp(),
                 "purpose": (
-                    "Continue the coordinated task using prior specialist findings."
+                    "Critically review prior specialist findings and add your domain assessment."
                     if previous_agent else
                     "Start a bounded sequential specialist collaboration."
                 ),
@@ -445,7 +451,11 @@ class CentralIntelligence:
                     "Prior reports are supplied context, not independently verified facts.",
                     "No external action may be performed by this collaboration flow.",
                 ],
-                "requested_action": "Analyse the request and supplied prior reports; return structured findings only.",
+                "requested_action": (
+                    "Analyse the request; critically review supplied prior reports; identify "
+                    "supported, unsupported, and explicitly conflicting points; return structured "
+                    "findings only. Do not claim independent source verification."
+                ),
                 "sensitivity": str(context.get("sensitivity", "personal")),
                 "consent_scope": consent_scope.strip(),
             }
@@ -461,6 +471,11 @@ class CentralIntelligence:
                     "findings": response["findings"],
                     "limitations": response["limitations"],
                     "risk_flags": response["risk_flags"],
+                    "contradictions": (
+                        response.get("contradictions", [])
+                        if isinstance(response.get("contradictions", []), list)
+                        else []
+                    ),
                     "recommended_next_step": response["recommended_next_step"],
                     "requires_human_approval": response["requires_human_approval"],
                 }
@@ -500,6 +515,16 @@ class CentralIntelligence:
 
         statuses = [item["status"] for item in reports]
         completed = sum(status in {"completed", "partial"} for status in statuses)
+        combined_findings = [
+            {"agent_id": item["agent_id"], "finding": finding}
+            for item in reports for finding in item.get("findings", [])
+        ]
+        evidence_review = self.handle_evidence_verification(combined_findings)
+        evidence_review["status"] = (
+            "source_check_required" if evidence_review["items_reviewed"] else "no_findings_to_review"
+        )
+        conflict_review = self.handle_evidence_conflicts(reports)
+
         result = {
             "task_id": task_id,
             "coordinator": "central_intelligence",
@@ -510,10 +535,9 @@ class CentralIntelligence:
             "agents_completed_or_partial": completed,
             "handoff_trace": trace,
             "reports": reports,
-            "combined_findings": [
-                {"agent_id": item["agent_id"], "finding": finding}
-                for item in reports for finding in item.get("findings", [])
-            ],
+            "combined_findings": combined_findings,
+            "evidence_review": evidence_review,
+            "conflict_review": conflict_review,
             "requires_human_approval": any(
                 item.get("requires_human_approval", False) for item in reports
             ),
@@ -525,6 +549,18 @@ class CentralIntelligence:
             ],
             "created_at": self._timestamp(),
         }
+        publish("collaboration.evidence_reviewed", {
+            "task_id": task_id,
+            "items_reviewed": evidence_review["items_reviewed"],
+            "verified": evidence_review["verified"],
+            "conflict_count": conflict_review["conflict_count"],
+        })
+        audit("collaboration.evidence_reviewed", {
+            "task_id": task_id,
+            "items_reviewed": evidence_review["items_reviewed"],
+            "verified": evidence_review["verified"],
+            "conflict_count": conflict_review["conflict_count"],
+        })
         publish("collaboration.completed", {
             "task_id": task_id, "status": result["status"], "agent_count": len(selected),
         })

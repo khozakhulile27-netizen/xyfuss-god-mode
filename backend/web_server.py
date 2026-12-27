@@ -5,6 +5,7 @@ import os
 from html import escape
 import sys
 import time
+from datetime import datetime, timezone
 from collections import defaultdict, deque
 from threading import Lock
 from pathlib import Path
@@ -24,6 +25,24 @@ WEB_KERNEL = XyfussKernel()
 
 HOST = "0.0.0.0"
 PORT = int(os.environ.get("PORT", 8080))
+
+# Bounded, process-local activity stream for the authenticated Operations screen.
+_OPERATION_ACTIVITY = deque(maxlen=250)
+
+
+def _record_operation_event(event_name, data=None):
+    safe = data if isinstance(data, dict) else {}
+    _OPERATION_ACTIVITY.append({
+        "event": str(event_name)[:120],
+        "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "task_id": str(safe.get("task_id", ""))[:100],
+        "agent_id": str(safe.get("agent_id", safe.get("recipient", "")))[:80],
+        "status": str(safe.get("status", ""))[:40],
+        "step": safe.get("step") if isinstance(safe.get("step"), int) else None,
+    })
+
+
+WEB_KERNEL.event_bus.subscribe_all(_record_operation_event)
 
 # Maximum time a client may keep an HTTP connection waiting for data.
 # This prevents slow/incomplete requests from occupying server threads indefinitely.
@@ -663,6 +682,40 @@ button, .button {
     padding: 18px;
 }
 
+.dashboard-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 20px 0;
+}
+.dashboard-nav button[aria-current="page"] {
+    outline: 2px solid #8ff0b0;
+    background: #183b35;
+}
+.operation-list {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+}
+.operation-item {
+    border: 1px solid #263451;
+    background: #111a2e;
+    border-radius: 10px;
+    padding: 12px;
+}
+.operation-item strong { display: block; margin-bottom: 5px; }
+.brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    margin-right: 9px;
+    border: 1px solid #8ff0b0;
+    border-radius: 10px;
+    color: #8ff0b0;
+    font-weight: 900;
+}
 .dashboard-section h3 {
     margin-top: 0;
     margin-bottom: 8px;
@@ -683,7 +736,7 @@ footer {
 <div class="container">
 
 <nav>
-    <div class="logo">Xyfuss</div>
+    <div class="logo"><span class="brand-mark" aria-hidden="true">X</span>XYFUSS <span class="small">GOD MODE</span></div>
     <div class="status">● Online</div>
 </nav>
 
@@ -767,9 +820,96 @@ footer {
 </section>
 
 <section id="dashboard" class="panel dashboard">
-    <h2>Xyfuss Dashboard</h2>
-    <p class="small">Authenticated operator view.</p>
+    <h2><span class="brand-mark" aria-hidden="true">X</span> XYFUSS Command Dashboard</h2>
+    <p class="small">Authenticated operator view. Your control centre for XYFUSS intelligence and verified work.</p>
 
+    <div class="dashboard-nav" aria-label="Dashboard screens">
+        <button class="secondary" aria-current="page" data-view="overview" onclick="setDashboardView('overview')">Overview</button>
+        <button class="secondary" data-view="funding" onclick="setDashboardView('funding')">Funding &amp; Challenges</button>
+        <button class="secondary" data-view="operations" onclick="setDashboardView('operations')">Live Operations</button>
+        <button class="secondary" data-view="improvement" onclick="setDashboardView('improvement')">Intelligence Improvement</button>
+    </div>
+
+    <section id="fundingView" class="dashboard-section" style="display:none;">
+        <h3>Funding &amp; Challenges</h3>
+        <p class="small">Discover opportunities, inspect requirements, match existing XYFUSS capabilities and prepare judge-ready evidence. No application is submitted automatically.</p>
+        <div class="dashboard-grid">
+            <div class="metric"><span>Registered challenges</span><strong id="challengeTotal">—</strong></div>
+            <div class="metric"><span>Tracked opportunities</span><strong id="fundingOpportunityTotal">—</strong></div>
+            <div class="metric"><span>Build policy</span><strong>Evidence first</strong></div>
+        </div>
+        <div class="buttons" style="justify-content:flex-start;">
+            <button class="primary" onclick="loadFundingChallenges()">Refresh opportunities</button>
+            <a class="button secondary" href="/challenge-console/">Open challenge console</a>
+        </div>
+        <div class="operation-list" aria-label="Tracked competitions and funding">
+            <article class="operation-item">
+                <strong>1. Kaggle — PetFinder.my: AI Fur Good</strong>
+                <p class="small">User-reported participation: joined. Build a working digital fundraising system for animal shelters and rescuers, powered by data science or machine learning. The model must do real work and the running costs should be affordable for PetFinder.my, shelters and rescuers.</p>
+                <p class="small"><strong>Published dates:</strong> enter by 21 February 2027; final submission 28 February 2027. Confirm your Kaggle account's actual entry status.</p>
+                <p class="small"><strong>What the organisers ask for:</strong> a standalone website/mobile app or an add-on to PetFinder.my; demonstrate how supplied, external or synthetic data is used and how outputs are produced; show the fundraising workflow working end to end. Tracks include the main fundraising system, low-cost deployment, community engagement with abuse filtering, and useful premium/donation features.</p>
+                <p class="small"><strong>XYFUSS work plan:</strong> inspect the official competition data and rules; select one measurable fundraising use case; build a reproducible data/model pipeline; test prediction or ranking quality; demonstrate a real donation/fundraising journey without processing real payments; measure hosting and inference costs; prepare screenshots, explanation and submission evidence.</p>
+                <p class="small"><strong>Repository connection:</strong> no Kaggle-specific implementation or competition record was found in the checked branch during this update. Do not count this challenge as technically integrated until its dataset, code, tests and submission evidence are linked here.</p>
+                <a href="https://www.kaggle.com/competitions/petfinder-ai-fur-good" target="_blank" rel="noopener noreferrer">Open Kaggle — AI Fur Good</a>
+                <span class="small">Status is user-reported; Kaggle entry and project submission are not independently verified.</span>
+            </article>
+            <article class="operation-item">
+                <strong>2. Cognizant — Open Agentic Web Challenge</strong>
+                <p class="small">XYFUSS project: Open Agentic Web Network. Repository documentation reports code integrated into main, but the Devpost submission is not complete and public HTTPS deployment/conformance have not been verified.</p>
+                <p class="small"><strong>Deadline:</strong> 11 January 2027 at 08:00 Pacific / 16:00 UTC / 18:00 South Africa time. Judging: 11–18 January 2027.</p>
+                <p class="small"><strong>Stage 1 — mandatory conformance:</strong> publicly accessible HTTPS website; public conforming JSON agent-network file; browser runtime; working interface; publicly accessible and free for judges to test through the judging period. The project must use standard web technologies and conform to the published open agentic web specification.</p>
+                <p class="small"><strong>Submission package:</strong> public website URL; English project description; public YouTube demo under 2 minutes showing the running browser project and personally explained by the entrant; one or more screenshots. The demo must not use unlicensed third-party marks or copyrighted material.</p>
+                <p class="small"><strong>Stage 2 — four equally weighted criteria:</strong> technological implementation; coherent product design; credible real-world impact; and originality/quality of the idea. Judges first apply a pass/fail conformance gate.</p>
+                <p class="small"><strong>XYFUSS next actions:</strong> deploy the site; run the official full browser conformance check and partner/CORS check; verify the public manifest, network, runtime and interaction; test visitor-controlled model-key handling and consent; capture screenshots; record the demo; submit on Devpost. Local unit tests alone do not prove live conformance.</p>
+                <p class="small"><strong>Existing project files:</strong> <code>hackathon/open-agentic-web/README.md</code>, <code>agent-manifest.json</code>, <code>xyfuss_opportunity_network.network.json</code> and the public bridge. Use the README validation checklist.</p>
+                <a href="https://cognizant-agenticweb.devpost.com/" target="_blank" rel="noopener noreferrer">Open Open Agentic Web on Devpost</a>
+                <span class="small">Official rules: <a href="https://cognizant-agenticweb.devpost.com/rules" target="_blank" rel="noopener noreferrer">read the rules</a>. Specification: <a href="https://github.com/cognizant-ai-labs/agentic-web" target="_blank" rel="noopener noreferrer">Cognizant AI Labs repository</a>.</span>
+            </article>
+            <article class="operation-item">
+                <strong>3. Technology Innovation Agency (TIA) — Existing XYFUSS Statement of Interest</strong>
+                <p class="small">Status recorded in the project register as owner-reported under assessment. This is not an approval or funding award. Continue the existing application; do not create a duplicate SOI unless TIA gives written instructions.</p>
+                <p class="small"><strong>What TIA requires:</strong> demonstrate an eligible South African applicant; valid South African citizenship/permanent-residency documentation or eligible registered entity; CIPC registration where applicable; CSD registration unless exempt; compliant tax status; contractual capacity; and primary technology development in South Africa. The project must align with TIA's innovation mandate and provide credible proof-of-concept, feasibility and impact evidence.</p>
+                <p class="small"><strong>Application evidence to prepare:</strong> clear technology/problem statement; proof-of-concept and reproducible demo; market/user validation; technical and commercial feasibility; IP ownership/licensing position; project execution plan with milestones, costs, deliverables and TRL; financial projections; risk mitigations; and national/economic/social benefits. If invited to full application, the TIA portal guide identifies the Due Diligence Checklist, Financial Projections and Project Execution Plan as mandatory uploads.</p>
+                <p class="small"><strong>XYFUSS next actions:</strong> sign in to the existing portal; check the exact application status and outstanding tasks; ask TIA which assessment stage is active, whether more information is needed, what the applicant must do next and the expected update timeline; keep the case/reference number and private documents inside the official portal.</p>
+                <a href="https://funding.tia.org.za/gateway" target="_blank" rel="noopener noreferrer">Open TIA Funding Portal</a>
+                <span class="small">Formal enquiries and tracking: <a href="https://crm.tia.org.za/clientportal/" target="_blank" rel="noopener noreferrer">TIA CRM portal</a>. Checklist: <a href="https://www.tia.org.za/application-checklist/" target="_blank" rel="noopener noreferrer">TIA application checklist</a>.</span>
+            </article>
+        </div>
+        <div id="fundingStatus" class="result" aria-live="polite">Loading registered challenges…</div>
+        <div id="challengeResults" class="operation-list"></div>
+    </section>
+
+    <section id="operationsView" class="dashboard-section" style="display:none;">
+        <h3>Live Operations</h3>
+        <p class="small">A separate activity screen showing events emitted by the running XYFUSS kernel. This is a bounded, in-memory stream for the current server session.</p>
+        <div class="dashboard-grid">
+            <div class="metric"><span>Events displayed</span><strong id="operationEventTotal">0</strong></div>
+            <div class="metric"><span>Stream</span><strong id="operationStreamStatus">Connecting</strong></div>
+        </div>
+        <div class="buttons" style="justify-content:flex-start;">
+            <button class="primary" onclick="refreshOperations()">Refresh activity</button>
+        </div>
+        <div id="operationStatus" class="result" aria-live="polite">Connecting to the kernel event stream…</div>
+        <div id="operationEvents" class="operation-list"></div>
+    </section>
+
+    <section id="improvementView" class="dashboard-section" style="display:none;">
+        <h3>XYFUSS Intelligence Improvement</h3>
+        <p class="small">Owner-only, read-only assessment workflow. This screen is an ordered roadmap; audit results must be collected from verified runtime evidence before XYFUSS can claim a capability is present.</p>
+        <div class="operation-list">
+            <article class="operation-item"><strong>1. Model and Provider Audit</strong><p class="small">Identify the configured model, provider, inference entry point and configuration source. Never display secrets or credentials.</p><span>Audit implementation pending</span></article>
+            <article class="operation-item"><strong>2. Knowledge and Memory Audit</strong><p class="small">Inspect existing Memory, GlobalLearningPipeline, verified knowledge and retrieval connections without creating a duplicate memory system.</p><span>Audit implementation pending</span></article>
+            <article class="operation-item"><strong>3. Performance and Evaluation</strong><p class="small">Inspect available tests, evaluation datasets, benchmarks, recorded failures and measurable performance gaps.</p><span>Audit implementation pending</span></article>
+            <article class="operation-item"><strong>4. Hardware and Compute Audit</strong><p class="small">Inspect available CPU, RAM, GPU and storage metadata. Do not assume this device can train a model.</p><span>Audit implementation pending</span></article>
+            <article class="operation-item"><strong>5. Identified Weaknesses</strong><p class="small">List limitations only when supported by repository or runtime evidence; mark unknowns clearly.</p><span>Requires audit evidence</span></article>
+            <article class="operation-item"><strong>6. Improvement Recommendations</strong><p class="small">Compare prompt, retrieval, memory, data curation, model selection and fine-tuning options with dependencies, costs, risks and expected benefits.</p><span>Requires audit evidence</span></article>
+            <article class="operation-item"><strong>7. Training Readiness</strong><p class="small">Check model access, dataset quality, evaluation baseline, compute, storage and rollback readiness before any fine-tuning.</p><span>Not assessed</span></article>
+            <article class="operation-item"><strong>8. Improvement Plan</strong><p class="small">Prepare a sequenced plan with prerequisites, resource estimates, validation criteria and rollback strategy.</p><span>Not prepared</span></article>
+            <article class="operation-item"><strong>9. Approval and Testing</strong><p class="small">Require owner approval before training, installing packages, spending money, changing models, changing permissions or deploying. Compare before and after results in isolation.</p><span>Approval required for consequential changes</span></article>
+        </div>
+        <div class="result" aria-live="polite">No audit has been run. This dashboard section does not claim that model training or fine-tuning is currently available.</div>
+    </section>
+    <section id="overviewView">
     <div class="dashboard-grid">
         <div class="metric">
             <span>Customers</span>
@@ -816,6 +956,8 @@ footer {
         </div>
         <div id="promotionResults"></div>
     </div>
+
+    </section>
 
     <div class="buttons" style="justify-content:flex-start;">
         <button class="secondary" onclick="loadDashboard()">Refresh Dashboard</button>
@@ -946,6 +1088,23 @@ footer {
                 self.send_json({"error": "Collaboration failed", "detail": str(exc)}, 500)
             return
 
+        if self.path.startswith("/api/odi/challenges/") and self.path.endswith("/readiness"):
+            if not self._authenticate_http_session():
+                return
+            challenge_id = self.path[len("/api/odi/challenges/"):-len("/readiness")].strip("/")
+            if not challenge_id or "/" in challenge_id:
+                self.send_json({"error": "A valid challenge ID is required"}, 400)
+                return
+            service = WEB_KERNEL.get_service("opportunity_delivery_intelligence")
+            if service is None:
+                self.send_json({"error": "ODI service unavailable"}, 503)
+                return
+            try:
+                self.send_json(service.readiness_report(challenge_id))
+            except KeyError:
+                self.send_json({"error": "Challenge not found"}, 404)
+            return
+
         if self.path == "/api/challenges":
             if not self._authenticate_http_session():
                 return
@@ -957,6 +1116,16 @@ footer {
                 "status": "ok",
                 "challenges": registry.list(),
                 "total": len(registry.list()),
+            })
+            return
+
+        if self.path == "/api/operations/activity":
+            if not self._authenticate_http_session():
+                return
+            self.send_json({
+                "status": "ok",
+                "events": list(_OPERATION_ACTIVITY)[-80:],
+                "retention": "Most recent 250 events in this server process; not durable history.",
             })
             return
 

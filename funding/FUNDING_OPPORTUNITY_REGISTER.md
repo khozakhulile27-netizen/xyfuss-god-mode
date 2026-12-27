@@ -1,6 +1,6 @@
 # XYFUSS Funding and Partner Opportunity Register
 
-**Review date:** 18 December 2026
+**Review date:** 27 December 2026
 **Repository:** `khozakhulile27-netizen/xyfuss-god-mode`
 **Purpose:** keep funding opportunities, deadlines, eligibility checks and communications in one evidence-based register.
 
@@ -10,13 +10,29 @@
 
 | Opportunity | Current status | Fit for XYFUSS | Next action |
 |---|---|---|---|
-| Existing Technology Innovation Agency (TIA) Statement of Interest | Owner-reported as under assessment; the application is already in the assessment process | Existing route; do not create a duplicate application unless TIA instructs the applicant to do so | Follow up through the existing TIA funding portal and ask whether additional evidence or a demonstration is required |
+| Existing Technology Innovation Agency (TIA) Statement of Interest | TIA acknowledged receipt of the SOI; applicant is awaiting screening feedback. Screening completion, assessment approval and funding are not confirmed. | Existing route; do not create a duplicate application unless TIA instructs the applicant to do so | Follow up through the existing TIA portal/CRM after the published office reopening and ask when screening feedback is expected and whether anything is required from the applicant |
+| Kaggle — PetFinder.my: AI Fur Good | User-reported as joined; Kaggle entry and submission status not independently verified | Build a working, low-cost digital fundraising system for animal shelters and rescuers using data science or machine learning | Confirm Kaggle entry, inspect competition data/rules, select one fundraising use case and build a reproducible tested prototype; enter by 21 February 2027 and submit by 28 February 2027 |
 | TIA–TuksNovation Pre-Seed and Seed Fund 2026/27 | Open call; closing date 10 January 2027 | Potential direct venture-development route for AI/digital technology, prototype development, validation and commercialisation | Confirm current eligibility, applicant/partner-network requirements, grant range, required documents and application method with TuksNovation before submitting |
 | DELTAS Africa Platform — Track D | Open EOI window: 18 December 2026 to 19 February 2027, 14:00 EAT (13:00 SAST) | Strategic research partnership route, not a solo software-company grant | Find an eligible African research-institution lead, senior PI, two to four funded partner institutions in different African countries, and a public/policy stakeholder |
+
+### Kaggle — PetFinder.my: AI Fur Good
+
+- Official Kaggle competition: https://www.kaggle.com/competitions/petfinder-ai-fur-good
+- Organiser information: https://www.petfinder.my/AIFurGood
+- Dates published by the organiser: competition starts 15 December 2026; entry deadline 21 February 2027; final submission deadline 28 February 2027.
+- The task is to build a working digital fundraising system powered by data science or machine learning to help PetFinder.my, animal shelters and individual rescuers raise funds for animal care.
+- A solution may be a standalone website/mobile app or an add-on/plugin/service integrated with PetFinder.my.
+- Entrants may use provided PetFinder.my starter datasets, external data or synthetic data, or a combination, but must clearly show how the data is used and how the system produces its outputs.
+- The model must perform meaningful work and operating costs must be low enough for PetFinder.my, shelters and rescuers to sustain.
+- Main track: digital fundraising system. Additional category awards focus on low-cost deployment, community engagement with abuse/bot filtering, and premium features that pet owners may pay or donate small amounts to use.
+- User-reported status: joined. Confirm the actual entry and team status in the user's Kaggle account; do not mark the challenge as submitted until Kaggle confirms receipt.
+- Repository check on 27 December 2026 did not locate a Kaggle-specific project implementation, dataset manifest, training/evaluation code or submission evidence in this branch. The dashboard therefore tracks the opportunity, but Kaggle engineering integration remains to be built and linked.
+- Suggested XYFUSS work sequence: inspect the official competition data and rules; choose one evidence-backed fundraising use case; document data provenance and licences; build a reproducible model/data pipeline; evaluate against a held-out split and meaningful baseline; demonstrate a safe end-to-end fundraising workflow without processing real payments; measure inference/hosting costs; prepare a reproducible demo and submission package.
 
 ### Existing TIA SOI: status and communication
 
 - Keep using the existing TIA Statement of Interest; do not submit a duplicate application unless TIA gives written instructions.
+- Current owner-reported status: TIA acknowledged receipt of the SOI; screening feedback is still awaited. This does not confirm that screening is complete, that the application has entered assessment, or that funding has been approved.
 - The TIA Funding Portal User Guide defines **Under Review** as an application being under review and/or requiring more information. It is not an approval or funding award.
 - Use the official TIA Customer Relationship Management (CRM) portal for applicant enquiries, funding-support requests, status tracking and escalation: https://crm.tia.org.za/clientportal/
 - The CRM portal is TIA's formal channel for logging and tracking stakeholder enquiries. Keep the case/reference number and follow the portal for updates.

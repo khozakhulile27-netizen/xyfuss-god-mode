@@ -42,6 +42,7 @@ from core.global_discovery_coordinator import GlobalDiscoveryCoordinator
 from core.global_discovery_processor import GlobalDiscoveryProcessor
 from core.global_knowledge_extractor import GlobalKnowledgeExtractor
 from core.evidence_evaluator import EvidenceEvaluator
+from core.opportunity_delivery_intelligence import OpportunityDeliveryIntelligence
 from core.global_knowledge_engine import GlobalKnowledgeEngine
 from core.global_learning_pipeline import GlobalLearningPipeline
 from core.feature_validator import FeatureValidator
@@ -1363,6 +1364,23 @@ class XyfussKernel:
         self.registry.register(
             "global_evidence_evaluator",
             self.global_evidence_evaluator
+        )
+
+        # -------------------------------------------------
+        # OPPORTUNITY-TO-DELIVERY INTELLIGENCE (ODI)
+        # -------------------------------------------------
+        # ODI coordinates existing challenge/evidence services; it does not
+        # create a parallel opportunity registry or execution engine.
+        self.opportunity_delivery_intelligence = OpportunityDeliveryIntelligence(
+            challenge_registry=self.challenge_registry,
+            evidence_engine=self.evidence_engine,
+            evidence_evaluator=self.global_evidence_evaluator,
+            audit_log=self.audit_log,
+            event_bus=self.event_bus,
+        )
+        self.registry.register(
+            "opportunity_delivery_intelligence",
+            self.opportunity_delivery_intelligence,
         )
 
         self.global_knowledge_engine = GlobalKnowledgeEngine()
