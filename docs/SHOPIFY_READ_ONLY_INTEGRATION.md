@@ -18,7 +18,7 @@ It does not install an app or grant itself Shopify permissions.
 
 Shopify no longer allows creation of new admin-created custom apps. Create a
 single-store app through the Shopify Dev Dashboard (or Shopify CLI), configure
-the Admin API scopes below, install it on Glamour Store, and approve the scopes.
+the Admin API scopes below, install it on the intended store, and approve only the required scopes.
 
 Required scopes:
 
@@ -34,9 +34,11 @@ https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens
 
 ## Configure Xyfuss
 
+Use the `.myshopify.com` domain for the specific store whose owner has approved this connection. The connector is store-neutral; it does not assume or select a particular brand or store.
+
 Set these environment variables in the environment where Xyfuss runs:
 
-- `XYFUSS_SHOPIFY_SHOP_DOMAIN=glamour-store-9065.myshopify.com`
+- `XYFUSS_SHOPIFY_SHOP_DOMAIN=<your-store>.myshopify.com`
 - `XYFUSS_SHOPIFY_ACCESS_TOKEN=<Admin API access token>`
 - `XYFUSS_SHOPIFY_API_VERSION=2026-10` (optional; this is the default)
 
