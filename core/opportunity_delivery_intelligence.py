@@ -114,6 +114,101 @@ class OpportunityDeliveryIntelligence:
         })
         return record
 
+    def verify_artifact_integrity(self, challenge_id, evidence_id):
+        """Re-hash a recorded artifact; verifies identity/integrity, not quality."""
+        challenge = self._get(challenge_id)
+        evidence = list(challenge.get("evidence", []))
+        for index, item in enumerate(evidence):
+            if not isinstance(item, dict) or item.get("evidence_id") != evidence_id:
+                continue
+            if item.get("kind") != "artifact":
+                raise ValueError("Evidence record is not a build artifact.")
+            path = Path(item.get("path", ""))
+            if not path.is_file():
+                item["verified"] = False
+                item["status"] = "missing"
+                item["verified_at"] = self._now()
+                self.challenge_registry.update(challenge_id, evidence=evidence)
+                return dict(item)
+            digest = hashlib.sha256()
+            with path.open("rb") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(chunk)
+            passed = digest.hexdigest() == item.get("sha256")
+            item["verified"] = passed
+            item["status"] = "integrity_verified" if passed else "integrity_mismatch"
+            item["verified_at"] = self._now()
+            item["limitations"] = [
+                "Hash comparison verifies that the recorded file has not changed; it does not prove correctness, safety, or compliance with challenge requirements."
+            ]
+            self.challenge_registry.update(challenge_id, evidence=evidence)
+            self._audit("odi.artifact_integrity_checked", {
+                "challenge_id": challenge_id,
+                "evidence_id": evidence_id,
+                "verified": passed,
+            })
+            self._emit("odi.artifact_integrity_checked", {
+                "challenge_id": challenge_id,
+                "evidence_id": evidence_id,
+                "verified": passed,
+            })
+            return dict(item)
+        raise KeyError("artifact evidence record not found")
+
+    def record_demo_journey(self, challenge_id, name, execution_evidence, steps):
+        """Record results from a real browser-driven demo journey test."""
+        challenge = self._get(challenge_id)
+        if not isinstance(steps, list) or not steps:
+            raise ValueError("At least one tested demo journey step is required.")
+        normalized_steps = []
+        for step in steps:
+            if not isinstance(step, dict) or not str(step.get("name", "")).strip():
+                raise ValueError("Every demo journey step requires a name.")
+            normalized_steps.append({
+                "name": str(step["name"])[:200],
+                "passed": step.get("passed") is True,
+                "detail": str(step.get("detail", ""))[:1000],
+            })
+        evaluation = self.evidence_evaluator.evaluate(execution_evidence)
+        passed = evaluation.get("sufficient") is True and all(
+            item["passed"] for item in normalized_steps
+        )
+        record = {
+            "evidence_id": "journey_" + hashlib.sha256(
+                (str(challenge_id) + str(name) + self._now()).encode("utf-8")
+            ).hexdigest()[:16],
+            "kind": "demo_journey_test",
+            "name": str(name).strip() or "Unnamed demo journey",
+            "status": "passed" if passed else "failed",
+            "verified": passed,
+            "steps": normalized_steps,
+            "evaluation": evaluation,
+            "recorded_at": self._now(),
+            "limitations": [
+                "Journey results must come from an actual browser-driven test run; an HTTP smoke test alone is insufficient."
+            ],
+        }
+        self._append_evidence(challenge, record)
+        self.evidence_engine.create_record(
+            source="odi.demo_journey_test",
+            observation=json.dumps(record, ensure_ascii=False),
+            classification="result" if passed else "observation",
+            confidence="HIGH" if passed else "LOW",
+            verification="verified" if passed else "unverified",
+            related_decision=challenge_id,
+        )
+        self._audit("odi.demo_journey_recorded", {
+            "challenge_id": challenge_id,
+            "evidence_id": record["evidence_id"],
+            "status": record["status"],
+        })
+        self._emit("odi.demo_journey_recorded", {
+            "challenge_id": challenge_id,
+            "evidence_id": record["evidence_id"],
+            "status": record["status"],
+        })
+        return record
+
     def record_validation(self, challenge_id, name, execution_evidence, check_type="execution"):
         """Evaluate evidence produced by a real controlled check; never infer from a claim alone."""
         challenge = self._get(challenge_id)
@@ -240,6 +335,7 @@ class OpportunityDeliveryIntelligence:
         artifacts = [item for item in evidence if isinstance(item, dict) and item.get("kind") == "artifact"]
         validations = [item for item in evidence if isinstance(item, dict) and item.get("kind") == "validation"]
         demos = [item for item in evidence if isinstance(item, dict) and item.get("kind") == "demo_smoke_test"]
+        journeys = [item for item in evidence if isinstance(item, dict) and item.get("kind") == "demo_journey_test"]
         official_url = str(challenge.get("source_url", "")).strip()
         requirements = challenge.get("requirements", [])
         deliverables = challenge.get("deliverables", [])
@@ -250,12 +346,14 @@ class OpportunityDeliveryIntelligence:
             blockers.append("Challenge requirements have not been recorded.")
         if not deliverables:
             blockers.append("Required deliverables have not been recorded.")
-        if not artifacts:
-            blockers.append("No build artifacts have been recorded.")
+        if not any(item.get("verified") is True and item.get("status") == "integrity_verified" for item in artifacts):
+            blockers.append("No build artifact has passed a recorded integrity check.")
         if not any(item.get("verified") is True and item.get("status") == "passed" for item in validations):
             blockers.append("No passing validation evidence has been recorded.")
         if not any(item.get("verified") is True and item.get("status") == "passed" for item in demos):
             blockers.append("No passing demo URL smoke test has been recorded.")
+        if not any(item.get("verified") is True and item.get("status") == "passed" for item in journeys):
+            blockers.append("No passing browser-driven demo journey test has been recorded.")
         status = "ready_for_owner_review" if not blockers else "incomplete"
         return {
             "capability": "XYFUSS Opportunity-to-Delivery Intelligence",
@@ -275,6 +373,7 @@ class OpportunityDeliveryIntelligence:
                 "artifacts": len(artifacts),
                 "validations": len(validations),
                 "demo_smoke_tests": len(demos),
+                "demo_journey_tests": len(journeys),
             },
             "blockers": blockers,
             "limitations": [
