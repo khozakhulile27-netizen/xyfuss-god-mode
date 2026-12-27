@@ -98,6 +98,12 @@ class TestOwnerDevelopmentEndpoints(unittest.TestCase):
         self.web_server = web_server
         self.kernel_patch = patch.object(web_server, "WEB_KERNEL", self.kernel)
         self.kernel_patch.start()
+        self.rate_limit_patch = patch.object(
+            web_server.XyfussOnlineHandler,
+            "_check_rate_limit",
+            return_value=(True, None),
+        )
+        self.rate_limit_patch.start()
         self.server = web_server.ThreadingHTTPServer(
             ("127.0.0.1", 0),
             web_server.XyfussOnlineHandler,
@@ -111,6 +117,7 @@ class TestOwnerDevelopmentEndpoints(unittest.TestCase):
         self.server.shutdown()
         self.server.server_close()
         self.thread.join(timeout=2)
+        self.rate_limit_patch.stop()
         self.kernel_patch.stop()
         self.temp_dir.cleanup()
 
