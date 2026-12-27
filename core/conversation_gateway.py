@@ -27,6 +27,7 @@ class KernelConversationGateway:
         event_bus=None,
         capability_registry=None,
         service_router=None,
+        intent_planner=None,
     ):
         if central_intelligence is None:
             raise ValueError("central_intelligence is required.")
@@ -37,6 +38,7 @@ class KernelConversationGateway:
         self.event_bus = event_bus
         self.capability_registry = capability_registry
         self.service_router = service_router
+        self.intent_planner = intent_planner
         # Bounded process-local context; conversation text is not persisted to disk.
         self._conversations = OrderedDict()
 
@@ -219,8 +221,15 @@ class KernelConversationGateway:
             else {"status": "not_configured", "groups": {}, "limitations": []}
         )
 
+        routing_plan = (
+            self.intent_planner.plan(request)
+            if self.intent_planner is not None
+            else None
+        )
+
         task_context = {
             "conversation_id": conversation_id,
+            "conversation_routing_plan": routing_plan,
             "conversation_mode": "full_specialist_consultation",
             "conversation_history": previous_turns,
             "turn_count": turn_count,
@@ -242,6 +251,11 @@ class KernelConversationGateway:
                 request,
                 context=task_context,
                 consent_scope="Use this message and non-sensitive kernel component metadata for this response only",
+                selected_agent_ids=(
+                    routing_plan.get("selected_agent_ids")
+                    if isinstance(routing_plan, dict)
+                    else None
+                ),
             )
         except Exception as exc:
             self._publish("conversation.failed", {
@@ -269,6 +283,7 @@ class KernelConversationGateway:
             ),
             "answer": answer,
             "request": request,
+            "routing_plan": routing_plan,
             "specialists_consulted": report.get("specialists_consulted", 0),
             "specialists_with_handlers": report.get("specialists_with_handlers", 0),
             "specialists_not_implemented": report.get("specialists_not_implemented", []),
