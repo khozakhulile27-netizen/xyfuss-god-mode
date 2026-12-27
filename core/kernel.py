@@ -327,6 +327,31 @@ class XyfussKernel:
             self.authentication
         )
 
+        # Separate client credentials and sessions from owner/operator auth.
+        self.client_identity_service = ClientIdentityService(
+            audit_log=self.audit_log,
+        )
+        self.registry.register(
+            "client_identity_service",
+            self.client_identity_service
+        )
+
+        # All dashboard/API adapters use trusted server-authenticated principals.
+        self.authorization_policy = AuthorizationPolicy(
+            audit_log=self.audit_log,
+        )
+        self.registry.register(
+            "authorization_policy",
+            self.authorization_policy
+        )
+
+        # Durable task events are isolated by task and tenant.
+        self.task_activity_store = TaskActivityStore()
+        self.registry.register(
+            "task_activity_store",
+            self.task_activity_store
+        )
+
         # -------------------------------------------------
         # PERSISTENT CHALLENGE REGISTER
         # -------------------------------------------------
