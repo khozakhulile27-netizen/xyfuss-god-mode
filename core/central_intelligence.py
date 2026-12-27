@@ -44,7 +44,7 @@ class CentralIntelligence:
         # retained for future handlers and is not treated as schema validation.
         return {"client_request": request, "task_context": dict(context)}
 
-    def consult(self, client_request, context=None, consent_scope="Use supplied context for this request only"):
+    def consult(self, client_request, context=None, consent_scope="Use supplied context for this request only", selected_agent_ids=None):
         """Consult fifteen domain specialists plus the cross-domain information agent.
 
         Active handlers are called through AgentCoordinator's validated message
@@ -61,10 +61,28 @@ class CentralIntelligence:
             raise CentralIntelligenceError("consent_scope must be a non-empty string.")
 
         request = client_request.strip()
+        if selected_agent_ids is None:
+            selected_definitions = self.agent_definitions
+        else:
+            if not isinstance(selected_agent_ids, (list, tuple)) or not selected_agent_ids:
+                raise CentralIntelligenceError("selected_agent_ids must be a non-empty list or tuple.")
+            if any(not isinstance(agent_id, str) or not agent_id.strip() for agent_id in selected_agent_ids):
+                raise CentralIntelligenceError("selected_agent_ids must contain non-empty strings.")
+            requested_ids = list(dict.fromkeys(agent_id.strip() for agent_id in selected_agent_ids))
+            known_ids = {item.get("agent_id") for item in self.agent_definitions}
+            unknown_ids = [agent_id for agent_id in requested_ids if agent_id not in known_ids]
+            if unknown_ids:
+                raise CentralIntelligenceError("Unknown specialist IDs: " + ", ".join(unknown_ids))
+            selected_set = set(requested_ids)
+            selected_definitions = tuple(
+                item for item in self.agent_definitions
+                if item.get("agent_id") in selected_set
+            )
+
         task_id = "ci-task-" + uuid4().hex
         reports = []
 
-        for definition in self.agent_definitions:
+        for definition in selected_definitions:
             agent_id = definition.get("agent_id")
             name = definition.get("name", agent_id or "Unknown specialist")
             if not isinstance(agent_id, str) or not agent_id:
@@ -152,6 +170,11 @@ class CentralIntelligence:
             "coordinator": "central_intelligence",
             "client_request": request,
             "specialists_consulted": len(reports),
+            "selected_agent_ids": [item.get("agent_id") for item in selected_definitions],
+            "excluded_specialists": [
+                item.get("agent_id") for item in self.agent_definitions
+                if item.get("agent_id") not in {selected.get("agent_id") for selected in selected_definitions}
+            ],
             "specialists_with_handlers": len(active),
             "specialists_not_implemented": unavailable,
             "specialist_failures": failures,
