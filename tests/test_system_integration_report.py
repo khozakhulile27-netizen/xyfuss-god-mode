@@ -35,6 +35,10 @@ class FakeServiceRegistry:
         "evolution_architect": object(),
         "evolution_build_coordinator": object(),
         "coding_work_executor": object(),
+        "work_hunter": object(),
+        "job_seeker_registry": object(),
+        "job_opportunity_bridge": object(),
+        "no_matric_opportunity_engine": object(),
         "approval_service": object(),
         "audit_log": object(),
     }
@@ -64,6 +68,11 @@ class SystemIntegrationReportTests(unittest.TestCase):
         self.assertTrue(report["components"]["isolated_project_runner"])
         self.assertTrue(report["components"]["evolution_architect"])
         self.assertTrue(report["components"]["evolution_build_coordinator"])
+        self.assertTrue(report["components"]["job_seeker_registry"])
+        self.assertTrue(report["components"]["job_opportunity_bridge"])
+        self.assertTrue(report["components"]["no_matric_opportunity_engine"])
+        self.assertIn("employment_and_fair_opportunity", report["layers"])
+        self.assertEqual(report["layers"]["employment_and_fair_opportunity"]["status"], "connected")
         self.assertIn("project_build_and_evolution", report["layers"])
         self.assertEqual(report["layers"]["project_build_and_evolution"]["status"], "connected")
         self.assertIn("foundation", report["layers"])

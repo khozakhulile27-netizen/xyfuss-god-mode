@@ -74,6 +74,9 @@ from core.capability_registry import CapabilityRegistry
 from core.work_service_registry import WorkServiceRegistry
 from core.work_service_matcher import WorkServiceMatcher
 from core.work_hunter import WorkHunter
+from core.job_seeker_registry import JobSeekerRegistry
+from core.job_opportunity_bridge import JobOpportunityBridge
+from core.no_matric_opportunity_engine import NoMatricOpportunityEngine
 from core.opportunity_legitimacy_assessor import OpportunityLegitimacyAssessor
 from core.approval_service import ApprovalService
 from core.work_execution_coordinator import WorkExecutionCoordinator
@@ -791,6 +794,25 @@ class XyfussKernel:
         self.registry.register(
             "work_hunter",
             self.work_hunter
+        )
+
+        # Consent-based employment tracking and fair qualification assessment.
+        # The registry is local-only; it does not submit applications or contact employers.
+        self.job_seeker_registry = JobSeekerRegistry(
+            file_path="data/employment_network.json",
+            audit_log=self.audit_log,
+        )
+        self.registry.register("job_seeker_registry", self.job_seeker_registry)
+
+        self.job_opportunity_bridge = JobOpportunityBridge(
+            job_seeker_registry=self.job_seeker_registry,
+            work_hunter=self.work_hunter,
+        )
+        self.registry.register("job_opportunity_bridge", self.job_opportunity_bridge)
+
+        self.no_matric_opportunity_engine = NoMatricOpportunityEngine()
+        self.registry.register(
+            "no_matric_opportunity_engine", self.no_matric_opportunity_engine
         )
 
         # -------------------------------------------------

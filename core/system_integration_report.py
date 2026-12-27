@@ -51,6 +51,9 @@ class SystemIntegrationReport:
             "event_bus": event_bus is not None,
             "challenge_registry": "challenge_registry" in services,
             "opportunity_delivery_intelligence": "opportunity_delivery_intelligence" in services,
+            "job_seeker_registry": "job_seeker_registry" in services,
+            "job_opportunity_bridge": "job_opportunity_bridge" in services,
+            "no_matric_opportunity_engine": "no_matric_opportunity_engine" in services,
             "project_workspace_manager": "project_workspace_manager" in services,
             "project_intake": "project_intake" in services,
             "multi_file_change_engine": "multi_file_change_engine" in services,
@@ -96,6 +99,10 @@ class SystemIntegrationReport:
                 "work_hunter", "work_opportunity_discovery_coordinator",
                 "work_lifecycle_coordinator", "work_execution_coordinator",
                 "work_delivery_verifier", "approval_service",
+            ),
+            "employment_and_fair_opportunity": (
+                "work_hunter", "job_seeker_registry", "job_opportunity_bridge",
+                "no_matric_opportunity_engine", "audit_log",
             ),
             "project_build_and_evolution": (
                 "project_workspace_manager", "project_intake", "multi_file_change_engine",

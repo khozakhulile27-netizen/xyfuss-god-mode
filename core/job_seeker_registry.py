@@ -6,6 +6,8 @@ employers, or process money. Those actions require separate integrations and
 explicit authorization.
 """
 import json
+import copy
+import math
 import os
 import tempfile
 import uuid
@@ -162,7 +164,7 @@ class JobSeekerRegistry:
 
     def add_application(
         self, job_seeker_id, vacancy_id, employer, role,
-        vacancy_url="", source_verified=False,
+        vacancy_url="",
     ):
         seeker = self.job_seekers.get(str(job_seeker_id))
         if seeker is None or seeker.get("status") != "active" or not seeker.get("consent_to_data_processing"):
@@ -180,7 +182,7 @@ class JobSeekerRegistry:
         record = {
             "application_id": application_id, "job_seeker_id": job_seeker_id,
             "vacancy_id": vacancy_id, "employer": employer, "role": role,
-            "vacancy_url": vacancy_url, "source_verified": bool(source_verified),
+            "vacancy_url": vacancy_url, "source_verified": False,
             "status": "discovered", "created_at": self._now(),
             "submitted_at": None, "status_history": [
                 {"status": "discovered", "at": self._now()}
@@ -208,7 +210,7 @@ class JobSeekerRegistry:
         seeker = self.job_seekers.get(record["job_seeker_id"], {})
         if not seeker.get("consent_to_data_processing"):
             raise ValueError("The job seeker's data-processing consent is not active.")
-        previous = dict(record)
+        previous = copy.deepcopy(record)
         record["status"] = status
         if status == "submitted":
             record["submitted_at"] = self._now()
@@ -242,8 +244,8 @@ class JobSeekerRegistry:
             amount = float(fee_amount)
         except (TypeError, ValueError) as exc:
             raise ValueError("Employer fee amount must be numeric.") from exc
-        if amount <= 0:
-            raise ValueError("Employer fee must be greater than zero.")
+        if not math.isfinite(amount) or amount <= 0:
+            raise ValueError("Employer fee must be a finite amount greater than zero.")
         currency = self._text(fee_currency, "Fee currency", required=True, limit=3).upper()
         if currency != "ZAR":
             raise ValueError("Only ZAR employer fees are supported by this initial release.")
@@ -255,7 +257,9 @@ class JobSeekerRegistry:
             "job_seeker_id": application["job_seeker_id"],
             "employer": application["employer"], "role": application["role"],
             "evidence_reference": evidence_reference,
-            "employer_confirmed": True, "employer_fee_agreed": True,
+            "employer_confirmation_claimed": True,
+            "employer_fee_agreement_claimed": True,
+            "verification_status": "owner_reported_unverified",
             "fee_amount": round(amount, 2), "fee_currency": currency,
             "payer": "employer", "job_seeker_fee": 0,
             "payment_status": "agreed_unpaid", "confirmed_at": self._now(),
