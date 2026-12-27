@@ -35,6 +35,9 @@ def test_kernel_constructs_and_boots_with_isolated_storage(monkeypatch, tmp_path
     assert len(kernel.specialist_agents) == 12
     assert kernel.registry.exists("agent_registry")
     assert kernel.registry.exists("agent_coordinator")
+    assert kernel.registry.exists("client_identity_service")
+    assert kernel.registry.exists("authorization_policy")
+    assert kernel.registry.exists("task_activity_store")
 
     talent_result = kernel.delegate_agent_task(
         recipient_agent="talent",
