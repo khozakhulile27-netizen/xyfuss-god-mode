@@ -1,0 +1,211 @@
+"""Human-facing conversation gateway for the complete XYFUSS kernel.
+
+The gateway does not duplicate specialist logic. It passes a person's request
+through Central Intelligence, supplies a safe inventory of kernel components,
+and turns the structured specialist reports into an understandable response.
+"""
+
+from uuid import uuid4
+
+
+class ConversationGatewayError(ValueError):
+    """Raised when a conversation request is invalid."""
+
+
+class KernelConversationGateway:
+    """One conversational entry point into the services owned by XyfussKernel."""
+
+    MAX_MESSAGE_LENGTH = 4000
+
+    def __init__(
+        self,
+        central_intelligence,
+        service_registry,
+        event_bus=None,
+        capability_registry=None,
+    ):
+        if central_intelligence is None:
+            raise ValueError("central_intelligence is required.")
+        if service_registry is None:
+            raise ValueError("service_registry is required.")
+        self.central_intelligence = central_intelligence
+        self.service_registry = service_registry
+        self.event_bus = event_bus
+        self.capability_registry = capability_registry
+
+    def _component_inventory(self):
+        services = getattr(self.service_registry, "services", {})
+        if not isinstance(services, dict):
+            services = {}
+        capabilities = getattr(self.capability_registry, "capabilities", {})
+        if not isinstance(capabilities, dict):
+            capabilities = {}
+        return {
+            "registered_services": sorted(
+                str(name) for name, service in services.items()
+                if service is not None
+            ),
+            "registered_capabilities": sorted(
+                str(name) for name in capabilities
+            ),
+        }
+
+    def _publish(self, event_name, payload):
+        if self.event_bus is not None:
+            self.event_bus.publish(event_name, payload)
+
+    @staticmethod
+    def _human_response(request, report):
+        reports = report.get("reports", [])
+        usable = [
+            item for item in reports
+            if item.get("status") not in {"not_implemented", "failed"}
+        ]
+        unavailable = [
+            item for item in reports
+            if item.get("status") == "not_implemented"
+        ]
+        failed = [
+            item for item in reports
+            if item.get("status") == "failed"
+        ]
+
+        lines = [
+            "I received your message:",
+            request,
+            "",
+            "I sent it through XYFUSS Central Intelligence to the registered specialist agents.",
+        ]
+
+        if usable:
+            lines.append("")
+            lines.append("What the specialists reported:")
+            for item in usable:
+                name = item.get("name") or item.get("agent_id") or "Specialist"
+                summary = item.get("summary") or "No summary was returned."
+                lines.append(f"- {name}: {summary}")
+
+                findings = item.get("findings", [])
+                if isinstance(findings, list):
+                    for finding in findings[:3]:
+                        if isinstance(finding, dict):
+                            detail = (
+                                finding.get("summary")
+                                or finding.get("description")
+                                or finding.get("message")
+                            )
+                            if detail:
+                                lines.append(f"  Finding: {detail}")
+
+        if unavailable:
+            lines.append("")
+            lines.append(
+                "Not yet available: "
+                + ", ".join(
+                    item.get("name") or item.get("agent_id", "unknown")
+                    for item in unavailable
+                )
+            )
+        if failed:
+            lines.append("")
+            lines.append(
+                "Specialists that need attention: "
+                + ", ".join(
+                    item.get("name") or item.get("agent_id", "unknown")
+                    for item in failed
+                )
+            )
+
+        if not usable:
+            lines.extend([
+                "",
+                "I could not produce a reliable specialist answer from the current handlers.",
+            ])
+
+        lines.extend([
+            "",
+            "You can correct me or explain more. I will use your clarification in the next response.",
+        ])
+        return "\n".join(lines)
+
+    def respond(self, message, context=None):
+        """Understand a message as a bounded task and return a human-readable report.
+
+        Every registered specialist handler is consulted by Central Intelligence.
+        Kernel service and capability names are supplied as routing context only;
+        private service data and credentials are never copied into the prompt.
+        """
+        if not isinstance(message, str) or not message.strip():
+            raise ConversationGatewayError("message must be a non-empty string.")
+        request = message.strip()
+        if len(request) > self.MAX_MESSAGE_LENGTH:
+            raise ConversationGatewayError(
+                f"message must contain no more than {self.MAX_MESSAGE_LENGTH} characters."
+            )
+        if context is None:
+            context = {}
+        if not isinstance(context, dict):
+            raise ConversationGatewayError("context must be a dictionary.")
+
+        inventory = self._component_inventory()
+        conversation_id = "xyfuss-conversation-" + uuid4().hex
+        task_context = {
+            "conversation_id": conversation_id,
+            "conversation_mode": "full_specialist_consultation",
+            "kernel_services": inventory["registered_services"],
+            "kernel_capabilities": inventory["registered_capabilities"],
+            "provided_context": dict(context),
+        }
+
+        self._publish("conversation.received", {
+            "conversation_id": conversation_id,
+            "message_length": len(request),
+        })
+
+        try:
+            report = self.central_intelligence.consult(
+                request,
+                context=task_context,
+                consent_scope="Use this message and non-sensitive kernel component metadata for this response only",
+            )
+        except Exception as exc:
+            self._publish("conversation.failed", {
+                "conversation_id": conversation_id,
+                "error_type": type(exc).__name__,
+            })
+            raise ConversationGatewayError(
+                "XYFUSS could not complete the specialist consultation."
+            ) from exc
+
+        answer = self._human_response(request, report)
+        result = {
+            "conversation_id": conversation_id,
+            "status": (
+                "completed"
+                if not report.get("specialist_failures")
+                and not report.get("specialists_not_implemented")
+                else "partial"
+            ),
+            "answer": answer,
+            "request": request,
+            "specialists_consulted": report.get("specialists_consulted", 0),
+            "specialists_with_handlers": report.get("specialists_with_handlers", 0),
+            "specialists_not_implemented": report.get("specialists_not_implemented", []),
+            "specialist_failures": report.get("specialist_failures", []),
+            "reports": report.get("reports", []),
+            "connected_kernel_services": inventory["registered_services"],
+            "connected_capabilities": inventory["registered_capabilities"],
+            "limitations": list(report.get("limitations", [])) + [
+                "This is a local, handler-based specialist conversation, not unrestricted human-like understanding.",
+                "No external message, payment, application, publication, deployment, or submission was performed.",
+                "A specialist summary is not proof; evidence must be checked by the relevant verification workflow.",
+            ],
+            "external_action_performed": False,
+        }
+        self._publish("conversation.responded", {
+            "conversation_id": conversation_id,
+            "status": result["status"],
+            "specialists_consulted": result["specialists_consulted"],
+            "specialists_with_handlers": result["specialists_with_handlers"],
+        })
+        return result
