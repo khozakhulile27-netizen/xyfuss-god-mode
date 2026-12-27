@@ -69,6 +69,11 @@ class OpportunityDeliveryIntelligenceTests(unittest.TestCase):
         self.assertEqual(record["status"], "present_unverified")
         self.assertFalse(record["verified"])
         self.assertEqual(self.evidence.records[-1]["verification"], "unverified")
+        checked = self.odi.verify_artifact_integrity(
+            self.challenge["challenge_id"], record["evidence_id"]
+        )
+        self.assertEqual(checked["status"], "integrity_verified")
+        self.assertTrue(checked["verified"])
 
     def test_failed_validation_remains_incomplete(self):
         record = self.odi.record_validation(
@@ -127,6 +132,12 @@ class OpportunityDeliveryIntelligenceTests(unittest.TestCase):
                 "command": "python -m unittest",
             },
         )
+        artifact_record = self.odi.record_artifact(
+            self.challenge["challenge_id"], "Build artifact", artifact
+        )
+        self.odi.verify_artifact_integrity(
+            self.challenge["challenge_id"], artifact_record["evidence_id"]
+        )
         with patch(
             "core.opportunity_delivery_intelligence.urlopen",
             return_value=FakeResponse(),
@@ -136,6 +147,19 @@ class OpportunityDeliveryIntelligenceTests(unittest.TestCase):
                 "https://demo.example/",
                 expected_text="XYFUSS DEMO READY",
             )
+        self.odi.record_demo_journey(
+            self.challenge["challenge_id"],
+            "Judge landing page journey",
+            {
+                "success": True,
+                "return_code": 0,
+                "timed_out": False,
+                "stdout": "Browser journey completed",
+                "stderr": "",
+                "command": "browser-test-runner",
+            },
+            [{"name": "Open demo and locate project overview", "passed": True}],
+        )
         report = self.odi.readiness_report(self.challenge["challenge_id"])
         self.assertEqual(report["status"], "ready_for_owner_review")
         self.assertTrue(report["submission_ready"])
