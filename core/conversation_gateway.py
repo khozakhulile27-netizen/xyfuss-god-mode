@@ -86,6 +86,12 @@ class KernelConversationGateway:
             "I sent it through XYFUSS Central Intelligence to the relevant registered specialists selected for this request.",
         ]
 
+        if report.get("execution_mode") == "sequential_mediated_agent_handoffs":
+            lines.extend([
+                "",
+                "The specialists collaborated in sequence through Central Intelligence, passing structured findings to the next specialist.",
+            ])
+
         if isinstance(routing_plan, dict):
             selected = routing_plan.get("selected_specialists", [])
             if selected:
@@ -246,7 +252,12 @@ class KernelConversationGateway:
             "conversation_id": conversation_id,
             "conversation_routing_plan": routing_plan,
             "conversation_mode": (
-                "intent_routed_specialist_consultation"
+                (
+                    "intent_routed_agent_collaboration"
+                    if isinstance(routing_plan, dict)
+                    and len(routing_plan.get("selected_agent_ids", [])) > 1
+                    else "intent_routed_specialist_consultation"
+                )
                 if isinstance(routing_plan, dict)
                 else "full_specialist_consultation"
             ),
@@ -266,13 +277,70 @@ class KernelConversationGateway:
         })
 
         try:
-            consult_kwargs = {
-                "context": task_context,
-                "consent_scope": "Use this message and non-sensitive kernel component metadata for this response only",
-            }
-            if isinstance(routing_plan, dict):
-                consult_kwargs["selected_agent_ids"] = routing_plan.get("selected_agent_ids")
-            report = self.central_intelligence.consult(request, **consult_kwargs)
+            consent_scope = (
+                "Use this message and non-sensitive kernel component metadata for this response only"
+            )
+            selected_agent_ids = (
+                routing_plan.get("selected_agent_ids", [])
+                if isinstance(routing_plan, dict)
+                else []
+            )
+
+            collaborate = getattr(self.central_intelligence, "collaborate", None)
+            if len(selected_agent_ids) > 1 and callable(collaborate):
+                collaboration = collaborate(
+                    request,
+                    selected_agent_ids,
+                    context=task_context,
+                    consent_scope=consent_scope,
+                )
+                specialist_names = {
+                    item.get("agent_id"): item.get("name", item.get("agent_id"))
+                    for item in routing_plan.get("selected_specialists", [])
+                    if isinstance(item, dict) and item.get("agent_id")
+                }
+                reports = []
+                for item in collaboration.get("reports", []):
+                    if not isinstance(item, dict):
+                        continue
+                    normalized = dict(item)
+                    normalized.setdefault(
+                        "name",
+                        specialist_names.get(item.get("agent_id"), item.get("agent_id", "Specialist")),
+                    )
+                    reports.append(normalized)
+
+                unavailable = [
+                    item.get("agent_id") for item in reports
+                    if item.get("status") == "not_implemented"
+                ]
+                failures = [
+                    item.get("agent_id") for item in reports
+                    if item.get("status") == "failed"
+                ]
+                with_handlers = sum(
+                    item.get("status") not in {"not_implemented", "failed"}
+                    for item in reports
+                )
+                report = {
+                    "task_id": collaboration.get("task_id"),
+                    "execution_mode": collaboration.get("execution_mode"),
+                    "collaboration": collaboration,
+                    "specialists_consulted": collaboration.get("agent_count", len(selected_agent_ids)),
+                    "specialists_with_handlers": with_handlers,
+                    "specialists_not_implemented": unavailable,
+                    "specialist_failures": failures,
+                    "reports": reports,
+                    "limitations": collaboration.get("limitations", []),
+                }
+            else:
+                consult_kwargs = {
+                    "context": task_context,
+                    "consent_scope": consent_scope,
+                }
+                if isinstance(routing_plan, dict):
+                    consult_kwargs["selected_agent_ids"] = selected_agent_ids
+                report = self.central_intelligence.consult(request, **consult_kwargs)
         except Exception as exc:
             self._publish("conversation.failed", {
                 "conversation_id": conversation_id,
@@ -305,6 +373,17 @@ class KernelConversationGateway:
             "specialists_not_implemented": report.get("specialists_not_implemented", []),
             "specialist_failures": report.get("specialist_failures", []),
             "reports": report.get("reports", []),
+            "collaboration": (
+                {
+                    "execution_mode": report.get("execution_mode"),
+                    "handoff_trace": report.get("collaboration", {}).get("handoff_trace", []),
+                    "agents_completed_or_partial": report.get("collaboration", {}).get(
+                        "agents_completed_or_partial", 0
+                    ),
+                }
+                if isinstance(report.get("collaboration"), dict)
+                else None
+            ),
             "connected_kernel_services": inventory["registered_services"],
             "connected_capabilities": inventory["registered_capabilities"],
             "connected_kernel_layers": (
