@@ -61,7 +61,6 @@ class JobOpportunityBridge:
             employer=employer,
             role=title,
             vacancy_url=url,
-            source_verified=False,
         )
 
     def status(self):
