@@ -2039,8 +2039,7 @@ footer {
         if (
             not isinstance(repository, str)
             or len(repository) > 200
-            or repository.count("/") != 1
-            or any(not part.strip() for part in repository.split("/"))
+            or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository.strip())
         ):
             self.send_json({"error": "repository must use owner/name format"}, 400)
             return
@@ -2048,7 +2047,8 @@ footer {
             self.send_json({"error": "branch must be a short text value"}, 400)
             return
         analyzer = WEB_KERNEL.get_service("remote_repository_analyzer")
-        if analyzer is None:
+        change_manager = WEB_KERNEL.get_service("change_proposal_manager")
+        if analyzer is None or change_manager is None:
             self.send_json({"error": "Repository analysis service unavailable"}, 503)
             return
         try:
@@ -2062,6 +2062,7 @@ footer {
                 "repository": report.get("repository"),
                 "branch": report.get("branch"),
                 "commit_sha": report.get("commit_sha"),
+                "local_repository_commit": change_manager.current_commit_reader(),
                 "project": analysis.get("project", {}),
                 "scan": analysis.get("scan", {}),
                 "architecture": {
