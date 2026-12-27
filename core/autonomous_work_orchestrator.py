@@ -411,20 +411,19 @@ class AutonomousWorkOrchestrator:
         if not opportunity_id:
             return None
 
-        for mission in self.missions:
-            if str(mission.get("opportunity_id", "")).strip() == opportunity_id:
-                return mission
-
-        return None
+        with self._lock:
+            for mission in self.missions:
+                if str(mission.get("opportunity_id", "")).strip() == opportunity_id:
+                    return mission
+            return None
 
     def get_mission(self, mission_id):
         mission_id = str(mission_id or "").strip()
-
-        for mission in self.missions:
-            if mission.get("mission_id") == mission_id:
-                return mission
-
-        return None
+        with self._lock:
+            for mission in self.missions:
+                if mission.get("mission_id") == mission_id:
+                    return mission
+            return None
 
     def update_mission(self, mission_id, **updates):
         """Persist a small allow-listed set of execution outcome fields."""
