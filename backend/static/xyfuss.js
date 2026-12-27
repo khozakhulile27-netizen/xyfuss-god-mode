@@ -353,6 +353,182 @@ async function discoverProjectProspects() {
     }
 }
 
+function setDashboardView(view) {
+    const views = {
+        overview: document.getElementById("overviewView"),
+        funding: document.getElementById("fundingView"),
+        operations: document.getElementById("operationsView")
+    };
+    for (const [name, element] of Object.entries(views)) {
+        if (element) element.style.display = name === view ? "block" : "none";
+    }
+    document.querySelectorAll(".dashboard-nav [data-view]").forEach(button => {
+        if (button.dataset.view === view) {
+            button.setAttribute("aria-current", "page");
+        } else {
+            button.removeAttribute("aria-current");
+        }
+    });
+    if (view === "funding") loadFundingChallenges();
+    if (view === "operations") {
+        refreshOperations();
+        startOperationsPolling();
+    } else {
+        stopOperationsPolling();
+    }
+}
+
+async function loadFundingChallenges() {
+    const status = document.getElementById("fundingStatus");
+    const results = document.getElementById("challengeResults");
+    if (!sessionId) {
+        status.textContent = "Sign in to inspect funding and challenge records.";
+        showLogin();
+        return;
+    }
+    status.textContent = "Reading registered challenge records and dashboard opportunity totals…";
+    results.replaceChildren();
+    try {
+        const headers = {"X-Xyfuss-Session": sessionId};
+        const [challengeResponse, dashboardResponse] = await Promise.all([
+            fetch("/api/challenges", {headers}),
+            fetch("/api/dashboard", {headers})
+        ]);
+        const challengesData = await challengeResponse.json();
+        const dashboardData = await dashboardResponse.json();
+        if (challengeResponse.status === 401 || dashboardResponse.status === 401) {
+            sessionStorage.removeItem("xyfuss_session");
+            sessionId = null;
+            showLogin();
+            return;
+        }
+        if (!challengeResponse.ok) {
+            status.textContent = challengesData.error || "Challenge records are unavailable.";
+            return;
+        }
+        const challenges = Array.isArray(challengesData.challenges) ? challengesData.challenges : [];
+        document.getElementById("challengeTotal").textContent = challenges.length;
+        document.getElementById("fundingOpportunityTotal").textContent =
+            dashboardData.opportunities?.total ?? "—";
+        status.textContent = challenges.length
+            ? "Registered challenge records loaded. Review each record before using it in an application."
+            : "No challenge records are currently registered. The challenge console is available for existing challenge workflows. Live external funding discovery is not yet connected to this screen.";
+        for (const challenge of challenges) {
+            const card = document.createElement("article");
+            card.className = "operation-item";
+            const heading = document.createElement("strong");
+            heading.textContent = challenge.title || challenge.name || challenge.challenge_id || "Untitled challenge";
+            card.appendChild(heading);
+            const detail = document.createElement("p");
+            detail.className = "small";
+            detail.textContent = [
+                challenge.status ? "Status: " + challenge.status : "",
+                challenge.deadline ? "Deadline: " + challenge.deadline : "",
+                challenge.source ? "Source: " + challenge.source : ""
+            ].filter(Boolean).join(" · ") || "No additional challenge metadata supplied.";
+            card.appendChild(detail);
+            if (challenge.url) {
+                try {
+                    const url = new URL(challenge.url);
+                    if (url.protocol === "https:" || url.protocol === "http:") {
+                        const link = document.createElement("a");
+                        link.href = url.href;
+                        link.target = "_blank";
+                        link.rel = "noopener noreferrer";
+                        link.textContent = "Open opportunity source";
+                        card.appendChild(link);
+                    }
+                } catch (_) {}
+            }
+            results.appendChild(card);
+        }
+    } catch (error) {
+        status.textContent = "Unable to load funding and challenge records.";
+    }
+}
+
+let operationsTimer = null;
+
+function startOperationsPolling() {
+    if (operationsTimer !== null) return;
+    operationsTimer = window.setInterval(refreshOperations, 3000);
+}
+
+function stopOperationsPolling() {
+    if (operationsTimer !== null) {
+        window.clearInterval(operationsTimer);
+        operationsTimer = null;
+    }
+}
+
+function operationLabel(event) {
+    const labels = {
+        "collaboration.started": "Specialist collaboration started",
+        "agent.collaboration.message_sent": "Task handed to specialist",
+        "agent.collaboration.response_received": "Specialist returned a report",
+        "agent.collaboration.unavailable": "Specialist handler unavailable",
+        "agent.collaboration.failed": "Specialist handoff failed",
+        "collaboration.evidence_reviewed": "Evidence review recorded",
+        "conversation.received": "New request received",
+        "conversation.responded": "Response prepared"
+    };
+    return labels[event] || String(event || "Kernel event").replaceAll(".", " ");
+}
+
+async function refreshOperations() {
+    const status = document.getElementById("operationStatus");
+    const list = document.getElementById("operationEvents");
+    if (!status || !list) return;
+    if (!sessionId) {
+        status.textContent = "Sign in to view authenticated kernel activity.";
+        return;
+    }
+    try {
+        const response = await fetch("/api/operations/activity", {
+            headers: {"X-Xyfuss-Session": sessionId}
+        });
+        const data = await response.json();
+        if (response.status === 401) {
+            sessionStorage.removeItem("xyfuss_session");
+            sessionId = null;
+            showLogin();
+            return;
+        }
+        if (!response.ok) {
+            status.textContent = data.error || "The kernel activity stream is unavailable.";
+            return;
+        }
+        const events = Array.isArray(data.events) ? data.events.slice().reverse() : [];
+        document.getElementById("operationEventTotal").textContent = events.length;
+        document.getElementById("operationStreamStatus").textContent = "Connected";
+        status.textContent = events.length
+            ? "Showing recent events emitted by the running kernel. Refreshes every 3 seconds while this screen is open."
+            : "Connected. Waiting for the kernel to emit an activity event.";
+        list.replaceChildren();
+        for (const event of events) {
+            const card = document.createElement("article");
+            card.className = "operation-item";
+            const heading = document.createElement("strong");
+            heading.textContent = operationLabel(event.event);
+            card.appendChild(heading);
+            const detail = document.createElement("p");
+            detail.className = "small";
+            const parts = [];
+            if (event.agent_id) parts.push("Agent: " + event.agent_id);
+            if (event.step !== null && event.step !== undefined) parts.push("Step: " + event.step);
+            if (event.status) parts.push("Status: " + event.status);
+            if (event.task_id) parts.push("Task: " + event.task_id);
+            parts.push(event.timestamp || "Time unavailable");
+            detail.textContent = parts.join(" · ");
+            card.appendChild(detail);
+            list.appendChild(card);
+        }
+    } catch (error) {
+        document.getElementById("operationStreamStatus").textContent = "Reconnecting";
+        status.textContent = "Unable to read kernel activity. The screen will retry automatically.";
+    }
+}
+
 async function logout() {
     try {
         if (sessionId) {
