@@ -440,10 +440,69 @@ async function loadFundingChallenges() {
                     }
                 } catch (_) {}
             }
+            const readinessButton = document.createElement("button");
+            readinessButton.className = "secondary";
+            readinessButton.textContent = "Inspect ODI evidence readiness";
+            readinessButton.addEventListener("click", () => loadOdiReadiness(
+                challenge.challenge_id, card
+            ));
+            card.appendChild(readinessButton);
             results.appendChild(card);
         }
     } catch (error) {
         status.textContent = "Unable to load funding and challenge records.";
+    }
+}
+
+async function loadOdiReadiness(challengeId, container) {
+    const panel = document.createElement("div");
+    panel.className = "operation-item";
+    panel.textContent = "Checking ODI evidence gates…";
+    container.appendChild(panel);
+    try {
+        const response = await fetch(
+            "/api/odi/challenges/" + encodeURIComponent(challengeId) + "/readiness",
+            {headers: {"X-Xyfuss-Session": sessionId}}
+        );
+        const report = await response.json();
+        if (response.status === 401) {
+            sessionStorage.removeItem("xyfuss_session");
+            sessionId = null;
+            showLogin();
+            return;
+        }
+        if (!response.ok) {
+            panel.textContent = report.error || "ODI readiness report unavailable.";
+            return;
+        }
+        const heading = document.createElement("strong");
+        heading.textContent = "ODI status: " + report.status.replaceAll("_", " ");
+        panel.replaceChildren(heading);
+        const counts = document.createElement("p");
+        counts.className = "small";
+        counts.textContent = Object.entries(report.counts || {})
+            .map(([name, value]) => name.replaceAll("_", " ") + ": " + value)
+            .join(" · ");
+        panel.appendChild(counts);
+        const blockers = document.createElement("ul");
+        for (const blocker of (report.blockers || [])) {
+            const item = document.createElement("li");
+            item.textContent = blocker;
+            blockers.appendChild(item);
+        }
+        if ((report.blockers || []).length) {
+            panel.appendChild(blockers);
+        } else {
+            const ready = document.createElement("p");
+            ready.textContent = "Minimum evidence gates passed. Owner review and approval are still required.";
+            panel.appendChild(ready);
+        }
+        const limitation = document.createElement("p");
+        limitation.className = "small";
+        limitation.textContent = (report.limitations || []).join(" ");
+        panel.appendChild(limitation);
+    } catch (error) {
+        panel.textContent = "Unable to connect to the ODI readiness service.";
     }
 }
 
