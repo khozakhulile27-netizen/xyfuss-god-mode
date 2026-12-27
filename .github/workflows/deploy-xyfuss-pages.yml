@@ -1,7 +1,12 @@
 name: Deploy XYFUSS Open Agentic Web to GitHub Pages
 
-# Manual deployment remains available while repository Pages settings and permissions are verified.
 on:
+  push:
+    branches: [main]
+    paths:
+      - "hackathon/open-agentic-web/**"
+      - "public/showcase/**"
+      - ".github/workflows/deploy-xyfuss-pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -28,6 +33,10 @@ jobs:
         with:
           enablement: true
 
+      - name: Assemble public competition website and judge portfolio
+        run: |
+          mkdir -p hackathon/open-agentic-web/portfolio
+          cp -R public/showcase/. hackathon/open-agentic-web/portfolio/
       - name: Upload competition website
         uses: actions/upload-pages-artifact@v3
         with:
