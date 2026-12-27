@@ -54,6 +54,23 @@ class TestAutonomousWorkOrchestrator(unittest.TestCase):
         with open(self.mission_file, "rb") as handle:
             self.assertEqual(handle.read(), damaged)
 
+    def test_symlinked_mission_storage_is_rejected(self):
+        import pathlib
+        target = os.path.join(self.temp_dir.name, "outside.json")
+        with open(target, "w", encoding="utf-8") as handle:
+            handle.write("[]")
+        link = os.path.join(self.temp_dir.name, "linked-missions.json")
+        try:
+            pathlib.Path(link).symlink_to(target)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlinks are unavailable on this platform.")
+        linked = AutonomousWorkOrchestrator(link)
+        self.assertIsNotNone(linked.load_error)
+        with self.assertRaisesRegex(RuntimeError, "symbolic link"):
+            linked.create_mission("opp-symlink", "coding")
+        with open(target, "r", encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), "[]")
+
     def test_restart_moves_in_flight_mission_to_recovery_not_retry(self):
         mission = self.orchestrator.create_mission("opp-restart-recovery", "coding")
         self.orchestrator.transition(mission["mission_id"], "INVESTIGATING")
