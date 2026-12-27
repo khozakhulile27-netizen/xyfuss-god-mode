@@ -1,8 +1,8 @@
 # Novartis — Breast Cancer Progression Prediction
 
-**Official competition:** https://www.kaggle.com/competitions/novartis-breastcancer  
-**Organiser:** Novartis / Kaggle  
-**Entry and team-merger deadline:** 11 March 2027, 23:59 UTC  
+**Official competition:** https://www.kaggle.com/competitions/novartis-breastcancer
+**Organiser:** Novartis / Kaggle
+**Entry and team-merger deadline:** 11 March 2027, 23:59 UTC
 **Final submission deadline:** 18 March 2027, 23:59 UTC
 
 ## Competition objective
