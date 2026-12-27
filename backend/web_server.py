@@ -37,6 +37,7 @@ MAX_REQUEST_BODY_BYTES = 5 * 1024 * 1024
 RATE_LIMIT_WINDOW_SECONDS = 60
 LOGIN_RATE_LIMIT = 5
 API_RATE_LIMIT = 60
+ASSISTANT_RATE_LIMIT = 8
 
 _RATE_LIMIT_EVENTS = defaultdict(deque)
 _RATE_LIMIT_LOCK = Lock()
@@ -1584,7 +1585,7 @@ footer {
 
     def do_POST(self):
         if self.path == "/api/assistant/chat":
-            allowed, retry_after = self._check_rate_limit(API_RATE_LIMIT)
+            allowed, retry_after = self._check_rate_limit(ASSISTANT_RATE_LIMIT)
             if not allowed:
                 self.send_json(
                     {"error": "Too many assistant requests", "retry_after_seconds": retry_after},
