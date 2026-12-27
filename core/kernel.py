@@ -368,29 +368,86 @@ class XyfussKernel:
             "challenge_registry",
             self.challenge_registry
         )
-        # Bootstrap known active challenge work from the existing project history
-        # only when the register is empty. Missing official URLs/deadlines remain blank.
-        if not self.challenge_registry.list():
-            self.challenge_registry.create(
-                "Open Agentic Web Hackathon",
-                organiser="Open Agentic Web",
-                status="joined",
-                summary=(
-                    "Known active XYFUSS hackathon work. Official challenge URL, "
-                    "deadline, full requirements, and submission evidence still need "
-                    "to be added and verified by the owner."
-                ),
-            )
-            self.challenge_registry.create(
-                "Novartis Featured Code Competition — Breast Cancer Progression Prediction",
-                organiser="Novartis",
-                status="joined",
-                summary=(
-                    "Known competition work in the XYFUSS project history. Official "
-                    "challenge URL, deadline, full requirements, and submission "
-                    "evidence still need to be added and verified by the owner."
-                ),
-            )
+        # Seed known challenge workspaces individually so later additions do not
+        # suppress missing records. Existing owner statuses are preserved.
+        known_challenges = [
+            {
+                "title": "Open Agentic Web Hackathon",
+                "organiser": "Cognizant",
+                "source_url": "https://cognizant-agenticweb.devpost.com/",
+                "deadline": "2027-01-11T18:00:00+02:00",
+                "summary": "Build and submit a publicly accessible, conforming open-agentic website with network JSON, browser runtime, interactive interface, public HTTPS deployment, judge access, a project description, screenshots and a personally narrated YouTube demo under two minutes.",
+                "requirements": [
+                    "Public HTTPS website available free of charge and without restriction through judging",
+                    "Public conforming agent-network JSON and browser runtime",
+                    "Working user/agent interaction interface",
+                    "Official full browser conformance and partner/CORS checks",
+                    "Project description, public YouTube demo under two minutes, and screenshots"
+                ],
+                "deliverables": ["Public website URL", "Public network JSON", "Browser runtime", "Project description", "YouTube demo under two minutes", "Website screenshots"]
+            },
+            {
+                "title": "Kaggle — PetFinder.my: AI Fur Good",
+                "organiser": "PetFinder.my / Kaggle",
+                "source_url": "https://www.kaggle.com/competitions/petfinder-ai-fur-good",
+                "deadline": "2027-02-28T23:59:00Z",
+                "summary": "Build a working digital fundraising system for animal shelters and rescuers with meaningful data science or machine learning, a reproducible public Kaggle notebook, live project link, write-up, demo and realistic operating-cost evidence.",
+                "requirements": [
+                    "Working digital fundraising product testable on fresh inputs",
+                    "Public Kaggle notebook runs end to end and contains the model/data analysis",
+                    "Use permitted datasets; never scrape the live PetFinder website or app",
+                    "Digital fundraising only; no physical merchandise, warehousing or delivery logistics",
+                    "Validate model with baselines and error analysis; estimate hosting and inference cost per 1000 users"
+                ],
+                "deliverables": ["Live product link", "Public Kaggle notebook", "Kaggle write-up up to 1500 words", "Cover image and screenshots", "YouTube walkthrough up to three minutes", "Hosting/inference cost estimate"]
+            },
+            {
+                "title": "Novartis — Breast Cancer Progression Prediction",
+                "organiser": "Novartis / Kaggle",
+                "source_url": "https://www.kaggle.com/competitions/novartis-breastcancer",
+                "deadline": "2027-03-18T23:59:00Z",
+                "summary": "Develop a reproducible clinical-data model to rank relative risk of earlier breast-cancer progression using permitted early treatment records. This is a competition prediction task, not a clinical decision tool.",
+                "requirements": [
+                    "Accept official Kaggle competition rules before the entry deadline",
+                    "Read official data dictionary, evaluation metric and submission format before modelling",
+                    "Use leakage-aware validation and reproducible notebook code",
+                    "Respect the competition's code execution/runtime and internet restrictions",
+                    "Report metric, subgroup performance, uncertainty and limitations; do not present predictions as medical advice"
+                ],
+                "deliverables": ["Reproducible Kaggle notebook", "Validated model and error analysis", "Competition-format submission file", "Evidence of successful Kaggle submission"]
+            }
+        ]
+        existing_challenges = {
+            item.get("title", "").strip().casefold(): item
+            for item in self.challenge_registry.list()
+        }
+        for challenge in known_challenges:
+            existing = existing_challenges.get(challenge["title"].casefold())
+            if existing is None:
+                self.challenge_registry.create(
+                    challenge["title"],
+                    organiser=challenge["organiser"],
+                    source_url=challenge["source_url"],
+                    deadline=challenge["deadline"],
+                    status="joined",
+                    summary=challenge["summary"],
+                )
+                created = self.challenge_registry.list()
+                existing = next(
+                    item for item in created
+                    if item["title"].casefold() == challenge["title"].casefold()
+                )
+            # Fill missing metadata without overwriting owner progress or evidence.
+            changes = {}
+            for field in ("organiser", "source_url", "deadline", "summary"):
+                if not existing.get(field):
+                    changes[field] = challenge[field]
+            for field in ("requirements", "deliverables"):
+                if not existing.get(field):
+                    changes[field] = challenge[field]
+            if changes:
+                self.challenge_registry.update(existing["challenge_id"], **changes)
+
 
         # -------------------------------------------------
         # EVENT HISTORY
