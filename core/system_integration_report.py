@@ -50,6 +50,7 @@ class SystemIntegrationReport:
             "agent_coordinator": coordinator is not None,
             "event_bus": event_bus is not None,
             "challenge_registry": "challenge_registry" in services,
+            "opportunity_delivery_intelligence": "opportunity_delivery_intelligence" in services,
             "audit_log": "audit_log" in services,
         }
         required = (
@@ -81,6 +82,7 @@ class SystemIntegrationReport:
                 "central_intelligence", "conversation_gateway",
             ),
             "opportunity_and_delivery": (
+                "opportunity_delivery_intelligence", "challenge_registry", "evidence_engine",
                 "work_hunter", "work_opportunity_discovery_coordinator",
                 "work_lifecycle_coordinator", "work_execution_coordinator",
                 "work_delivery_verifier", "approval_service",
