@@ -59,6 +59,9 @@ class ShopifyCommerceChannel:
             "api_version": self.api_version,
             "write_operations_enabled": False,
             "required_scopes": ["read_products", "read_orders"],
+            "protected_customer_data_required": True,
+            "protected_customer_data_level": 1,
+            "order_history_window_days": 60,
         }
 
     def _graphql(self, query, variables=None):

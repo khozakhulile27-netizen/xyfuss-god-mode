@@ -25,12 +25,19 @@ Required scopes:
 - `read_products`
 - `read_orders`
 
-Do not grant write scopes for this first stage. Shopify may impose additional
-requirements for order access; request only the scopes the store owner approves.
+Do not grant write scopes for this first stage. `read_orders` provides access to orders from the last 60 days by default; this first stage does not request `read_all_orders` or older order history.
+
+**Protected customer data requirement:** Shopify classifies orders as protected customer data. Even though this connector does not request customer names, email addresses, phone numbers, or postal addresses, the `Order` object still requires Level 1 protected customer data access in addition to the `read_orders` scope. Configure this in the app in Shopify Dev Dashboard under **Settings → Access requests → Protected customer data access**. Level 2 access for direct identifiers is not needed by the current query and must not be requested. Do not treat the absence of customer fields in the GraphQL query as an exemption from Level 1 access.
+
+The connector's status reports this requirement as `protected_customer_data_required=true`, `protected_customer_data_level=1`, and `order_history_window_days=60`.
+
+As of December 26, 2026, Shopify lists API version `2026-10` as the latest stable release. Recheck the quarterly release schedule before upgrading the default version.
 
 Use Shopify's official setup documentation:
 https://shopify.dev/docs/apps/build/authentication-authorization/legacy/admin-custom-apps
 https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens
+https://shopify.dev/docs/apps/launch/protected-customer-data
+https://shopify.dev/docs/api/usage/access-scopes
 
 ## Configure Xyfuss
 
