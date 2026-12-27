@@ -99,6 +99,7 @@ class FakeJobOpportunityBridge:
             "status": "ready",
             "external_actions_enabled": False,
             "vacancy_verification_claimed": False,
+            "no_matric_assessment_integrated": False,
         }
 
 
@@ -108,6 +109,8 @@ class FakeNoMatricEngine:
             "version": "1.0",
             "status": "ready",
             "purpose": "fair_opportunity_assessment",
+            "mode": "standalone_assessment",
+            "work_hunter_integration_enabled": False,
             "external_actions_enabled": False,
         }
 
@@ -150,6 +153,8 @@ def test_employment_requests_route_to_private_aggregate_status_only():
     assert employment["job_seeker_registry"]["active_consent_count"] == 1
     assert employment["job_opportunity_bridge"]["vacancy_verification_claimed"] is False
     assert employment["no_matric_opportunity_engine"]["purpose"] == "fair_opportunity_assessment"
+    assert employment["no_matric_opportunity_engine"]["work_hunter_integration_enabled"] is False
+    assert employment["job_opportunity_bridge"]["no_matric_assessment_integrated"] is False
     assert "email" not in str(result).lower()
 
 
