@@ -113,6 +113,9 @@ from core.data_job_orchestrator import DataJobOrchestrator
 from core.web_data_extraction_executor import WebDataExtractionExecutor
 from core.project_understanding import ProjectUnderstandingEngine
 from core.repository_intelligence import RepositoryIntelligence
+from core.client_discovery_service import ClientDiscoveryService
+from core.github_repository_reader import GitHubRepositoryReader
+from core.remote_repository_analyzer import RemoteRepositoryAnalyzer
 from core.evolution_architect import EvolutionArchitect
 from core.evolution_build_coordinator import EvolutionBuildCoordinator
 from core.openai_coding_proposal_provider import OpenAICompatibleCodingProposalProvider
@@ -1131,6 +1134,28 @@ class XyfussKernel:
         self.registry.register(
             "repository_intelligence",
             self.repository_intelligence
+        )
+
+        # Public service discovery and bounded, read-only remote repository analysis.
+        self.client_discovery_service = ClientDiscoveryService(
+            work_service_registry=self.work_service_registry,
+            capability_registry=self.capability_registry,
+        )
+        self.registry.register(
+            "client_discovery_service", self.client_discovery_service
+        )
+
+        self.github_repository_reader = GitHubRepositoryReader()
+        self.registry.register(
+            "github_repository_reader", self.github_repository_reader
+        )
+
+        self.remote_repository_analyzer = RemoteRepositoryAnalyzer(
+            repository_reader=self.github_repository_reader,
+            repository_intelligence=self.repository_intelligence,
+        )
+        self.registry.register(
+            "remote_repository_analyzer", self.remote_repository_analyzer
         )
 
         # -------------------------------------------------
