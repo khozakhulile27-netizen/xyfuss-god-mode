@@ -24,7 +24,7 @@ The target platform is modular and domain-extensible. It must not claim global c
 
 The inspected architecture branch contains these relevant foundations. Reuse them through explicit interfaces; do not create parallel replacements without a demonstrated gap.
 
-- `core/kernel.py`: composition root; currently constructs the agent catalogue/coordinator and registers Talent and Education handlers.
+- `core/kernel.py`: composition root; constructs the agent catalogue/coordinator, creates specialist instances, registers all 16 handlers, and connects Central Intelligence, the intent planner, service router, and conversation gateway.
 - `core/agent_catalog.py` and `core/agent_coordinator.py`: specialist identities and message dispatch infrastructure.
 - `core/agent_message.py` and `core/agent_response.py`: versioned message and response validation.
 - `core/intelligence_orchestrator.py`: problem investigation/solving coordination across problem, repository, solution memory, execution, repair and evidence components.
@@ -35,7 +35,7 @@ The inspected architecture branch contains these relevant foundations. Reuse the
 - `core/guardian.py`: ownership, audit, integrity and authentication-related authorization boundary.
 - Existing evidence, opportunity, memory, knowledge, service registry, task manager, approval, delivery and payment components should be mapped before adding new implementations.
 
-The shared specialist manifest contains 16 specialist identities, but the inspected kernel currently activates only Talent and Education handlers. A catalogue entry is not proof that an agent is implemented or operational.
+The shared specialist manifest defines 16 Python specialist identities: 15 browser-facing handlers and one Python-only World Information specialist. The current kernel registers all 16 handler IDs, as asserted by `tests/test_kernel_startup_smoke.py`. Registration proves dispatch availability, not production-grade domain depth, independent browsing, or permission for external execution.
 
 ## 4. Central Intelligence v1 responsibilities
 
@@ -179,7 +179,7 @@ Add API boundaries, tenant isolation, authentication/authorization, rate limits,
 
 ## 10. Non-goals and honest claims
 
-This blueprint does not assert that all 16 specialists, global search, the World Model, advanced memory, autonomous work execution, production security or large-scale infrastructure are already complete.
+All 16 specialist handler IDs are registered in the current kernel. This blueprint does not assert that every handler has production-grade domain coverage, independent source research, or external execution capability; global search, the World Model, advanced memory, autonomous work execution, production security and large-scale infrastructure also require separate evidence.
 
 The hackathon Open Agentic Web application remains a bounded opportunity-review demonstration. It must not be presented as the entire God Mode platform.
 

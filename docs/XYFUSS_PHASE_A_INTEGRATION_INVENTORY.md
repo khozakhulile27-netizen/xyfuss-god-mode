@@ -22,11 +22,25 @@
 
 ## 2. Active specialist status
 
-The kernel currently registers handlers for:
-- `talent`
+The current kernel registers all 16 specialist handlers:
 - `education`
+- `cash`
+- `health`
+- `politics_civic`
+- `guidance`
+- `talent`
+- `safety`
+- `research_evidence`
+- `coding_engineering`
+- `execution_delivery`
+- `marketing`
+- `customer_support`
+- `payment_revenue`
+- `memory_learning`
+- `opportunity_verification`
+- `world_information`
 
-The remaining catalogue entries are not active merely because they exist in `core/agent_catalog.py`. In particular, the Opportunity Discovery demo must not route to `opportunity_verification` or `research_evidence` until real handlers are implemented and registered. The first implementation should introduce one explicitly scoped opportunity-discovery specialist handler, or deliberately reuse an existing tested discovery service behind a new handler; it must not present a catalogue placeholder as an operational agent.
+This registration is verified by `tests/test_kernel_startup_smoke.py`. It establishes that each identity can be dispatched to a handler; it does not prove production-grade capability, independent browsing, or permission for external side effects. The next integration work is to verify that `opportunity_verification` and `research_evidence` actually use the shared EvidenceEngine, EvidenceEvaluator, source provenance, and discovery services, with tests proving the real service path rather than only handler presence. Browser specialist handlers remain bounded, read-only plan generators.
 
 ## 3. Recommended first request path
 
