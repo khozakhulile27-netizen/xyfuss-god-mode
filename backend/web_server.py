@@ -840,24 +840,24 @@ footer {
 </nav>
 
 <section class="hero">
-    <h1>AI that helps you get things done.</h1>
+    <h1>One central intelligence. Two operating modes.</h1>
     <p>
-        Xyfuss investigates, plans, executes, verifies and tracks
-        legitimate work through controlled AI workflows.
+        Public Client Assistance helps people explore services and ask for support.
+        Private Owner Development lets the owner inspect, improve and manage XYFUSS
+        through authenticated, evidence-led controls.
     </p>
 
     <div class="buttons">
         <button class="primary" onclick="showAssistant()">Get Started</button>
         <a class="button secondary" href="/challenge-console/">Challenge XYFUSS</a>
-        <button class="secondary" onclick="showLogin()">Operator Login</button>
-        <a class="button secondary" href="/capabilities">Capabilities</a>
+        <button class="secondary" onclick="showLogin()">Owner Development Login</button>
     </div>
 </section>
 
 <section id="assistant" class="panel">
-    <h2>How can Xyfuss help?</h2>
+    <h2>Client Assistance · Public Mode</h2>
     <p class="small">
-        Choose what you want Xyfuss to help with.
+        Ask for help without an owner password. Public requests cannot access private owner controls.
     </p>
 
     <select id="requestType" onchange="toggleCustomerDetails()">
@@ -902,9 +902,9 @@ footer {
 </section>
 
 <section id="login" class="panel login">
-    <h2>Operator Login</h2>
+    <h2>Owner Development · Private Control</h2>
     <p class="small">
-        Protected Xyfuss operations require authentication.
+        Sign in to inspect repositories, prepare and approve code changes, and manage protected XYFUSS operations.
     </p>
 
     <input id="username" type="text" placeholder="Username" autocomplete="username">
@@ -919,8 +919,8 @@ footer {
 </section>
 
 <section id="dashboard" class="panel dashboard">
-    <h2><span class="brand-mark" aria-hidden="true">X</span> XYFUSS Command Dashboard</h2>
-    <p class="small">Authenticated operator view. Your control centre for XYFUSS intelligence and verified work.</p>
+    <h2><span class="brand-mark" aria-hidden="true">X</span> XYFUSS Owner Dashboard</h2>
+    <p class="small">Private Owner Development Mode. Repository changes, funding records, challenges and system controls remain behind your authenticated session.</p>
 
     <div class="dashboard-nav" aria-label="Dashboard screens">
         <button class="secondary" aria-current="page" data-view="overview" onclick="setDashboardView('overview')">Overview</button>
