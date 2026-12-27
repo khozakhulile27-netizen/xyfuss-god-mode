@@ -22,6 +22,7 @@ class FakeServiceRegistry:
     services = {
         "challenge_registry": object(),
         "audit_log": object(),
+        "conversation_gateway": object(),
     }
 
 
@@ -41,6 +42,7 @@ class SystemIntegrationReportTests(unittest.TestCase):
         self.assertEqual(report["agents"]["registered"], 2)
         self.assertEqual(report["agents"]["handlers_active"], 1)
         self.assertEqual(report["agents"]["awaiting_handler"], ["beta"])
+        self.assertTrue(report["components"]["conversation_gateway"])
         self.assertTrue(report["communication"]["central_dispatch_available"])
         self.assertTrue(report["communication"]["event_bus_available"])
         self.assertTrue(report["owner_approval_required_for_external_actions"])
