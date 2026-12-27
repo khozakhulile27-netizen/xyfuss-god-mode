@@ -350,12 +350,29 @@ class AutonomousWorkOrchestrator:
 
         return None
 
+    def update_mission(self, mission_id, **updates):
+        """Persist a small allow-listed set of execution outcome fields."""
+        mission = self.get_mission(mission_id)
+        if mission is None:
+            raise ValueError("Mission not found.")
+        allowed = {"last_error", "blocker", "evidence"}
+        unknown = set(updates) - allowed
+        if unknown:
+            raise ValueError("Unsupported mission update fields: " + ", ".join(sorted(unknown)))
+        for key, value in updates.items():
+            mission[key] = value
+        mission["updated_at"] = self._now()
+        self.validate_mission(mission)
+        self.save()
+        return mission
+
     def transition(
         self,
         mission_id,
         new_state,
         current_step=None,
         next_action=None,
+        evidence=None,
     ):
         mission = self.get_mission(mission_id)
 
@@ -386,6 +403,9 @@ class AutonomousWorkOrchestrator:
             mission["next_action"] = str(
                 next_action
             ).strip()
+
+        if evidence is not None:
+            mission["evidence"] = evidence
 
         mission["updated_at"] = self._now()
 

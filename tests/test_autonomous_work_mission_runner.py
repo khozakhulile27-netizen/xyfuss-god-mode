@@ -863,8 +863,12 @@ class _FakeWorkLifecycleCoordinator:
             }
         )
         return {
-            "status": "delivered",
+            "status": "verified_ready_for_delivery",
             "opportunity_id": opportunity_id,
+            "verification": {
+                "verified": True,
+                "deliverables": {"test_output": "test-only-output.txt"},
+            },
         }
 
 
@@ -983,15 +987,27 @@ class TestAuthorizedMissionExecution(unittest.TestCase):
             next_action="execute mission",
         )
 
+        approval = self.approval_service.create_request(
+            action="execute_work",
+            scope=f"Execute opportunity {opportunity['opportunity_id']}",
+            reason="Test-only execution approval.",
+            opportunity_id=opportunity["opportunity_id"],
+            metadata={
+                "mission_id": mission["mission_id"],
+                "inputs": {"input_path": "accepted.csv"},
+            },
+        )
+        self.approval_service.respond(approval["token"], "accept")
+
         result = self.runner.execute_authorized_mission(
             mission["mission_id"],
             inputs={"input_path": "accepted.csv"},
-            approval_id="fake-execution-approval-001",
+            approval_id=approval["approval_id"],
         )
 
         self.assertEqual(
             result["status"],
-            "delivered",
+            "verified_ready_for_delivery",
         )
         self.assertEqual(
             result["opportunity_id"],
@@ -1003,7 +1019,7 @@ class TestAuthorizedMissionExecution(unittest.TestCase):
                 {
                     "action": "execute_approved",
                     "opportunity_id": opportunity["opportunity_id"],
-                    "approval_id": "fake-execution-approval-001",
+                    "approval_id": approval["approval_id"],
                     "inputs": {
                         "input_path": "accepted.csv",
                     },
@@ -1017,7 +1033,7 @@ class TestAuthorizedMissionExecution(unittest.TestCase):
         )
         self.assertEqual(
             stored_mission["state"],
-            "AUTHORIZED",
+            "DELIVERED",
         )
 
     def _create_authorized_mission(self, accepted):
