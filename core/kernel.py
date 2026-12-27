@@ -114,6 +114,7 @@ from core.agent_coordinator import AgentCoordinator
 from core.talent_agent import TalentAgent
 from core.education_agent import EducationAgent
 from core.central_intelligence import CentralIntelligence
+from core.conversation_gateway import KernelConversationGateway
 from core.research_evidence_agent import ResearchEvidenceAgent
 from core.world_information_agent import WorldInformationAgent
 from core.specialist_agents import (
@@ -1991,6 +1992,12 @@ class XyfussKernel:
             "Submit one client request to Central Intelligence for a full specialist consultation",
         )
 
+        self.command_center.register(
+            "talk",
+            self.talk_to_xyfuss,
+            "Talk naturally with XYFUSS through the kernel and specialist agents",
+        )
+
         # -------------------------------------------------
         # SPECIALIST AGENTS / CENTRAL INTELLIGENCE DISPATCH
         # -------------------------------------------------
@@ -2054,6 +2061,15 @@ class XyfussKernel:
             audit_log=self.audit_log,
         )
         self.registry.register("central_intelligence", self.central_intelligence)
+
+        # One human-facing conversation entry point into the existing kernel.
+        self.conversation_gateway = KernelConversationGateway(
+            central_intelligence=self.central_intelligence,
+            service_registry=self.registry,
+            event_bus=self.event_bus,
+            capability_registry=self.capability_registry,
+        )
+        self.registry.register("conversation_gateway", self.conversation_gateway)
 
         self.system_integration_report = SystemIntegrationReport(self)
         self.registry.register("system_integration_report", self.system_integration_report)
@@ -3773,6 +3789,28 @@ class XyfussKernel:
         print("\n===== CENTRAL INTELLIGENCE LIMITATIONS =====")
         for limitation in report["limitations"]:
             print(f"- {limitation}")
+
+    def talk_to_xyfuss(self):
+        """Receive one natural-language message and return the kernel-wide report."""
+        message = input("\nTalk to XYFUSS: ").strip()
+        if not message:
+            print("\nPlease enter a message so XYFUSS can understand what you need.")
+            return
+        try:
+            result = self.conversation_gateway.respond(message)
+        except Exception as error:
+            print(f"\nXYFUSS could not complete the conversation: {error}")
+            return
+        print("\n===== XYFUSS RESPONSE =====")
+        print(result["answer"])
+        print(
+            f"\nSpecialists consulted: {result['specialists_consulted']} "
+            f"| Active handlers: {result['specialists_with_handlers']}"
+        )
+        if result["limitations"]:
+            print("\nSystem limitations:")
+            for limitation in result["limitations"]:
+                print(f"- {limitation}")
 
     def show_specialists(self):
         """List the canonical specialist identities and current handler status."""
