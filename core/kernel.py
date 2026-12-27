@@ -115,6 +115,7 @@ from core.talent_agent import TalentAgent
 from core.education_agent import EducationAgent
 from core.central_intelligence import CentralIntelligence
 from core.conversation_gateway import KernelConversationGateway
+from core.kernel_service_router import KernelServiceRouter
 from core.research_evidence_agent import ResearchEvidenceAgent
 from core.world_information_agent import WorldInformationAgent
 from core.specialist_agents import (
@@ -2062,12 +2063,17 @@ class XyfussKernel:
         )
         self.registry.register("central_intelligence", self.central_intelligence)
 
+        # Read-only request router connects natural-language intent to existing services.
+        self.kernel_service_router = KernelServiceRouter(self.registry)
+        self.registry.register("kernel_service_router", self.kernel_service_router)
+
         # One human-facing conversation entry point into the existing kernel.
         self.conversation_gateway = KernelConversationGateway(
             central_intelligence=self.central_intelligence,
             service_registry=self.registry,
             event_bus=self.event_bus,
             capability_registry=self.capability_registry,
+            service_router=self.kernel_service_router,
         )
         self.registry.register("conversation_gateway", self.conversation_gateway)
 
