@@ -136,6 +136,8 @@ from core.agent_coordinator import AgentCoordinator
 from core.talent_agent import TalentAgent
 from core.education_agent import EducationAgent
 from core.central_intelligence import CentralIntelligence
+from core.central_agent_mode import CentralAgentModeController
+from core.change_proposal_manager import ChangeProposalManager
 from core.conversation_gateway import KernelConversationGateway
 from core.conversation_intent_planner import ConversationIntentPlanner
 from core.kernel_service_router import KernelServiceRouter
@@ -2416,7 +2418,6 @@ class XyfussKernel:
 
         # One central intelligence, with strict separation between public
         # client assistance and authenticated private owner development.
-        from core.central_agent_mode import CentralAgentModeController
         self.central_agent_mode = CentralAgentModeController(
             central_intelligence=self.central_intelligence,
             audit_log=self.audit_log,
@@ -2425,7 +2426,6 @@ class XyfussKernel:
 
         # Proposals are prepared without source writes and only applied after
         # explicit owner approval bound to the current repository and file hashes.
-        from core.change_proposal_manager import ChangeProposalManager
         self.change_proposal_manager = ChangeProposalManager(
             repository_root=Path(__file__).resolve().parents[1],
             audit_log=self.audit_log,
