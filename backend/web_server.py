@@ -1038,6 +1038,23 @@ footer {
                 self.send_json({"error": "Collaboration failed", "detail": str(exc)}, 500)
             return
 
+        if self.path.startswith("/api/odi/challenges/") and self.path.endswith("/readiness"):
+            if not self._authenticate_http_session():
+                return
+            challenge_id = self.path[len("/api/odi/challenges/"):-len("/readiness")].strip("/")
+            if not challenge_id or "/" in challenge_id:
+                self.send_json({"error": "A valid challenge ID is required"}, 400)
+                return
+            service = WEB_KERNEL.get_service("opportunity_delivery_intelligence")
+            if service is None:
+                self.send_json({"error": "ODI service unavailable"}, 503)
+                return
+            try:
+                self.send_json(service.readiness_report(challenge_id))
+            except KeyError:
+                self.send_json({"error": "Challenge not found"}, 404)
+            return
+
         if self.path == "/api/challenges":
             if not self._authenticate_http_session():
                 return
