@@ -35,6 +35,8 @@ class FakeCentralIntelligence:
                 for index, agent_id in enumerate(agent_ids, start=1)
             ],
             "reports": reports,
+            "evidence_review": {"items_reviewed": 2, "evidence": [], "verified": False, "status": "source_check_required"},
+            "conflict_review": {"conflict_count": 0, "conflicts": []},
             "limitations": ["Sequential in-process collaboration only."],
         }
 
