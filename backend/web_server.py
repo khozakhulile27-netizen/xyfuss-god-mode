@@ -211,6 +211,11 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
             }, 503)
             return
 
+        session_id = self.headers.get("X-Xyfuss-Session")
+        if not authentication.authenticate_session(session_id):
+            self.send_json({"error": "Authentication required"}, 401)
+            return
+
         authentication.logout()
 
         self.send_json({
