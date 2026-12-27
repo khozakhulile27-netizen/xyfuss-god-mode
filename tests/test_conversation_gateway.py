@@ -186,3 +186,5 @@ def test_gateway_passes_planned_specialists_to_central_intelligence():
     assert result["routing_plan"]["selected_agent_ids"] == ["guidance"]
     assert intelligence.calls[0][3] == ["guidance"]
     assert result["specialists_consulted"] == 2
+    assert "Specialists selected for this request:" in result["answer"]
+    assert "Guidance Agent" in result["answer"]
