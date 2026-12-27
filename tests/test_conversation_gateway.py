@@ -250,6 +250,9 @@ def test_gateway_uses_central_intelligence_collaboration_for_multiple_specialist
     assert result["status"] == "completed"
     assert result["collaboration"]["execution_mode"] == "sequential_mediated_agent_handoffs"
     assert len(result["collaboration"]["handoff_trace"]) == 2
+    assert result["collaboration"]["evidence_review"]["verified"] is False
+    assert result["collaboration"]["evidence_review"]["items_reviewed"] == 2
+    assert result["collaboration"]["conflict_review"]["conflict_count"] == 0
     assert "collaborated in sequence" in result["answer"]
     assert "Guidance Agent" in result["answer"]
     assert "Health Agent" in result["answer"]
