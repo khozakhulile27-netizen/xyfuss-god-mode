@@ -381,35 +381,9 @@ function setDashboardView(view) {
     }
 }
 
-async function loadFunding() {
+function loadFunding() {
     const status = document.getElementById("fundingStatus");
-    if (!sessionId) {
-        status.textContent = "Sign in to inspect private funding records.";
-        showLogin();
-        return;
-    }
-    status.textContent = "Refreshing owner funding totals…";
-    try {
-        const response = await fetch("/api/dashboard", {
-            headers: {"X-Xyfuss-Session": sessionId}
-        });
-        const data = await response.json();
-        if (response.status === 401) {
-            sessionStorage.removeItem("xyfuss_session");
-            sessionId = null;
-            showLogin();
-            return;
-        }
-        if (!response.ok) {
-            status.textContent = data.error || "Funding totals are unavailable.";
-            return;
-        }
-        document.getElementById("fundingOpportunityTotal").textContent =
-            data.opportunities?.total ?? "—";
-        status.textContent = "Funding workspace loaded. Verify each call and keep private application evidence in the owner workspace.";
-    } catch (error) {
-        status.textContent = "Unable to load funding totals.";
-    }
+    status.textContent = "Three funding pathways are tracked: the existing TIA application, TIA–TuksNovation and DELTAS Africa. Eligibility and application progress must be verified individually; no award or approval is assumed.";
 }
 
 async function loadChallenges() {
