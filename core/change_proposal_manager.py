@@ -250,7 +250,11 @@ class ChangeProposalManager:
             record["status"] = "approved"
             record["approved_by"] = owner_identity[:160]
             record["approved_at"] = datetime.now(timezone.utc).isoformat()
-            record["approval_hash"] = self._sha(record["proposal_hash"] + "|" + owner_identity)
+            # Preserve the pre-approval digest as the approval subject. The
+            # lifecycle digest changes after approval, so it cannot itself be
+            # the stable input to the approval binding.
+            record["approved_content_hash"] = record["proposal_hash"]
+            record["approval_hash"] = self._sha(record["approved_content_hash"] + "|" + owner_identity)
             # Bind the approval identity and state into the hash returned to the owner.
             record["proposal_hash"] = self._proposal_digest(record)
             self._persist(proposal_id, record)
@@ -269,7 +273,13 @@ class ChangeProposalManager:
             actual_commit = self.current_commit_reader()
             if record.get("base_commit") != current_commit or actual_commit != current_commit:
                 raise ChangeProposalError("Repository base commit changed or could not be verified; prepare a fresh proposal.")
-            if record.get("approved_by") != owner_identity or record.get("approval_hash") != self._sha(record["proposal_hash"] + "|" + owner_identity):
+            if (
+                record.get("approved_by") != owner_identity
+                or record.get("approved_content_hash") != record.get("approved_content_hash")
+                or record.get("approval_hash") != self._sha(
+                    str(record.get("approved_content_hash") or "") + "|" + owner_identity
+                )
+            ):
                 raise ChangeProposalError("Approval identity does not match the authenticated owner.")
             targets, backups, file_modes = [], {}, {}
             for item in record["changes"]:
