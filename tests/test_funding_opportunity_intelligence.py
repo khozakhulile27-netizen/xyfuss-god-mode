@@ -30,12 +30,95 @@ def eligible_call():
 
 
 def test_complete_strong_fit_is_shortlisted(intelligence, eligible_call):
-    result = intelligence.assess(eligible_call, as_of="2026-12-19")
+    result = intelligence.assess(
+        eligible_call,
+        applicant_profile={
+            "country": "South Africa",
+            "applicant_type": "company",
+            "stage": "prototype",
+            "sectors": ["artificial intelligence", "software", "digital technology"],
+        },
+        as_of="2026-12-19",
+    )
 
     assert result["status"] == "shortlist"
     assert result["score"] == 100
     assert result["eligibility"]["status"] == "eligible"
     assert result["source_assessment"]["verified_official_source"] is True
+
+
+def test_missing_applicant_profile_facts_remain_unknown(intelligence, eligible_call):
+    result = intelligence.assess(eligible_call, as_of="2026-12-19")
+
+    assert result["status"] == "review"
+    assert result["eligibility"]["status"] == "unknown"
+    assert "applicant_country" in result["unknowns"]
+    assert "applicant_type" in result["unknowns"]
+    assert "applicant_type_not_eligible" not in result["blocking_reasons"]
+
+
+def test_partial_applicant_profile_does_not_invent_legal_entity_type(
+    intelligence, eligible_call
+):
+    result = intelligence.assess(
+        eligible_call,
+        applicant_profile={"country": "South Africa"},
+        as_of="2026-12-19",
+    )
+
+    assert result["status"] == "review"
+    assert result["eligibility"]["status"] == "unknown"
+    assert "applicant_type" in result["unknowns"]
+    assert "applicant_type_not_eligible" not in result["blocking_reasons"]
+
+
+def test_explicit_unknown_profile_values_are_not_treated_as_mismatches(
+    intelligence, eligible_call
+):
+    result = intelligence.assess(
+        eligible_call,
+        applicant_profile={
+            "country": "unknown",
+            "applicant_type": "not provided",
+        },
+        as_of="2026-12-19",
+    )
+
+    assert result["eligibility"]["status"] == "unknown"
+    assert "applicant_country" in result["unknowns"]
+    assert "applicant_type" in result["unknowns"]
+
+
+def test_unknown_profile_does_not_receive_default_stage_or_geography_score(
+    intelligence,
+):
+    result = intelligence.assess(
+        {
+            "title": "Technology support call",
+            "url": "https://funder.example.org/call",
+            "eligible_countries": ["South Africa"],
+            "eligible_applicant_types": ["company"],
+        },
+        as_of="2026-12-19",
+    )
+
+    assert result["status"] == "review"
+    assert result["score_components"]["geographic_fit"] == 0
+    assert result["score_components"]["stage_fit"] == 0
+
+
+def test_global_call_does_not_require_country_but_still_checks_applicant_type(
+    intelligence, eligible_call
+):
+    eligible_call["eligible_countries"] = ["Global"]
+    result = intelligence.assess(
+        eligible_call,
+        applicant_profile={"applicant_type": "company"},
+        as_of="2026-12-19",
+    )
+
+    assert result["eligibility"]["status"] == "eligible"
+    assert "applicant_country" not in result["unknowns"]
 
 
 def test_unknown_eligibility_never_becomes_eligible(intelligence, eligible_call):
@@ -111,6 +194,12 @@ def test_rank_orders_shortlist_before_review_and_hold(
 
     ranked = intelligence.rank(
         [expired_call, review_call, eligible_call],
+        applicant_profile={
+            "country": "South Africa",
+            "applicant_type": "company",
+            "stage": "prototype",
+            "sectors": ["artificial intelligence", "software", "digital technology"],
+        },
         as_of="2026-12-19",
     )
 
@@ -139,7 +228,14 @@ def test_global_call_accepts_country_without_false_exclusion(
     eligible_call["eligible_countries"] = ["Global"]
     eligible_call["geographic_scope"] = "Worldwide"
 
-    result = intelligence.assess(eligible_call, as_of="2026-12-19")
+    result = intelligence.assess(
+        eligible_call,
+        applicant_profile={
+            "applicant_type": "company",
+            "sectors": ["artificial intelligence", "digital technology"],
+        },
+        as_of="2026-12-19",
+    )
 
     assert result["eligibility"]["status"] == "eligible"
     assert result["status"] == "shortlist"
