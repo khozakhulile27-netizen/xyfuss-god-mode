@@ -76,7 +76,7 @@ class ChangeProposalManagerTests(unittest.TestCase):
         record = json.loads(path.read_text(encoding="utf-8"))
         record["changes"][0]["new_content"] = "VALUE = 999\n"
         path.write_text(json.dumps(record), encoding="utf-8")
-        with self.assertRaisesRegex(ChangeProposalError, "approved hash"):
+        with self.assertRaisesRegex(ChangeProposalError, "content hash"):
             self.manager.approve(proposal["proposal_id"], proposal["proposal_hash"], "owner")
         self.assertEqual("VALUE = 1\n", (self.root / "core/sample.py").read_text())
 
@@ -87,7 +87,7 @@ class ChangeProposalManagerTests(unittest.TestCase):
         record = json.loads(path.read_text(encoding="utf-8"))
         record["changes"][0]["new_content"] = "VALUE = 999\n"
         path.write_text(json.dumps(record), encoding="utf-8")
-        with self.assertRaisesRegex(ChangeProposalError, "approved hash"):
+        with self.assertRaisesRegex(ChangeProposalError, "content hash"):
             self.manager.apply(proposal["proposal_id"], approved["proposal_hash"], "base-123", "owner")
         self.assertEqual("VALUE = 1\n", (self.root / "core/sample.py").read_text())
 
