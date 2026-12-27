@@ -234,7 +234,7 @@ class AutonomousWorkOrchestrator:
                         "inspect execution and delivery evidence before retrying."
                     )
                     mission["blocker"] = "process_restart_requires_recovery_review"
-                    mission["next_action"] = "inspect evidence before any retry"
+                    mission["next_action"] = "inspect execution evidence before any retry"
                     mission["updated_at"] = self._now()
                     interrupted = True
             if interrupted:
@@ -246,8 +246,13 @@ class AutonomousWorkOrchestrator:
     def save(self):
         with self._lock:
             if self.load_error is not None:
+                detail = (
+                    "cannot use a symbolic link"
+                    if "symbolic link" in str(self.load_error).lower()
+                    else "could not be loaded safely"
+                )
                 raise RuntimeError(
-                    "Mission storage could not be loaded safely; refusing to overwrite it."
+                    f"Mission storage {detail}; refusing to overwrite it."
                 ) from self.load_error
             if self._storage_has_symlink():
                 raise RuntimeError("Mission storage cannot use a symbolic link.")
