@@ -43,6 +43,30 @@ async function sendCustomerRequest() {
         request: input.value.trim()
     };
 
+    if (requestType && requestType.value === "conversation") {
+        result.textContent = "XYFUSS is listening and consulting its connected specialists...";
+        try {
+            const response = await fetch("/api/assistant/chat", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({message: input.value.trim()})
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                result.textContent = data.error || "XYFUSS could not answer right now.";
+                return;
+            }
+            result.textContent = data.answer || "XYFUSS received your message.";
+            result.textContent += "\\n\\nSpecialists consulted: " +
+                (data.specialists_consulted ?? 0) +
+                " · Active handlers: " + (data.specialists_with_handlers ?? 0);
+            return;
+        } catch (error) {
+            result.textContent = "Unable to connect to XYFUSS right now.";
+            return;
+        }
+    }
+
     if (requestType && requestType.value === "customer_work") {
         payload.customer_name =
             document.getElementById("customerName").value.trim();
