@@ -219,7 +219,7 @@ class TestOwnerDevelopmentEndpoints(unittest.TestCase):
             session_id,
         )
         self.assertEqual(status, 200)
-        self.assertEqual(applied_body["proposal"]["status"], "applied")
+        self.assertEqual(applied_body["proposal"]["status"], "applied_locally")
         self.assertEqual(self.sample.read_text(encoding="utf-8"), "VALUE = 2\n")
         current_head = subprocess.run(
             ["git", "rev-parse", "HEAD"],
