@@ -64,7 +64,7 @@ class KernelConversationGateway:
             self.event_bus.publish(event_name, payload)
 
     @staticmethod
-    def _human_response(request, report, service_context=None):
+    def _human_response(request, report, service_context=None, routing_plan=None):
         reports = report.get("reports", [])
         usable = [
             item for item in reports
@@ -85,6 +85,20 @@ class KernelConversationGateway:
             "",
             "I sent it through XYFUSS Central Intelligence to the relevant registered specialists selected for this request.",
         ]
+
+        if isinstance(routing_plan, dict):
+            selected = routing_plan.get("selected_specialists", [])
+            if selected:
+                lines.append("")
+                lines.append("Specialists selected for this request:")
+                reasons = routing_plan.get("selection_reasons", {})
+                for specialist in selected:
+                    agent_id = specialist.get("agent_id")
+                    name = specialist.get("name") or agent_id or "Specialist"
+                    why = reasons.get(agent_id, [])
+                    lines.append(
+                        f"- {name}" + (f" (matched: {', '.join(why)})" if why else "")
+                    )
 
         if usable:
             lines.append("")
@@ -160,7 +174,8 @@ class KernelConversationGateway:
     def respond(self, message, context=None, conversation_id=None):
         """Understand a message as a bounded task and return a human-readable report.
 
-        Every registered specialist handler is consulted by Central Intelligence.
+        The intent planner selects a bounded specialist subset for this request.
+        Direct Central Intelligence callers can still request the full catalogue.
         Kernel service and capability names are supplied as routing context only;
         private service data and credentials are never copied into the prompt.
         """
@@ -267,7 +282,7 @@ class KernelConversationGateway:
                 "XYFUSS could not complete the specialist consultation."
             ) from exc
 
-        answer = self._human_response(request, report, service_context)
+        answer = self._human_response(request, report, service_context, routing_plan)
         history = previous_turns + [
             {"role": "user", "content": request},
             {"role": "assistant", "content": answer},
