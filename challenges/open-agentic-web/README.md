@@ -1,9 +1,9 @@
 # Cognizant — Open Agentic Web Challenge
 
-**Official Devpost:** https://cognizant-agenticweb.devpost.com/  
-**Official rules:** https://cognizant-agenticweb.devpost.com/rules  
-**Specification:** https://github.com/cognizant-ai-labs/agentic-web  
-**Submission deadline:** 11 January 2027, 18:00 South Africa time  
+**Official Devpost:** https://cognizant-agenticweb.devpost.com/
+**Official rules:** https://cognizant-agenticweb.devpost.com/rules
+**Specification:** https://github.com/cognizant-ai-labs/agentic-web
+**Submission deadline:** 11 January 2027, 18:00 South Africa time
 **Judging period:** 11–18 January 2027
 
 ## Competition objective
