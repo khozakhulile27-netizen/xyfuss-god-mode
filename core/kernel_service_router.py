@@ -16,6 +16,7 @@ class KernelServiceRouter:
             "work_hunter", "job_seeker_registry", "job_opportunity_bridge",
             "no_matric_opportunity_engine",
         ),
+        "commerce": ("shopify_commerce_channel",),
         "evidence": ("evidence_engine",),
         "projects": ("project_tracker", "project_understanding", "repository_intelligence"),
         "challenges": ("challenge_registry",),
@@ -36,6 +37,7 @@ class KernelServiceRouter:
             "job", "employment", "job seeker", "jobseeker", "no matric",
             "without matric", "matric", "vacancy", "job application",
         ),
+        "commerce": ("commerce", "shopify", "store", "product catalog", "orders"),
         "evidence": ("evidence", "verify", "verification", "proof", "source", "fact", "legitimate"),
         "projects": ("project", "repository", "repo", "code", "architecture", "module", "xyfuss"),
         "challenges": ("challenge", "competition", "hackathon", "submission"),
@@ -101,7 +103,7 @@ class KernelServiceRouter:
                     "work_hunter", "opportunity_intelligence",
                     "funding_opportunity_intelligence", "job_seeker_registry",
                     "job_opportunity_bridge", "no_matric_opportunity_engine",
-                    "evidence_engine", "project_understanding",
+                    "shopify_commerce_channel", "evidence_engine", "project_understanding",
                     "repository_intelligence",
                 }:
                     method = getattr(service, "status", None)
@@ -116,6 +118,15 @@ class KernelServiceRouter:
                     elif service_name == "opportunity_intelligence":
                         results[service_name] = self._status_fields(
                             snapshot, ("available", "total", "by_status")
+                        )
+                    elif service_name == "shopify_commerce_channel":
+                        results[service_name] = self._status_fields(
+                            snapshot, (
+                                "version", "provider", "mode", "configured", "connected",
+                                "api_version", "write_operations_enabled",
+                                "protected_customer_data_required",
+                                "protected_customer_data_level", "order_history_window_days",
+                            )
                         )
                     elif service_name == "funding_opportunity_intelligence":
                         results[service_name] = self._status_fields(
