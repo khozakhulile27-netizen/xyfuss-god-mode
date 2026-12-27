@@ -91,6 +91,22 @@ class OpportunityDeliveryIntelligenceTests(unittest.TestCase):
         self.assertEqual(record["status"], "failed")
         self.assertFalse(record["verified"])
 
+    def test_zero_collected_tests_are_not_accepted_as_validation(self):
+        record = self.odi.record_validation(
+            self.challenge["challenge_id"],
+            "Project tests",
+            {
+                "success": True,
+                "return_code": 0,
+                "timed_out": False,
+                "stdout": "no tests ran",
+                "stderr": "",
+                "command": "python -m unittest",
+            },
+        )
+        self.assertEqual(record["status"], "failed")
+        self.assertFalse(record["verified"])
+
     @patch("core.opportunity_delivery_intelligence.urlopen")
     def test_demo_smoke_test_performs_https_request_and_records_result(self, mocked_urlopen):
         mocked_urlopen.return_value = FakeResponse()
