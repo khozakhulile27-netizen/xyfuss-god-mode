@@ -4,6 +4,7 @@ import json
 import os
 import secrets
 import threading
+import tempfile
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -29,6 +30,8 @@ class ClientIdentityService:
     def _load(self):
         if not os.path.exists(self.file_path):
             return
+        if os.name == "posix":
+            os.chmod(self.file_path, 0o600)
         with open(self.file_path, "r", encoding="utf-8") as handle:
             loaded = json.load(handle)
         required = ("clients", "sessions", "invitations")
@@ -40,12 +43,27 @@ class ClientIdentityService:
         folder = os.path.dirname(self.file_path)
         if folder:
             os.makedirs(folder, exist_ok=True)
-        temporary = self.file_path + ".tmp"
-        with open(temporary, "w", encoding="utf-8") as handle:
+        # Identity records contain password hashes and live session-token hashes.
+        # Restrict both the temporary file and final store to the local owner.
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=folder or ".",
+            prefix=".client-identities-",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            temporary = handle.name
+            os.chmod(temporary, 0o600)
             json.dump(self.data, handle, indent=2)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(temporary, self.file_path)
+        try:
+            os.replace(temporary, self.file_path)
+            os.chmod(self.file_path, 0o600)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
 
     def _audit(self, event, data=None):
         if self.audit_log is not None:
