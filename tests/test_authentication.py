@@ -224,6 +224,7 @@ class TestAuthenticationService(unittest.TestCase):
         session_id = self.authentication.session_id
         self.authentication.session_expires_at = 0
 
+        self.assertFalse(self.authentication.is_authenticated())
         self.assertFalse(self.authentication.authenticate_session(session_id))
         self.assertIsNone(self.authentication.session_id)
         self.assertIsNone(self.authentication.session_identity(session_id))
