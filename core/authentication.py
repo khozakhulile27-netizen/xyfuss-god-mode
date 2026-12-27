@@ -3,6 +3,7 @@ import hmac
 import json
 import os
 import secrets
+import tempfile
 import time
 from datetime import datetime
 
@@ -98,23 +99,23 @@ class AuthenticationService:
         if folder:
             os.makedirs(folder, exist_ok=True)
 
-        temporary_path = self.file_path + ".tmp"
-
-        with open(
-            temporary_path,
-            "w",
-            encoding="utf-8",
-        ) as file:
-            json.dump(
-                self.data,
-                file,
-                indent=4,
-            )
-
-        os.replace(
-            temporary_path,
-            self.file_path,
+        descriptor, temporary_path = tempfile.mkstemp(
+            prefix=".authentication-",
+            dir=folder or ".",
         )
+        try:
+            with os.fdopen(descriptor, "w", encoding="utf-8") as file:
+                json.dump(self.data, file, indent=4)
+                file.flush()
+                os.fsync(file.fileno())
+            if os.name == "posix":
+                os.chmod(temporary_path, 0o600)
+            os.replace(temporary_path, self.file_path)
+            if os.name == "posix":
+                os.chmod(self.file_path, 0o600)
+        finally:
+            if os.path.exists(temporary_path):
+                os.unlink(temporary_path)
 
     # -------------------------------------------------
     # AUDIT
