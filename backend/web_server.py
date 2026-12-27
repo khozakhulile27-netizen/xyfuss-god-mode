@@ -934,7 +934,7 @@ footer {
         <div class="operation-list" aria-label="Funding records">
             <article class="operation-item">
                 <strong>Technology Innovation Agency (TIA) — Existing XYFUSS Statement of Interest</strong>
-                <p class="small">Continue the existing application. The project register records TIA acknowledgement and an awaiting-feedback status; this does not mean approval or an award. Do not create a duplicate application unless TIA instructs you to do so.</p>
+                <p class="small">Continue the existing application. The owner-provided TIA notification confirms that the XYFUSS SOI progressed to the assessment stage and formal feedback is awaited; this does not mean approval or an award. Do not create a duplicate application unless TIA instructs you to do so.</p>
                 <p class="small"><strong>Owner evidence to maintain:</strong> official portal status, TIA correspondence, applicant/entity eligibility, proof of concept, technical and commercial validation, IP position, costed milestones, financial projections and risk mitigations.</p>
                 <p class="small"><strong>Next action:</strong> check the official portal and request confirmation of the current screening/assessment stage, outstanding information and next expected update. Keep application numbers and private documents inside the authenticated owner workspace and official TIA portal.</p>
                 <a href="https://funding.tia.org.za/gateway" target="_blank" rel="noopener noreferrer">TIA Funding Portal</a>
