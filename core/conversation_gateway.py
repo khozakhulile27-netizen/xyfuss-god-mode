@@ -247,16 +247,13 @@ class KernelConversationGateway:
         })
 
         try:
-            report = self.central_intelligence.consult(
-                request,
-                context=task_context,
-                consent_scope="Use this message and non-sensitive kernel component metadata for this response only",
-                selected_agent_ids=(
-                    routing_plan.get("selected_agent_ids")
-                    if isinstance(routing_plan, dict)
-                    else None
-                ),
-            )
+            consult_kwargs = {
+                "context": task_context,
+                "consent_scope": "Use this message and non-sensitive kernel component metadata for this response only",
+            }
+            if isinstance(routing_plan, dict):
+                consult_kwargs["selected_agent_ids"] = routing_plan.get("selected_agent_ids")
+            report = self.central_intelligence.consult(request, **consult_kwargs)
         except Exception as exc:
             self._publish("conversation.failed", {
                 "conversation_id": conversation_id,
