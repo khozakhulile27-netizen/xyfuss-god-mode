@@ -44,6 +44,7 @@ class SystemIntegrationReport:
             "service_registry": registry is not None,
             "central_intelligence": getattr(kernel, "central_intelligence", None) is not None,
             "conversation_gateway": "conversation_gateway" in services,
+            "kernel_service_router": "kernel_service_router" in services,
             "agent_registry": agent_registry is not None,
             "agent_coordinator": coordinator is not None,
             "event_bus": event_bus is not None,
@@ -54,6 +55,7 @@ class SystemIntegrationReport:
             "service_registry",
             "central_intelligence",
             "conversation_gateway",
+            "kernel_service_router",
             "agent_registry",
             "agent_coordinator",
             "event_bus",
@@ -82,7 +84,7 @@ class SystemIntegrationReport:
                 "work_delivery_verifier", "approval_service",
             ),
             "interfaces_and_control": (
-                "command_center", "copilot_bridge", "system_integration_report",
+                "command_center", "copilot_bridge", "kernel_service_router", "system_integration_report",
                 "authentication", "guardian",
             ),
         }
