@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { actionDefinitions } from "../actions-core.js";
 import { runCentralIntelligence, specialistAgentDefinitions } from "../specialist-agents.js";
 
@@ -54,7 +57,7 @@ test("specialists return distinct domain-specific work products", () => {
 });
 
 
-test("each of the 13 specialist handlers produces its own domain-specific deliverable", () => {
+test("each of the 15 specialist handlers produces its own domain-specific deliverable", () => {
   const cases = [
     ["education", "Plan my matric study subjects", "study_pathway"],
     ["cash", "Compare safe ways to earn income", "income_options_comparison"],
@@ -148,4 +151,17 @@ test("the shared manifest declares a structured output schema for every browser 
     for (const key of ["ok", "agent_id", "status", "output", "safety_boundaries", "limitations"]) assert.ok(success.required.includes(key), agent.id + ": " + key);
     for (const key of ["ok", "agent_id", "error"]) assert.ok(failure.required.includes(key), agent.id + ": " + key);
   }
+});
+
+test("public agent directory matches all 15 browser specialist handlers", () => {
+  const directoryPath = resolve(dirname(fileURLToPath(import.meta.url)), "../xyfuss-agent-ecosystem.json");
+  const directory = JSON.parse(readFileSync(directoryPath, "utf8"));
+  const handlerIds = specialistAgentDefinitions().map(agent => agent.name.replace("xyfuss_agent_", "")).sort();
+  const directoryIds = directory.specialists.map(agent => agent.id).sort();
+
+  assert.equal(directory.specialist_count, 15);
+  assert.equal(directory.agent_count, 16);
+  assert.equal(directory.specialists.length, 15);
+  assert.equal(directory.agent_count, directory.specialist_count + 1);
+  assert.deepEqual(directoryIds, handlerIds);
 });
