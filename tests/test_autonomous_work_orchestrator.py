@@ -32,6 +32,62 @@ class TestAutonomousWorkOrchestrator(unittest.TestCase):
         self.assertEqual(mission["state"], "DISCOVERED")
         self.assertEqual(mission["attempt_count"], 0)
 
+    def test_create_mission_is_idempotent_by_opportunity(self):
+        first = self.orchestrator.create_mission("opp-idempotent", "coding")
+        second = self.orchestrator.create_mission("opp-idempotent", "coding")
+        self.assertEqual(first["mission_id"], second["mission_id"])
+        self.assertEqual(len(self.orchestrator.missions), 1)
+
+    def test_same_opportunity_cannot_create_a_second_lane_mission(self):
+        self.orchestrator.create_mission("opp-lane-conflict", "coding")
+        with self.assertRaisesRegex(ValueError, "different lane"):
+            self.orchestrator.create_mission("opp-lane-conflict", "commerce")
+        self.assertEqual(len(self.orchestrator.missions), 1)
+
+    def test_corrupt_mission_store_is_preserved_and_not_overwritten(self):
+        with open(self.mission_file, "w", encoding="utf-8") as handle:
+            handle.write("{broken")
+        damaged = open(self.mission_file, "rb").read()
+        reloaded = AutonomousWorkOrchestrator(self.mission_file)
+        with self.assertRaisesRegex(RuntimeError, "refusing to overwrite"):
+            reloaded.create_mission("opp-after-corruption", "coding")
+        with open(self.mission_file, "rb") as handle:
+            self.assertEqual(handle.read(), damaged)
+
+    def test_restart_moves_in_flight_mission_to_recovery_not_retry(self):
+        mission = self.orchestrator.create_mission("opp-restart-recovery", "coding")
+        self.orchestrator.transition(mission["mission_id"], "INVESTIGATING")
+        self.orchestrator.transition(mission["mission_id"], "QUALIFIED")
+        self.orchestrator.transition(mission["mission_id"], "MISSION_PREPARED")
+        self.orchestrator.transition(mission["mission_id"], "APPROVAL_PENDING")
+        self.orchestrator.transition(mission["mission_id"], "AUTHORIZED")
+        self.orchestrator.transition(mission["mission_id"], "EXECUTING")
+
+        restarted = AutonomousWorkOrchestrator(self.mission_file)
+        recovered = restarted.get_mission(mission["mission_id"])
+        self.assertEqual(recovered["state"], "RECOVERING")
+        self.assertEqual(recovered["interrupted_state"], "EXECUTING")
+        self.assertEqual(
+            recovered["blocker"], "process_restart_requires_recovery_review"
+        )
+        self.assertEqual(recovered["attempt_count"], 0)
+        self.assertIn("inspect execution", recovered["next_action"])
+
+    def test_failed_atomic_replace_preserves_existing_mission_file(self):
+        import unittest.mock
+        mission = self.orchestrator.create_mission("opp-atomic-save", "coding")
+        with open(self.mission_file, "rb") as handle:
+            before = handle.read()
+        with unittest.mock.patch(
+            "core.autonomous_work_orchestrator.os.replace",
+            side_effect=OSError("simulated replace failure"),
+        ):
+            with self.assertRaisesRegex(OSError, "simulated replace failure"):
+                self.orchestrator.transition(mission["mission_id"], "INVESTIGATING")
+        with open(self.mission_file, "rb") as handle:
+            self.assertEqual(handle.read(), before)
+        self.assertEqual(mission["state"], "DISCOVERED")
+
     def test_get_mission_by_opportunity(self):
         mission = self.orchestrator.create_mission(
             "opp-lookup-001",
