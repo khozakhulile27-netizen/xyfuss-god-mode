@@ -119,3 +119,27 @@ def test_parallel_execution_handler_discloses_current_execution_mode():
     assert result["parallel_execution_enabled"] is False
     assert result["execution_mode"] == "coordinator_managed"
     assert any("concurrent parallel execution is not enabled" in item for item in result["limitations"])
+
+
+
+def test_selected_agent_ids_limit_consultation_to_relevant_specialists():
+    result = make_intelligence().consult(
+        "Create a learning plan.",
+        selected_agent_ids=["education"],
+    )
+
+    assert result["specialists_consulted"] == 1
+    assert result["selected_agent_ids"] == ["education"]
+    assert result["excluded_specialists"]
+    assert [item["agent_id"] for item in result["reports"]] == ["education"]
+    assert result["reports"][0]["status"] == "completed"
+
+
+def test_selected_agent_ids_reject_unknown_specialists():
+    intelligence = make_intelligence()
+    try:
+        intelligence.consult("Do the task.", selected_agent_ids=["not-a-real-agent"])
+    except CentralIntelligenceError as exc:
+        assert "Unknown specialist IDs" in str(exc)
+    else:
+        raise AssertionError("Expected unknown specialist identity to be rejected.")

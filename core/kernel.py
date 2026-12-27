@@ -115,6 +115,7 @@ from core.talent_agent import TalentAgent
 from core.education_agent import EducationAgent
 from core.central_intelligence import CentralIntelligence
 from core.conversation_gateway import KernelConversationGateway
+from core.conversation_intent_planner import ConversationIntentPlanner
 from core.kernel_service_router import KernelServiceRouter
 from core.research_evidence_agent import ResearchEvidenceAgent
 from core.world_information_agent import WorldInformationAgent
@@ -2055,13 +2056,18 @@ class XyfussKernel:
         self.registry.register("agent_registry", self.agent_registry)
         self.registry.register("agent_coordinator", self.agent_coordinator)
 
+        agent_definitions = list_default_agent_definitions()
         self.central_intelligence = CentralIntelligence(
             self.agent_coordinator,
-            list_default_agent_definitions(),
+            agent_definitions,
             event_bus=self.event_bus,
             audit_log=self.audit_log,
         )
         self.registry.register("central_intelligence", self.central_intelligence)
+
+        # Explainable intent planner selects relevant registered specialists.
+        self.conversation_intent_planner = ConversationIntentPlanner(agent_definitions)
+        self.registry.register("conversation_intent_planner", self.conversation_intent_planner)
 
         # Read-only request router connects natural-language intent to existing services.
         self.kernel_service_router = KernelServiceRouter(self.registry)
@@ -2074,6 +2080,7 @@ class XyfussKernel:
             event_bus=self.event_bus,
             capability_registry=self.capability_registry,
             service_router=self.kernel_service_router,
+            intent_planner=self.conversation_intent_planner,
         )
         self.registry.register("conversation_gateway", self.conversation_gateway)
 

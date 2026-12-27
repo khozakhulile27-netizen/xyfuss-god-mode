@@ -27,6 +27,7 @@ class KernelConversationGateway:
         event_bus=None,
         capability_registry=None,
         service_router=None,
+        intent_planner=None,
     ):
         if central_intelligence is None:
             raise ValueError("central_intelligence is required.")
@@ -37,6 +38,7 @@ class KernelConversationGateway:
         self.event_bus = event_bus
         self.capability_registry = capability_registry
         self.service_router = service_router
+        self.intent_planner = intent_planner
         # Bounded process-local context; conversation text is not persisted to disk.
         self._conversations = OrderedDict()
 
@@ -62,7 +64,7 @@ class KernelConversationGateway:
             self.event_bus.publish(event_name, payload)
 
     @staticmethod
-    def _human_response(request, report, service_context=None):
+    def _human_response(request, report, service_context=None, routing_plan=None):
         reports = report.get("reports", [])
         usable = [
             item for item in reports
@@ -81,8 +83,22 @@ class KernelConversationGateway:
             "I received your message:",
             request,
             "",
-            "I sent it through XYFUSS Central Intelligence to the registered specialist agents.",
+            "I sent it through XYFUSS Central Intelligence to the relevant registered specialists selected for this request.",
         ]
+
+        if isinstance(routing_plan, dict):
+            selected = routing_plan.get("selected_specialists", [])
+            if selected:
+                lines.append("")
+                lines.append("Specialists selected for this request:")
+                reasons = routing_plan.get("selection_reasons", {})
+                for specialist in selected:
+                    agent_id = specialist.get("agent_id")
+                    name = specialist.get("name") or agent_id or "Specialist"
+                    why = reasons.get(agent_id, [])
+                    lines.append(
+                        f"- {name}" + (f" (matched: {', '.join(why)})" if why else "")
+                    )
 
         if usable:
             lines.append("")
@@ -158,7 +174,8 @@ class KernelConversationGateway:
     def respond(self, message, context=None, conversation_id=None):
         """Understand a message as a bounded task and return a human-readable report.
 
-        Every registered specialist handler is consulted by Central Intelligence.
+        The intent planner selects a bounded specialist subset for this request.
+        Direct Central Intelligence callers can still request the full catalogue.
         Kernel service and capability names are supplied as routing context only;
         private service data and credentials are never copied into the prompt.
         """
@@ -219,9 +236,20 @@ class KernelConversationGateway:
             else {"status": "not_configured", "groups": {}, "limitations": []}
         )
 
+        routing_plan = (
+            self.intent_planner.plan(request)
+            if self.intent_planner is not None
+            else None
+        )
+
         task_context = {
             "conversation_id": conversation_id,
-            "conversation_mode": "full_specialist_consultation",
+            "conversation_routing_plan": routing_plan,
+            "conversation_mode": (
+                "intent_routed_specialist_consultation"
+                if isinstance(routing_plan, dict)
+                else "full_specialist_consultation"
+            ),
             "conversation_history": previous_turns,
             "turn_count": turn_count,
             "kernel_services": inventory["registered_services"],
@@ -238,11 +266,13 @@ class KernelConversationGateway:
         })
 
         try:
-            report = self.central_intelligence.consult(
-                request,
-                context=task_context,
-                consent_scope="Use this message and non-sensitive kernel component metadata for this response only",
-            )
+            consult_kwargs = {
+                "context": task_context,
+                "consent_scope": "Use this message and non-sensitive kernel component metadata for this response only",
+            }
+            if isinstance(routing_plan, dict):
+                consult_kwargs["selected_agent_ids"] = routing_plan.get("selected_agent_ids")
+            report = self.central_intelligence.consult(request, **consult_kwargs)
         except Exception as exc:
             self._publish("conversation.failed", {
                 "conversation_id": conversation_id,
@@ -252,7 +282,7 @@ class KernelConversationGateway:
                 "XYFUSS could not complete the specialist consultation."
             ) from exc
 
-        answer = self._human_response(request, report, service_context)
+        answer = self._human_response(request, report, service_context, routing_plan)
         history = previous_turns + [
             {"role": "user", "content": request},
             {"role": "assistant", "content": answer},
@@ -269,6 +299,7 @@ class KernelConversationGateway:
             ),
             "answer": answer,
             "request": request,
+            "routing_plan": routing_plan,
             "specialists_consulted": report.get("specialists_consulted", 0),
             "specialists_with_handlers": report.get("specialists_with_handlers", 0),
             "specialists_not_implemented": report.get("specialists_not_implemented", []),

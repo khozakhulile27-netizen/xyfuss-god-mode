@@ -8,8 +8,8 @@ class FakeCentralIntelligence:
     def __init__(self):
         self.calls = []
 
-    def consult(self, request, context=None, consent_scope=None):
-        self.calls.append((request, context, consent_scope))
+    def consult(self, request, context=None, consent_scope=None, selected_agent_ids=None):
+        self.calls.append((request, context, consent_scope, selected_agent_ids))
         return {
             "task_id": "ci-test",
             "specialists_consulted": 2,
@@ -79,7 +79,7 @@ class FakeEventBus:
         self.events.append((name, data))
 
 
-def build_gateway():
+def build_gateway(intent_planner=None):
     intelligence = FakeCentralIntelligence()
     events = FakeEventBus()
     gateway = KernelConversationGateway(
@@ -88,6 +88,7 @@ def build_gateway():
         event_bus=events,
         capability_registry=FakeCapabilities(),
         service_router=FakeServiceRouter(),
+        intent_planner=intent_planner,
     )
     return gateway, intelligence, events
 
@@ -162,3 +163,28 @@ def test_non_dictionary_context_is_rejected():
         pass
 
     assert intelligence.calls == []
+
+
+
+class FakeIntentPlanner:
+    def plan(self, request):
+        return {
+            "status": "planned",
+            "selected_agent_ids": ["guidance"],
+            "selected_specialists": [{"agent_id": "guidance", "name": "Guidance Agent"}],
+            "selection_reasons": {"guidance": ["next step"]},
+            "requires_clarification": False,
+            "limitations": ["Keyword routing is deterministic."],
+        }
+
+
+def test_gateway_passes_planned_specialists_to_central_intelligence():
+    gateway, intelligence, _ = build_gateway(intent_planner=FakeIntentPlanner())
+
+    result = gateway.respond("What should my next step be?")
+
+    assert result["routing_plan"]["selected_agent_ids"] == ["guidance"]
+    assert intelligence.calls[0][3] == ["guidance"]
+    assert result["specialists_consulted"] == 2
+    assert "Specialists selected for this request:" in result["answer"]
+    assert "Guidance Agent" in result["answer"]
