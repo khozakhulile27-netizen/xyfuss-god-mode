@@ -21,6 +21,8 @@ class FakeEventBus:
 class FakeServiceRegistry:
     services = {
         "challenge_registry": object(),
+        "funding_opportunity_intelligence": object(),
+        "evidence_engine": object(),
         "audit_log": object(),
         "conversation_gateway": object(),
         "kernel_service_router": object(),
@@ -65,6 +67,11 @@ class SystemIntegrationReportTests(unittest.TestCase):
         self.assertEqual(report["agents"]["handlers_active"], 1)
         self.assertEqual(report["agents"]["awaiting_handler"], ["beta"])
         self.assertTrue(report["components"]["conversation_gateway"])
+        self.assertTrue(report["components"]["funding_opportunity_intelligence"])
+        self.assertIn("funding_and_partnerships", report["layers"])
+        self.assertEqual(
+            report["layers"]["funding_and_partnerships"]["status"], "connected"
+        )
         self.assertTrue(report["components"]["kernel_service_router"])
         self.assertTrue(report["components"]["conversation_intent_planner"])
         self.assertTrue(report["components"]["project_workspace_manager"])
