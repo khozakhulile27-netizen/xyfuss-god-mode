@@ -912,9 +912,39 @@ footer {
         <button class="secondary" aria-current="page" data-view="overview" onclick="setDashboardView('overview')">Overview</button>
         <button class="secondary" data-view="funding" onclick="setDashboardView('funding')">Funding</button>
         <button class="secondary" data-view="challenges" onclick="setDashboardView('challenges')">Challenges</button>
+        <button class="secondary" data-view="development" onclick="setDashboardView('development')">Repository &amp; Changes</button>
         <button class="secondary" data-view="operations" onclick="setDashboardView('operations')">Live Operations</button>
         <button class="secondary" data-view="improvement" onclick="setDashboardView('improvement')">Intelligence Improvement</button>
     </div>
+
+    <section id="developmentView" class="dashboard-section" style="display:none;">
+        <h3>Repository Understanding &amp; Owner-Controlled Changes</h3>
+        <p class="small">Central Intelligence inspects a bounded repository snapshot in read-only mode. Code changes are prepared as reviewable diffs, then separately approved by you. Applying a proposal changes local files only; it does not commit, push, deploy or submit anything.</p>
+        <div class="operation-item">
+            <strong>1. Inspect a repository</strong>
+            <p class="small">Review architecture, dependencies, entry points, scan coverage and investigation priorities. No code is executed.</p>
+            <input id="repositoryName" type="text" maxlength="200" value="khozakhulile27-netizen/xyfuss-god-mode" placeholder="owner/repository">
+            <input id="repositoryBranch" type="text" maxlength="255" value="main" placeholder="Branch or commit">
+            <div class="buttons" style="justify-content:flex-start;">
+                <button class="primary" onclick="understandRepository()">Inspect Repository</button>
+            </div>
+            <div id="repositoryUnderstandingResult" class="result" aria-live="polite">No repository inspection has been run.</div>
+        </div>
+        <div class="operation-item">
+            <strong>2. Prepare and review a code-change proposal</strong>
+            <p class="small">Preparation never changes source files. The exact proposal hash, old/new file hashes, diff and base commit are checked again before approval and local application.</p>
+            <input id="proposalBaseCommit" type="text" maxlength="80" placeholder="Base commit SHA — fill this from repository inspection">
+            <input id="proposalReason" type="text" maxlength="2000" placeholder="Why is this change needed?">
+            <input id="proposalFilePath" type="text" maxlength="240" placeholder="Repository file path, e.g. core/example.py">
+            <textarea id="proposalNewContent" rows="8" placeholder="Complete proposed replacement file content"></textarea>
+            <div class="buttons" style="justify-content:flex-start;">
+                <button class="primary" onclick="prepareChangeProposal()">Prepare Diff</button>
+                <button class="secondary" onclick="approveChangeProposal()" id="approveProposalButton" disabled>Approve Exact Proposal</button>
+                <button class="secondary" onclick="applyChangeProposal()" id="applyProposalButton" disabled>Apply Approved Change Locally</button>
+            </div>
+            <div id="changeProposalResult" class="result" aria-live="polite">No change proposal has been prepared.</div>
+        </div>
+    </section>
 
     <section id="fundingView" class="dashboard-section" style="display:none;">
         <h3>Funding</h3>
