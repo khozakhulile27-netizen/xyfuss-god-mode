@@ -8,7 +8,7 @@
 
 | Area | Existing implementation | Current boundary / finding |
 |---|---|---|
-| Specialist identities | `core/agent_catalog.py` | Defines 13 specialist identities. Catalogue metadata does not mean a handler is active. |
+| Specialist identities | `core/agent_catalog.py` | Defines 16 specialist identities. Catalogue metadata does not mean a handler is active. |
 | Agent registry | `core/agent_registry.py` | Holds registered agent definitions. |
 | Dispatch | `core/agent_coordinator.py` | Validates a message, calls one registered handler, validates its response, and checks task/agent identity. It is in-process dispatch, not a planner or security boundary. |
 | Message contract | `core/agent_message.py` | Version 1.0 envelope includes task/message IDs, sender/recipient, purpose, payload, evidence, limitations, requested action, sensitivity and consent scope. Trusted sender IDs are contract identities, not cryptographic authentication. |
