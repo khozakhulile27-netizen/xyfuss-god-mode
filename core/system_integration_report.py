@@ -51,6 +51,7 @@ class SystemIntegrationReport:
             "event_bus": event_bus is not None,
             "challenge_registry": "challenge_registry" in services,
             "opportunity_delivery_intelligence": "opportunity_delivery_intelligence" in services,
+            "funding_opportunity_intelligence": "funding_opportunity_intelligence" in services,
             "client_discovery_service": "client_discovery_service" in services,
             "github_repository_reader": "github_repository_reader" in services,
             "remote_repository_analyzer": "remote_repository_analyzer" in services,
@@ -102,6 +103,10 @@ class SystemIntegrationReport:
                 "work_hunter", "work_opportunity_discovery_coordinator",
                 "work_lifecycle_coordinator", "work_execution_coordinator",
                 "work_delivery_verifier", "approval_service",
+            ),
+            "funding_and_partnerships": (
+                "funding_opportunity_intelligence", "challenge_registry",
+                "evidence_engine", "audit_log",
             ),
             "employment_and_fair_opportunity": (
                 "work_hunter", "job_seeker_registry", "job_opportunity_bridge",
