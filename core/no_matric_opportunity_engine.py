@@ -221,5 +221,7 @@ class NoMatricOpportunityEngine:
             "version": self.VERSION,
             "status": "ready",
             "purpose": "fair_opportunity_assessment",
+            "mode": "standalone_assessment",
+            "work_hunter_integration_enabled": False,
             "external_actions_enabled": False,
         }
