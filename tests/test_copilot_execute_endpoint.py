@@ -88,6 +88,10 @@ class TestCopilotExecuteEndpoint(unittest.TestCase):
         cls.server.server_close()
         cls.thread.join(timeout=2)
 
+    def setUp(self):
+        from backend.web_server import _RATE_LIMIT_EVENTS
+        _RATE_LIMIT_EVENTS.clear()
+
     def _request(self, method, path, payload=None, headers=None):
         connection = HTTPConnection(
             self.host,
