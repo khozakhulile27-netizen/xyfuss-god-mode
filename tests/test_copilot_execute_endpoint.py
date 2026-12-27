@@ -122,6 +122,29 @@ class TestCopilotExecuteEndpoint(unittest.TestCase):
 
         return response.status, json.loads(raw_body)
 
+    def test_auth_logout_requires_the_active_owner_session(self):
+        self.authentication.logout()
+        self.assertTrue(
+            self.authentication.login(
+                "endpoint-test-user",
+                "endpoint-test-password-123",
+            )
+        )
+        session_id = self.authentication.session_id
+
+        status, _ = self._request("POST", "/auth/logout")
+        self.assertEqual(status, 401)
+        self.assertTrue(self.authentication.authenticate_session(session_id))
+
+        status, body = self._request(
+            "POST",
+            "/auth/logout",
+            headers={"X-Xyfuss-Session": session_id},
+        )
+        self.assertEqual(status, 200)
+        self.assertFalse(self.authentication.authenticate_session(session_id))
+        self.assertFalse(body["authenticated"])
+
     def test_copilot_execute_requires_authentication(self):
         status, body = self._request(
             "POST",
