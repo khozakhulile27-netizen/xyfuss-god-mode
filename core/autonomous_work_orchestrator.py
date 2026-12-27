@@ -3,6 +3,9 @@
 import json
 import os
 import secrets
+import tempfile
+import threading
+from pathlib import Path
 from datetime import datetime, timezone
 
 
@@ -160,8 +163,10 @@ class AutonomousWorkOrchestrator:
         self,
         file_path="data/autonomous_work_missions.json",
     ):
-        self.file_path = file_path
+        self.file_path = str(file_path)
         self.missions = []
+        self.load_error = None
+        self._lock = threading.RLock()
         self.load()
 
     # -------------------------------------------------
@@ -180,41 +185,103 @@ class AutonomousWorkOrchestrator:
     # PERSISTENCE
     # -------------------------------------------------
 
+    def _storage_has_symlink(self):
+        path = Path(self.file_path).absolute()
+        return any(item.is_symlink() for item in (path, *path.parents))
+
     def load(self):
-        if not os.path.exists(self.file_path):
+        with self._lock:
+            self.load_error = None
             self.missions = []
-            return
+            if self._storage_has_symlink():
+                self.load_error = ValueError(
+                    "Mission storage cannot use a symbolic link."
+                )
+                return
+            if not os.path.exists(self.file_path):
+                return
 
-        try:
-            with open(
-                self.file_path,
-                "r",
-                encoding="utf-8",
-            ) as file:
-                data = json.load(file)
+            try:
+                with open(self.file_path, "r", encoding="utf-8") as handle:
+                    data = json.load(handle)
+                if not isinstance(data, list):
+                    raise ValueError("Mission storage must contain a JSON list.")
 
-            self.missions = data if isinstance(data, list) else []
+                seen_mission_ids = set()
+                seen_opportunity_ids = set()
+                for mission in data:
+                    self.validate_mission(mission)
+                    mission_id = mission["mission_id"]
+                    opportunity_id = mission["opportunity_id"]
+                    if mission_id in seen_mission_ids or opportunity_id in seen_opportunity_ids:
+                        raise ValueError("Mission storage contains duplicate mission or opportunity identities.")
+                    seen_mission_ids.add(mission_id)
+                    seen_opportunity_ids.add(opportunity_id)
+            except (OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
+                # Preserve the original file. Never silently replace damaged
+                # mission history with an empty list on the next write.
+                self.load_error = exc
+                return
 
-        except (OSError, json.JSONDecodeError):
-            self.missions = []
+            self.missions = data
+            interrupted = False
+            for mission in self.missions:
+                if mission["state"] in {"EXECUTING", "VERIFYING"}:
+                    mission["interrupted_state"] = mission["state"]
+                    mission["state"] = "RECOVERING"
+                    mission["last_error"] = (
+                        "Process restarted during an in-flight execution; "
+                        "inspect execution and delivery evidence before retrying."
+                    )
+                    mission["blocker"] = "process_restart_requires_recovery_review"
+                    mission["next_action"] = "inspect evidence before any retry"
+                    mission["updated_at"] = self._now()
+                    interrupted = True
+            if interrupted:
+                try:
+                    self.save()
+                except Exception as exc:
+                    self.load_error = exc
 
     def save(self):
-        folder = os.path.dirname(self.file_path)
+        with self._lock:
+            if self.load_error is not None:
+                raise RuntimeError(
+                    "Mission storage could not be loaded safely; refusing to overwrite it."
+                ) from self.load_error
+            if self._storage_has_symlink():
+                raise RuntimeError("Mission storage cannot use a symbolic link.")
 
-        if folder:
+            folder = os.path.dirname(os.path.abspath(self.file_path))
             os.makedirs(folder, exist_ok=True)
+            if self._storage_has_symlink():
+                raise RuntimeError("Mission storage cannot use a symbolic link.")
 
-        with open(
-            self.file_path,
-            "w",
-            encoding="utf-8",
-        ) as file:
-            json.dump(
-                self.missions,
-                file,
-                indent=4,
-                ensure_ascii=False,
+            descriptor, temporary_path = tempfile.mkstemp(
+                prefix=".autonomous-work-missions-",
+                suffix=".tmp",
+                dir=folder,
             )
+            try:
+                with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+                    json.dump(
+                        self.missions,
+                        handle,
+                        indent=4,
+                        ensure_ascii=False,
+                    )
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                os.replace(temporary_path, self.file_path)
+                if os.name == "posix":
+                    directory_fd = os.open(folder, os.O_RDONLY)
+                    try:
+                        os.fsync(directory_fd)
+                    finally:
+                        os.close(directory_fd)
+            finally:
+                if os.path.exists(temporary_path):
+                    os.unlink(temporary_path)
 
     # -------------------------------------------------
     # VALIDATION
@@ -302,31 +369,40 @@ class AutonomousWorkOrchestrator:
                 "Invalid mission lane."
             )
 
-        now = self._now()
+        with self._lock:
+            existing = self.get_mission_by_opportunity(opportunity_id)
+            if existing is not None:
+                if existing.get("lane") != lane:
+                    raise ValueError(
+                        "Opportunity already has a mission in a different lane."
+                    )
+                return existing
 
-        mission = {
-            "contract_version": self.CONTRACT_VERSION,
-            "mission_id": self._mission_id(),
-            "opportunity_id": opportunity_id,
-            "lane": lane,
-            "state": "DISCOVERED",
-            "current_step": str(current_step or "").strip(),
-            "next_action": str(next_action or "").strip(),
-            "approval_id": "",
-            "attempt_count": 0,
-            "last_error": None,
-            "blocker": None,
-            "created_at": now,
-            "updated_at": now,
-            "completed_at": None,
-        }
-
-        self.validate_mission(mission)
-
-        self.missions.append(mission)
-        self.save()
-
-        return mission
+            now = self._now()
+            mission = {
+                "contract_version": self.CONTRACT_VERSION,
+                "mission_id": self._mission_id(),
+                "opportunity_id": opportunity_id,
+                "lane": lane,
+                "state": "DISCOVERED",
+                "current_step": str(current_step or "").strip(),
+                "next_action": str(next_action or "").strip(),
+                "approval_id": "",
+                "attempt_count": 0,
+                "last_error": None,
+                "blocker": None,
+                "created_at": now,
+                "updated_at": now,
+                "completed_at": None,
+            }
+            self.validate_mission(mission)
+            self.missions.append(mission)
+            try:
+                self.save()
+            except Exception:
+                self.missions.pop()
+                raise
+            return mission
 
     def get_mission_by_opportunity(self, opportunity_id):
         """Return the mission matching an opportunity, if one exists."""
@@ -352,19 +428,26 @@ class AutonomousWorkOrchestrator:
 
     def update_mission(self, mission_id, **updates):
         """Persist a small allow-listed set of execution outcome fields."""
-        mission = self.get_mission(mission_id)
-        if mission is None:
-            raise ValueError("Mission not found.")
-        allowed = {"last_error", "blocker", "evidence"}
-        unknown = set(updates) - allowed
-        if unknown:
-            raise ValueError("Unsupported mission update fields: " + ", ".join(sorted(unknown)))
-        for key, value in updates.items():
-            mission[key] = value
-        mission["updated_at"] = self._now()
-        self.validate_mission(mission)
-        self.save()
-        return mission
+        with self._lock:
+            mission = self.get_mission(mission_id)
+            if mission is None:
+                raise ValueError("Mission not found.")
+            allowed = {"last_error", "blocker", "evidence"}
+            unknown = set(updates) - allowed
+            if unknown:
+                raise ValueError("Unsupported mission update fields: " + ", ".join(sorted(unknown)))
+            previous = dict(mission)
+            for key, value in updates.items():
+                mission[key] = value
+            mission["updated_at"] = self._now()
+            self.validate_mission(mission)
+            try:
+                self.save()
+            except Exception:
+                mission.clear()
+                mission.update(previous)
+                raise
+            return mission
 
     def transition(
         self,
@@ -374,59 +457,53 @@ class AutonomousWorkOrchestrator:
         next_action=None,
         evidence=None,
     ):
-        mission = self.get_mission(mission_id)
+        with self._lock:
+            mission = self.get_mission(mission_id)
+            if mission is None:
+                raise ValueError("Mission not found.")
+            new_state = str(new_state or "").strip()
+            if new_state not in self.STATES:
+                raise ValueError("Invalid mission state.")
+            current_state = mission["state"]
+            if new_state not in self.TRANSITIONS[current_state]:
+                raise ValueError(
+                    f"Illegal mission transition: {current_state} -> {new_state}"
+                )
 
-        if mission is None:
-            raise ValueError("Mission not found.")
+            previous = dict(mission)
+            mission["state"] = new_state
+            if current_step is not None:
+                mission["current_step"] = str(current_step).strip()
+            if next_action is not None:
+                mission["next_action"] = str(next_action).strip()
+            if evidence is not None:
+                mission["evidence"] = evidence
+            mission["updated_at"] = self._now()
+            if new_state in self.TERMINAL_STATES:
+                mission["completed_at"] = mission["updated_at"]
 
-        new_state = str(new_state or "").strip()
-
-        if new_state not in self.STATES:
-            raise ValueError("Invalid mission state.")
-
-        current_state = mission["state"]
-
-        if new_state not in self.TRANSITIONS[current_state]:
-            raise ValueError(
-                f"Illegal mission transition: "
-                f"{current_state} -> {new_state}"
-            )
-
-        mission["state"] = new_state
-
-        if current_step is not None:
-            mission["current_step"] = str(
-                current_step
-            ).strip()
-
-        if next_action is not None:
-            mission["next_action"] = str(
-                next_action
-            ).strip()
-
-        if evidence is not None:
-            mission["evidence"] = evidence
-
-        mission["updated_at"] = self._now()
-
-        if new_state in self.TERMINAL_STATES:
-            mission["completed_at"] = mission["updated_at"]
-
-        self.validate_mission(mission)
-        self.save()
-
-        return mission
+            self.validate_mission(mission)
+            try:
+                self.save()
+            except Exception:
+                mission.clear()
+                mission.update(previous)
+                raise
+            return mission
 
     def increment_attempt(self, mission_id):
-        mission = self.get_mission(mission_id)
-
-        if mission is None:
-            raise ValueError("Mission not found.")
-
-        mission["attempt_count"] += 1
-        mission["updated_at"] = self._now()
-
-        self.validate_mission(mission)
-        self.save()
-
-        return mission
+        with self._lock:
+            mission = self.get_mission(mission_id)
+            if mission is None:
+                raise ValueError("Mission not found.")
+            previous = dict(mission)
+            mission["attempt_count"] += 1
+            mission["updated_at"] = self._now()
+            self.validate_mission(mission)
+            try:
+                self.save()
+            except Exception:
+                mission.clear()
+                mission.update(previous)
+                raise
+            return mission
