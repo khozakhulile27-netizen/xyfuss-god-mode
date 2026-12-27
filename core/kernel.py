@@ -26,6 +26,9 @@ from core.guardian import Guardian
 from core.backup_manager import BackupManager
 from core.audit_log import AuditLog
 from core.authentication import AuthenticationService
+from core.client_identity_service import ClientIdentityService
+from core.authorization_policy import AuthorizationPolicy
+from core.task_activity_store import TaskActivityStore
 from core.challenge_registry import ChallengeRegistry
 from core.system_integration_report import SystemIntegrationReport
 from core.event_history import EventHistory
@@ -325,6 +328,34 @@ class XyfussKernel:
         self.registry.register(
             "authentication",
             self.authentication
+        )
+
+        # Separate client credentials and sessions from owner/operator auth.
+        self.client_identity_service = ClientIdentityService(
+            file_path=str(Path.cwd() / "data" / "client_identities.json"),
+            audit_log=self.audit_log,
+        )
+        self.registry.register(
+            "client_identity_service",
+            self.client_identity_service
+        )
+
+        # All dashboard/API adapters use trusted server-authenticated principals.
+        self.authorization_policy = AuthorizationPolicy(
+            audit_log=self.audit_log,
+        )
+        self.registry.register(
+            "authorization_policy",
+            self.authorization_policy
+        )
+
+        # Durable task events are isolated by task and tenant.
+        self.task_activity_store = TaskActivityStore(
+            filename=str(Path.cwd() / "data" / "task_activity.jsonl"),
+        )
+        self.registry.register(
+            "task_activity_store",
+            self.task_activity_store
         )
 
         # -------------------------------------------------
