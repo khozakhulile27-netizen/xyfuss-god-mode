@@ -63,3 +63,95 @@ class KernelServiceRouterTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FakeFundingIntelligence:
+    def status(self):
+        return {
+            "version": 1,
+            "status": "ready",
+            "mode": "structured_assessment_only",
+            "discovery_enabled": False,
+            "source_verification_enabled": False,
+            "application_submission_enabled": False,
+            "external_actions_enabled": False,
+        }
+
+
+class FakeWorkHunter:
+    def status(self):
+        return {"version": "1.0", "candidate_count": 3, "mode": "discovery_only"}
+
+
+class FakeJobSeekerRegistry:
+    def status(self):
+        return {
+            "version": "1.0",
+            "status": "ready",
+            "job_seeker_count": 2,
+            "active_consent_count": 1,
+            "application_count": 4,
+            "placement_count": 0,
+            "external_actions_enabled": False,
+        }
+
+
+class FakeJobOpportunityBridge:
+    def status(self):
+        return {
+            "version": "1.0",
+            "status": "ready",
+            "external_actions_enabled": False,
+            "vacancy_verification_claimed": False,
+        }
+
+
+class FakeNoMatricEngine:
+    def status(self):
+        return {
+            "version": "1.0",
+            "status": "ready",
+            "purpose": "fair_opportunity_assessment",
+            "external_actions_enabled": False,
+        }
+
+
+class ExtendedRegistry(FakeRegistry):
+    def get(self, name):
+        return {
+            "funding_opportunity_intelligence": FakeFundingIntelligence(),
+            "evidence_engine": type("Evidence", (), {"status": lambda self: {
+                "records": 0, "verification_counts": {}, "outcome_counts": {}
+            }})(),
+            "work_hunter": FakeWorkHunter(),
+            "job_seeker_registry": FakeJobSeekerRegistry(),
+            "job_opportunity_bridge": FakeJobOpportunityBridge(),
+            "no_matric_opportunity_engine": FakeNoMatricEngine(),
+        }.get(name) or super().get(name)
+
+
+def test_funding_requests_route_to_assessment_status_without_claiming_discovery():
+    router = KernelServiceRouter(ExtendedRegistry())
+    result = router.inspect_request("Review funding grants and seed fund eligibility.")
+    funding = result["groups"]["funding"]["funding_opportunity_intelligence"]
+
+    assert funding["status"] == "ready"
+    assert funding["mode"] == "structured_assessment_only"
+    assert funding["discovery_enabled"] is False
+    assert funding["source_verification_enabled"] is False
+    assert funding["application_submission_enabled"] is False
+    assert "opportunities" not in result["groups"]
+
+
+def test_employment_requests_route_to_private_aggregate_status_only():
+    router = KernelServiceRouter(ExtendedRegistry())
+    result = router.inspect_request(
+        "Find jobs for people without matric and track job applications."
+    )
+    employment = result["groups"]["employment"]
+
+    assert employment["job_seeker_registry"]["job_seeker_count"] == 2
+    assert employment["job_seeker_registry"]["active_consent_count"] == 1
+    assert employment["job_opportunity_bridge"]["vacancy_verification_claimed"] is False
+    assert employment["no_matric_opportunity_engine"]["purpose"] == "fair_opportunity_assessment"
+    assert "email" not in str(result).lower()
