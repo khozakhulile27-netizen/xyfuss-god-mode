@@ -23,6 +23,7 @@ class FakeServiceRegistry:
         "challenge_registry": object(),
         "audit_log": object(),
         "conversation_gateway": object(),
+        "kernel_service_router": object(),
     }
 
 
@@ -43,6 +44,7 @@ class SystemIntegrationReportTests(unittest.TestCase):
         self.assertEqual(report["agents"]["handlers_active"], 1)
         self.assertEqual(report["agents"]["awaiting_handler"], ["beta"])
         self.assertTrue(report["components"]["conversation_gateway"])
+        self.assertTrue(report["components"]["kernel_service_router"])
         self.assertIn("foundation", report["layers"])
         self.assertIn("agent_communication", report["layers"])
         self.assertTrue(report["communication"]["central_dispatch_available"])
