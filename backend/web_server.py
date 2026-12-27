@@ -921,7 +921,7 @@ footer {
         <p class="small">Your private funding workspace. Track applications, requirements, deadlines, evidence and next actions. No application is submitted automatically.</p>
         <p class="small">For judges and external reviewers, share the public read-only showcase. Your private application records remain protected.</p>
         <div class="dashboard-grid">
-            <div class="metric"><span>Tracked funding opportunities</span><strong id="fundingOpportunityTotal">—</strong></div>
+            <div class="metric"><span>Funding pathways tracked</span><strong id="fundingOpportunityTotal">3</strong></div>
             <div class="metric"><span>Funding records</span><strong>Owner-controlled</strong></div>
             <div class="metric"><span>Build policy</span><strong>Evidence first</strong></div>
         </div>
@@ -938,6 +938,18 @@ footer {
                 <p class="small"><strong>Owner evidence to maintain:</strong> official portal status, TIA correspondence, applicant/entity eligibility, proof of concept, technical and commercial validation, IP position, costed milestones, financial projections and risk mitigations.</p>
                 <p class="small"><strong>Next action:</strong> check the official portal and request confirmation of the current screening/assessment stage, outstanding information and next expected update. Keep application numbers and private documents inside the authenticated owner workspace and official TIA portal.</p>
                 <a href="https://funding.tia.org.za/gateway" target="_blank" rel="noopener noreferrer">TIA Funding Portal</a>
+            </article>
+            <article class="operation-item">
+                <strong>TIA–TuksNovation Pre-Seed and Seed Fund 2026/27</strong>
+                <p class="small">Potential prototype-development and commercialisation route. Eligibility is not yet confirmed: verify whether the current applicant/company qualifies under TuksNovation's university, alumni, partner-network or referral requirements before preparing an application.</p>
+                <p class="small"><strong>Deadline:</strong> 10 January 2027. <strong>Prepare:</strong> proof of concept, customer/problem validation, route to market, IP position, costed 12–18 month milestones, budget and commercial sustainability.</p>
+                <a href="https://tuksnovation.co.za/tia-tn-challenge-2027/" target="_blank" rel="noopener noreferrer">Official TIA–TuksNovation call</a>
+            </article>
+            <article class="operation-item">
+                <strong>DELTAS Africa Platform — Track D</strong>
+                <p class="small">Potential research partnership route, not a solo software-company grant. It requires an eligible African research-institution lead, senior principal investigator, 2–4 partner institutions in different African countries and a public/policy stakeholder. No lead partner is currently confirmed.</p>
+                <p class="small"><strong>EOI deadline:</strong> 19 February 2027, 13:00 South Africa time. <strong>Next action:</strong> identify and verify a suitable research-institution lead and partner consortium before considering an EOI.</p>
+                <a href="https://www.aasciences.africa/" target="_blank" rel="noopener noreferrer">African Academy of Sciences</a>
             </article>
             <article class="operation-item">
                 <strong>Future funding opportunities</strong>
