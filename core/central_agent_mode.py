@@ -50,6 +50,7 @@ class CentralAgentModeController:
                     "mode": cls.CLIENT_MODE,
                     "authentication": "no_owner_password",
                     "purpose": "Help clients and receive their own work requests.",
+                    "owner_controls_access": False,
                     "allowed_operations": sorted(cls.CLIENT_OPERATIONS),
                     "owner_controls_accessible": False,
                 },
