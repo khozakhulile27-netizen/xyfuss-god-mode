@@ -239,3 +239,13 @@ def test_global_call_accepts_country_without_false_exclusion(
 
     assert result["eligibility"]["status"] == "eligible"
     assert result["status"] == "shortlist"
+
+
+def test_status_reports_assessment_only_capabilities(intelligence):
+    status = intelligence.status()
+    assert status["status"] == "ready"
+    assert status["mode"] == "structured_assessment_only"
+    assert status["discovery_enabled"] is False
+    assert status["source_verification_enabled"] is False
+    assert status["application_submission_enabled"] is False
+    assert status["external_actions_enabled"] is False
