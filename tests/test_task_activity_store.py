@@ -142,6 +142,17 @@ class TestTaskActivityStore(unittest.TestCase):
             with self.assertRaises(TaskActivityError):
                 self.append(store, event_id="bad id")
 
+    def test_activity_store_permissions_are_owner_only_on_posix(self):
+        import os
+        if os.name != "posix":
+            self.skipTest("POSIX file permissions are not available")
+        with tempfile.TemporaryDirectory() as directory:
+            store = self.make_store(directory)
+            self.assertEqual(
+                stat.S_IMODE(store.path.stat().st_mode),
+                0o600,
+            )
+
     def test_malformed_storage_is_not_silently_ignored(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "task_activity.jsonl"
