@@ -119,7 +119,7 @@ class ChangeProposalManagerTests(unittest.TestCase):
         record["approved_by"] = "owner"
         record["approval_hash"] = self.manager._sha(proposal["proposal_hash"] + "|owner")
         path.write_text(json.dumps(record), encoding="utf-8")
-        with self.assertRaisesRegex(ChangeProposalError, "approved hash"):
+        with self.assertRaisesRegex(ChangeProposalError, "content hash"):
             self.manager.apply(proposal["proposal_id"], proposal["proposal_hash"], "base-123", "owner")
         self.assertEqual("VALUE = 1\n", (self.root / "core/sample.py").read_text())
 
