@@ -1612,7 +1612,10 @@ footer {
                 if gateway is None:
                     self.send_json({"error": "XYFUSS conversation gateway is unavailable"}, 503)
                     return
-                result = gateway.respond(message)
+                result = gateway.respond(
+                    message,
+                    conversation_id=payload.get("conversation_id"),
+                )
                 self.send_json(result)
             except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
                 self.send_json({"error": str(exc)}, 400)
