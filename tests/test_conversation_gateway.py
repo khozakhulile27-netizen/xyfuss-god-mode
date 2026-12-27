@@ -1,0 +1,116 @@
+from core.conversation_gateway import (
+    ConversationGatewayError,
+    KernelConversationGateway,
+)
+
+
+class FakeCentralIntelligence:
+    def __init__(self):
+        self.calls = []
+
+    def consult(self, request, context=None, consent_scope=None):
+        self.calls.append((request, context, consent_scope))
+        return {
+            "task_id": "ci-test",
+            "specialists_consulted": 2,
+            "specialists_with_handlers": 1,
+            "specialists_not_implemented": ["health"],
+            "specialist_failures": [],
+            "reports": [
+                {
+                    "agent_id": "guidance",
+                    "name": "Guidance Agent",
+                    "status": "completed",
+                    "summary": "The request needs one more detail.",
+                    "findings": [{"summary": "Ask the person to clarify the deadline."}],
+                    "limitations": [],
+                },
+                {
+                    "agent_id": "health",
+                    "name": "Health Agent",
+                    "status": "not_implemented",
+                    "summary": "No handler.",
+                    "findings": [],
+                    "limitations": [],
+                },
+            ],
+            "limitations": ["Only local handlers were used."],
+        }
+
+
+class FakeRegistry:
+    services = {"kernel": object(), "memory": object(), "event_bus": object()}
+
+
+class FakeCapabilities:
+    capabilities = {"system_status": object(), "project_status": object()}
+
+
+class FakeEventBus:
+    def __init__(self):
+        self.events = []
+
+    def publish(self, name, data=None):
+        self.events.append((name, data))
+
+
+def build_gateway():
+    intelligence = FakeCentralIntelligence()
+    events = FakeEventBus()
+    gateway = KernelConversationGateway(
+        intelligence,
+        FakeRegistry(),
+        event_bus=events,
+        capability_registry=FakeCapabilities(),
+    )
+    return gateway, intelligence, events
+
+
+def test_conversation_routes_to_central_intelligence_and_returns_plain_language():
+    gateway, intelligence, events = build_gateway()
+
+    result = gateway.respond("Can you help me understand my next step?")
+
+    assert result["status"] == "partial"
+    assert result["specialists_consulted"] == 2
+    assert "I received your message:" in result["answer"]
+    assert "Guidance Agent" in result["answer"]
+    assert "Not yet available: Health Agent" in result["answer"]
+    assert "memory" in result["connected_kernel_services"]
+    assert intelligence.calls[0][0] == "Can you help me understand my next step?"
+    assert intelligence.calls[0][1]["conversation_mode"] == "full_specialist_consultation"
+    assert [name for name, _ in events.events] == [
+        "conversation.received",
+        "conversation.responded",
+    ]
+    assert result["external_action_performed"] is False
+
+
+def test_empty_or_oversized_messages_are_rejected_before_dispatch():
+    gateway, intelligence, _ = build_gateway()
+
+    try:
+        gateway.respond(" ")
+        assert False, "Expected empty message to be rejected"
+    except ConversationGatewayError:
+        pass
+
+    try:
+        gateway.respond("x" * 4001)
+        assert False, "Expected oversized message to be rejected"
+    except ConversationGatewayError:
+        pass
+
+    assert intelligence.calls == []
+
+
+def test_non_dictionary_context_is_rejected():
+    gateway, intelligence, _ = build_gateway()
+
+    try:
+        gateway.respond("Hello", context=[])
+        assert False, "Expected invalid context to be rejected"
+    except ConversationGatewayError:
+        pass
+
+    assert intelligence.calls == []
