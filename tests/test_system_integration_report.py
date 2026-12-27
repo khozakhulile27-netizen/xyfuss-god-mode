@@ -42,6 +42,7 @@ class FakeServiceRegistry:
         "client_discovery_service": object(),
         "github_repository_reader": object(),
         "remote_repository_analyzer": object(),
+        "repository_intelligence": object(),
         "approval_service": object(),
         "audit_log": object(),
     }
