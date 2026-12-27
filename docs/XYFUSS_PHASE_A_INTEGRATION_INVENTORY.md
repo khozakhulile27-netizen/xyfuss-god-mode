@@ -8,12 +8,12 @@
 
 | Area | Existing implementation | Current boundary / finding |
 |---|---|---|
-| Specialist identities | `core/agent_catalog.py` | Defines 16 specialist identities. Catalogue metadata does not mean a handler is active. |
+| Specialist identities | `core/agent_catalog.py` and `hackathon/open-agentic-web/specialist-manifest.json` | Defines 16 Python identities: 15 shared specialist roles plus the kernel-only World Information handler. The public browser directory exposes the 15 shared roles. |
 | Agent registry | `core/agent_registry.py` | Holds registered agent definitions. |
 | Dispatch | `core/agent_coordinator.py` | Validates a message, calls one registered handler, validates its response, and checks task/agent identity. It is in-process dispatch, not a planner or security boundary. |
 | Message contract | `core/agent_message.py` | Version 1.0 envelope includes task/message IDs, sender/recipient, purpose, payload, evidence, limitations, requested action, sensitivity and consent scope. Trusted sender IDs are contract identities, not cryptographic authentication. |
 | Response contract | `core/agent_response.py` | Structured response includes status, summary, findings, limitations, risk flags, next step, approval requirement and timestamp. It does not yet define an Evidence Ledger or checker verdict. |
-| Kernel wiring | `core/kernel.py` | Builds the catalogue and coordinator; registers only Talent and Education handlers. `delegate_agent_task(...)` sends a bounded request as Central Intelligence. |
+| Kernel wiring | `core/kernel.py` | Builds the catalogue and coordinator; instantiates and registers all 16 Python handlers (15 shared specialists plus kernel-only World Information). `delegate_agent_task(...)` sends bounded requests as Central Intelligence. |
 | Evidence persistence | `core/evidence_engine.py` | Stores typed records with source, classification, confidence, verification state, tags and timestamps; supports querying. Existing record model is not yet a per-request immutable ledger with claim-to-source links and trace events. |
 | Evidence evaluation | `core/evidence_evaluator.py` | Provides evidence evaluation routines. Its contract must be inspected before integration; do not equate a score with independent verification. |
 | Opportunity discovery | `core/work_opportunity_discovery_coordinator.py` | Coordinates provider → URL discovery → opportunity investigation / WorkHunter / EvidenceEngine. Its own docstring explicitly excludes legitimacy verification, applying, contact, payment and execution. |
