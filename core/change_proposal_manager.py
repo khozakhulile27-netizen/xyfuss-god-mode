@@ -71,6 +71,19 @@ class ChangeProposalManager:
         return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
     @classmethod
+    def _proposal_content_digest(cls, record):
+        """Hash the proposal's immutable content independently of approval state."""
+        lifecycle_fields = {
+            "proposal_hash", "content_hash", "status", "approved_by",
+            "approved_at", "approved_content_hash", "approval_hash",
+            "applied_at", "applied_by",
+        }
+        content = {key: value for key, value in record.items() if key not in lifecycle_fields}
+        return cls._sha(json.dumps(
+            content, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        ))
+
+    @classmethod
     def _proposal_digest(cls, record):
         """Hash proposal content and lifecycle state, excluding only the hash field."""
         immutable = {
@@ -87,6 +100,8 @@ class ChangeProposalManager:
             raise ChangeProposalError("Proposal record is malformed.")
         if not isinstance(expected_hash, str) or not expected_hash:
             raise ChangeProposalError("Expected proposal hash is required.")
+        if record.get("content_hash") != self._proposal_content_digest(record):
+            raise ChangeProposalError("Stored proposal content does not match its content hash.")
         if self._proposal_digest(record) != expected_hash or record.get("proposal_hash") != expected_hash:
             raise ChangeProposalError("Stored proposal content no longer matches its approved hash.")
         if not record["changes"] or len(record["changes"]) > self.MAX_FILES:
@@ -227,6 +242,7 @@ class ChangeProposalManager:
             "rollback_plan": rollback if isinstance(rollback, str) else "Restore the verified pre-change backups for every affected file.",
             "changes": prepared,
         }
+        record["content_hash"] = self._proposal_content_digest(record)
         record["proposal_hash"] = self._proposal_digest(record)
         with self._lock:
             self._persist(proposal_id, record)
@@ -275,7 +291,7 @@ class ChangeProposalManager:
                 raise ChangeProposalError("Repository base commit changed or could not be verified; prepare a fresh proposal.")
             if (
                 record.get("approved_by") != owner_identity
-                or record.get("approved_content_hash") != record.get("approved_content_hash")
+                or record.get("approved_content_hash") != record.get("content_hash")
                 or record.get("approval_hash") != self._sha(
                     str(record.get("approved_content_hash") or "") + "|" + owner_identity
                 )
