@@ -52,18 +52,18 @@ class ChangeProposalManagerTests(unittest.TestCase):
         proposal = self.prepare()
         with self.assertRaises(ChangeProposalError):
             self.manager.approve(proposal["proposal_id"], "wrong-hash", "owner")
-        self.manager.approve(proposal["proposal_id"], proposal["proposal_hash"], "owner")
+        approved = self.manager.approve(proposal["proposal_id"], proposal["proposal_hash"], "owner")
         with self.assertRaises(ChangeProposalError):
-            self.manager.apply(proposal["proposal_id"], proposal["proposal_hash"], "base-123", "another-owner")
-        applied = self.manager.apply(proposal["proposal_id"], proposal["proposal_hash"], "base-123", "owner")
+            self.manager.apply(proposal["proposal_id"], approved["proposal_hash"], "base-123", "another-owner")
+        applied = self.manager.apply(proposal["proposal_id"], approved["proposal_hash"], "base-123", "owner")
         self.assertEqual("applied_locally", applied["status"])
         self.assertEqual("VALUE = 2\n", (self.root / "core/sample.py").read_text())
 
     def test_stale_commit_and_stale_file_are_rejected(self):
         proposal = self.prepare()
-        self.manager.approve(proposal["proposal_id"], proposal["proposal_hash"], "owner")
+        approved = self.manager.approve(proposal["proposal_id"], proposal["proposal_hash"], "owner")
         with self.assertRaises(ChangeProposalError):
-            self.manager.apply(proposal["proposal_id"], proposal["proposal_hash"], "new-base", "owner")
+            self.manager.apply(proposal["proposal_id"], approved["proposal_hash"], "new-base", "owner")
         (self.root / "core/sample.py").write_text("VALUE = 9\n")
         with self.assertRaises(ChangeProposalError):
             self.manager.apply(proposal["proposal_id"], proposal["proposal_hash"], "base-123", "owner")
@@ -80,13 +80,13 @@ class ChangeProposalManagerTests(unittest.TestCase):
 
     def test_tampered_proposal_is_rejected_after_approval_before_apply(self):
         proposal = self.prepare()
-        self.manager.approve(proposal["proposal_id"], proposal["proposal_hash"], "owner")
+        approved = self.manager.approve(proposal["proposal_id"], proposal["proposal_hash"], "owner")
         path = self._record_path(proposal)
         record = json.loads(path.read_text(encoding="utf-8"))
         record["changes"][0]["new_content"] = "VALUE = 999\n"
         path.write_text(json.dumps(record), encoding="utf-8")
         with self.assertRaisesRegex(ChangeProposalError, "does not match"):
-            self.manager.apply(proposal["proposal_id"], proposal["proposal_hash"], "base-123", "owner")
+            self.manager.apply(proposal["proposal_id"], approved["proposal_hash"], "base-123", "owner")
         self.assertEqual("VALUE = 1\n", (self.root / "core/sample.py").read_text())
 
     def test_rewritten_hash_cannot_hide_a_mismatched_diff(self):
@@ -103,10 +103,33 @@ class ChangeProposalManagerTests(unittest.TestCase):
 
     def test_apply_requires_a_nonempty_authenticated_owner_identity(self):
         proposal = self.prepare()
-        self.manager.approve(proposal["proposal_id"], proposal["proposal_hash"], "owner")
+        approved = self.manager.approve(proposal["proposal_id"], proposal["proposal_hash"], "owner")
         with self.assertRaisesRegex(ChangeProposalError, "Authenticated owner identity"):
-            self.manager.apply(proposal["proposal_id"], proposal["proposal_hash"], "base-123", None)
+            self.manager.apply(proposal["proposal_id"], approved["proposal_hash"], "base-123", None)
         self.assertEqual("VALUE = 1\n", (self.root / "core/sample.py").read_text())
+
+    def test_tampered_approval_lifecycle_is_rejected(self):
+        proposal = self.prepare()
+        path = self._record_path(proposal)
+        record = json.loads(path.read_text(encoding="utf-8"))
+        record["status"] = "approved"
+        record["approved_by"] = "owner"
+        record["approval_hash"] = self.manager._sha(proposal["proposal_hash"] + "|owner")
+        path.write_text(json.dumps(record), encoding="utf-8")
+        with self.assertRaisesRegex(ChangeProposalError, "does not match"):
+            self.manager.apply(proposal["proposal_id"], proposal["proposal_hash"], "base-123", "owner")
+        self.assertEqual("VALUE = 1\n", (self.root / "core/sample.py").read_text())
+
+    def test_storage_symlink_is_rejected(self):
+        target = Path(self.temp.name) / "outside"
+        target.mkdir()
+        link = Path(self.temp.name) / "proposal-link"
+        try:
+            link.symlink_to(target, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlinks are unavailable on this platform.")
+        with self.assertRaisesRegex(ChangeProposalError, "symbolic links"):
+            ChangeProposalManager(self.root, storage_dir=link)
 
     def test_path_traversal_and_secret_content_are_rejected(self):
         with self.assertRaises(ChangeProposalError):
