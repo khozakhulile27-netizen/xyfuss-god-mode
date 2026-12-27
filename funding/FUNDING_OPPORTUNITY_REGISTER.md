@@ -10,7 +10,7 @@
 
 | Opportunity | Current status | Fit for XYFUSS | Next action |
 |---|---|---|---|
-| Existing Technology Innovation Agency (TIA) Statement of Interest | Owner-reported as under assessment; the application is already in the assessment process | Existing route; do not create a duplicate application unless TIA instructs the applicant to do so | Follow up through the existing TIA funding portal and ask whether additional evidence or a demonstration is required |
+| Existing Technology Innovation Agency (TIA) Statement of Interest | TIA acknowledged receipt of the SOI; applicant is awaiting screening feedback. Screening completion, assessment approval and funding are not confirmed. | Existing route; do not create a duplicate application unless TIA instructs the applicant to do so | Follow up through the existing TIA portal/CRM after the published office reopening and ask when screening feedback is expected and whether anything is required from the applicant |
 | Kaggle — PetFinder.my: AI Fur Good | User-reported as joined; Kaggle entry and submission status not independently verified | Build a working, low-cost digital fundraising system for animal shelters and rescuers using data science or machine learning | Confirm Kaggle entry, inspect competition data/rules, select one fundraising use case and build a reproducible tested prototype; enter by 21 February 2027 and submit by 28 February 2027 |
 | TIA–TuksNovation Pre-Seed and Seed Fund 2026/27 | Open call; closing date 10 January 2027 | Potential direct venture-development route for AI/digital technology, prototype development, validation and commercialisation | Confirm current eligibility, applicant/partner-network requirements, grant range, required documents and application method with TuksNovation before submitting |
 | DELTAS Africa Platform — Track D | Open EOI window: 18 December 2026 to 19 February 2027, 14:00 EAT (13:00 SAST) | Strategic research partnership route, not a solo software-company grant | Find an eligible African research-institution lead, senior PI, two to four funded partner institutions in different African countries, and a public/policy stakeholder |
@@ -32,6 +32,7 @@
 ### Existing TIA SOI: status and communication
 
 - Keep using the existing TIA Statement of Interest; do not submit a duplicate application unless TIA gives written instructions.
+- Current owner-reported status: TIA acknowledged receipt of the SOI; screening feedback is still awaited. This does not confirm that screening is complete, that the application has entered assessment, or that funding has been approved.
 - The TIA Funding Portal User Guide defines **Under Review** as an application being under review and/or requiring more information. It is not an approval or funding award.
 - Use the official TIA Customer Relationship Management (CRM) portal for applicant enquiries, funding-support requests, status tracking and escalation: https://crm.tia.org.za/clientportal/
 - The CRM portal is TIA's formal channel for logging and tracking stakeholder enquiries. Keep the case/reference number and follow the portal for updates.
