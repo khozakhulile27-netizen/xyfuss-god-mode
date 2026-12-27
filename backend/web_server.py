@@ -10,6 +10,7 @@ from collections import defaultdict, deque
 from threading import Lock
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
+from backend.public_showcase import resolve_showcase_asset
 import mimetypes
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -260,6 +261,52 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
         # owner or developer authentication; protected operations remain gated
         # by their own backend endpoints.
         request_path = unquote(urlparse(self.path).path)
+
+        # Public, read-only funding and challenge portfolio for judges.
+        # This exposes only curated static project information, never owner APIs.
+        showcase_root = PROJECT_ROOT / "public" / "showcase"
+        if request_path == "/showcase":
+            self.send_response(302)
+            self.send_header("Location", "/showcase/")
+            self.end_headers()
+            return
+        if request_path == "/showcase/":
+            showcase_relative = "index.html"
+        elif request_path.startswith("/showcase/"):
+            showcase_relative = request_path[len("/showcase/"):]
+        else:
+            showcase_relative = None
+        if showcase_relative is not None:
+            showcase_asset = resolve_showcase_asset(showcase_root, showcase_relative)
+            if showcase_asset is None:
+                self.send_error(404, "Showcase asset not found")
+                return
+            try:
+                body = showcase_asset.read_bytes()
+            except OSError:
+                self.send_error(404, "Showcase asset not found")
+                return
+            content_type, _ = mimetypes.guess_type(str(showcase_asset))
+            if showcase_asset.suffix == ".js":
+                content_type = "text/javascript"
+            self.send_response(200)
+            self.send_header(
+                "Content-Type",
+                (content_type or "application/octet-stream") + (
+                    "; charset=utf-8" if content_type and (
+                        content_type.startswith("text/") or
+                        content_type in ("application/javascript", "text/javascript")
+                    ) else ""
+                ),
+            )
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "public, max-age=300")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
         challenge_prefix = "/challenge-console/"
         challenge_root = (PROJECT_ROOT / "hackathon" / "open-agentic-web").resolve()
 
