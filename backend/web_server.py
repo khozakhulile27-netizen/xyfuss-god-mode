@@ -708,6 +708,7 @@ footer {
     </p>
 
     <select id="requestType" onchange="toggleCustomerDetails()">
+        <option value="conversation">Talk with XYFUSS</option>
         <option value="opportunity">Find legitimate opportunities</option>
         <option value="customer_work">Request Xyfuss work</option>
     </select>
