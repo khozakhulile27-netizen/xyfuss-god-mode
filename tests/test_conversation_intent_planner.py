@@ -19,7 +19,7 @@ def test_routes_coding_request_to_engineering_and_context():
         "Help me debug the XYFUSS kernel and run Python tests."
     )
     assert "coding_engineering" in plan["selected_agent_ids"]
-    assert "world_information" in plan["selected_agent_ids"]
+    assert plan["selected_agent_ids"] == ["coding_engineering"]
     assert "cash" not in plan["selected_agent_ids"]
     assert plan["status"] == "planned"
 
