@@ -5,6 +5,7 @@ through Central Intelligence, supplies a safe inventory of kernel components,
 and turns the structured specialist reports into an understandable response.
 """
 
+from collections import OrderedDict
 from uuid import uuid4
 
 
@@ -16,6 +17,8 @@ class KernelConversationGateway:
     """One conversational entry point into the services owned by XyfussKernel."""
 
     MAX_MESSAGE_LENGTH = 4000
+    MAX_ACTIVE_CONVERSATIONS = 100
+    MAX_HISTORY_MESSAGES = 12
 
     def __init__(
         self,
@@ -32,6 +35,8 @@ class KernelConversationGateway:
         self.service_registry = service_registry
         self.event_bus = event_bus
         self.capability_registry = capability_registry
+        # Bounded process-local context; conversation text is not persisted to disk.
+        self._conversations = OrderedDict()
 
     def _component_inventory(self):
         services = getattr(self.service_registry, "services", {})
@@ -128,7 +133,7 @@ class KernelConversationGateway:
         ])
         return "\n".join(lines)
 
-    def respond(self, message, context=None):
+    def respond(self, message, context=None, conversation_id=None):
         """Understand a message as a bounded task and return a human-readable report.
 
         Every registered specialist handler is consulted by Central Intelligence.
@@ -147,8 +152,24 @@ class KernelConversationGateway:
         if not isinstance(context, dict):
             raise ConversationGatewayError("context must be a dictionary.")
 
+        if conversation_id is not None and (
+            not isinstance(conversation_id, str)
+            or not conversation_id.startswith("xyfuss-conversation-")
+            or len(conversation_id) > 100
+        ):
+            raise ConversationGatewayError("conversation_id is invalid.")
+
         inventory = self._component_inventory()
-        conversation_id = "xyfuss-conversation-" + uuid4().hex
+        if conversation_id not in self._conversations:
+            conversation_id = "xyfuss-conversation-" + uuid4().hex
+            self._conversations[conversation_id] = []
+            while len(self._conversations) > self.MAX_ACTIVE_CONVERSATIONS:
+                self._conversations.popitem(last=False)
+        else:
+            self._conversations.move_to_end(conversation_id)
+        previous_turns = list(self._conversations[conversation_id])
+        turn_count = sum(1 for item in previous_turns if item.get("role") == "user") + 1
+
         integration_snapshot = None
         getter = getattr(self.service_registry, "get", None)
         if callable(getter):
@@ -172,6 +193,8 @@ class KernelConversationGateway:
         task_context = {
             "conversation_id": conversation_id,
             "conversation_mode": "full_specialist_consultation",
+            "conversation_history": previous_turns,
+            "turn_count": turn_count,
             "kernel_services": inventory["registered_services"],
             "kernel_capabilities": inventory["registered_capabilities"],
             "kernel_integration_snapshot": integration_snapshot,
@@ -181,6 +204,7 @@ class KernelConversationGateway:
         self._publish("conversation.received", {
             "conversation_id": conversation_id,
             "message_length": len(request),
+            "turn_count": turn_count,
         })
 
         try:
@@ -199,8 +223,14 @@ class KernelConversationGateway:
             ) from exc
 
         answer = self._human_response(request, report)
+        history = previous_turns + [
+            {"role": "user", "content": request},
+            {"role": "assistant", "content": answer},
+        ]
+        self._conversations[conversation_id] = history[-self.MAX_HISTORY_MESSAGES:]
         result = {
             "conversation_id": conversation_id,
+            "turn_count": turn_count,
             "status": (
                 "completed"
                 if not report.get("specialist_failures")
