@@ -104,4 +104,3 @@ This inventory is repository inspection only. The original Python test suite has
 - Whether evidence records expose canonical source URLs and retrieval/publication timestamps or require a safe adapter.
 - Existing UI-to-Python bridge contract for submitting a request and rendering trace events.
 - Full Python baseline test results and any existing failures.
-
