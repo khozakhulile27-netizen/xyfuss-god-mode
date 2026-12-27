@@ -32,7 +32,13 @@ class ChangeProposalManager:
 
     def __init__(self, repository_root, storage_dir=None, audit_log=None, current_commit_reader=None):
         self.root = Path(repository_root).resolve()
-        self.storage = Path(storage_dir or (self.root / ".xyfuss" / "change_proposals")).resolve()
+        storage_path = Path(storage_dir or (self.root / ".xyfuss" / "change_proposals")).absolute()
+        # Reject symlinks before normalizing the path; resolving first would
+        # conceal a link that redirects owner proposal data outside this folder.
+        for ancestor in (storage_path, *storage_path.parents):
+            if ancestor.exists() and ancestor.is_symlink():
+                raise ChangeProposalError("Proposal storage path cannot contain symbolic links.")
+        self.storage = storage_path
         self.audit_log = audit_log
         self.current_commit_reader = current_commit_reader or self._read_git_head
         self._lock = RLock()
@@ -65,14 +71,10 @@ class ChangeProposalManager:
 
     @classmethod
     def _proposal_digest(cls, record):
-        """Hash immutable proposal content, excluding lifecycle metadata."""
-        mutable_fields = {
-            "proposal_hash", "status", "approved_by", "approved_at",
-            "approval_hash", "applied_at", "applied_by",
-        }
+        """Hash proposal content and lifecycle state, excluding only the hash field."""
         immutable = {
             key: value for key, value in record.items()
-            if key not in mutable_fields
+            if key != "proposal_hash"
         }
         return cls._sha(json.dumps(
             immutable, sort_keys=True, separators=(",", ":"), ensure_ascii=False
@@ -246,8 +248,10 @@ class ChangeProposalManager:
             record["approved_by"] = owner_identity[:160]
             record["approved_at"] = datetime.now(timezone.utc).isoformat()
             record["approval_hash"] = self._sha(record["proposal_hash"] + "|" + owner_identity)
+            # Bind the approval identity and state into the hash returned to the owner.
+            record["proposal_hash"] = self._proposal_digest(record)
             self._persist(proposal_id, record)
-        self._audit("proposal_approved", {"proposal_id": proposal_id, "proposal_hash": expected_hash, "owner": owner_identity[:160]})
+        self._audit("proposal_approved", {"proposal_id": proposal_id, "proposal_hash": record["proposal_hash"], "owner": owner_identity[:160]})
         return self.public_record(record)
 
     def apply(self, proposal_id, expected_hash, current_commit, owner_identity):
@@ -319,6 +323,7 @@ class ChangeProposalManager:
             record["status"] = "applied_locally"
             record["applied_at"] = datetime.now(timezone.utc).isoformat()
             record["applied_by"] = owner_identity[:160]
+            record["proposal_hash"] = self._proposal_digest(record)
             try:
                 self._persist(proposal_id, record)
             except Exception:
