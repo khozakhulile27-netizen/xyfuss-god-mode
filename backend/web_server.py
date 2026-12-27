@@ -842,6 +842,39 @@ footer {
             <button class="primary" onclick="loadFundingChallenges()">Refresh opportunities</button>
             <a class="button secondary" href="/challenge-console/">Open challenge console</a>
         </div>
+        <div class="operation-list" aria-label="Tracked competitions and funding">
+            <article class="operation-item">
+                <strong>1. Kaggle — PetFinder.my: AI Fur Good</strong>
+                <p class="small">User-reported participation: joined. Build a working digital fundraising system for animal shelters and rescuers, powered by data science or machine learning. The model must do real work and the running costs should be affordable for PetFinder.my, shelters and rescuers.</p>
+                <p class="small"><strong>Published dates:</strong> enter by 21 February 2027; final submission 28 February 2027. Confirm your Kaggle account's actual entry status.</p>
+                <p class="small"><strong>What the organisers ask for:</strong> a standalone website/mobile app or an add-on to PetFinder.my; demonstrate how supplied, external or synthetic data is used and how outputs are produced; show the fundraising workflow working end to end. Tracks include the main fundraising system, low-cost deployment, community engagement with abuse filtering, and useful premium/donation features.</p>
+                <p class="small"><strong>XYFUSS work plan:</strong> inspect the official competition data and rules; select one measurable fundraising use case; build a reproducible data/model pipeline; test prediction or ranking quality; demonstrate a real donation/fundraising journey without processing real payments; measure hosting and inference costs; prepare screenshots, explanation and submission evidence.</p>
+                <p class="small"><strong>Repository connection:</strong> no Kaggle-specific implementation or competition record was found in the checked branch during this update. Do not count this challenge as technically integrated until its dataset, code, tests and submission evidence are linked here.</p>
+                <a href="https://www.kaggle.com/competitions/petfinder-ai-fur-good" target="_blank" rel="noopener noreferrer">Open Kaggle — AI Fur Good</a>
+                <span class="small">Status is user-reported; Kaggle entry and project submission are not independently verified.</span>
+            </article>
+            <article class="operation-item">
+                <strong>2. Cognizant — Open Agentic Web Challenge</strong>
+                <p class="small">XYFUSS project: Open Agentic Web Network. Repository documentation reports code integrated into main, but the Devpost submission is not complete and public HTTPS deployment/conformance have not been verified.</p>
+                <p class="small"><strong>Deadline:</strong> 11 January 2027 at 08:00 Pacific / 16:00 UTC / 18:00 South Africa time. Judging: 11–18 January 2027.</p>
+                <p class="small"><strong>Stage 1 — mandatory conformance:</strong> publicly accessible HTTPS website; public conforming JSON agent-network file; browser runtime; working interface; publicly accessible and free for judges to test through the judging period. The project must use standard web technologies and conform to the published open agentic web specification.</p>
+                <p class="small"><strong>Submission package:</strong> public website URL; English project description; public YouTube demo under 2 minutes showing the running browser project and personally explained by the entrant; one or more screenshots. The demo must not use unlicensed third-party marks or copyrighted material.</p>
+                <p class="small"><strong>Stage 2 — four equally weighted criteria:</strong> technological implementation; coherent product design; credible real-world impact; and originality/quality of the idea. Judges first apply a pass/fail conformance gate.</p>
+                <p class="small"><strong>XYFUSS next actions:</strong> deploy the site; run the official full browser conformance check and partner/CORS check; verify the public manifest, network, runtime and interaction; test visitor-controlled model-key handling and consent; capture screenshots; record the demo; submit on Devpost. Local unit tests alone do not prove live conformance.</p>
+                <p class="small"><strong>Existing project files:</strong> <code>hackathon/open-agentic-web/README.md</code>, <code>agent-manifest.json</code>, <code>xyfuss_opportunity_network.network.json</code> and the public bridge. Use the README validation checklist.</p>
+                <a href="https://cognizant-agenticweb.devpost.com/" target="_blank" rel="noopener noreferrer">Open Open Agentic Web on Devpost</a>
+                <span class="small">Official rules: <a href="https://cognizant-agenticweb.devpost.com/rules" target="_blank" rel="noopener noreferrer">read the rules</a>. Specification: <a href="https://github.com/cognizant-ai-labs/agentic-web" target="_blank" rel="noopener noreferrer">Cognizant AI Labs repository</a>.</span>
+            </article>
+            <article class="operation-item">
+                <strong>3. Technology Innovation Agency (TIA) — Existing XYFUSS Statement of Interest</strong>
+                <p class="small">Status recorded in the project register as owner-reported under assessment. This is not an approval or funding award. Continue the existing application; do not create a duplicate SOI unless TIA gives written instructions.</p>
+                <p class="small"><strong>What TIA requires:</strong> demonstrate an eligible South African applicant; valid South African citizenship/permanent-residency documentation or eligible registered entity; CIPC registration where applicable; CSD registration unless exempt; compliant tax status; contractual capacity; and primary technology development in South Africa. The project must align with TIA's innovation mandate and provide credible proof-of-concept, feasibility and impact evidence.</p>
+                <p class="small"><strong>Application evidence to prepare:</strong> clear technology/problem statement; proof-of-concept and reproducible demo; market/user validation; technical and commercial feasibility; IP ownership/licensing position; project execution plan with milestones, costs, deliverables and TRL; financial projections; risk mitigations; and national/economic/social benefits. If invited to full application, the TIA portal guide identifies the Due Diligence Checklist, Financial Projections and Project Execution Plan as mandatory uploads.</p>
+                <p class="small"><strong>XYFUSS next actions:</strong> sign in to the existing portal; check the exact application status and outstanding tasks; ask TIA which assessment stage is active, whether more information is needed, what the applicant must do next and the expected update timeline; keep the case/reference number and private documents inside the official portal.</p>
+                <a href="https://funding.tia.org.za/gateway" target="_blank" rel="noopener noreferrer">Open TIA Funding Portal</a>
+                <span class="small">Formal enquiries and tracking: <a href="https://crm.tia.org.za/clientportal/" target="_blank" rel="noopener noreferrer">TIA CRM portal</a>. Checklist: <a href="https://www.tia.org.za/application-checklist/" target="_blank" rel="noopener noreferrer">TIA application checklist</a>.</span>
+            </article>
+        </div>
         <div id="fundingStatus" class="result" aria-live="polite">Loading registered challenges…</div>
         <div id="challengeResults" class="operation-list"></div>
     </section>
