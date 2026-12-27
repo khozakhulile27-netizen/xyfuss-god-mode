@@ -52,6 +52,48 @@ class TestIntelligenceOrchestrator(unittest.TestCase):
             "project_test_execution",
         )
 
+
+    def test_execute_controlled_repair_uses_project_relative_target_and_repair_lifecycle(self):
+        with tempfile.TemporaryDirectory() as project:
+            target = os.path.join(project, "example.py")
+            with open(target, "w", encoding="utf-8") as file:
+                file.write("VALUE = 1\n")
+
+            orchestrator = IntelligenceOrchestrator(
+                project_path=project,
+                evidence_path=os.path.join(project, "evidence.json"),
+            )
+            approval = {
+                "approval": {
+                    "status": "approved",
+                    "approved": True,
+                },
+                "repair_plan": {},
+            }
+            result = orchestrator.execute_controlled_repair(
+                approval=approval,
+                target_file="example.py",
+                old_text="VALUE = 1",
+                new_text="VALUE = 2",
+                project_path=project,
+            )
+
+            self.assertTrue(result["success"])
+            with open(target, "r", encoding="utf-8") as file:
+                self.assertEqual(file.read(), "VALUE = 2\n")
+            self.assertTrue(
+                os.path.exists(target + ".backup_before_controlled_change")
+            )
+            self.assertTrue(
+                orchestrator.repair_engine.status()["state"]["executed"]
+            )
+
+            verification = orchestrator.verify_repair({
+                "success": True,
+                "evidence": {"test": "controlled repair lifecycle"},
+            })
+            self.assertEqual(verification["status"], "VERIFIED")
+
     def test_solve_with_runtime_verification_accepts_passing_project_tests(self):
         expected = {
             "success": True,

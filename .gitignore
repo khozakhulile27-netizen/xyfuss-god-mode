@@ -33,3 +33,7 @@ data/orders.json
 
 # Private LifeStory photo selections
 /data/lifestory_selected_photos.json
+
+# XYFUSS coding-model artifacts may contain private source code or weights
+/data/coding_training/
+/models/
