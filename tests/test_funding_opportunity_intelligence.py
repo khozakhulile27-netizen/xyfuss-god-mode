@@ -89,6 +89,38 @@ def test_explicit_unknown_profile_values_are_not_treated_as_mismatches(
     assert "applicant_type" in result["unknowns"]
 
 
+def test_unknown_profile_does_not_receive_default_stage_or_geography_score(
+    intelligence,
+):
+    result = intelligence.assess(
+        {
+            "title": "Technology support call",
+            "url": "https://funder.example.org/call",
+            "eligible_countries": ["South Africa"],
+            "eligible_applicant_types": ["company"],
+        },
+        as_of="2026-12-19",
+    )
+
+    assert result["status"] == "review"
+    assert result["score_components"]["geographic_fit"] == 0
+    assert result["score_components"]["stage_fit"] == 0
+
+
+def test_global_call_does_not_require_country_but_still_checks_applicant_type(
+    intelligence, eligible_call
+):
+    eligible_call["eligible_countries"] = ["Global"]
+    result = intelligence.assess(
+        eligible_call,
+        applicant_profile={"applicant_type": "company"},
+        as_of="2026-12-19",
+    )
+
+    assert result["eligibility"]["status"] == "eligible"
+    assert "applicant_country" not in result["unknowns"]
+
+
 def test_unknown_eligibility_never_becomes_eligible(intelligence, eligible_call):
     eligible_call.pop("eligible_applicant_types")
     result = intelligence.assess(eligible_call, as_of="2026-12-19")
