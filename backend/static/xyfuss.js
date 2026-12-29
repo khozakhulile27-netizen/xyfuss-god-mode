@@ -30,6 +30,96 @@ function toggleCustomerDetails() {
     }
 }
 
+async function discoverClientServices() {
+    const queryInput = document.getElementById("clientDiscoveryQuery");
+    const categoryInput = document.getElementById("clientDiscoveryCategory");
+    const results = document.getElementById("clientDiscoveryResults");
+    if (!queryInput || !categoryInput || !results) return;
+
+    const query = queryInput.value.trim();
+    if (!query) {
+        results.textContent = "Enter what you are looking for.";
+        return;
+    }
+    if (query.length > 240) {
+        results.textContent = "Keep your search under 240 characters.";
+        return;
+    }
+
+    results.textContent = "Searching Xyfuss's public catalogue...";
+    try {
+        const response = await fetch("/customer/discover", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                query,
+                category: categoryInput.value || null
+            })
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            results.textContent = data.error || "Discovery is unavailable.";
+            return;
+        }
+
+        const currentCategory = categoryInput.value;
+        const categories = Array.isArray(data.catalogue_categories)
+            ? data.catalogue_categories : [];
+        categoryInput.replaceChildren();
+        const all = document.createElement("option");
+        all.value = "";
+        all.textContent = "All categories";
+        categoryInput.appendChild(all);
+        for (const category of categories) {
+            const option = document.createElement("option");
+            option.value = category;
+            option.textContent = String(category).replaceAll("_", " ");
+            categoryInput.appendChild(option);
+        }
+        categoryInput.value = categories.includes(currentCategory) ? currentCategory : "";
+
+        const heading = document.createElement("p");
+        heading.textContent = String(data.result_count || 0) + " matching catalogue item(s).";
+        results.replaceChildren(heading);
+
+        const items = Array.isArray(data.results) ? data.results : [];
+        for (const item of items) {
+            if (!item || typeof item !== "object") continue;
+            const card = document.createElement("article");
+            card.className = "metric";
+            card.style.marginTop = "10px";
+
+            const title = document.createElement("h4");
+            title.textContent = String(item.name || "Registered service");
+            const detail = document.createElement("p");
+            detail.textContent = String(item.description || "No public description is available.");
+            const meta = document.createElement("p");
+            meta.className = "small";
+            const score = Number(item.match_score);
+            meta.textContent = "Category: " + String(item.category || "general") +
+                " · Match: " + (Number.isFinite(score) ? Math.round(score * 100) : 0) + "%" +
+                " · Status: " + String(item.availability || "not verified").replaceAll("_", " ");
+            const next = document.createElement("p");
+            next.textContent = String(item.next_step || "Ask Xyfuss to confirm availability.");
+            card.append(title, detail, meta, next);
+            results.appendChild(card);
+        }
+
+        if (items.length === 0) {
+            const empty = document.createElement("p");
+            empty.textContent = "No catalogue matches yet. Try another phrase or ask Xyfuss directly below.";
+            results.appendChild(empty);
+        }
+
+        const note = document.createElement("p");
+        note.className = "small";
+        note.textContent = Array.isArray(data.limitations) ? data.limitations.join(" ") : "";
+        results.appendChild(note);
+    } catch (error) {
+        results.textContent = "Unable to connect to Xyfuss discovery.";
+    }
+}
+
 async function sendCustomerRequest() {
     const input = document.getElementById("customerRequest");
     const result = document.getElementById("assistantResult");
