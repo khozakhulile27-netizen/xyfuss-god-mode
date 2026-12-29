@@ -1,0 +1,65 @@
+# XYFUSS GLOBAL GRID — control-plane foundation
+
+## Status
+
+This is an initial local control-plane library, not a deployed global network.
+It does not open a network port, contact a cloud service, or execute task code.
+The existing phone API and heartbeat remain separate and unchanged.
+
+## First milestone
+
+`core/global_grid/control_plane.py` provides:
+- SQLite persistence for node records, task records, and append-only audit events.
+- Random node identifiers and one-time bearer credentials. Only a SHA-256
+  digest is stored; credentials must be protected by the operator.
+- Authenticated node heartbeats and node revocation.
+- A small named-action allowlist; arbitrary shell commands and arbitrary
+  Python are not accepted as task actions.
+- Project-scoped idempotency keys, bounded JSON payloads, and task expiry.
+- Tasks start in `awaiting_approval`; an explicit approval moves them to
+  `queued`.
+- Optional leases with bounded duration and retry counts. Lease delivery is
+  disabled unless the control plane is explicitly constructed with
+  `dispatch_enabled=True`.
+
+## Local development example
+
+```python
+from core.global_grid.control_plane import GlobalGridControlPlane
+
+grid = GlobalGridControlPlane("data/global_grid.sqlite3")
+node = grid.register_node("android-phone")
+# Save node["token"] securely. It is returned only at registration time.
+
+grid.heartbeat(node["node_id"], node["token"])
+task = grid.create_task(
+    project_id="xyfuss",
+    action="work.discover",
+    payload={"query": "remote Python data work"},
+    idempotency_key="discovery-2026-001",
+)
+# A human approval workflow must explicitly approve the task.
+grid.approve_task(task["task_id"], approved=True)
+```
+
+Do not enable dispatch in a production deployment yet. This milestone does
+not include a worker, result acknowledgement protocol, remote approval
+binding, sandboxing, resource quotas, transport authentication, tenant
+isolation, or a public API. A task lease is not permission to execute code.
+
+## Next engineering gates
+
+1. Add a reviewed worker protocol with signed/verified task envelopes,
+   cancellation, result acknowledgement, lease renewal, and idempotent
+   completion.
+2. Bind task approval to project, action, payload digest, and the exact
+   receiving node.
+3. Add a sandboxed executor with CPU, memory, disk, network, and time limits.
+4. Add HTTPS transport, key rotation, revocation propagation, and rate limits.
+5. Integrate with existing Xyfuss audit and approval services without
+   duplicating them.
+6. Deploy to a managed server only after threat modelling, integration tests,
+   backup/restore tests, and operational monitoring.
+
+The 15 specialist agents remain the agent architecture; Central Intelligence
+coordinates them and is not a sixteenth specialist.
