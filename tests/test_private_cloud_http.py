@@ -60,6 +60,27 @@ class FakeDiscovery:
         }
 
 
+class FakeKaggleAdapter:
+    def __init__(self):
+        self.status_calls = []
+        self.output_calls = []
+
+    def kernel_status(self, kernel_ref):
+        self.status_calls.append(kernel_ref)
+        return {"success": True, "output": "KernelWorkerStatus.COMPLETE"}
+
+    def credential_status(self):
+        return {"configured": True, "secret_value_exposed": False}
+
+    def kernel_output(self, kernel_ref, output_dir):
+        self.output_calls.append((kernel_ref, str(output_dir)))
+        return {
+            "kernel": kernel_ref,
+            "directory": str(output_dir),
+            "files": ["metrics.json", "submission.csv"],
+        }
+
+
 class FakeKernel:
     def __init__(self):
         self.work_service_registry = FakeServiceRegistry()
@@ -67,6 +88,7 @@ class FakeKernel:
         self.work_execution_coordinator = FakeExecutionCoordinator()
         self.work_lifecycle_coordinator = object()
         self.work_opportunity_discovery_coordinator = FakeDiscovery()
+        self.kaggle_adapter = FakeKaggleAdapter()
 
 
 class TestPrivateCloudHTTP(unittest.TestCase):
@@ -188,6 +210,41 @@ class TestPrivateCloudHTTP(unittest.TestCase):
         with self.assertRaises(HTTPError) as caught:
             self._request("/work/discover", self.TOKEN, body, "POST")
         self.assertEqual(caught.exception.code, 413)
+
+    def test_kaggle_status_is_authenticated_and_redacts_credentials(self):
+        with self._get("/kaggle/status", self.TOKEN) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(payload["status"], "connected")
+        self.assertEqual(payload["result"], "KernelWorkerStatus.COMPLETE")
+        self.assertTrue(payload["credentials"]["configured"])
+        self.assertFalse(payload["credentials"]["secret_value_exposed"])
+        self.assertEqual(
+            self.kernel.kaggle_adapter.status_calls,
+            ["sidneykhulilekhoza/notebookf202ae9649"],
+        )
+        self.assertNotIn("token", json.dumps(payload).lower())
+
+    def test_kaggle_output_download_uses_fixed_local_destination(self):
+        body = json.dumps({}).encode()
+        with self._request(
+            "/kaggle/output", token=self.TOKEN, data=body, method="POST"
+        ) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(payload["status"], "downloaded")
+        self.assertEqual(payload["files"], ["metrics.json", "submission.csv"])
+        call = self.kernel.kaggle_adapter.output_calls[0]
+        self.assertEqual(call[0], "sidneykhulilekhoza/notebookf202ae9649")
+        self.assertTrue(call[1].endswith("sidneykhulilekhoza__notebookf202ae9649"))
+
+    def test_kaggle_endpoints_require_authentication(self):
+        for path, method, body in (
+            ("/kaggle/status", None, None),
+            ("/kaggle/output", "POST", b"{}"),
+        ):
+            with self.subTest(path=path):
+                with self.assertRaises(HTTPError) as caught:
+                    self._request(path, token=None, data=body, method=method)
+                self.assertEqual(caught.exception.code, 401)
 
     def test_remote_execution_is_explicitly_blocked(self):
         with self.assertRaises(HTTPError) as caught:
