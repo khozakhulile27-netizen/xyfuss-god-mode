@@ -92,6 +92,31 @@ class TestGlobalGridControlPlane(unittest.TestCase):
         self.assertEqual(len([e for e in self.grid.audit_events()
                               if e["event"] == "task.created"]), 1)
 
+    def test_idempotency_key_reuse_with_different_request_is_rejected(self):
+        original = self.grid.create_task(
+            project_id="xyfuss", action="work.discover",
+            payload={"query": "data cleaning"}, idempotency_key="stable-key",
+        )
+        with self.assertRaisesRegex(GlobalGridError, "different task request"):
+            self.grid.create_task(
+                project_id="xyfuss", action="work.discover",
+                payload={"query": "shell access"}, idempotency_key="stable-key",
+            )
+        with self.assertRaisesRegex(GlobalGridError, "different task request"):
+            self.grid.create_task(
+                project_id="xyfuss", action="data.profile",
+                payload={"query": "data cleaning"}, idempotency_key="stable-key",
+            )
+        unchanged = self.grid.create_task(
+            project_id="xyfuss", action="work.discover",
+            payload={"query": "data cleaning"}, idempotency_key="stable-key",
+        )
+        self.assertEqual(original["task_id"], unchanged["task_id"])
+        self.assertEqual(
+            len([event for event in self.grid.audit_events()
+                 if event["event"] == "task.created"]), 1
+        )
+
     def test_dispatch_is_disabled_by_default_even_after_approval(self):
         node = self.grid.register_node("phone")
         task = self.grid.create_task(
