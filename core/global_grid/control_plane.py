@@ -228,6 +228,7 @@ class GlobalGridControlPlane:
 
     def revoke_node(self, node_id: str) -> None:
         with self._lock, self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             changed = db.execute(
                 "UPDATE grid_nodes SET status='revoked' WHERE node_id=?",
                 (node_id,),
@@ -235,6 +236,20 @@ class GlobalGridControlPlane:
             if not changed:
                 raise GlobalGridError("Unknown node")
             self._audit(db, "node.revoked", node_id)
+            active_tasks = db.execute(
+                "SELECT task_id FROM grid_tasks WHERE state='leased' AND leased_by=?",
+                (node_id,),
+            ).fetchall()
+            for task in active_tasks:
+                db.execute(
+                    "UPDATE grid_tasks SET state='cancelled', leased_by=NULL, lease_until=NULL "
+                    "WHERE task_id=? AND state='leased' AND leased_by=?",
+                    (task["task_id"], node_id),
+                )
+                self._audit(db, "task.cancelled", task["task_id"], {
+                    "reason": "receiving_node_revoked",
+                    "node_id": node_id,
+                })
 
     def create_task(
         self, *, project_id: str, action: str, payload: dict[str, Any],
