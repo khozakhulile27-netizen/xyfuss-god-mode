@@ -266,6 +266,16 @@ class GlobalGridControlPlane:
                 (project_id, idempotency_key),
             ).fetchone()
             if existing:
+                same_request = (
+                    existing["action"] == action
+                    and existing["payload_json"] == encoded
+                    and existing["max_attempts"] == max_attempts
+                    and (existing["expires_at"] - existing["created_at"]) == ttl_seconds
+                )
+                if not same_request:
+                    raise GlobalGridError(
+                        "Idempotency key was already used for a different task request"
+                    )
                 return self._task_dict(existing)
             db.execute(
                 """INSERT INTO grid_tasks
