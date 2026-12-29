@@ -4,7 +4,7 @@
 
 This is an initial local control-plane library, not a deployed global network.
 It does not open a network port, contact a cloud service, or execute task code.
-The existing phone API and heartbeat remain separate and unchanged.
+The existing phone API and heartbeat remain separate and unchanged. `XyfussKernel` now registers the control plane as `global_grid` and injects its existing `ApprovalService`; dispatch remains disabled.
 
 ## First milestone
 
@@ -26,14 +26,15 @@ The existing phone API and heartbeat remain separate and unchanged.
 - Lease-bound result acknowledgement: only the node holding the unexpired
   lease may submit a bounded structured result. This records a worker report;
   it does not prove the reported work was performed correctly.
-- Lifecycle events are stored in the Grid's append-only SQLite audit table. The existing Xyfuss `AuditLog` is not yet wired into the live kernel.
+- Lifecycle events are stored in the Grid's append-only SQLite audit table. Approval requests and decisions also use the kernel's existing `ApprovalService`, which writes to the existing Xyfuss `AuditLog`. Grid node/task lifecycle events are not yet mirrored into that `AuditLog`.
 
 ## Local development example
 
 ```python
-from core.global_grid.control_plane import GlobalGridControlPlane
+from core.kernel import XyfussKernel
 
-grid = GlobalGridControlPlane("data/global_grid.sqlite3", approval_service=kernel.approval_service)
+kernel = XyfussKernel()
+grid = kernel.registry.get("global_grid")
 node = grid.register_node("android-phone")
 # Save node["token"] securely. It is returned only at registration time.
 
