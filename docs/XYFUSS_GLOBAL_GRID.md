@@ -79,24 +79,46 @@ provide an OS-level isolation guarantee.
 This existing component is not called by `GlobalGridControlPlane`, is not
 exposed through the phone API, and is not a remote worker. Grid actions
 currently have no execution handler. Integrating it requires a reviewed
-action-to-handler mapping, project/customer identity binding, approval
-binding to the exact receiving node, cancellation propagation, artifact
-hashing and provenance, and end-to-end security tests. Do not enable Grid
+action-to-handler mapping, project/customer identity binding, cancellation
+propagation, artifact hashing and provenance, and end-to-end security tests.
+The control-plane approval record is already bound to the task envelope and
+exact receiving node; a revoked receiving node cannot authenticate to claim
+its task, and another node cannot claim that node-bound task. Do not enable Grid
 dispatch or expose a public listener as a workaround.
 
-## Next engineering gates
+## Verification and remaining engineering gates
 
-1. Add a reviewed worker protocol with signed/verified task envelopes,
-   cancellation, result acknowledgement, lease renewal, and idempotent
-   completion.
-2. Bind task approval to project, action, payload digest, and the exact
-   receiving node.
-3. Add a sandboxed executor with CPU, memory, disk, network, and time limits.
-4. Add HTTPS transport, key rotation, revocation propagation, and rate limits.
-5. Wire the control plane into the live kernel lifecycle and mirror its
-   lifecycle events into the existing Xyfuss `AuditLog` with failure handling.
-6. Deploy to a managed server only after threat modelling, integration tests,
-   backup/restore tests, and operational monitoring.
+The local control-plane approval boundary now binds approval to the task ID,
+project, action, payload digest, and exact receiving node. The database
+migration adds this binding field to existing Grid databases. Regression
+coverage includes legacy database migration, assigned-node claim restriction,
+unknown/revoked receiving nodes, and revocation after approval. These checks
+must continue to pass in the complete CI suite.
+
+The kernel lifecycle integration and durable audit-outbox replay are also
+implemented. This is local control-plane integration only; it is not a
+deployed worker network.
+
+Remaining gates, in order:
+
+1. Specify and implement a worker protocol with server-signed task envelopes,
+   worker-side signature verification, unique task/attempt identifiers,
+   expiry checks, replay protection, cancellation, lease renewal, and
+   idempotent result submission.
+2. Define node key enrollment, rotation, revocation, and recovery. Do not use
+   a shared symmetric signing secret that lets a worker forge server tasks.
+3. Add a reviewed action-to-handler registry. No arbitrary shell, Python,
+   or user-supplied command execution is permitted.
+4. Bind each handler to authenticated project/customer identity and the
+   existing isolated runner where appropriate. Add disk quotas, network
+   policy, cancellation propagation, artifact hashing, and provenance.
+5. Add authenticated HTTPS transport, request size limits, rate limits,
+   replay protection, and integration tests before any non-loopback listener.
+6. Complete threat modelling, multi-node integration tests, backup/restore
+   tests, and operational monitoring before managed-server deployment.
+
+Dispatch remains disabled by default. Do not enable it or expose a public
+listener until all gates above are implemented and verified.
 
 The 15 specialist agents remain the agent architecture; Central Intelligence
 coordinates them and is not a sixteenth specialist.
