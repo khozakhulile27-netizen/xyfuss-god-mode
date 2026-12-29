@@ -121,9 +121,9 @@ class GlobalGridControlPlane:
             return False
         with self._connect() as db:
             row = db.execute(
-                "SELECT token_hash FROM grid_nodes WHERE node_id=?", (node_id,)
+                "SELECT token_hash,status FROM grid_nodes WHERE node_id=?", (node_id,)
             ).fetchone()
-        return bool(row and hmac.compare_digest(
+        return bool(row and row["status"] != "revoked" and hmac.compare_digest(
             row["token_hash"], self._token_hash(token)
         ))
 
