@@ -288,6 +288,7 @@ class GlobalGridControlPlane:
             "state": row["state"], "created_at": row["created_at"],
             "expires_at": row["expires_at"], "attempts": row["attempts"],
             "max_attempts": row["max_attempts"],
+            "leased_by": row["leased_by"], "lease_until": row["lease_until"],
             "result": json.loads(row["result_json"]) if row["result_json"] else None,
         }
 
@@ -436,7 +437,7 @@ class GlobalGridControlPlane:
             ).fetchone()
             if row is None:
                 return None
-            until = now + lease_seconds
+            until = min(now + lease_seconds, row["expires_at"])
             db.execute(
                 """UPDATE grid_tasks SET state='leased', leased_by=?, lease_until=?,
                 attempts=attempts+1 WHERE task_id=? AND state='queued'""",
