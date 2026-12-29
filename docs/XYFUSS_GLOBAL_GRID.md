@@ -50,8 +50,10 @@ task = grid.create_task(
     payload={"query": "remote Python data work"},
     idempotency_key="discovery-2026-001",
 )
-# Request and consume a scoped approval through Xyfuss ApprovalService.
-request = grid.request_task_approval(task["task_id"])
+# Bind the approval to the exact registered receiving node.
+request = grid.request_task_approval(
+    task["task_id"], node_id=node["node_id"]
+)
 # The approval token is delivered to the human through a trusted channel.
 # After the human accepts it, consume the exact approval:
 grid.approve_task_with_service(task["task_id"], request["approval_id"])
