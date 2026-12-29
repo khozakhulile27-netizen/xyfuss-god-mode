@@ -206,6 +206,16 @@ def create_private_cloud_http_server(
                     "credentials": credentials,
                     "note": "Credential values are never returned.",
                 })
+            elif self.path == "/grid/status" and kernel is not None:
+                grid = getattr(kernel, "global_grid", None)
+                if grid is None:
+                    self._send_json({"error": "global_grid_unavailable"}, status=503)
+                    return
+                self._send_json({
+                    "status": "connected",
+                    "grid": grid.status(),
+                    "note": "Control-plane status only; this endpoint does not dispatch or execute tasks.",
+                })
             elif self.path == "/work/status" and kernel is not None:
                 self._send_json(_work_status(kernel))
             elif self.path == "/work/services" and kernel is not None:
