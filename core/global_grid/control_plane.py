@@ -297,6 +297,44 @@ class GlobalGridControlPlane:
             ).fetchone()
         return self._task_dict(claimed)
 
+    def acknowledge_task(self, node_id: str, token: str, task_id: str, *,
+                         succeeded: bool, result: dict[str, Any] | None = None):
+        """Accept a bounded result from the node holding the active lease.
+
+        This records a worker's report; it does not verify or execute the work.
+        """
+        if not self.authenticate_node(node_id, token):
+            raise GlobalGridError("Node authentication failed")
+        if not isinstance(succeeded, bool):
+            raise GlobalGridError("succeeded must be a boolean")
+        if result is not None and not isinstance(result, dict):
+            raise GlobalGridError("Task result must be a JSON object")
+        encoded = json.dumps(result or {}, sort_keys=True, separators=(",", ":"))
+        if len(encoded.encode("utf-8")) > 16384:
+            raise GlobalGridError("Task result exceeds 16 KiB")
+        now = time.time()
+        with self._lock, self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT * FROM grid_tasks WHERE task_id=?", (task_id,)
+            ).fetchone()
+            if row is None or row["state"] != "leased":
+                raise GlobalGridError("Task has no active lease")
+            if row["leased_by"] != node_id:
+                raise GlobalGridError("Task lease belongs to another node")
+            if row["lease_until"] is None or row["lease_until"] <= now:
+                raise GlobalGridError("Task lease has expired")
+            state = "succeeded" if succeeded else "failed"
+            db.execute(
+                "UPDATE grid_tasks SET state=?, result_json=?, leased_by=NULL, "
+                "lease_until=NULL WHERE task_id=?",
+                (state, encoded, task_id),
+            )
+            self._audit(db, "task." + state, task_id, {"node_id": node_id})
+            updated = db.execute(
+                "SELECT * FROM grid_tasks WHERE task_id=?", (task_id,)
+            ).fetchone()
+        return self._task_dict(updated)
     def audit_events(self, *, after_sequence: int = 0, limit: int = 100):
         if not 1 <= limit <= 500:
             raise GlobalGridError("Audit limit must be between 1 and 500")
