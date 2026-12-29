@@ -25,6 +25,7 @@ from core.project_intake import ProjectIntake
 from core.guardian import Guardian
 from core.backup_manager import BackupManager
 from core.audit_log import AuditLog
+from core.kaggle_adapter import KaggleAdapter
 from core.authentication import AuthenticationService
 from core.client_identity_service import ClientIdentityService
 from core.authorization_policy import AuthorizationPolicy
@@ -231,6 +232,15 @@ class XyfussKernel:
         self.registry.register(
             "audit_log",
             self.audit_log
+        )
+
+        # Local Kaggle CLI adapter. Credentials remain in the user's
+        # local Kaggle CLI credential store/environment; never copy them
+        # into XYFUSS configuration, repository files, or audit events.
+        self.kaggle_adapter = KaggleAdapter()
+        self.registry.register(
+            "kaggle_adapter",
+            self.kaggle_adapter
         )
 
         # -------------------------------------------------
