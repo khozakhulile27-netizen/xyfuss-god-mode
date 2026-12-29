@@ -24,6 +24,11 @@ class FakePublicDiscovery:
         }
 
 
+class DenyPublicDiscovery:
+    def require(self, mode, operation):
+        raise PermissionError("public discovery disabled")
+
+
 class TestPublicClientDiscoveryEndpoint(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -35,11 +40,13 @@ class TestPublicClientDiscoveryEndpoint(unittest.TestCase):
         cls.host, cls.port = cls.server.server_address
         cls.registry = WEB_KERNEL.registry
         cls.original_discovery = cls.registry.get("client_discovery_service")
+        cls.original_mode = cls.registry.get("central_agent_mode")
         cls.registry.register("client_discovery_service", FakePublicDiscovery())
 
     @classmethod
     def tearDownClass(cls):
         cls.registry.register("client_discovery_service", cls.original_discovery)
+        cls.registry.register("central_agent_mode", cls.original_mode)
         cls.server.shutdown()
         cls.server.server_close()
         cls.thread.join(timeout=2)
@@ -84,6 +91,16 @@ class TestPublicClientDiscoveryEndpoint(unittest.TestCase):
         status, body = self._request(["not", "an", "object"])
         self.assertEqual(status, 400)
         self.assertEqual(body["error"], "Request body must be a JSON object")
+
+    def test_server_side_policy_can_disable_public_discovery(self):
+        self.registry.register("central_agent_mode", DenyPublicDiscovery())
+        try:
+            status, body = self._request({"query": "data cleaning"})
+        finally:
+            self.registry.register("central_agent_mode", self.original_mode)
+
+        self.assertEqual(status, 403)
+        self.assertIn("not available", body["error"].lower())
 
 
 if __name__ == "__main__":
