@@ -270,7 +270,7 @@ class GlobalGridControlPlane:
                     existing["action"] == action
                     and existing["payload_json"] == encoded
                     and existing["max_attempts"] == max_attempts
-                    and (existing["expires_at"] - existing["created_at"]) == ttl_seconds
+                    and abs((existing["expires_at"] - existing["created_at"]) - ttl_seconds) < 1e-6
                 )
                 if not same_request:
                     raise GlobalGridError(
