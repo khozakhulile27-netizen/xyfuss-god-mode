@@ -4,7 +4,7 @@
 
 This is an initial local control-plane library, not a deployed global network.
 It does not open a network port, contact a cloud service, or execute task code.
-The existing phone API and heartbeat remain separate and unchanged. `XyfussKernel` now registers the control plane as `global_grid` and injects its existing `ApprovalService`; dispatch remains disabled.
+The control-plane library itself does not open a listener. The existing authenticated loopback phone API exposes read-only `/grid/status`; it does not expose Grid task dispatch or execution. The outbound heartbeat remains presence-only. `XyfussKernel` now registers the control plane as `global_grid` and injects its existing `ApprovalService`; dispatch remains disabled.
 
 ## First milestone
 
@@ -31,7 +31,7 @@ The existing phone API and heartbeat remain separate and unchanged. `XyfussKerne
   assigned node and lease deadline; lease renewal is authenticated and bounded.
   This records a worker report;
   it does not prove the reported work was performed correctly.
-- Lifecycle events are stored in the Grid's append-only SQLite audit table and a durable SQLite audit outbox. The kernel supplies its existing `AuditLog`; startup replays pending outbox events into it using stable event IDs to avoid duplicates after interrupted replay. An unsafe/unreadable AuditLog causes startup to fail visibly rather than silently discarding audit history; the outbox retains the event and records a bounded failure diagnostic for retry. New Grid events remain in the outbox until the next replay. The kernel exposes `handle_global_grid_audit_sync()` for an explicit replay during a running session; startup also replays pending events. Continuous background mirroring is not yet implemented. Kernel status reports whether the Grid is registered, whether dispatch is disabled, and how many audit events remain pending. Approval requests and decisions use the kernel's existing `ApprovalService`, which writes directly to the existing Xyfuss `AuditLog`.
+- Lifecycle events are stored in the Grid's append-only SQLite audit table and a durable SQLite audit outbox. The kernel supplies its existing `AuditLog`; startup replays pending outbox events into it using stable event IDs to avoid duplicates after interrupted replay. The authenticated loopback phone API exposes Grid component status for local inspection only; it has no task-creation, approval, claim, or acknowledgement routes. An unsafe/unreadable AuditLog causes startup to fail visibly rather than silently discarding audit history; the outbox retains the event and records a bounded failure diagnostic for retry. New Grid events remain in the outbox until the next replay. The kernel exposes `handle_global_grid_audit_sync()` for an explicit replay during a running session; startup also replays pending events. Continuous background mirroring is not yet implemented. Kernel status reports whether the Grid is registered, whether dispatch is disabled, and how many audit events remain pending. Approval requests and decisions use the kernel's existing `ApprovalService`, which writes directly to the existing Xyfuss `AuditLog`.
 
 ## Local development example
 
