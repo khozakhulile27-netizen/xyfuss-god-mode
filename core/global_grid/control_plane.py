@@ -420,16 +420,30 @@ class GlobalGridControlPlane:
                 self._audit(db, "task.failed", item["task_id"], {
                     "reason": "lease_attempts_exhausted"
                 })
-            db.execute(
-                """UPDATE grid_tasks SET state='queued', leased_by=NULL, lease_until=NULL
-                WHERE state='leased' AND lease_until<=? AND attempts<max_attempts""",
-                (now,),
-            )
-            db.execute(
-                """UPDATE grid_tasks SET state='expired'
-                WHERE state IN ('awaiting_approval','queued') AND expires_at<=?""",
-                (now,),
-            )
+            retryable = db.execute(
+                "SELECT task_id FROM grid_tasks WHERE state='leased' AND lease_until<=? "
+                "AND attempts<max_attempts", (now,),
+            ).fetchall()
+            for item in retryable:
+                db.execute(
+                    "UPDATE grid_tasks SET state='queued', leased_by=NULL, lease_until=NULL "
+                    "WHERE task_id=?", (item["task_id"],),
+                )
+                self._audit(db, "task.lease_expired", item["task_id"], {
+                    "reason": "lease_elapsed_retry_available"
+                })
+            expired_tasks = db.execute(
+                "SELECT task_id FROM grid_tasks WHERE state IN ('awaiting_approval','queued') "
+                "AND expires_at<=?", (now,),
+            ).fetchall()
+            for item in expired_tasks:
+                db.execute(
+                    "UPDATE grid_tasks SET state='expired' WHERE task_id=?",
+                    (item["task_id"],),
+                )
+                self._audit(db, "task.expired", item["task_id"], {
+                    "reason": "task_ttl_elapsed"
+                })
             row = db.execute(
                 """SELECT * FROM grid_tasks WHERE state='queued' AND expires_at>?
                 AND attempts<max_attempts ORDER BY created_at LIMIT 1""",
