@@ -35,10 +35,11 @@ class GlobalGridError(ValueError):
 class GlobalGridControlPlane:
     """SQLite-backed registry and task ledger; never runs task code."""
 
-    def __init__(self, database_path: str | Path, *, dispatch_enabled: bool = False, approval_service=None):
+    def __init__(self, database_path: str | Path, *, dispatch_enabled: bool = False, approval_service=None, audit_log=None):
         self.database_path = str(database_path)
         self.dispatch_enabled = bool(dispatch_enabled)
         self.approval_service = approval_service
+        self.audit_log = audit_log
         self._lock = threading.RLock()
         Path(self.database_path).parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
@@ -77,6 +78,12 @@ class GlobalGridControlPlane:
                     occurred_at REAL NOT NULL,
                     data_json TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS grid_audit_outbox (
+                    sequence INTEGER PRIMARY KEY,
+                    mirrored_at REAL,
+                    last_error TEXT,
+                    FOREIGN KEY(sequence) REFERENCES grid_audit(sequence)
+                );
             """)
 
     def _connect(self) -> sqlite3.Connection:
@@ -89,12 +96,62 @@ class GlobalGridControlPlane:
     @staticmethod
     def _audit(db: sqlite3.Connection, event: str, subject_id: str,
                data: dict[str, Any] | None = None) -> None:
-        db.execute(
+        cursor = db.execute(
             "INSERT INTO grid_audit(event, subject_id, occurred_at, data_json) "
             "VALUES (?, ?, ?, ?)",
             (event, subject_id, time.time(),
              json.dumps(data or {}, sort_keys=True, separators=(",", ":"))),
         )
+        db.execute(
+            "INSERT INTO grid_audit_outbox(sequence) VALUES (?)",
+            (cursor.lastrowid,),
+        )
+
+    def flush_audit_outbox(self, audit_log=None, *, limit: int = 100) -> dict[str, int]:
+        """Replay committed Grid events into AuditLog; safe to retry after a crash."""
+        target = audit_log or self.audit_log
+        if target is None:
+            raise GlobalGridError("Xyfuss AuditLog is not configured")
+        if not 1 <= limit <= 500:
+            raise GlobalGridError("Audit outbox limit must be between 1 and 500")
+        with self._lock, self._connect() as db:
+            rows = db.execute(
+                """SELECT a.sequence,a.event,a.subject_id,a.occurred_at,a.data_json
+                FROM grid_audit a JOIN grid_audit_outbox o USING(sequence)
+                WHERE o.mirrored_at IS NULL ORDER BY a.sequence LIMIT ?""",
+                (limit,),
+            ).fetchall()
+        mirrored = 0
+        for row in rows:
+            event_id = "global_grid:" + str(row["sequence"])
+            existing = any(
+                isinstance(item, dict)
+                and isinstance(item.get("data"), dict)
+                and item["data"].get("grid_event_id") == event_id
+                for item in getattr(target, "logs", [])
+            )
+            if not existing:
+                payload = json.loads(row["data_json"])
+                payload["grid_event_id"] = event_id
+                payload["grid_subject_id"] = row["subject_id"]
+                payload["grid_occurred_at"] = row["occurred_at"]
+                target.record(
+                    "global_grid." + row["event"],
+                    category="global_grid",
+                    data=payload,
+                )
+            with self._lock, self._connect() as db:
+                db.execute(
+                    "UPDATE grid_audit_outbox SET mirrored_at=?, last_error=NULL "
+                    "WHERE sequence=? AND mirrored_at IS NULL",
+                    (time.time(), row["sequence"]),
+                )
+            mirrored += 1
+        with self._connect() as db:
+            pending = db.execute(
+                "SELECT COUNT(*) FROM grid_audit_outbox WHERE mirrored_at IS NULL"
+            ).fetchone()[0]
+        return {"mirrored": mirrored, "pending": pending}
 
     @staticmethod
     def _token_hash(token: str) -> str:
@@ -423,6 +480,12 @@ class GlobalGridControlPlane:
             "data": json.loads(row["data_json"]),
         } for row in rows]
 
+    def _pending_audit_count(self) -> int:
+        with self._connect() as db:
+            return int(db.execute(
+                "SELECT COUNT(*) FROM grid_audit_outbox WHERE mirrored_at IS NULL"
+            ).fetchone()[0])
+
     def status(self) -> dict[str, Any]:
         with self._connect() as db:
             nodes = db.execute(
@@ -437,4 +500,5 @@ class GlobalGridControlPlane:
             "nodes": {row["status"]: row["count"] for row in nodes},
             "tasks": {row["state"]: row["count"] for row in tasks},
             "execution": "not_performed_by_control_plane",
+            "audit_outbox_pending": self._pending_audit_count(),
         }
