@@ -128,11 +128,27 @@ class GlobalGridControlPlane:
             row["token_hash"], self._token_hash(token)
         ))
 
+    def _authenticate_node_in_transaction(
+        self, db: sqlite3.Connection, node_id: str, token: str
+    ) -> bool:
+        """Check node trust while the caller holds a write transaction."""
+        if not isinstance(token, str) or not token:
+            return False
+        row = db.execute(
+            "SELECT token_hash,status FROM grid_nodes WHERE node_id=?", (node_id,)
+        ).fetchone()
+        return bool(
+            row
+            and row["status"] != "revoked"
+            and hmac.compare_digest(row["token_hash"], self._token_hash(token))
+        )
+
     def heartbeat(self, node_id: str, token: str) -> dict[str, Any]:
-        if not self.authenticate_node(node_id, token):
-            raise GlobalGridError("Node authentication failed")
         now = time.time()
         with self._lock, self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if not self._authenticate_node_in_transaction(db, node_id, token):
+                raise GlobalGridError("Node authentication failed")
             db.execute(
                 "UPDATE grid_nodes SET status='online', last_seen=? WHERE node_id=?",
                 (now, node_id),
@@ -304,12 +320,27 @@ class GlobalGridControlPlane:
         """
         if not self.dispatch_enabled:
             raise GlobalGridError("Task dispatch is disabled")
-        if not self.authenticate_node(node_id, token):
-            raise GlobalGridError("Node authentication failed")
         if isinstance(lease_seconds, bool) or not 15 <= lease_seconds <= 300:
             raise GlobalGridError("Lease must be between 15 and 300 seconds")
         now = time.time()
         with self._lock, self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if not self._authenticate_node_in_transaction(db, node_id, token):
+                raise GlobalGridError("Node authentication failed")
+            exhausted = db.execute(
+                """SELECT task_id FROM grid_tasks
+                WHERE state='leased' AND lease_until<=? AND attempts>=max_attempts""",
+                (now,),
+            ).fetchall()
+            for item in exhausted:
+                db.execute(
+                    "UPDATE grid_tasks SET state='failed', leased_by=NULL, lease_until=NULL "
+                    "WHERE task_id=?",
+                    (item["task_id"],),
+                )
+                self._audit(db, "task.failed", item["task_id"], {
+                    "reason": "lease_attempts_exhausted"
+                })
             db.execute(
                 """UPDATE grid_tasks SET state='queued', leased_by=NULL, lease_until=NULL
                 WHERE state='leased' AND lease_until<=? AND attempts<max_attempts""",
@@ -345,8 +376,6 @@ class GlobalGridControlPlane:
 
         This records a worker's report; it does not verify or execute the work.
         """
-        if not self.authenticate_node(node_id, token):
-            raise GlobalGridError("Node authentication failed")
         if not isinstance(succeeded, bool):
             raise GlobalGridError("succeeded must be a boolean")
         if result is not None and not isinstance(result, dict):
@@ -357,6 +386,8 @@ class GlobalGridControlPlane:
         now = time.time()
         with self._lock, self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            if not self._authenticate_node_in_transaction(db, node_id, token):
+                raise GlobalGridError("Node authentication failed")
             row = db.execute(
                 "SELECT * FROM grid_tasks WHERE task_id=?", (task_id,)
             ).fetchone()
