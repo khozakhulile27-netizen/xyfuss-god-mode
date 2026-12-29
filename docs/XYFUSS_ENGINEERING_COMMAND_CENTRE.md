@@ -84,7 +84,7 @@ A command returning exit code zero is not sufficient proof of a business outcome
 
 ### Phase 3 — GitHub and Kaggle adapters
 - GitHub: inspect repository, branch, workflow, and pull-request state; prepare changes on isolated branches.
-- Kaggle: inspect kernel status and retrieve outputs; push/execute only after explicit approval.
+- Kaggle: use the locally installed Kaggle CLI and its existing local credential store (for example, `$HOME/.kaggle/access_token`) to inspect kernel status and retrieve outputs; push/execute only after explicit approval. The credential must remain on the local device and must never be copied into Git. GitHub Actions runs on separate hosted machines and cannot see a Termux token; an optional hosted workflow would require its own separately configured GitHub Actions secret and is not needed for local XYFUSS operation.
 - Verify remote outcomes using authoritative API/CLI results.
 
 ### Phase 4 — Remote cloud runner
@@ -104,6 +104,7 @@ A command returning exit code zero is not sufficient proof of a business outcome
 - No remote arbitrary-shell endpoint exists.
 - Every write operation has a checkpoint and audit event.
 - Credentials are never returned in API responses or logs.
+- Local Kaggle operations must inherit the user's local Kaggle CLI configuration without reading or printing the token. A successful authenticated read-only Kaggle command is the credential verification.
 - Publish/deploy/submit actions require explicit approval.
 - Cloud workspace setup is reproducible from committed configuration.
 - Documentation clearly distinguishes persistent workspace storage from always-on compute.
