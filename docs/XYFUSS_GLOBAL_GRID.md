@@ -17,17 +17,23 @@ The existing phone API and heartbeat remain separate and unchanged.
   Python are not accepted as task actions.
 - Project-scoped idempotency keys, bounded JSON payloads, and task expiry.
 - Tasks start in `awaiting_approval`; an explicit approval moves them to
-  `queued`.
+  `queued`. The control plane can create and consume a scoped request through
+  Xyfuss's existing `ApprovalService`, binding approval to the task ID and a
+  digest of its project, action, and payload.
 - Optional leases with bounded duration and retry counts. Lease delivery is
   disabled unless the control plane is explicitly constructed with
   `dispatch_enabled=True`.
+- Lease-bound result acknowledgement: only the node holding the unexpired
+  lease may submit a bounded structured result. This records a worker report;
+  it does not prove the reported work was performed correctly.
+- Lifecycle events are stored in the Grid's append-only SQLite audit table.
 
 ## Local development example
 
 ```python
 from core.global_grid.control_plane import GlobalGridControlPlane
 
-grid = GlobalGridControlPlane("data/global_grid.sqlite3")
+grid = GlobalGridControlPlane("data/global_grid.sqlite3", approval_service=kernel.approval_service, audit_log=kernel.audit_log)
 node = grid.register_node("android-phone")
 # Save node["token"] securely. It is returned only at registration time.
 
@@ -38,14 +44,16 @@ task = grid.create_task(
     payload={"query": "remote Python data work"},
     idempotency_key="discovery-2026-001",
 )
-# A human approval workflow must explicitly approve the task.
-grid.approve_task(task["task_id"], approved=True)
+# Request and consume a scoped approval through Xyfuss ApprovalService.
+request = grid.request_task_approval(task["task_id"])
+# The approval token is delivered to the human through a trusted channel.
+# After the human accepts it, consume the exact approval:
+grid.approve_task_with_service(task["task_id"], request["approval_id"])
 ```
 
 Do not enable dispatch in a production deployment yet. This milestone does
-not include a worker, result acknowledgement protocol, remote approval
-binding, sandboxing, resource quotas, transport authentication, tenant
-isolation, or a public API. A task lease is not permission to execute code.
+not include a worker, result acknowledgement protocol, sandboxing, resource quotas, transport authentication, tenant isolation,
+or a public API. Result acknowledgements are not cryptographic attestations. A task lease is not permission to execute code.
 
 ## Next engineering gates
 
@@ -56,8 +64,8 @@ isolation, or a public API. A task lease is not permission to execute code.
    receiving node.
 3. Add a sandboxed executor with CPU, memory, disk, network, and time limits.
 4. Add HTTPS transport, key rotation, revocation propagation, and rate limits.
-5. Integrate with existing Xyfuss audit and approval services without
-   duplicating them.
+5. Wire the control plane into the live kernel lifecycle and verify that
+   approval/audit adapters are configured in the real runtime.
 6. Deploy to a managed server only after threat modelling, integration tests,
    backup/restore tests, and operational monitoring.
 
