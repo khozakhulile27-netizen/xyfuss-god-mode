@@ -204,6 +204,40 @@ class AuthenticationService:
         return True
 
     # -------------------------------------------------
+    # LOCAL PASSWORD RECOVERY
+    # -------------------------------------------------
+
+    def reset_password(self, new_password):
+        """Reset the owner password and revoke every active session."""
+        if not self.is_configured():
+            raise RuntimeError("Authentication is not configured.")
+        if not isinstance(new_password, str) or not new_password:
+            raise ValueError("Password is required.")
+        if len(new_password) < 8:
+            raise ValueError("Password must contain at least 8 characters.")
+
+        salt = secrets.token_bytes(16)
+        password_hash = self._hash_password(new_password, salt)
+        with self._lock:
+            self.data["salt"] = salt.hex()
+            self.data["password_hash"] = password_hash.hex()
+            self.data["updated"] = datetime.now().isoformat()
+            self.data["failed_attempts"] = 0
+            self.failed_attempts = 0
+            self._sessions.clear()
+            self.authenticated = False
+            self.session_id = None
+            self.session_expires_at = None
+            self.username = None
+            self.save()
+
+        self._audit("authentication_password_reset", {
+            "username": self.data.get("username"),
+            "method": "local_operator_recovery",
+        })
+        return True
+
+    # -------------------------------------------------
     # LOGIN AND INDEPENDENT OWNER SESSIONS
     # -------------------------------------------------
 
