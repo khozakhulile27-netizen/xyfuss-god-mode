@@ -85,6 +85,7 @@ from core.job_opportunity_bridge import JobOpportunityBridge
 from core.no_matric_opportunity_engine import NoMatricOpportunityEngine
 from core.opportunity_legitimacy_assessor import OpportunityLegitimacyAssessor
 from core.approval_service import ApprovalService
+from core.global_grid.control_plane import GlobalGridControlPlane
 from core.work_execution_coordinator import WorkExecutionCoordinator
 from core.work_execution_policy import WorkExecutionPolicy
 from core.work_discovery_policy import WorkDiscoveryPolicy
@@ -574,6 +575,24 @@ class XyfussKernel:
         self.registry.register(
             "approval_service",
             self.approval_service
+        )
+
+        # -------------------------------------------------
+        # XYFUSS GLOBAL GRID (CONTROL PLANE FOUNDATION)
+        # -------------------------------------------------
+        # The Grid shares the kernel's approval service. Its own SQLite
+        # ledger remains authoritative for node/task/audit state. Dispatch
+        # is deliberately disabled until a separately reviewed worker
+        # transport and execution sandbox are implemented.
+        self.global_grid = GlobalGridControlPlane(
+            database_path=Path("data/global_grid.sqlite3"),
+            dispatch_enabled=False,
+            approval_service=self.approval_service,
+        )
+
+        self.registry.register(
+            "global_grid",
+            self.global_grid
         )
 
         # -------------------------------------------------
