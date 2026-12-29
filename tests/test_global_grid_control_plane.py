@@ -225,6 +225,28 @@ class TestGlobalGridControlPlane(unittest.TestCase):
             succeeded=True, result={"reported": True},
         )
         self.assertEqual(result["state"], "expired")
+    def test_expired_lease_retry_is_audited_before_reassignment(self):
+        grid = GlobalGridControlPlane(
+            Path(self.temp.name) / "lease-retry-audit.sqlite3", dispatch_enabled=True
+        )
+        node = grid.register_node("retry-worker")
+        task = grid.create_task(
+            project_id="xyfuss", action="data.profile", payload={},
+            idempotency_key="lease-retry-audit-1",
+        )
+        grid.approve_task(task["task_id"], approved=True)
+        first = grid.claim_task(node["node_id"], node["token"])
+        with grid._connect() as db:
+            db.execute(
+                "UPDATE grid_tasks SET lease_until=0 WHERE task_id=?",
+                (task["task_id"],),
+            )
+        second = grid.claim_task(node["node_id"], node["token"])
+        self.assertEqual(second["task_id"], first["task_id"])
+        self.assertTrue(any(
+            event["event"] == "task.lease_expired"
+            for event in grid.audit_events()
+        ))
     def test_exhausted_lease_attempts_become_failed(self):
         grid = GlobalGridControlPlane(
             Path(self.temp.name) / "exhausted-grid.sqlite3", dispatch_enabled=True
