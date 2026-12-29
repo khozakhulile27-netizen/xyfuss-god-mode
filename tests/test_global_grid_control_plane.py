@@ -109,6 +109,19 @@ class TestGlobalGridControlPlane(unittest.TestCase):
         approved = grid.approve_task_with_service(task["task_id"], request["approval_id"])
         self.assertEqual(approved["state"], "queued")
 
+    def test_direct_approval_cannot_bypass_configured_approval_service(self):
+        approvals = ApprovalService(file_path=str(Path(self.temp.name) / "approval-bypass.json"))
+        grid = GlobalGridControlPlane(
+            Path(self.temp.name) / "approval-bypass.sqlite3", approval_service=approvals
+        )
+        task = grid.create_task(
+            project_id="xyfuss", action="work.discover", payload={"query": "safe"},
+            idempotency_key="approval-bypass-1",
+        )
+        with self.assertRaisesRegex(GlobalGridError, "ApprovalService is configured"):
+            grid.approve_task(task["task_id"], approved=True)
+        self.assertEqual(grid.get_task(task["task_id"])["state"], "awaiting_approval")
+
     def test_approval_for_another_task_cannot_authorize_task(self):
         approvals = ApprovalService(file_path=str(Path(self.temp.name) / "approvals-2.json"))
         grid = GlobalGridControlPlane(
