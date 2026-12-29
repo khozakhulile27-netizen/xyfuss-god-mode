@@ -142,6 +142,32 @@ class TestGlobalGridControlPlane(unittest.TestCase):
             succeeded=True, result={"evidence_ref": "local:test"},
         )
         self.assertEqual(done["state"], "succeeded")
+        self.assertEqual(done["result"], {"evidence_ref": "local:test"})
+
+    def test_exhausted_lease_attempts_become_failed(self):
+        grid = GlobalGridControlPlane(
+            Path(self.temp.name) / "exhausted-grid.sqlite3", dispatch_enabled=True
+        )
+        node = grid.register_node("worker")
+        task = grid.create_task(
+            project_id="xyfuss", action="data.profile", payload={},
+            idempotency_key="exhausted-1", max_attempts=1,
+        )
+        grid.approve_task(task["task_id"], approved=True)
+        grid.claim_task(node["node_id"], node["token"])
+        with grid._connect() as db:
+            db.execute(
+                "UPDATE grid_tasks SET lease_until=0 WHERE task_id=?",
+                (task["task_id"],),
+            )
+        self.assertIsNone(grid.claim_task(node["node_id"], node["token"]))
+        status = grid.status()
+        self.assertEqual(status["tasks"]["failed"], 1)
+        self.assertTrue(any(
+            event["event"] == "task.failed"
+            and event["data"].get("reason") == "lease_attempts_exhausted"
+            for event in grid.audit_events()
+        ))
 
     def test_worker_cannot_acknowledge_another_nodes_lease(self):
         grid = GlobalGridControlPlane(
