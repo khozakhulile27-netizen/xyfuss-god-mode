@@ -456,6 +456,8 @@ class GlobalGridControlPlane:
         if isinstance(lease_seconds, bool) or not 15 <= lease_seconds <= 300:
             raise GlobalGridError("Lease must be between 15 and 300 seconds")
         now = time.time()
+        expired = False
+        updated = None
         with self._lock, self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             if not self._authenticate_node_in_transaction(db, node_id, token):
@@ -475,16 +477,19 @@ class GlobalGridControlPlane:
                     "WHERE task_id=?", (task_id,),
                 )
                 self._audit(db, "task.expired", task_id, {"reason": "task_ttl_elapsed"})
-                raise GlobalGridError("Task has expired")
-            until = min(now + lease_seconds, row["expires_at"])
-            db.execute(
-                "UPDATE grid_tasks SET lease_until=? WHERE task_id=? AND state='leased' "
-                "AND leased_by=?", (until, task_id, node_id),
-            )
-            self._audit(db, "task.lease_renewed", task_id, {"node_id": node_id})
-            updated = db.execute(
-                "SELECT * FROM grid_tasks WHERE task_id=?", (task_id,)
-            ).fetchone()
+                expired = True
+            else:
+                until = min(now + lease_seconds, row["expires_at"])
+                db.execute(
+                    "UPDATE grid_tasks SET lease_until=? WHERE task_id=? AND state='leased' "
+                    "AND leased_by=?", (until, task_id, node_id),
+                )
+                self._audit(db, "task.lease_renewed", task_id, {"node_id": node_id})
+                updated = db.execute(
+                    "SELECT * FROM grid_tasks WHERE task_id=?", (task_id,)
+                ).fetchone()
+        if expired:
+            raise GlobalGridError("Task has expired")
         return self._task_dict(updated)
     def acknowledge_task(self, node_id: str, token: str, task_id: str, *,
                          succeeded: bool, result: dict[str, Any] | None = None):
