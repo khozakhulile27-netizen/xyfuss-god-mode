@@ -140,6 +140,32 @@ class TestGlobalGridControlPlane(unittest.TestCase):
         with self.assertRaisesRegex(GlobalGridError, "does not match"):
             grid.approve_task_with_service(second["task_id"], request["approval_id"])
 
+    def test_worker_can_renew_only_its_own_live_lease(self):
+        grid = GlobalGridControlPlane(
+            Path(self.temp.name) / "renew-grid.sqlite3", dispatch_enabled=True
+        )
+        owner = grid.register_node("lease-owner")
+        other = grid.register_node("lease-other")
+        task = grid.create_task(
+            project_id="xyfuss", action="data.profile", payload={},
+            idempotency_key="renew-lease-1",
+        )
+        grid.approve_task(task["task_id"], approved=True)
+        claimed = grid.claim_task(owner["node_id"], owner["token"], lease_seconds=30)
+        self.assertEqual(claimed["state"], "leased")
+        renewed = grid.renew_task_lease(
+            owner["node_id"], owner["token"], task["task_id"], lease_seconds=90
+        )
+        self.assertEqual(renewed["state"], "leased")
+        with self.assertRaisesRegex(GlobalGridError, "another node"):
+            grid.renew_task_lease(
+                other["node_id"], other["token"], task["task_id"]
+            )
+        grid.revoke_node(owner["node_id"])
+        with self.assertRaisesRegex(GlobalGridError, "authentication failed"):
+            grid.renew_task_lease(
+                owner["node_id"], owner["token"], task["task_id"]
+            )
     def test_worker_result_requires_matching_live_lease(self):
         grid = GlobalGridControlPlane(
             Path(self.temp.name) / "ack-grid.sqlite3", dispatch_enabled=True
