@@ -292,6 +292,18 @@ class GlobalGridControlPlane:
         }
 
     def approve_task(self, task_id: str, *, approved: bool) -> dict[str, Any]:
+        """Approve directly only in standalone test/development mode.
+
+        A kernel-connected control plane must consume an ApprovalService
+        decision; callers cannot bypass the human approval boundary.
+        """
+        if self.approval_service is not None:
+            raise GlobalGridError(
+                "ApprovalService is configured; use approve_task_with_service"
+            )
+        return self._approve_task(task_id, approved=approved)
+
+    def _approve_task(self, task_id: str, *, approved: bool) -> dict[str, Any]:
         if approved is not True:
             raise GlobalGridError("Use cancel_task to reject or withdraw a task")
         expired = False
@@ -359,7 +371,7 @@ class GlobalGridControlPlane:
         consumed = self.approval_service.consume(approval_id, "global_grid.dispatch", task_id)
         if not consumed.get("consumed"):
             raise GlobalGridError("Xyfuss approval could not be consumed")
-        return self.approve_task(task_id, approved=True)
+        return self._approve_task(task_id, approved=True)
     def cancel_task(self, task_id: str) -> dict[str, Any]:
         with self._lock, self._connect() as db:
             row = db.execute(
