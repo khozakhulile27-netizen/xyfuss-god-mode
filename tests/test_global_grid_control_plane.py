@@ -197,6 +197,28 @@ class TestGlobalGridControlPlane(unittest.TestCase):
         claimed = grid.claim_task(assigned["node_id"], assigned["token"])
         self.assertEqual(claimed["task_id"], task["task_id"])
 
+    def test_revoked_approved_node_cannot_claim_or_reassign_task(self):
+        approvals = ApprovalService(file_path=str(Path(self.temp.name) / "node-revoked-after-approval.json"))
+        grid = GlobalGridControlPlane(
+            Path(self.temp.name) / "node-revoked-after-approval.sqlite3",
+            dispatch_enabled=True,
+            approval_service=approvals,
+        )
+        assigned = grid.register_node("assigned-before-revocation")
+        other = grid.register_node("unassigned-worker")
+        task = grid.create_task(
+            project_id="xyfuss", action="data.profile", payload={},
+            idempotency_key="node-revoked-after-approval-1",
+        )
+        request = grid.request_task_approval(task["task_id"], node_id=assigned["node_id"])
+        approvals.respond(request["token"], "accept")
+        grid.approve_task_with_service(task["task_id"], request["approval_id"])
+        grid.revoke_node(assigned["node_id"])
+        with self.assertRaisesRegex(GlobalGridError, "authentication failed"):
+            grid.claim_task(assigned["node_id"], assigned["token"])
+        self.assertIsNone(grid.claim_task(other["node_id"], other["token"]))
+        self.assertEqual(grid.status()["tasks"]["queued"], 1)
+
     def test_approval_cannot_target_unknown_or_revoked_node(self):
         approvals = ApprovalService(file_path=str(Path(self.temp.name) / "node-invalid.json"))
         grid = GlobalGridControlPlane(
