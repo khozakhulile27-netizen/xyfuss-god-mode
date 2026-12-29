@@ -8,6 +8,8 @@ from __future__ import annotations
 import hmac
 import ipaddress
 import json
+import os
+from pathlib import Path
 import threading
 import time
 from collections import deque
@@ -178,6 +180,32 @@ def create_private_cloud_http_server(
                         "kernel": "not_connected"
                     },
                 })
+            elif self.path == "/kaggle/status" and kernel is not None:
+                adapter = getattr(kernel, "kaggle_adapter", None)
+                if adapter is None:
+                    self._send_json({"error": "kaggle_adapter_unavailable"}, status=503)
+                    return
+                kernel_ref = os.environ.get(
+                    "XYFUSS_KAGGLE_KERNEL_REF",
+                    "sidneykhulilekhoza/notebookf202ae9649",
+                )
+                try:
+                    result = adapter.kernel_status(kernel_ref)
+                    credentials = adapter.credential_status()
+                except Exception as exc:
+                    self._send_json({
+                        "status": "failed",
+                        "error": type(exc).__name__,
+                        "credentials": adapter.credential_status(),
+                    }, status=502)
+                    return
+                self._send_json({
+                    "status": "connected",
+                    "kernel": kernel_ref,
+                    "result": result.get("output", ""),
+                    "credentials": credentials,
+                    "note": "Credential values are never returned.",
+                })
             elif self.path == "/work/status" and kernel is not None:
                 self._send_json(_work_status(kernel))
             elif self.path == "/work/services" and kernel is not None:
@@ -200,6 +228,36 @@ def create_private_cloud_http_server(
 
         def do_POST(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler API
             if not self._authorized():
+                return
+            if self.path == "/kaggle/output" and kernel is not None:
+                payload = self._read_json()
+                if payload is None:
+                    return
+                adapter = getattr(kernel, "kaggle_adapter", None)
+                if adapter is None:
+                    self._send_json({"error": "kaggle_adapter_unavailable"}, status=503)
+                    return
+                kernel_ref = os.environ.get(
+                    "XYFUSS_KAGGLE_KERNEL_REF",
+                    "sidneykhulilekhoza/notebookf202ae9649",
+                )
+                try:
+                    slug = kernel_ref.replace("/", "__")
+                    output_dir = Path.cwd() / "data" / "kaggle_outputs" / slug
+                    result = adapter.kernel_output(kernel_ref, output_dir)
+                except Exception as exc:
+                    self._send_json({
+                        "status": "failed",
+                        "error": type(exc).__name__,
+                    }, status=502)
+                    return
+                self._send_json({
+                    "status": "downloaded",
+                    "kernel": result["kernel"],
+                    "directory": result["directory"],
+                    "files": result["files"],
+                    "note": "Output files were downloaded locally; no file contents or credentials were returned.",
+                })
                 return
             if self.path == "/work/execute":
                 self._send_json({
