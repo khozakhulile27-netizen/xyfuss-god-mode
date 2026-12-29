@@ -88,37 +88,47 @@ dispatch or expose a public listener as a workaround.
 
 ## Verification and remaining engineering gates
 
-The local control-plane approval boundary now binds approval to the task ID,
+The local control-plane approval boundary binds approval to the task ID,
 project, action, payload digest, and exact receiving node. The database
 migration adds this binding field to existing Grid databases. Regression
 coverage includes legacy database migration, assigned-node claim restriction,
-unknown/revoked receiving nodes, and revocation after approval. These checks
-must continue to pass in the complete CI suite.
+unknown/revoked receiving nodes, and revocation after approval. The kernel
+lifecycle integration and durable audit-outbox replay are also implemented.
 
-The kernel lifecycle integration and durable audit-outbox replay are also
-implemented. This is local control-plane integration only; it is not a
-deployed worker network.
+The Ed25519 envelope primitive is implemented in
+`core/global_grid/protocol.py`. It signs canonical task data and verifies the
+signature, trusted key ID, action allowlist, node binding, issue/expiry window,
+payload bounds, and a durable one-use nonce. Its regression tests pass in CI.
+This is not yet an operational worker protocol: the primitive is not wired to
+lease claims or a network transport, and no production key lifecycle exists.
 
-Remaining gates, in order:
+### Deployment blockers — do not enable dispatch
 
-1. Specify and implement a worker protocol with server-signed task envelopes,
-   worker-side signature verification, unique task/attempt identifiers,
-   expiry checks, replay protection, cancellation, lease renewal, and
-   idempotent result submission.
-2. Define node key enrollment, rotation, revocation, and recovery. Do not use
-   a shared symmetric signing secret that lets a worker forge server tasks.
-3. Add a reviewed action-to-handler registry. No arbitrary shell, Python,
-   or user-supplied command execution is permitted.
-4. Bind each handler to authenticated project/customer identity and the
-   existing isolated runner where appropriate. Add disk quotas, network
-   policy, cancellation propagation, artifact hashing, and provenance.
-5. Add authenticated HTTPS transport, request size limits, rate limits,
-   replay protection, and integration tests before any non-loopback listener.
-6. Complete threat modelling, multi-node integration tests, backup/restore
-   tests, and operational monitoring before managed-server deployment.
+1. **Key lifecycle:** authenticated node enrollment, public-key pinning,
+   rotation, revocation, recovery, and protected server private-key storage.
+2. **Worker integration:** a real worker service that claims a lease, receives
+   a signed envelope bound to the exact task and attempt, verifies it, renews
+   or cancels safely, and submits an idempotent signed result receipt.
+3. **Execution boundary:** reviewed action-to-handler registry; no arbitrary
+   shell, Python, or user-supplied command execution. Bind handlers to an
+   authenticated project/customer identity and sandbox policy.
+4. **Isolation:** integrate the existing isolated runner only after validating
+   image provenance, workspace ownership, disk/CPU/memory/PID quotas, network
+   policy, cancellation propagation, artifact hashing, and output provenance.
+5. **Transport:** authenticated HTTPS/mTLS or an equivalent mutually
+   authenticated channel, bounded request bodies, rate limits, replay controls,
+   request timeouts, and multi-node integration tests. No public listener yet.
+6. **Operations:** threat model and security review, secrets management,
+   monitoring/alerting, backup and restore drills, database migration tests,
+   incident response, and a staged deployment with rollback.
+7. **Platform validation:** test supported Python/OS/CPU combinations, including
+   the actual Android Termux target if it is to be a supported worker platform.
 
-Dispatch remains disabled by default. Do not enable it or expose a public
-listener until all gates above are implemented and verified.
+Current status: local control-plane and signed-envelope foundations are
+implemented and CI-verified; global worker dispatch, public transport, and
+production deployment are not implemented. Dispatch remains disabled by
+default. Do not enable it or expose a public listener until every blocker
+above has a reviewed implementation and passing integration/security tests.
 
 The 15 specialist agents remain the agent architecture; Central Intelligence
 coordinates them and is not a sixteenth specialist.
