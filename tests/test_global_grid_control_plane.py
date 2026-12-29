@@ -203,6 +203,28 @@ class TestGlobalGridControlPlane(unittest.TestCase):
         self.assertEqual(done["state"], "succeeded")
         self.assertEqual(done["result"], {"evidence_ref": "local:test"})
 
+    def test_worker_result_after_task_ttl_is_recorded_as_expired(self):
+        grid = GlobalGridControlPlane(
+            Path(self.temp.name) / "ack-expiry.sqlite3", dispatch_enabled=True
+        )
+        node = grid.register_node("late-worker")
+        task = grid.create_task(
+            project_id="xyfuss", action="data.profile", payload={},
+            idempotency_key="ack-expiry-1",
+        )
+        grid.approve_task(task["task_id"], approved=True)
+        claimed = grid.claim_task(node["node_id"], node["token"])
+        self.assertIsNotNone(claimed["lease_until"])
+        with grid._connect() as db:
+            db.execute(
+                "UPDATE grid_tasks SET expires_at=0 WHERE task_id=?",
+                (task["task_id"],),
+            )
+        result = grid.acknowledge_task(
+            node["node_id"], node["token"], task["task_id"],
+            succeeded=True, result={"reported": True},
+        )
+        self.assertEqual(result["state"], "expired")
     def test_exhausted_lease_attempts_become_failed(self):
         grid = GlobalGridControlPlane(
             Path(self.temp.name) / "exhausted-grid.sqlite3", dispatch_enabled=True
