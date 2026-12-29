@@ -166,6 +166,25 @@ class TestGlobalGridControlPlane(unittest.TestCase):
             grid.renew_task_lease(
                 owner["node_id"], owner["token"], task["task_id"]
             )
+    def test_lease_renewal_persists_task_expiry(self):
+        grid = GlobalGridControlPlane(
+            Path(self.temp.name) / "renew-expiry.sqlite3", dispatch_enabled=True
+        )
+        node = grid.register_node("expiry-worker")
+        task = grid.create_task(
+            project_id="xyfuss", action="data.profile", payload={},
+            idempotency_key="renew-expiry-1",
+        )
+        grid.approve_task(task["task_id"], approved=True)
+        grid.claim_task(node["node_id"], node["token"])
+        with grid._connect() as db:
+            db.execute(
+                "UPDATE grid_tasks SET expires_at=0 WHERE task_id=?",
+                (task["task_id"],),
+            )
+        with self.assertRaisesRegex(GlobalGridError, "Task has expired"):
+            grid.renew_task_lease(node["node_id"], node["token"], task["task_id"])
+        self.assertEqual(grid.status()["tasks"]["expired"], 1)
     def test_worker_result_requires_matching_live_lease(self):
         grid = GlobalGridControlPlane(
             Path(self.temp.name) / "ack-grid.sqlite3", dispatch_enabled=True
