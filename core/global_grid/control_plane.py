@@ -206,6 +206,7 @@ class GlobalGridControlPlane:
             "state": row["state"], "created_at": row["created_at"],
             "expires_at": row["expires_at"], "attempts": row["attempts"],
             "max_attempts": row["max_attempts"],
+            "result": json.loads(row["result_json"]) if row["result_json"] else None,
         }
 
     def approve_task(self, task_id: str, *, approved: bool) -> dict[str, Any]:
