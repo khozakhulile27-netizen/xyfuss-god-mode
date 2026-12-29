@@ -2397,7 +2397,10 @@ class XyfussKernel:
             "politics_civic": PoliticsCivicAgent(self.searxng_search_provider),
             "guidance": GuidanceAgent(),
             "safety": SafetyAgent(self.searxng_search_provider),
-            "coding_engineering": CodingEngineeringAgent(),
+            "coding_engineering": CodingEngineeringAgent(
+                repository_intelligence=self.repository_intelligence,
+                remote_repository_analyzer=self.remote_repository_analyzer,
+            ),
             "execution_delivery": ExecutionDeliveryAgent(),
             "payment_revenue": PaymentRevenueAgent(),
             "memory_learning": MemoryLearningAgent(),

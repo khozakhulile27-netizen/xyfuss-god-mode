@@ -226,17 +226,120 @@ class SafetyAgent(DomainSpecialistAgent):
 class CodingEngineeringAgent(DomainSpecialistAgent):
     agent_id, label = "coding_engineering", "Coding and Engineering Agent"
 
+    def __init__(self, repository_intelligence=None, remote_repository_analyzer=None):
+        super().__init__()
+        self.repository_intelligence = repository_intelligence
+        self.remote_repository_analyzer = remote_repository_analyzer
+
     def analyse(self, question, context):
-        repository = context.get("repository_context", {})
-        if not isinstance(repository, dict):
-            repository = {}
+        context = context if isinstance(context, dict) else {}
+        repository_context = context.get("repository_context", {})
+        if not isinstance(repository_context, dict):
+            repository_context = {}
+
+        wants_repository_understanding = any(
+            token in str(question).lower()
+            for token in (
+                "understand this repository",
+                "understand xyfuss",
+                "analyse this repository",
+                "analyze this repository",
+                "map this codebase",
+                "explain this project",
+                "understand the code",
+                "repository overview",
+            )
+        ) or context.get("operation") == "repository_understanding"
+
+        if wants_repository_understanding and self.repository_intelligence is not None:
+            remote_name = context.get("repository") or repository_context.get("repository")
+            try:
+                if remote_name:
+                    if self.remote_repository_analyzer is None:
+                        raise RuntimeError("Remote repository analysis is not configured.")
+                    remote_result = self.remote_repository_analyzer.analyze(
+                        remote_name,
+                        branch=context.get("branch") or repository_context.get("branch"),
+                    )
+                    if not isinstance(remote_result, dict) or not isinstance(remote_result.get("analysis"), dict):
+                        raise ValueError("Remote repository analyzer returned an unexpected report.")
+                    report = remote_result["analysis"]
+                    source_description = (
+                        "Derived from a bounded temporary snapshot of safe text files "
+                        "retrieved from the stated GitHub commit."
+                    )
+                    remote_metadata = {
+                        key: remote_result.get(key)
+                        for key in (
+                            "repository", "branch", "commit_sha", "tree_sha",
+                            "coverage", "source_files", "read_only",
+                            "code_executed", "snapshot_lifecycle",
+                        )
+                    }
+                else:
+                    project_path = context.get("project_path") or repository_context.get("project_path") or "."
+                    report = self.repository_intelligence.analyze(project_path)
+                    if not isinstance(report, dict):
+                        raise ValueError("Repository intelligence returned an unexpected report.")
+                    source_description = "Derived from files readable at the supplied local project path."
+                    remote_metadata = None
+
+                architecture = report.get("architecture", {})
+                dependencies = report.get("dependencies", {})
+                if not isinstance(architecture, dict):
+                    architecture = {}
+                if not isinstance(dependencies, dict):
+                    dependencies = {}
+                findings = {
+                    "engineering_task": question,
+                    "operation": "repository_understanding",
+                    "status": "analysis_completed",
+                    "project": report.get("project", {}),
+                    "scan_summary": report.get("scan", {}),
+                    "architecture_groups": {
+                        key: len(value) for key, value in architecture.items()
+                        if isinstance(value, (list, tuple, set, dict))
+                    },
+                    "dependency_counts": {
+                        "internal": dependencies.get("internal_count", 0),
+                        "external": dependencies.get("external_count", 0),
+                    },
+                    "entry_points": report.get("entry_points", []),
+                    "investigation_priorities": report.get("investigation_priorities", []),
+                    "evidence_boundary": (
+                        source_description + " Static inspection does not prove runtime behaviour "
+                        "or establish that every repository file was inspected."
+                    ),
+                    "execution_status": "read_only_analysis",
+                }
+                if remote_metadata is not None:
+                    findings["remote_snapshot"] = remote_metadata
+                limitations = [
+                    "Repository source was inspected as data; no repository code was executed or changed.",
+                    "Runtime behaviour is not established by static inspection alone.",
+                ]
+                if remote_metadata is not None:
+                    limitations.append(
+                        "Remote coverage is bounded; inspect coverage.skipped_files and "
+                        "coverage.read_failures before treating this as a complete repository review."
+                    )
+                return [findings], [], limitations, []
+            except Exception as exc:
+                return ([{
+                    "engineering_task": question,
+                    "operation": "repository_understanding",
+                    "status": "analysis_failed",
+                    "error": _clean(exc, 500),
+                    "execution_status": "read_only_analysis",
+                }], [], ["Repository analysis failed; no code was changed or executed."], [])
+
         findings = [{
             "engineering_task": question,
-            "repository_context_supplied": bool(repository),
+            "repository_context_supplied": bool(repository_context),
             "repository_details": {
-                key: _clean(repository.get(key), 1000)
+                key: _clean(repository_context.get(key), 1000)
                 for key in ("repository", "branch", "files", "error", "constraints")
-                if repository.get(key) is not None
+                if repository_context.get(key) is not None
             },
             "workflow": [
                 "Reproduce the issue with a focused test.",
@@ -247,7 +350,7 @@ class CodingEngineeringAgent(DomainSpecialistAgent):
             "execution_status": "analysis_only",
         }]
         limitations = ["No repository files were fetched or modified by this handler."]
-        if not repository:
+        if not repository_context:
             limitations.append("Supply repository files, paths, logs, or a GitHub connection result for code-specific findings.")
         return findings, [], limitations, []
 
