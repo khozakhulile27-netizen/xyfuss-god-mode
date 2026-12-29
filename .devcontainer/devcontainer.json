@@ -1,0 +1,36 @@
+{
+  "name": "XYFUSS Engineering Command Centre",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.14-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/git:1": {}
+  },
+  "postCreateCommand": "python -m pip install --upgrade pip && if [ -f requirements.txt ]; then python -m pip install -r requirements.txt; fi && python -m pip install pytest",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "ms-python.debugpy"
+      ],
+      "settings": {
+        "python.testing.pytestEnabled": true,
+        "python.testing.pytestArgs": [
+          "tests"
+        ],
+        "editor.formatOnSave": true
+      }
+    }
+  },
+  "forwardPorts": [
+    8080
+  ],
+  "portsAttributes": {
+    "8080": {
+      "label": "XYFUSS local development server",
+      "onAutoForward": "notify"
+    }
+  },
+  "remoteEnv": {
+    "XYFUSS_ENVIRONMENT": "development"
+  }
+}
