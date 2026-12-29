@@ -61,6 +61,41 @@ class TestGlobalGridControlPlane(unittest.TestCase):
         )
         self.assertNotIn(node["token"], str(self.grid.audit_events()))
 
+    def test_revoking_node_cancels_its_active_leases(self):
+        grid = GlobalGridControlPlane(
+            Path(self.temp.name) / "revoke-active-lease.sqlite3",
+            dispatch_enabled=True,
+        )
+        worker = grid.register_node("worker-to-revoke")
+        task = grid.create_task(
+            project_id="xyfuss", action="data.profile", payload={"dataset": "demo"},
+            idempotency_key="revoke-active-lease-1",
+        )
+        grid.approve_task(task["task_id"], approved=True)
+        claimed = grid.claim_task(worker["node_id"], worker["token"])
+        self.assertEqual(claimed["state"], "leased")
+
+        grid.revoke_node(worker["node_id"])
+
+        with self.assertRaisesRegex(GlobalGridError, "authentication failed"):
+            grid.acknowledge_task(
+                worker["node_id"], worker["token"], task["task_id"],
+                succeeded=True, result={"ok": True},
+            )
+        with grid._connect() as db:
+            row = db.execute(
+                "SELECT state, leased_by, lease_until FROM grid_tasks WHERE task_id=?",
+                (task["task_id"],),
+            ).fetchone()
+        self.assertEqual(row["state"], "cancelled")
+        self.assertIsNone(row["leased_by"])
+        self.assertIsNone(row["lease_until"])
+        self.assertTrue(any(
+            event["event"] == "task.cancelled"
+            and event["data"].get("reason") == "receiving_node_revoked"
+            for event in grid.audit_events()
+        ))
+
     def test_revoked_node_cannot_heartbeat(self):
         node = self.grid.register_node("worker-1")
         self.grid.revoke_node(node["node_id"])
