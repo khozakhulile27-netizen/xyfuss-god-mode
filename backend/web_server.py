@@ -216,7 +216,7 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
             self.send_json({"error": "Authentication required"}, 401)
             return
 
-        authentication.logout()
+        authentication.logout(session_id)
 
         self.send_json({
             "status": "ok",
@@ -250,9 +250,14 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
             }, 503, {"Cache-Control": "no-store"})
             return False
 
+        identity = authentication.session_identity(session_id)
+        if not isinstance(identity, dict) or identity.get("role") != "owner":
+            self.send_json({"error": "Authentication required"}, 401, {"Cache-Control": "no-store"})
+            return False
+
         principal = {
-            "role": "owner",
-            "principal_id": authentication.username,
+            "role": identity["role"],
+            "principal_id": identity["username"],
             "authenticated": True,
             "owner_authenticated": True,
         }
