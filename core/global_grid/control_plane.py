@@ -210,6 +210,7 @@ class GlobalGridControlPlane:
     def approve_task(self, task_id: str, *, approved: bool) -> dict[str, Any]:
         if approved is not True:
             raise GlobalGridError("Use cancel_task to reject or withdraw a task")
+        expired = False
         with self._lock, self._connect() as db:
             row = db.execute(
                 "SELECT * FROM grid_tasks WHERE task_id=?", (task_id,)
@@ -220,16 +221,19 @@ class GlobalGridControlPlane:
                 db.execute("UPDATE grid_tasks SET state='expired' WHERE task_id=?",
                            (task_id,))
                 self._audit(db, "task.expired", task_id)
-                raise GlobalGridError("Task has expired")
-            now = time.time()
-            db.execute(
-                "UPDATE grid_tasks SET state='queued', approved_at=? WHERE task_id=?",
-                (now, task_id),
-            )
-            self._audit(db, "task.approved", task_id)
-            row = db.execute(
-                "SELECT * FROM grid_tasks WHERE task_id=?", (task_id,)
-            ).fetchone()
+                expired = True
+            else:
+                now = time.time()
+                db.execute(
+                    "UPDATE grid_tasks SET state='queued', approved_at=? WHERE task_id=?",
+                    (now, task_id),
+                )
+                self._audit(db, "task.approved", task_id)
+                row = db.execute(
+                    "SELECT * FROM grid_tasks WHERE task_id=?", (task_id,)
+                ).fetchone()
+        if expired:
+            raise GlobalGridError("Task has expired")
         return self._task_dict(row)
 
     def cancel_task(self, task_id: str) -> dict[str, Any]:
