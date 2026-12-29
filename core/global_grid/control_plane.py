@@ -519,13 +519,17 @@ class GlobalGridControlPlane:
                 raise GlobalGridError("Task lease belongs to another node")
             if row["lease_until"] is None or row["lease_until"] <= now:
                 raise GlobalGridError("Task lease has expired")
-            state = "succeeded" if succeeded else "failed"
+            if row["expires_at"] <= now:
+                state = "expired"
+                self._audit(db, "task.expired", task_id, {"reason": "task_ttl_elapsed"})
+            else:
+                state = "succeeded" if succeeded else "failed"
+                self._audit(db, "task." + state, task_id, {"node_id": node_id})
             db.execute(
                 "UPDATE grid_tasks SET state=?, result_json=?, leased_by=NULL, "
                 "lease_until=NULL WHERE task_id=?",
                 (state, encoded, task_id),
             )
-            self._audit(db, "task." + state, task_id, {"node_id": node_id})
             updated = db.execute(
                 "SELECT * FROM grid_tasks WHERE task_id=?", (task_id,)
             ).fetchone()
