@@ -57,7 +57,9 @@ class TestDataEndpointAuthentication(unittest.TestCase):
         cls.authentication.failed_attempts = 0
         cls.authentication.authenticated = False
         cls.authentication.session_id = None
+        cls.authentication.session_expires_at = None
         cls.authentication.username = None
+        cls.authentication._sessions.clear()
 
         cls.authentication.setup(
             "data-endpoint-test-user",
