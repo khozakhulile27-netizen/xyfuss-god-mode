@@ -288,6 +288,7 @@ class GlobalGridControlPlane:
             "state": row["state"], "created_at": row["created_at"],
             "expires_at": row["expires_at"], "attempts": row["attempts"],
             "max_attempts": row["max_attempts"],
+            "approved_node_id": row["approved_node_id"],
             "leased_by": row["leased_by"], "lease_until": row["lease_until"],
             "result": json.loads(row["result_json"]) if row["result_json"] else None,
         }
@@ -446,8 +447,9 @@ class GlobalGridControlPlane:
                 })
             row = db.execute(
                 """SELECT * FROM grid_tasks WHERE state='queued' AND expires_at>?
-                AND attempts<max_attempts ORDER BY created_at LIMIT 1""",
-                (now,),
+                AND attempts<max_attempts AND (approved_node_id IS NULL OR approved_node_id=?)
+                ORDER BY created_at LIMIT 1""",
+                (now, node_id),
             ).fetchone()
             if row is None:
                 return None
@@ -457,7 +459,7 @@ class GlobalGridControlPlane:
                 attempts=attempts+1 WHERE task_id=? AND state='queued'""",
                 (node_id, until, row["task_id"]),
             )
-            self._audit(db, "task.leased", row["task_id"], {"node_id": node_id})
+            self._audit(db, "task.leased", row["task_id"], {"node_id": node_id, "approved_node_id": row["approved_node_id"]})
             claimed = db.execute(
                 "SELECT * FROM grid_tasks WHERE task_id=?", (row["task_id"],)
             ).fetchone()
