@@ -1,4 +1,3 @@
-import os
 from unittest.mock import patch
 
 import pytest
@@ -69,7 +68,7 @@ def test_mission_metadata_update_rolls_back_when_atomic_save_fails(tmp_path):
 
     assert mission == original
     reloaded = AutonomousWorkOrchestrator(file_path=str(tmp_path / "missions.json"))
-    assert reloaded.get_mission(mission["mission_id"])["mission_plan"] if "mission_plan" in reloaded.get_mission(mission["mission_id"]) else True
+    assert "mission_plan" not in reloaded.get_mission(mission["mission_id"])
 
 
 def test_mission_metadata_updates_are_typed_and_allow_listed(tmp_path):
