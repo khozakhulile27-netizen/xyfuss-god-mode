@@ -4,6 +4,7 @@ import json
 import os
 import secrets
 import tempfile
+import threading
 import time
 from datetime import datetime
 
@@ -28,6 +29,7 @@ class AuthenticationService:
         file_path=None,
         audit_log=None,
         max_attempts=5,
+        session_ttl_seconds=None,
     ):
         if file_path is None:
             file_path = os.path.join(
@@ -39,7 +41,15 @@ class AuthenticationService:
         self.file_path = file_path
         self.audit_log = audit_log
         self.max_attempts = max_attempts
+        self.session_ttl_seconds = (
+            self.SESSION_TTL_SECONDS
+            if session_ttl_seconds is None
+            else max(1, int(session_ttl_seconds))
+        )
+        self._lock = threading.RLock()
+        self._sessions = {}
 
+        # Compatibility aliases for callers that still use the latest session.
         self.authenticated = False
         self.session_id = None
         self.session_expires_at = None
@@ -155,7 +165,10 @@ class AuthenticationService:
         )
 
     def is_authenticated(self):
-        return self.authenticate_session(self.session_id)
+        with self._lock:
+            self._purge_expired_sessions()
+            self.authenticated = bool(self._sessions)
+            return self.authenticated
 
     # -------------------------------------------------
     # INITIAL SETUP
@@ -166,28 +179,16 @@ class AuthenticationService:
 
         if not username:
             raise ValueError("Username is required.")
-
         if not password:
             raise ValueError("Password is required.")
-
         if len(password) < 8:
-            raise ValueError(
-                "Password must contain at least 8 characters."
-            )
-
+            raise ValueError("Password must contain at least 8 characters.")
         if self.is_configured():
-            raise RuntimeError(
-                "Authentication is already configured."
-            )
+            raise RuntimeError("Authentication is already configured.")
 
         salt = secrets.token_bytes(16)
-        password_hash = self._hash_password(
-            password,
-            salt,
-        )
-
+        password_hash = self._hash_password(password, salt)
         now = datetime.now().isoformat()
-
         self.data = {
             "version": 1,
             "username": username,
@@ -197,17 +198,9 @@ class AuthenticationService:
             "updated": now,
             "failed_attempts": 0,
         }
-
         self.failed_attempts = 0
         self.save()
-
-        self._audit(
-            "authentication_identity_created",
-            {
-                "username": username,
-            },
-        )
-
+        self._audit("authentication_identity_created", {"username": username})
         return True
 
     # -------------------------------------------------
@@ -215,192 +208,154 @@ class AuthenticationService:
     # -------------------------------------------------
 
     def reset_password(self, new_password):
-        """Reset the local operator password during controlled recovery."""
+        """Reset the owner password and revoke every active session."""
         if not self.is_configured():
-            raise RuntimeError(
-                "Authentication is not configured."
-            )
-
-        if not new_password:
+            raise RuntimeError("Authentication is not configured.")
+        if not isinstance(new_password, str) or not new_password:
             raise ValueError("Password is required.")
-
         if len(new_password) < 8:
-            raise ValueError(
-                "Password must contain at least 8 characters."
-            )
+            raise ValueError("Password must contain at least 8 characters.")
 
         salt = secrets.token_bytes(16)
-        password_hash = self._hash_password(
-            new_password,
-            salt,
-        )
+        password_hash = self._hash_password(new_password, salt)
+        with self._lock:
+            self.data["salt"] = salt.hex()
+            self.data["password_hash"] = password_hash.hex()
+            self.data["updated"] = datetime.now().isoformat()
+            self.data["failed_attempts"] = 0
+            self.failed_attempts = 0
+            self._sessions.clear()
+            self.authenticated = False
+            self.session_id = None
+            self.session_expires_at = None
+            self.username = None
+            self.save()
 
-        self.data["salt"] = salt.hex()
-        self.data["password_hash"] = password_hash.hex()
-        self.data["updated"] = datetime.now().isoformat()
-        self.data["failed_attempts"] = 0
-
-        self.failed_attempts = 0
-        self.authenticated = False
-        self.session_id = None
-        self.username = None
-
-        self.save()
-
-        self._audit(
-            "authentication_password_reset",
-            {
-                "username": self.data.get("username"),
-                "method": "local_operator_recovery",
-            },
-        )
-
+        self._audit("authentication_password_reset", {
+            "username": self.data.get("username"),
+            "method": "local_operator_recovery",
+        })
         return True
 
     # -------------------------------------------------
-    # LOGIN
+    # LOGIN AND INDEPENDENT OWNER SESSIONS
     # -------------------------------------------------
 
-    def login(self, username, password):
+    def login_session(self, username, password):
+        """Issue a new owner session without invalidating other active sessions."""
         username = str(username).strip()
+        with self._lock:
+            if not self.is_configured():
+                raise RuntimeError("Authentication is not configured.")
 
-        if not self.is_configured():
-            raise RuntimeError(
-                "Authentication is not configured."
-            )
-
-        if self.failed_attempts >= self.max_attempts:
-            self._audit(
-                "authentication_locked",
-                {
+            if self.failed_attempts >= self.max_attempts:
+                self._audit("authentication_locked", {
                     "username": username,
                     "failed_attempts": self.failed_attempts,
-                },
-            )
-            return False
+                })
+                return None
 
-        stored_username = self.data.get("username")
+            stored_username = str(self.data.get("username") or "")
+            if not hmac.compare_digest(username, stored_username):
+                self.failed_attempts += 1
+                self.data["failed_attempts"] = self.failed_attempts
+                self.save()
+                self._audit("authentication_failed", {"reason": "invalid_username"})
+                return None
 
-        if not hmac.compare_digest(
-            username,
-            str(stored_username),
-        ):
-            self.failed_attempts += 1
-            self.data["failed_attempts"] = self.failed_attempts
+            try:
+                salt = bytes.fromhex(self.data["salt"])
+                expected_hash = bytes.fromhex(self.data["password_hash"])
+            except (KeyError, ValueError):
+                self._audit("authentication_failed", {"reason": "invalid_credential_store"})
+                return None
+
+            supplied_hash = self._hash_password(password, salt)
+            if not hmac.compare_digest(supplied_hash, expected_hash):
+                self.failed_attempts += 1
+                self.data["failed_attempts"] = self.failed_attempts
+                self.save()
+                self._audit("authentication_failed", {"reason": "invalid_password"})
+                return None
+
+            self.failed_attempts = 0
+            self.data["failed_attempts"] = 0
             self.save()
 
-            self._audit(
-                "authentication_failed",
-                {
-                    "reason": "invalid_username",
-                },
-            )
+            token = secrets.token_urlsafe(32)
+            created_at = time.monotonic()
+            expires_at = created_at + self.session_ttl_seconds
+            self._sessions[token] = {
+                "username": stored_username,
+                "role": "owner",
+                "created_at": created_at,
+                "expires_at": expires_at,
+            }
+            self.session_id = token
+            self.session_expires_at = expires_at
+            self.username = stored_username
+            self.authenticated = True
 
-            return False
+        self._audit("authentication_success", {"role": "owner"})
+        return token
 
-        try:
-            salt = bytes.fromhex(
-                self.data["salt"]
-            )
-            expected_hash = bytes.fromhex(
-                self.data["password_hash"]
-            )
-        except (KeyError, ValueError):
-            self._audit(
-                "authentication_failed",
-                {
-                    "reason": "invalid_credential_store",
-                },
-            )
-            return False
+    def login(self, username, password):
+        """Backward-compatible boolean login API."""
+        return self.login_session(username, password) is not None
 
-        supplied_hash = self._hash_password(
-            password,
-            salt,
-        )
+    def _purge_expired_sessions(self):
+        now = time.monotonic()
+        expired = [
+            token for token, session in self._sessions.items()
+            if session.get("expires_at", 0) <= now
+        ]
+        for token in expired:
+            self._sessions.pop(token, None)
 
-        if not hmac.compare_digest(
-            supplied_hash,
-            expected_hash,
-        ):
-            self.failed_attempts += 1
-            self.data["failed_attempts"] = self.failed_attempts
-            self.save()
+        if self.session_id not in self._sessions:
+            replacement = next(iter(self._sessions), None)
+            self.session_id = replacement
+            current = self._sessions.get(replacement) if replacement else None
+            self.session_expires_at = current.get("expires_at") if current else None
 
-            self._audit(
-                "authentication_failed",
-                {
-                    "reason": "invalid_password",
-                },
-            )
+        if not self._sessions:
+            self.username = None
+        self.authenticated = bool(self._sessions)
+        return len(expired)
 
-            return False
+    def logout(self, session_id=None):
+        """Revoke one session; omit the token only for an intentional global logout."""
+        with self._lock:
+            if session_id is None:
+                self._sessions.clear()
+            else:
+                self._sessions.pop(session_id, None)
+            self._purge_expired_sessions()
 
-        self.failed_attempts = 0
-        self.data["failed_attempts"] = 0
-        self.save()
-
-        self.authenticated = True
-        self.username = stored_username
-        self.session_id = secrets.token_urlsafe(32)
-        self.session_expires_at = time.monotonic() + self.SESSION_TTL_SECONDS
-
-        self._audit(
-            "authentication_success",
-            {},
-        )
-
-        return True
-
-    # -------------------------------------------------
-    # LOGOUT
-    # -------------------------------------------------
-
-    def logout(self):
-
-        self.authenticated = False
-        self.session_id = None
-        self.session_expires_at = None
-        self.username = None
-
-        self._audit(
-            "authentication_logout",
-            {},
-        )
+        self._audit("authentication_logout", {
+            "scope": "all_sessions" if session_id is None else "session"
+        })
 
     # -------------------------------------------------
     # SESSION
     # -------------------------------------------------
 
-    def authenticate_session(self, session_id):
-        """Validate an existing in-memory authentication session."""
-
-        if not self.authenticated:
-            return False
-
+    def authenticate_session(self, session_id, required_role="owner"):
         if not isinstance(session_id, str) or not session_id:
             return False
-
-        if self.session_id is None or self.session_expires_at is None:
-            return False
-
-        if time.monotonic() >= self.session_expires_at:
-            self.logout()
-            return False
-
-        return hmac.compare_digest(
-            session_id,
-            self.session_id,
-        )
+        with self._lock:
+            self._purge_expired_sessions()
+            session = self._sessions.get(session_id)
+            return bool(session and session.get("role") == required_role)
 
     def session_identity(self, session_id):
-        """Return the server-authenticated owner identity for a valid session."""
         if not self.authenticate_session(session_id):
             return None
-        username = self.username
-        if not isinstance(username, str) or not username:
-            return None
-        return {"username": username, "role": "owner"}
+        with self._lock:
+            session = self._sessions.get(session_id)
+            if session is None:
+                return None
+            return {"username": session["username"], "role": session["role"]}
 
     def require_authentication(self):
         if not self.authenticate_session(self.session_id):
@@ -409,11 +364,15 @@ class AuthenticationService:
         return True
 
     def status(self):
-        active = self.is_authenticated()
-        return {
-            "configured": self.is_configured(),
-            "authenticated": active,
-            "username": self.username if active else None,
-            "failed_attempts": self.failed_attempts,
-            "session_active": active,
-        }
+        with self._lock:
+            self._purge_expired_sessions()
+            active = bool(self._sessions)
+            return {
+                "configured": self.is_configured(),
+                "authenticated": active,
+                "username": self.username if active else None,
+                "failed_attempts": self.failed_attempts,
+                "session_active": active,
+                "active_sessions": len(self._sessions),
+                "session_role": "owner",
+            }

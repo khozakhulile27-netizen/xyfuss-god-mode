@@ -233,7 +233,8 @@ class TestAuthenticationService(unittest.TestCase):
         self.authentication.setup("operator@example.com", "correct-password")
         self.assertTrue(self.authentication.login("operator@example.com", "correct-password"))
         session_id = self.authentication.session_id
-        self.authentication.session_expires_at = 0
+        with self.authentication._lock:
+            self.authentication._sessions[session_id]["expires_at"] = 0
 
         self.assertFalse(self.authentication.is_authenticated())
         self.assertFalse(self.authentication.authenticate_session(session_id))
@@ -262,6 +263,49 @@ class TestAuthenticationService(unittest.TestCase):
             self.authentication.authenticate_session(session_id)
         )
 
+
+    def test_owner_sessions_are_independent_and_logout_is_scoped(self):
+        self.authentication.setup("owner", "correct-password")
+        first = self.authentication.login_session("owner", "correct-password")
+        second = self.authentication.login_session("owner", "correct-password")
+
+        self.assertNotEqual(first, second)
+        self.assertTrue(self.authentication.authenticate_session(first))
+        self.assertTrue(self.authentication.authenticate_session(second))
+
+        self.authentication.logout(first)
+        self.assertFalse(self.authentication.authenticate_session(first))
+        self.assertTrue(self.authentication.authenticate_session(second))
+        self.assertEqual(self.authentication.status()["active_sessions"], 1)
+
+    def test_expired_session_is_rejected_without_revoking_other_sessions(self):
+        authentication = AuthenticationService(
+            file_path=self.auth_path,
+            audit_log=self.audit_log,
+            session_ttl_seconds=60,
+        )
+        authentication.setup("owner", "correct-password")
+        first = authentication.login_session("owner", "correct-password")
+        second = authentication.login_session("owner", "correct-password")
+
+        with authentication._lock:
+            authentication._sessions[first]["expires_at"] = 0
+
+        self.assertFalse(authentication.authenticate_session(first))
+        self.assertTrue(authentication.authenticate_session(second))
+        self.assertEqual(authentication.status()["active_sessions"], 1)
+
+    def test_session_identity_is_owner_role_only(self):
+        self.authentication.setup("owner", "correct-password")
+        token = self.authentication.login_session("owner", "correct-password")
+
+        self.assertEqual(
+            self.authentication.session_identity(token),
+            {"username": "owner", "role": "owner"},
+        )
+        self.assertFalse(
+            self.authentication.authenticate_session(token, required_role="client")
+        )
 
 if __name__ == "__main__":
     unittest.main()

@@ -57,7 +57,9 @@ class TestDataEndpointAuthentication(unittest.TestCase):
         cls.authentication.failed_attempts = 0
         cls.authentication.authenticated = False
         cls.authentication.session_id = None
+        cls.authentication.session_expires_at = None
         cls.authentication.username = None
+        cls.authentication._sessions.clear()
 
         cls.authentication.setup(
             "data-endpoint-test-user",
@@ -154,6 +156,29 @@ class TestDataEndpointAuthentication(unittest.TestCase):
                     body["error"],
                     "Authentication required",
                 )
+
+    def test_http_logout_revokes_only_the_presented_session(self):
+        first = self.authentication.login_session(
+            "data-endpoint-test-user",
+            "data-endpoint-test-password-123",
+        )
+        second = self.authentication.login_session(
+            "data-endpoint-test-user",
+            "data-endpoint-test-password-123",
+        )
+        self.assertTrue(self.authentication.authenticate_session(first))
+        self.assertTrue(self.authentication.authenticate_session(second))
+
+        status, body = self._request(
+            "POST",
+            "/auth/logout",
+            {},
+            headers={"X-Xyfuss-Session": first},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(body["authenticated"], False)
+        self.assertFalse(self.authentication.authenticate_session(first))
+        self.assertTrue(self.authentication.authenticate_session(second))
 
     def test_authenticated_data_profile_is_allowed(self):
         authenticated = self.authentication.login(
