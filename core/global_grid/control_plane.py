@@ -35,11 +35,10 @@ class GlobalGridError(ValueError):
 class GlobalGridControlPlane:
     """SQLite-backed registry and task ledger; never runs task code."""
 
-    def __init__(self, database_path: str | Path, *, dispatch_enabled: bool = False, approval_service=None, audit_log=None):
+    def __init__(self, database_path: str | Path, *, dispatch_enabled: bool = False, approval_service=None):
         self.database_path = str(database_path)
         self.dispatch_enabled = bool(dispatch_enabled)
         self.approval_service = approval_service
-        self.audit_log = audit_log
         self._lock = threading.RLock()
         Path(self.database_path).parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
