@@ -447,10 +447,14 @@ class AutonomousWorkOrchestrator:
             mission = self.get_mission(mission_id)
             if mission is None:
                 raise ValueError("Mission not found.")
-            allowed = {"last_error", "blocker", "evidence"}
+            allowed = {"last_error", "blocker", "evidence", "mission_plan", "approval_id"}
             unknown = set(updates) - allowed
             if unknown:
                 raise ValueError("Unsupported mission update fields: " + ", ".join(sorted(unknown)))
+            if "mission_plan" in updates and not isinstance(updates["mission_plan"], dict):
+                raise ValueError("mission_plan must be a dictionary.")
+            if "approval_id" in updates and not isinstance(updates["approval_id"], str):
+                raise ValueError("approval_id must be a string.")
             previous = dict(mission)
             for key, value in updates.items():
                 mission[key] = value
