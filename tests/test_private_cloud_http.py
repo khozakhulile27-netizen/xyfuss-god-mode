@@ -81,6 +81,17 @@ class FakeKaggleAdapter:
         }
 
 
+class FakeGlobalGrid:
+    def status(self):
+        return {
+            "component": "xyfuss_global_grid_control_plane",
+            "dispatch_enabled": False,
+            "nodes": {"online": 1},
+            "tasks": {"awaiting_approval": 2},
+            "execution": "not_performed_by_control_plane",
+            "audit_outbox_pending": 0,
+        }
+
 class FakeKernel:
     def __init__(self):
         self.work_service_registry = FakeServiceRegistry()
@@ -89,6 +100,7 @@ class FakeKernel:
         self.work_lifecycle_coordinator = object()
         self.work_opportunity_discovery_coordinator = FakeDiscovery()
         self.kaggle_adapter = FakeKaggleAdapter()
+        self.global_grid = FakeGlobalGrid()
 
 
 class TestPrivateCloudHTTP(unittest.TestCase):
@@ -147,6 +159,13 @@ class TestPrivateCloudHTTP(unittest.TestCase):
         self.assertEqual(payload["nodes"]["nodes"][0]["name"], "test-phone")
         self.assertEqual(payload["work"]["execution_mode"], "local_approval_gated")
 
+    def test_global_grid_status_endpoint_is_authenticated_and_read_only(self):
+        with self._get("/grid/status", self.TOKEN) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(payload["status"], "connected")
+        self.assertFalse(payload["grid"]["dispatch_enabled"])
+        self.assertEqual(payload["grid"]["tasks"]["awaiting_approval"], 2)
+        self.assertIn("does not dispatch", payload["note"])
     def test_work_status_is_connected_and_does_not_leak_execution_inputs(self):
         with self._get("/work/status", self.TOKEN) as response:
             payload = json.loads(response.read().decode("utf-8"))
