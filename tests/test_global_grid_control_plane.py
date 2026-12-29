@@ -103,7 +103,8 @@ class TestGlobalGridControlPlane(unittest.TestCase):
             project_id="xyfuss", action="work.discover",
             payload={"query": "verified work"}, idempotency_key="approval-bound-1",
         )
-        request = grid.request_task_approval(task["task_id"])
+        node = grid.register_node("approval-bound-worker")
+        request = grid.request_task_approval(task["task_id"], node_id=node["node_id"])
         decision = approvals.respond(request["token"], "accept")
         self.assertTrue(decision["approved"])
         approved = grid.approve_task_with_service(task["task_id"], request["approval_id"])
@@ -135,10 +136,49 @@ class TestGlobalGridControlPlane(unittest.TestCase):
             project_id="xyfuss", action="work.discover", payload={"query": "two"},
             idempotency_key="approval-bound-2b",
         )
-        request = grid.request_task_approval(first["task_id"])
+        node = grid.register_node("approval-mismatch-worker")
+        request = grid.request_task_approval(first["task_id"], node_id=node["node_id"])
         approvals.respond(request["token"], "accept")
         with self.assertRaisesRegex(GlobalGridError, "does not match"):
             grid.approve_task_with_service(second["task_id"], request["approval_id"])
+
+
+    def test_approval_is_bound_to_receiving_node(self):
+        approvals = ApprovalService(file_path=str(Path(self.temp.name) / "node-bound.json"))
+        grid = GlobalGridControlPlane(
+            Path(self.temp.name) / "node-bound.sqlite3",
+            dispatch_enabled=True,
+            approval_service=approvals,
+        )
+        assigned = grid.register_node("assigned-worker")
+        other = grid.register_node("other-worker")
+        task = grid.create_task(
+            project_id="xyfuss", action="data.profile", payload={"dataset": "sample"},
+            idempotency_key="node-bound-1",
+        )
+        request = grid.request_task_approval(task["task_id"], node_id=assigned["node_id"])
+        approvals.respond(request["token"], "accept")
+        approved = grid.approve_task_with_service(task["task_id"], request["approval_id"])
+        self.assertEqual(approved["approved_node_id"], assigned["node_id"])
+        self.assertIsNone(grid.claim_task(other["node_id"], other["token"]))
+        claimed = grid.claim_task(assigned["node_id"], assigned["token"])
+        self.assertEqual(claimed["task_id"], task["task_id"])
+
+    def test_approval_cannot_target_unknown_or_revoked_node(self):
+        approvals = ApprovalService(file_path=str(Path(self.temp.name) / "node-invalid.json"))
+        grid = GlobalGridControlPlane(
+            Path(self.temp.name) / "node-invalid.sqlite3", approval_service=approvals
+        )
+        task = grid.create_task(
+            project_id="xyfuss", action="data.profile", payload={},
+            idempotency_key="node-invalid-1",
+        )
+        with self.assertRaisesRegex(GlobalGridError, "unknown or revoked"):
+            grid.request_task_approval(task["task_id"], node_id="node_missing")
+        node = grid.register_node("revoked-worker")
+        grid.revoke_node(node["node_id"])
+        with self.assertRaisesRegex(GlobalGridError, "unknown or revoked"):
+            grid.request_task_approval(task["task_id"], node_id=node["node_id"])
 
     def test_worker_can_renew_only_its_own_live_lease(self):
         grid = GlobalGridControlPlane(
