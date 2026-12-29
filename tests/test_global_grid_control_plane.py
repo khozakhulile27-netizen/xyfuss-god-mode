@@ -120,7 +120,7 @@ class TestGlobalGridControlPlane(unittest.TestCase):
         )
         with self.assertRaisesRegex(GlobalGridError, "ApprovalService is configured"):
             grid.approve_task(task["task_id"], approved=True)
-        self.assertEqual(grid.get_task(task["task_id"])["state"], "awaiting_approval")
+        self.assertEqual(grid.status()["tasks"]["awaiting_approval"], 1)
 
     def test_approval_for_another_task_cannot_authorize_task(self):
         approvals = ApprovalService(file_path=str(Path(self.temp.name) / "approvals-2.json"))
