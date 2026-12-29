@@ -22,7 +22,7 @@ The existing phone API and heartbeat remain separate and unchanged. `XyfussKerne
   bound to the task ID and a digest of its project, action, and payload.
   Standalone direct approval remains available only when no approval service
   is configured (isolated development/test use).
-- Optional leases with bounded duration and retry counts. Lease delivery is
+- Optional leases with bounded duration and retry counts. A worker can renew only its own authenticated, still-live lease; renewal is bounded and cannot extend a task beyond its TTL. Expired task TTLs are persisted as terminal expiry events. Lease delivery is
   disabled unless the control plane is explicitly constructed with
   `dispatch_enabled=True`.
 - Lease-bound result acknowledgement: only the node holding the unexpired
