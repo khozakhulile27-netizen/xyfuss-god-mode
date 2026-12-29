@@ -588,7 +588,11 @@ class XyfussKernel:
             database_path=Path("data/global_grid.sqlite3"),
             dispatch_enabled=False,
             approval_service=self.approval_service,
+            audit_log=self.audit_log,
         )
+        # Replay any committed Grid audit events left pending by an earlier
+        # interrupted mirror operation. Fail visibly if the audit file is unsafe.
+        self.global_grid.flush_audit_outbox()
 
         self.registry.register(
             "global_grid",
