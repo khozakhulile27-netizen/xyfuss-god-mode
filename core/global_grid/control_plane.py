@@ -35,9 +35,11 @@ class GlobalGridError(ValueError):
 class GlobalGridControlPlane:
     """SQLite-backed registry and task ledger; never runs task code."""
 
-    def __init__(self, database_path: str | Path, *, dispatch_enabled: bool = False):
+    def __init__(self, database_path: str | Path, *, dispatch_enabled: bool = False, approval_service=None, audit_log=None):
         self.database_path = str(database_path)
         self.dispatch_enabled = bool(dispatch_enabled)
+        self.approval_service = approval_service
+        self.audit_log = audit_log
         self._lock = threading.RLock()
         Path(self.database_path).parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
@@ -236,6 +238,46 @@ class GlobalGridControlPlane:
             raise GlobalGridError("Task has expired")
         return self._task_dict(row)
 
+    def request_task_approval(self, task_id: str) -> dict[str, Any]:
+        """Create a scoped request through the existing Xyfuss ApprovalService."""
+        if self.approval_service is None:
+            raise GlobalGridError("Xyfuss ApprovalService is not configured")
+        with self._connect() as db:
+            row = db.execute("SELECT * FROM grid_tasks WHERE task_id=?", (task_id,)).fetchone()
+        if row is None or row["state"] != "awaiting_approval":
+            raise GlobalGridError("Task is not awaiting approval")
+        scope = hashlib.sha256(
+            (row["project_id"] + "|" + row["action"] + "|" + row["payload_json"]).encode("utf-8")
+        ).hexdigest()
+        request = self.approval_service.create_request(
+            action="global_grid.dispatch", scope=scope,
+            reason="Approve this exact XYFUSS Global Grid task envelope.",
+            risk="remote_task_dispatch", opportunity_id=task_id,
+            metadata={"task_id": task_id, "action": row["action"], "project_id": row["project_id"]},
+        )
+        return {"approval_id": request["approval_id"], "token": request["token"], "expires_at": request["expires_at"]}
+
+    def approve_task_with_service(self, task_id: str, approval_id: str) -> dict[str, Any]:
+        """Consume a matching, unexpired Xyfuss approval before queueing a task."""
+        if self.approval_service is None:
+            raise GlobalGridError("Xyfuss ApprovalService is not configured")
+        with self._connect() as db:
+            row = db.execute("SELECT * FROM grid_tasks WHERE task_id=?", (task_id,)).fetchone()
+        if row is None or row["state"] != "awaiting_approval":
+            raise GlobalGridError("Task is not awaiting approval")
+        expected_scope = hashlib.sha256(
+            (row["project_id"] + "|" + row["action"] + "|" + row["payload_json"]).encode("utf-8")
+        ).hexdigest()
+        approval = self.approval_service.get(approval_id)
+        if not approval or approval.get("scope") != expected_scope:
+            raise GlobalGridError("Approval does not match this task envelope")
+        validation = self.approval_service.validate(approval_id, "global_grid.dispatch", task_id)
+        if not validation.get("valid"):
+            raise GlobalGridError("Xyfuss approval is invalid or expired")
+        consumed = self.approval_service.consume(approval_id, "global_grid.dispatch", task_id)
+        if not consumed.get("consumed"):
+            raise GlobalGridError("Xyfuss approval could not be consumed")
+        return self.approve_task(task_id, approved=True)
     def cancel_task(self, task_id: str) -> dict[str, Any]:
         with self._lock, self._connect() as db:
             row = db.execute(
