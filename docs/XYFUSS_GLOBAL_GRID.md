@@ -26,7 +26,10 @@ The existing phone API and heartbeat remain separate and unchanged. `XyfussKerne
   disabled unless the control plane is explicitly constructed with
   `dispatch_enabled=True`.
 - Lease-bound result acknowledgement: only the node holding the unexpired
-  lease may submit a bounded structured result. This records a worker report;
+  lease may submit a bounded structured result before the task TTL. Late
+  results become terminal expiry records. Claimed task envelopes include the
+  assigned node and lease deadline; lease renewal is authenticated and bounded.
+  This records a worker report;
   it does not prove the reported work was performed correctly.
 - Lifecycle events are stored in the Grid's append-only SQLite audit table and a durable SQLite audit outbox. The kernel supplies its existing `AuditLog`; startup replays pending outbox events into it using stable event IDs to avoid duplicates after interrupted replay. An unsafe/unreadable AuditLog causes startup to fail visibly rather than silently discarding audit history; the outbox retains the event and records a bounded failure diagnostic for retry. New Grid events remain in the outbox until the next replay. The kernel exposes `handle_global_grid_audit_sync()` for an explicit replay during a running session; startup also replays pending events. Continuous background mirroring is not yet implemented. Kernel status reports whether the Grid is registered, whether dispatch is disabled, and how many audit events remain pending. Approval requests and decisions use the kernel's existing `ApprovalService`, which writes directly to the existing Xyfuss `AuditLog`.
 
