@@ -6728,6 +6728,13 @@ class XyfussKernel:
                 f"{service:<25}: Online"
             )
 
+        grid_status = self.global_grid.status()
+        print(
+            f"{'Global Grid':<25}: Registered "
+            f"(dispatch={'enabled' if grid_status['dispatch_enabled'] else 'disabled'}, "
+            f"audit_pending={grid_status['audit_outbox_pending']})"
+        )
+
     # -------------------------------------------------
     # SERVICES / INTELLIGENCE
     # -------------------------------------------------
@@ -6862,3 +6869,7 @@ class XyfussKernel:
     def handle_audit_logging(self, event, category="system", data=None):
         """Write an event through the existing persistent AuditLog."""
         return self.audit_log.record(event, category=category, data=data)
+
+    def handle_global_grid_audit_sync(self, limit=100):
+        """Replay pending Global Grid audit events into the kernel AuditLog."""
+        return self.global_grid.flush_audit_outbox(limit=limit)
