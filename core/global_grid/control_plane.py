@@ -62,6 +62,7 @@ class GlobalGridControlPlane:
                     created_at REAL NOT NULL,
                     expires_at REAL NOT NULL,
                     approved_at REAL,
+                    approved_node_id TEXT,
                     leased_by TEXT,
                     lease_until REAL,
                     attempts INTEGER NOT NULL DEFAULT 0,
@@ -85,6 +86,9 @@ class GlobalGridControlPlane:
                     FOREIGN KEY(sequence) REFERENCES grid_audit(sequence)
                 );
             """)
+            task_columns = {row["name"] for row in db.execute("PRAGMA table_info(grid_tasks)")}
+            if "approved_node_id" not in task_columns:
+                db.execute("ALTER TABLE grid_tasks ADD COLUMN approved_node_id TEXT")
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.database_path, timeout=10)
@@ -305,7 +309,7 @@ class GlobalGridControlPlane:
             )
         return self._approve_task(task_id, approved=approved)
 
-    def _approve_task(self, task_id: str, *, approved: bool) -> dict[str, Any]:
+    def _approve_task(self, task_id: str, *, approved: bool, approved_node_id: str | None = None) -> dict[str, Any]:
         if approved is not True:
             raise GlobalGridError("Use cancel_task to reject or withdraw a task")
         expired = False
@@ -323,8 +327,8 @@ class GlobalGridControlPlane:
             else:
                 now = time.time()
                 db.execute(
-                    "UPDATE grid_tasks SET state='queued', approved_at=? WHERE task_id=?",
-                    (now, task_id),
+                    "UPDATE grid_tasks SET state='queued', approved_at=?, approved_node_id=? WHERE task_id=?",
+                    (now, approved_node_id, task_id),
                 )
                 self._audit(db, "task.approved", task_id)
                 row = db.execute(
@@ -334,24 +338,30 @@ class GlobalGridControlPlane:
             raise GlobalGridError("Task has expired")
         return self._task_dict(row)
 
-    def request_task_approval(self, task_id: str) -> dict[str, Any]:
-        """Create a scoped request through the existing Xyfuss ApprovalService."""
+    def request_task_approval(self, task_id: str, *, node_id: str) -> dict[str, Any]:
+        """Create approval bound to this task and one registered receiving node."""
         if self.approval_service is None:
             raise GlobalGridError("Xyfuss ApprovalService is not configured")
+        node_id = str(node_id or "").strip()
+        if not node_id:
+            raise GlobalGridError("A receiving node_id is required for approval")
         with self._connect() as db:
+            node = db.execute("SELECT status FROM grid_nodes WHERE node_id=?", (node_id,)).fetchone()
             row = db.execute("SELECT * FROM grid_tasks WHERE task_id=?", (task_id,)).fetchone()
+        if node is None or node["status"] == "revoked":
+            raise GlobalGridError("Receiving node is unknown or revoked")
         if row is None or row["state"] != "awaiting_approval":
             raise GlobalGridError("Task is not awaiting approval")
         scope = hashlib.sha256(
-            (row["project_id"] + "|" + row["action"] + "|" + row["payload_json"]).encode("utf-8")
+            (row["project_id"] + "|" + row["action"] + "|" + row["payload_json"] + "|" + node_id).encode("utf-8")
         ).hexdigest()
         request = self.approval_service.create_request(
             action="global_grid.dispatch", scope=scope,
-            reason="Approve this exact XYFUSS Global Grid task envelope.",
+            reason="Approve this exact XYFUSS Global Grid task envelope for one receiving node.",
             risk="remote_task_dispatch", opportunity_id=task_id,
-            metadata={"task_id": task_id, "action": row["action"], "project_id": row["project_id"]},
+            metadata={"task_id": task_id, "action": row["action"], "project_id": row["project_id"], "node_id": node_id},
         )
-        return {"approval_id": request["approval_id"], "token": request["token"], "expires_at": request["expires_at"]}
+        return {"approval_id": request["approval_id"], "token": request["token"], "expires_at": request["expires_at"], "node_id": node_id}
 
     def approve_task_with_service(self, task_id: str, approval_id: str) -> dict[str, Any]:
         """Consume a matching, unexpired Xyfuss approval before queueing a task."""
@@ -361,19 +371,28 @@ class GlobalGridControlPlane:
             row = db.execute("SELECT * FROM grid_tasks WHERE task_id=?", (task_id,)).fetchone()
         if row is None or row["state"] != "awaiting_approval":
             raise GlobalGridError("Task is not awaiting approval")
-        expected_scope = hashlib.sha256(
-            (row["project_id"] + "|" + row["action"] + "|" + row["payload_json"]).encode("utf-8")
-        ).hexdigest()
         approval = self.approval_service.get(approval_id)
+        metadata = approval.get("metadata", {}) if isinstance(approval, dict) else {}
+        node_id = str(metadata.get("node_id", "")).strip()
+        if not node_id:
+            raise GlobalGridError("Approval is not bound to a receiving node")
+        with self._connect() as db:
+            node = db.execute("SELECT status FROM grid_nodes WHERE node_id=?", (node_id,)).fetchone()
+        if node is None or node["status"] == "revoked":
+            raise GlobalGridError("Approved receiving node is unknown or revoked")
+        expected_scope = hashlib.sha256(
+            (row["project_id"] + "|" + row["action"] + "|" + row["payload_json"] + "|" + node_id).encode("utf-8")
+        ).hexdigest()
         if not approval or approval.get("scope") != expected_scope:
-            raise GlobalGridError("Approval does not match this task envelope")
+            raise GlobalGridError("Approval does not match this task and receiving node")
         validation = self.approval_service.validate(approval_id, "global_grid.dispatch", task_id)
         if not validation.get("valid"):
             raise GlobalGridError("Xyfuss approval is invalid or expired")
         consumed = self.approval_service.consume(approval_id, "global_grid.dispatch", task_id)
         if not consumed.get("consumed"):
             raise GlobalGridError("Xyfuss approval could not be consumed")
-        return self._approve_task(task_id, approved=True)
+        return self._approve_task(task_id, approved=True, approved_node_id=node_id)
+
     def cancel_task(self, task_id: str) -> dict[str, Any]:
         with self._lock, self._connect() as db:
             row = db.execute(
