@@ -233,7 +233,8 @@ class TestAuthenticationService(unittest.TestCase):
         self.authentication.setup("operator@example.com", "correct-password")
         self.assertTrue(self.authentication.login("operator@example.com", "correct-password"))
         session_id = self.authentication.session_id
-        self.authentication.session_expires_at = 0
+        with self.authentication._lock:
+            self.authentication._sessions[session_id]["expires_at"] = 0
 
         self.assertFalse(self.authentication.is_authenticated())
         self.assertFalse(self.authentication.authenticate_session(session_id))
