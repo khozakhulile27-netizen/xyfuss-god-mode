@@ -130,16 +130,25 @@ class GlobalGridControlPlane:
                 and item["data"].get("grid_event_id") == event_id
                 for item in getattr(target, "logs", [])
             )
-            if not existing:
-                payload = json.loads(row["data_json"])
-                payload["grid_event_id"] = event_id
-                payload["grid_subject_id"] = row["subject_id"]
-                payload["grid_occurred_at"] = row["occurred_at"]
-                target.record(
-                    "global_grid." + row["event"],
-                    category="global_grid",
-                    data=payload,
-                )
+            try:
+                if not existing:
+                    payload = json.loads(row["data_json"])
+                    payload["grid_event_id"] = event_id
+                    payload["grid_subject_id"] = row["subject_id"]
+                    payload["grid_occurred_at"] = row["occurred_at"]
+                    target.record(
+                        "global_grid." + row["event"],
+                        category="global_grid",
+                        data=payload,
+                    )
+            except Exception as exc:
+                # Preserve the event for retry and retain a bounded diagnostic.
+                with self._lock, self._connect() as db:
+                    db.execute(
+                        "UPDATE grid_audit_outbox SET last_error=? WHERE sequence=?",
+                        (str(exc)[:500], row["sequence"]),
+                    )
+                raise
             with self._lock, self._connect() as db:
                 db.execute(
                     "UPDATE grid_audit_outbox SET mirrored_at=?, last_error=NULL "
