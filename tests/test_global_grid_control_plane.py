@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 from core.approval_service import ApprovalService
+from core.audit_log import AuditLog
 from core.global_grid.control_plane import (
     ALLOWED_ACTIONS,
     GlobalGridControlPlane,
@@ -185,6 +186,23 @@ class TestGlobalGridControlPlane(unittest.TestCase):
                 other["node_id"], other["token"], task["task_id"],
                 succeeded=True, result={},
             )
+    def test_audit_outbox_replays_idempotently_to_existing_audit_log(self):
+        grid = GlobalGridControlPlane(Path(self.temp.name) / "outbox.sqlite3")
+        node = grid.register_node("audit-worker")
+        audit = AuditLog(file_path=str(Path(self.temp.name) / "audit.json"))
+        first = grid.flush_audit_outbox(audit)
+        self.assertGreaterEqual(first["mirrored"], 1)
+        self.assertEqual(first["pending"], 0)
+        count = len(audit.logs)
+        second = grid.flush_audit_outbox(audit)
+        self.assertEqual(second["mirrored"], 0)
+        self.assertEqual(len(audit.logs), count)
+        self.assertTrue(any(
+            item.get("category") == "global_grid"
+            and item.get("data", {}).get("grid_event_id") == "global_grid:1"
+            for item in audit.logs
+        ))
+
     def test_persistence_survives_reopening_database(self):
         task = self.grid.create_task(
             project_id="xyfuss", action="work.discover", payload={"query": "jobs"},
