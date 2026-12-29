@@ -381,6 +381,10 @@ class XyfussKernel:
             "challenge_registry",
             self.challenge_registry
         )
+
+        # Local Kaggle CLI integration; credentials remain outside XYFUSS.
+        self.kaggle_adapter = KaggleAdapter()
+        self.registry.register("kaggle_adapter", self.kaggle_adapter)
         # Seed known challenge workspaces individually so later additions do not
         # suppress missing records. Existing owner statuses are preserved.
         known_challenges = [
