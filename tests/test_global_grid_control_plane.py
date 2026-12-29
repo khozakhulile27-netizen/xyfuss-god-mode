@@ -1,3 +1,4 @@
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -18,6 +19,38 @@ class TestGlobalGridControlPlane(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_legacy_database_migrates_approved_node_column(self):
+        database = Path(self.temp.name) / "legacy-grid.sqlite3"
+        with sqlite3.connect(database) as db:
+            db.execute("""
+                CREATE TABLE grid_tasks (
+                    task_id TEXT PRIMARY KEY,
+                    project_id TEXT NOT NULL,
+                    action TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    idempotency_key TEXT NOT NULL,
+                    state TEXT NOT NULL,
+                    created_at REAL NOT NULL,
+                    expires_at REAL NOT NULL,
+                    approved_at REAL,
+                    leased_by TEXT,
+                    lease_until REAL,
+                    attempts INTEGER NOT NULL DEFAULT 0,
+                    max_attempts INTEGER NOT NULL DEFAULT 3,
+                    result_json TEXT,
+                    UNIQUE(project_id, idempotency_key)
+                )
+            """)
+        migrated = GlobalGridControlPlane(database)
+        with migrated._connect() as db:
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(grid_tasks)")}
+        self.assertIn("approved_node_id", columns)
+        task = migrated.create_task(
+            project_id="xyfuss", action="data.profile", payload={},
+            idempotency_key="legacy-migration-1",
+        )
+        self.assertIsNone(task["approved_node_id"])
 
     def test_node_token_is_returned_once_and_authenticated(self):
         node = self.grid.register_node("android-phone")
