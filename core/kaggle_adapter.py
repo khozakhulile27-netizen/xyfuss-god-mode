@@ -101,6 +101,50 @@ class KaggleAdapter:
                                cwd=directory.resolve(), timeout=self.MAX_TIMEOUT_SECONDS)
         return {"directory": str(directory.resolve()), **result}
 
+    def kernel_output(self, kernel_ref, output_dir):
+        """Download notebook output into a caller-selected trusted local directory."""
+        kernel_ref = self._validate_kernel_ref(kernel_ref)
+        if not isinstance(output_dir, (str, os.PathLike)):
+            raise ValueError("Output directory must be a local path.")
+        directory = Path(output_dir).expanduser()
+        if directory.is_symlink():
+            raise ValueError("Output directory must not be a symlink.")
+        directory.mkdir(parents=True, exist_ok=True)
+        resolved = directory.resolve()
+        if not resolved.is_dir():
+            raise ValueError("Output destination must be a directory.")
+        self._execute(
+            ["kernels", "output", kernel_ref, "-p", str(resolved)],
+            cwd=resolved,
+            timeout=self.MAX_TIMEOUT_SECONDS,
+        )
+        files = sorted(
+            item.name for item in resolved.iterdir()
+            if item.is_file() and not item.is_symlink()
+        )
+        return {"kernel": kernel_ref, "directory": str(resolved), "files": files}
+
+    def credential_status(self):
+        """Report whether Kaggle CLI credentials are configured, without reading them."""
+        configured = bool(
+            self._environ.get("KAGGLE_API_TOKEN")
+            or self._environ.get("KAGGLE_USERNAME") and self._environ.get("KAGGLE_KEY")
+        )
+        if not configured:
+            try:
+                from pathlib import Path
+                home = Path.home()
+                configured = any(
+                    path.is_file() and path.stat().st_size > 0
+                    for path in (
+                        home / ".kaggle" / "access_token",
+                        home / ".kaggle" / "kaggle.json",
+                    )
+                )
+            except OSError:
+                configured = False
+        return {"configured": configured, "secret_value_exposed": False}
+
     def status(self):
         """Report adapter readiness without checking or disclosing credentials."""
         return {
