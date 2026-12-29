@@ -73,7 +73,7 @@ class TaskEnvelopeSigner:
                   action: str, payload: Mapping[str, Any],
                   issued_at: int | None = None, expires_at: int,
                   nonce: str) -> dict[str, Any]:
-        if action not in ALLOWED_ACTIONS:
+        if not isinstance(action, str) or action not in ALLOWED_ACTIONS:
             raise GlobalGridError("Action is not allowlisted")
         if not all(isinstance(v, str) and 0 < len(v) <= 256
                    for v in (task_id, attempt_id, node_id, nonce)):
@@ -151,11 +151,13 @@ class TaskEnvelopeVerifier:
             key.verify(signature, _canonical_json(body))
         except (InvalidSignature, ValueError, TypeError, AttributeError) as exc:
             raise GlobalGridError("Invalid task envelope signature") from exc
-        if body["version"] != PROTOCOL_VERSION:
+        if (isinstance(body["version"], bool) or
+            not isinstance(body["version"], int) or
+            body["version"] != PROTOCOL_VERSION):
             raise GlobalGridError("Unsupported task protocol version")
         if body["node_id"] != self.node_id:
             raise GlobalGridError("Task envelope is bound to another node")
-        if body["action"] not in ALLOWED_ACTIONS:
+        if not isinstance(body["action"], str) or body["action"] not in ALLOWED_ACTIONS:
             raise GlobalGridError("Action is not allowlisted")
         if not isinstance(body["payload"], dict):
             raise GlobalGridError("Task payload must be an object")
@@ -167,6 +169,8 @@ class TaskEnvelopeVerifier:
             isinstance(expires, bool) or not isinstance(expires, int) or expires <= issued):
             raise GlobalGridError("Invalid task envelope time bounds")
         current = int(time.time()) if now is None else now
+        if isinstance(current, bool) or not isinstance(current, int):
+            raise GlobalGridError("Invalid verification time")
         if current + self.clock_skew_seconds < issued:
             raise GlobalGridError("Task envelope is not yet valid")
         if current >= expires:
