@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from core.approval_service import ApprovalService
 from core.global_grid.control_plane import (
     ALLOWED_ACTIONS,
     GlobalGridControlPlane,
@@ -92,6 +93,72 @@ class TestGlobalGridControlPlane(unittest.TestCase):
         with self.assertRaises(GlobalGridError):
             self.grid.cancel_task(task["task_id"])
 
+    def test_existing_approval_service_is_bound_to_exact_task_envelope(self):
+        approvals = ApprovalService(file_path=str(Path(self.temp.name) / "approvals.json"))
+        grid = GlobalGridControlPlane(
+            Path(self.temp.name) / "approval-grid.sqlite3", approval_service=approvals
+        )
+        task = grid.create_task(
+            project_id="xyfuss", action="work.discover",
+            payload={"query": "verified work"}, idempotency_key="approval-bound-1",
+        )
+        request = grid.request_task_approval(task["task_id"])
+        decision = approvals.respond(request["token"], "accept")
+        self.assertTrue(decision["approved"])
+        approved = grid.approve_task_with_service(task["task_id"], request["approval_id"])
+        self.assertEqual(approved["state"], "queued")
+
+    def test_approval_for_another_task_cannot_authorize_task(self):
+        approvals = ApprovalService(file_path=str(Path(self.temp.name) / "approvals-2.json"))
+        grid = GlobalGridControlPlane(
+            Path(self.temp.name) / "approval-grid-2.sqlite3", approval_service=approvals
+        )
+        first = grid.create_task(
+            project_id="xyfuss", action="work.discover", payload={"query": "one"},
+            idempotency_key="approval-bound-2a",
+        )
+        second = grid.create_task(
+            project_id="xyfuss", action="work.discover", payload={"query": "two"},
+            idempotency_key="approval-bound-2b",
+        )
+        request = grid.request_task_approval(first["task_id"])
+        approvals.respond(request["token"], "accept")
+        with self.assertRaisesRegex(GlobalGridError, "does not match"):
+            grid.approve_task_with_service(second["task_id"], request["approval_id"])
+
+    def test_worker_result_requires_matching_live_lease(self):
+        grid = GlobalGridControlPlane(
+            Path(self.temp.name) / "ack-grid.sqlite3", dispatch_enabled=True
+        )
+        node = grid.register_node("worker")
+        task = grid.create_task(
+            project_id="xyfuss", action="data.profile", payload={"dataset": "demo"},
+            idempotency_key="ack-1",
+        )
+        grid.approve_task(task["task_id"], approved=True)
+        claimed = grid.claim_task(node["node_id"], node["token"])
+        done = grid.acknowledge_task(
+            node["node_id"], node["token"], task["task_id"],
+            succeeded=True, result={"evidence_ref": "local:test"},
+        )
+        self.assertEqual(done["state"], "succeeded")
+
+    def test_worker_cannot_acknowledge_another_nodes_lease(self):
+        grid = GlobalGridControlPlane(
+            Path(self.temp.name) / "ack-grid-2.sqlite3", dispatch_enabled=True
+        )
+        owner = grid.register_node("owner")
+        other = grid.register_node("other")
+        task = grid.create_task(
+            project_id="xyfuss", action="data.profile", payload={}, idempotency_key="ack-2",
+        )
+        grid.approve_task(task["task_id"], approved=True)
+        grid.claim_task(owner["node_id"], owner["token"])
+        with self.assertRaisesRegex(GlobalGridError, "another node"):
+            grid.acknowledge_task(
+                other["node_id"], other["token"], task["task_id"],
+                succeeded=True, result={},
+            )
     def test_persistence_survives_reopening_database(self):
         task = self.grid.create_task(
             project_id="xyfuss", action="work.discover", payload={"query": "jobs"},
