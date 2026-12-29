@@ -125,11 +125,14 @@ class AutonomousWorkMissionRunner:
                 "opportunity": opportunity,
             }
 
-        mission["mission_plan"] = {
-            "opportunity_id": opportunity_id,
-            "prepared_at": self.orchestrator._now(),
-            "requirement_specification": requirement_specification,
-        }
+        mission = self.orchestrator.update_mission(
+            mission["mission_id"],
+            mission_plan={
+                "opportunity_id": opportunity_id,
+                "prepared_at": self.orchestrator._now(),
+                "requirement_specification": requirement_specification,
+            },
+        )
 
         mission = self.orchestrator.transition(
             mission["mission_id"],
@@ -137,8 +140,6 @@ class AutonomousWorkMissionRunner:
             current_step="mission prepared",
             next_action="request approval",
         )
-
-        self.orchestrator.save()
 
         return {
             "status": "prepared",
@@ -211,9 +212,10 @@ class AutonomousWorkMissionRunner:
             },
         )
 
-        mission["approval_id"] = approval[
-            "approval_id"
-        ]
+        mission = self.orchestrator.update_mission(
+            mission["mission_id"],
+            approval_id=approval["approval_id"],
+        )
 
         mission = self.orchestrator.transition(
             mission["mission_id"],
@@ -225,8 +227,6 @@ class AutonomousWorkMissionRunner:
         notified = self.approval_service.notify_request(
             approval
         )
-
-        self.orchestrator.save()
 
         return {
             "status": "approval_required",
@@ -321,8 +321,6 @@ class AutonomousWorkMissionRunner:
             next_action="execute mission",
         )
 
-        self.orchestrator.save()
-
         return {
             "status": "authorized",
             "mission": mission,
@@ -393,14 +391,11 @@ class AutonomousWorkMissionRunner:
                 next_action="resolve insufficient evidence",
             )
 
-            mission["blocker"] = (
-                "insufficient_evidence"
+            mission = self.orchestrator.update_mission(
+                mission["mission_id"],
+                blocker="insufficient_evidence",
+                last_error="Opportunity evidence is insufficient.",
             )
-            mission["last_error"] = (
-                "Opportunity evidence is insufficient."
-            )
-
-            self.orchestrator.save()
 
             return {
                 "status": "blocked",
@@ -422,13 +417,14 @@ class AutonomousWorkMissionRunner:
                 current_step="investigation blocked",
                 next_action="resolve opportunity qualification",
             )
-            mission["blocker"] = "opportunity_not_qualified"
-            mission["last_error"] = qualification.get(
-                "reason",
-                "Opportunity qualification evidence is missing.",
+            mission = self.orchestrator.update_mission(
+                mission["mission_id"],
+                blocker="opportunity_not_qualified",
+                last_error=qualification.get(
+                    "reason",
+                    "Opportunity qualification evidence is missing.",
+                ),
             )
-
-            self.orchestrator.save()
 
             return {
                 "status": "blocked",
