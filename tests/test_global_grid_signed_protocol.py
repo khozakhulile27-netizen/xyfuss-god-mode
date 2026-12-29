@@ -91,6 +91,50 @@ class TestGlobalGridSignedProtocol(unittest.TestCase):
         with self.assertRaisesRegex(GlobalGridError, "Malformed"):
             self.verifier.verify_and_consume({"body": {}}, now=1050)
 
+    def test_non_string_action_is_rejected_without_type_error(self):
+        with self.assertRaisesRegex(GlobalGridError, "allowlisted"):
+            self.signer.sign_task(
+                task_id="task-x", attempt_id="attempt-x", node_id="worker-1",
+                action=[], payload={}, issued_at=1000, expires_at=1100, nonce="nonce-x",
+            )
+
+    def test_boolean_protocol_version_is_rejected(self):
+        body = dict(self.envelope["body"])
+        body["version"] = True
+        signature = self.private.sign(__import__("json").dumps(
+            body, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+        ).encode("utf-8"))
+        import base64
+        forged_shape = {
+            "body": body,
+            "signature": base64.urlsafe_b64encode(signature).decode("ascii").rstrip("="),
+        }
+        with self.assertRaisesRegex(GlobalGridError, "protocol version"):
+            self.verifier.verify_and_consume(forged_shape, now=1050)
+
+    def test_non_string_signed_action_is_rejected(self):
+        body = dict(self.envelope["body"])
+        body["action"] = []
+        import json
+        import base64
+        signature = self.private.sign(json.dumps(
+            body, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+        ).encode("utf-8"))
+        malformed = {
+            "body": body,
+            "signature": base64.urlsafe_b64encode(signature).decode("ascii").rstrip("="),
+        }
+        with self.assertRaisesRegex(GlobalGridError, "allowlisted"):
+            self.verifier.verify_and_consume(malformed, now=1050)
+
+    def test_payload_size_is_bounded(self):
+        with self.assertRaisesRegex(GlobalGridError, "size limit"):
+            self.signer.sign_task(
+                task_id="task-big", attempt_id="attempt-big", node_id="worker-1",
+                action="work.discover", payload={"data": "x" * 17000},
+                issued_at=1000, expires_at=1100, nonce="nonce-big",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
