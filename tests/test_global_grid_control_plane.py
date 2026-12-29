@@ -203,6 +203,21 @@ class TestGlobalGridControlPlane(unittest.TestCase):
             for item in audit.logs
         ))
 
+    def test_audit_mirror_failure_is_recorded_and_kept_pending(self):
+        grid = GlobalGridControlPlane(Path(self.temp.name) / "outbox-failure.sqlite3")
+        grid.register_node("audit-failure-worker")
+        audit_path = Path(self.temp.name) / "corrupt-audit.json"
+        audit_path.write_text("{broken", encoding="utf-8")
+        audit = AuditLog(file_path=str(audit_path))
+        with self.assertRaisesRegex(RuntimeError, "could not be loaded safely"):
+            grid.flush_audit_outbox(audit)
+        self.assertGreater(grid.status()["audit_outbox_pending"], 0)
+        with grid._connect() as db:
+            row = db.execute(
+                "SELECT last_error FROM grid_audit_outbox WHERE sequence=1"
+            ).fetchone()
+        self.assertIn("could not be loaded safely", row["last_error"])
+
     def test_persistence_survives_reopening_database(self):
         task = self.grid.create_task(
             project_id="xyfuss", action="work.discover", payload={"query": "jobs"},
