@@ -448,6 +448,44 @@ class GlobalGridControlPlane:
             ).fetchone()
         return self._task_dict(claimed)
 
+    def renew_task_lease(self, node_id: str, token: str, task_id: str, *,
+                         lease_seconds: int = 60) -> dict[str, Any]:
+        """Extend only the caller's still-live lease on a non-expired task."""
+        if not self.dispatch_enabled:
+            raise GlobalGridError("Task dispatch is disabled")
+        if isinstance(lease_seconds, bool) or not 15 <= lease_seconds <= 300:
+            raise GlobalGridError("Lease must be between 15 and 300 seconds")
+        now = time.time()
+        with self._lock, self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if not self._authenticate_node_in_transaction(db, node_id, token):
+                raise GlobalGridError("Node authentication failed")
+            row = db.execute(
+                "SELECT * FROM grid_tasks WHERE task_id=?", (task_id,)
+            ).fetchone()
+            if row is None or row["state"] != "leased":
+                raise GlobalGridError("Task has no active lease")
+            if row["leased_by"] != node_id:
+                raise GlobalGridError("Task lease belongs to another node")
+            if row["lease_until"] is None or row["lease_until"] <= now:
+                raise GlobalGridError("Task lease has expired")
+            if row["expires_at"] <= now:
+                db.execute(
+                    "UPDATE grid_tasks SET state='expired', leased_by=NULL, lease_until=NULL "
+                    "WHERE task_id=?", (task_id,),
+                )
+                self._audit(db, "task.expired", task_id, {"reason": "task_ttl_elapsed"})
+                raise GlobalGridError("Task has expired")
+            until = min(now + lease_seconds, row["expires_at"])
+            db.execute(
+                "UPDATE grid_tasks SET lease_until=? WHERE task_id=? AND state='leased' "
+                "AND leased_by=?", (until, task_id, node_id),
+            )
+            self._audit(db, "task.lease_renewed", task_id, {"node_id": node_id})
+            updated = db.execute(
+                "SELECT * FROM grid_tasks WHERE task_id=?", (task_id,)
+            ).fetchone()
+        return self._task_dict(updated)
     def acknowledge_task(self, node_id: str, token: str, task_id: str, *,
                          succeeded: bool, result: dict[str, Any] | None = None):
         """Accept a bounded result from the node holding the active lease.
