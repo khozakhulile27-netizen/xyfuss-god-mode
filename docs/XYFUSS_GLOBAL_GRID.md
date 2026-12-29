@@ -19,7 +19,8 @@ The control-plane library itself does not open a listener. The existing authenti
 - Tasks start in `awaiting_approval`; an explicit approval moves them to
   `queued`. When connected to the kernel's `ApprovalService`, direct approval is
   blocked: dispatch can be queued only by consuming a scoped human approval
-  bound to the task ID and a digest of its project, action, and payload.
+  bound to the task ID, receiving node ID, and a digest of its project,
+  action, payload, and receiving node. Only that node can claim the queued task.
   Standalone direct approval remains available only when no approval service
   is configured (isolated development/test use).
 - Optional leases with bounded duration and retry counts. A worker can renew only its own authenticated, still-live lease; renewal is bounded and cannot extend a task beyond its TTL. Expired leases that can be retried and task TTL expiries are both recorded in the audit ledger; exhausted retries become terminal failure events. Lease delivery is
