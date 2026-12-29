@@ -24,7 +24,7 @@ class PetFinderDatasetAuditTests(unittest.TestCase):
             self.assertEqual(report["duplicate_rows"], 1)
             self.assertEqual(report["headers"], ["pet_id", "age"])
 
-    def test_audit_records_hash_and_does_not_emit_row_values(self):
+    def test_audit_hashes_text_but_skips_binary_assets(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder) / "dataset"
             root.mkdir()
@@ -33,14 +33,21 @@ class PetFinderDatasetAuditTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (root / "metadata.json").write_text('{"source":"official"}', encoding="utf-8")
+            (root / "pet.jpg").write_bytes(b"fake-image-bytes")
 
             report = audit_dataset(root)
-            self.assertEqual(report["file_count"], 2)
-            self.assertEqual(len(report["files"][0]["sha256"]), 64)
+            self.assertEqual(report["file_count"], 3)
+            by_name = {item["relative_path"]: item for item in report["files"]}
+            self.assertEqual(len(by_name["records.csv"]["sha256"]), 64)
+            self.assertIsNone(by_name["pet.jpg"]["sha256"])
+            self.assertEqual(
+                by_name["pet.jpg"]["hash_status"], "skipped_binary_by_default"
+            )
             self.assertNotIn("secret-id", json.dumps(report))
             self.assertNotIn("private text", json.dumps(report))
             self.assertFalse(report["safety"]["network_access"])
             self.assertFalse(report["safety"]["source_files_modified"])
+            self.assertFalse(report["safety"]["binary_hashing_enabled"])
 
     def test_missing_directory_is_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
