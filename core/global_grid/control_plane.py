@@ -1,0 +1,325 @@
+"""Persistent foundation for the XYFUSS GLOBAL GRID control plane.
+
+This module stores node identities, heartbeats, tasks and append-only audit
+events. It does not execute tasks or expose a network listener. Dispatch is
+disabled unless an operator explicitly enables it in a future deployment.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import secrets
+import sqlite3
+import threading
+import time
+import uuid
+from pathlib import Path
+from typing import Any
+
+ALLOWED_ACTIONS = frozenset({
+    "work.discover",
+    "data.profile",
+    "kaggle.inspect",
+})
+TASK_STATES = frozenset({
+    "awaiting_approval", "queued", "leased", "succeeded",
+    "failed", "cancelled", "expired",
+})
+
+
+class GlobalGridError(ValueError):
+    """Raised when a Global Grid operation violates its contract."""
+
+
+class GlobalGridControlPlane:
+    """SQLite-backed registry and task ledger; never runs task code."""
+
+    def __init__(self, database_path: str | Path, *, dispatch_enabled: bool = False):
+        self.database_path = str(database_path)
+        self.dispatch_enabled = bool(dispatch_enabled)
+        self._lock = threading.RLock()
+        Path(self.database_path).parent.mkdir(parents=True, exist_ok=True)
+        with self._connect() as db:
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS grid_nodes (
+                    node_id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    token_hash TEXT NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'offline',
+                    created_at REAL NOT NULL,
+                    last_seen REAL
+                );
+                CREATE TABLE IF NOT EXISTS grid_tasks (
+                    task_id TEXT PRIMARY KEY,
+                    project_id TEXT NOT NULL,
+                    action TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    idempotency_key TEXT NOT NULL,
+                    state TEXT NOT NULL,
+                    created_at REAL NOT NULL,
+                    expires_at REAL NOT NULL,
+                    approved_at REAL,
+                    leased_by TEXT,
+                    lease_until REAL,
+                    attempts INTEGER NOT NULL DEFAULT 0,
+                    max_attempts INTEGER NOT NULL DEFAULT 3,
+                    result_json TEXT,
+                    UNIQUE(project_id, idempotency_key)
+                );
+                CREATE INDEX IF NOT EXISTS idx_grid_tasks_dispatch
+                    ON grid_tasks(state, expires_at, created_at);
+                CREATE TABLE IF NOT EXISTS grid_audit (
+                    sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+                    event TEXT NOT NULL,
+                    subject_id TEXT NOT NULL,
+                    occurred_at REAL NOT NULL,
+                    data_json TEXT NOT NULL
+                );
+            """)
+
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.database_path, timeout=10)
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("PRAGMA busy_timeout=10000")
+        return db
+
+    @staticmethod
+    def _audit(db: sqlite3.Connection, event: str, subject_id: str,
+               data: dict[str, Any] | None = None) -> None:
+        db.execute(
+            "INSERT INTO grid_audit(event, subject_id, occurred_at, data_json) "
+            "VALUES (?, ?, ?, ?)",
+            (event, subject_id, time.time(),
+             json.dumps(data or {}, sort_keys=True, separators=(",", ":"))),
+        )
+
+    @staticmethod
+    def _token_hash(token: str) -> str:
+        return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+    def register_node(self, name: str) -> dict[str, str]:
+        name = str(name).strip()
+        if not name or len(name) > 80:
+            raise GlobalGridError("Node name must contain 1-80 characters")
+        node_id = "node_" + uuid.uuid4().hex
+        token = secrets.token_urlsafe(36)
+        now = time.time()
+        with self._lock, self._connect() as db:
+            db.execute(
+                "INSERT INTO grid_nodes(node_id,name,token_hash,created_at) "
+                "VALUES(?,?,?,?)",
+                (node_id, name, self._token_hash(token), now),
+            )
+            self._audit(db, "node.registered", node_id, {"name": name})
+        # The raw token is returned exactly once and is never stored.
+        return {"node_id": node_id, "token": token}
+
+    def authenticate_node(self, node_id: str, token: str) -> bool:
+        if not isinstance(token, str) or not token:
+            return False
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT token_hash FROM grid_nodes WHERE node_id=?", (node_id,)
+            ).fetchone()
+        return bool(row and hmac.compare_digest(
+            row["token_hash"], self._token_hash(token)
+        ))
+
+    def heartbeat(self, node_id: str, token: str) -> dict[str, Any]:
+        if not self.authenticate_node(node_id, token):
+            raise GlobalGridError("Node authentication failed")
+        now = time.time()
+        with self._lock, self._connect() as db:
+            db.execute(
+                "UPDATE grid_nodes SET status='online', last_seen=? WHERE node_id=?",
+                (now, node_id),
+            )
+            self._audit(db, "node.heartbeat", node_id)
+        return {"node_id": node_id, "status": "online", "last_seen": now}
+
+    def revoke_node(self, node_id: str) -> None:
+        with self._lock, self._connect() as db:
+            changed = db.execute(
+                "UPDATE grid_nodes SET status='revoked' WHERE node_id=?",
+                (node_id,),
+            ).rowcount
+            if not changed:
+                raise GlobalGridError("Unknown node")
+            self._audit(db, "node.revoked", node_id)
+
+    def create_task(
+        self, *, project_id: str, action: str, payload: dict[str, Any],
+        idempotency_key: str, ttl_seconds: int = 3600,
+        max_attempts: int = 3,
+    ) -> dict[str, Any]:
+        project_id = str(project_id).strip()
+        idempotency_key = str(idempotency_key).strip()
+        if not project_id or len(project_id) > 100:
+            raise GlobalGridError("A valid project_id is required")
+        if action not in ALLOWED_ACTIONS:
+            raise GlobalGridError("Action is not in the Global Grid allowlist")
+        if not isinstance(payload, dict):
+            raise GlobalGridError("Task payload must be a JSON object")
+        if not idempotency_key or len(idempotency_key) > 128:
+            raise GlobalGridError("A valid idempotency_key is required")
+        if isinstance(ttl_seconds, bool) or not 30 <= ttl_seconds <= 86400:
+            raise GlobalGridError("Task TTL must be between 30 and 86400 seconds")
+        if isinstance(max_attempts, bool) or not 1 <= max_attempts <= 5:
+            raise GlobalGridError("max_attempts must be between 1 and 5")
+        encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+        if len(encoded.encode("utf-8")) > 16384:
+            raise GlobalGridError("Task payload exceeds 16 KiB")
+        now = time.time()
+        task_id = "task_" + uuid.uuid4().hex
+        with self._lock, self._connect() as db:
+            existing = db.execute(
+                "SELECT * FROM grid_tasks WHERE project_id=? AND idempotency_key=?",
+                (project_id, idempotency_key),
+            ).fetchone()
+            if existing:
+                return self._task_dict(existing)
+            db.execute(
+                """INSERT INTO grid_tasks
+                (task_id,project_id,action,payload_json,idempotency_key,state,
+                 created_at,expires_at,max_attempts)
+                VALUES(?,?,?,?,?,'awaiting_approval',?,?,?)""",
+                (task_id, project_id, action, encoded, idempotency_key,
+                 now, now + ttl_seconds, max_attempts),
+            )
+            self._audit(db, "task.created", task_id, {
+                "project_id": project_id, "action": action,
+                "state": "awaiting_approval",
+            })
+            row = db.execute(
+                "SELECT * FROM grid_tasks WHERE task_id=?", (task_id,)
+            ).fetchone()
+        return self._task_dict(row)
+
+    @staticmethod
+    def _task_dict(row: sqlite3.Row) -> dict[str, Any]:
+        return {
+            "task_id": row["task_id"], "project_id": row["project_id"],
+            "action": row["action"], "payload": json.loads(row["payload_json"]),
+            "state": row["state"], "created_at": row["created_at"],
+            "expires_at": row["expires_at"], "attempts": row["attempts"],
+            "max_attempts": row["max_attempts"],
+        }
+
+    def approve_task(self, task_id: str, *, approved: bool) -> dict[str, Any]:
+        if approved is not True:
+            raise GlobalGridError("Use cancel_task to reject or withdraw a task")
+        with self._lock, self._connect() as db:
+            row = db.execute(
+                "SELECT * FROM grid_tasks WHERE task_id=?", (task_id,)
+            ).fetchone()
+            if row is None or row["state"] != "awaiting_approval":
+                raise GlobalGridError("Task is not awaiting approval")
+            if row["expires_at"] <= time.time():
+                db.execute("UPDATE grid_tasks SET state='expired' WHERE task_id=?",
+                           (task_id,))
+                self._audit(db, "task.expired", task_id)
+                raise GlobalGridError("Task has expired")
+            now = time.time()
+            db.execute(
+                "UPDATE grid_tasks SET state='queued', approved_at=? WHERE task_id=?",
+                (now, task_id),
+            )
+            self._audit(db, "task.approved", task_id)
+            row = db.execute(
+                "SELECT * FROM grid_tasks WHERE task_id=?", (task_id,)
+            ).fetchone()
+        return self._task_dict(row)
+
+    def cancel_task(self, task_id: str) -> dict[str, Any]:
+        with self._lock, self._connect() as db:
+            row = db.execute(
+                "SELECT * FROM grid_tasks WHERE task_id=?", (task_id,)
+            ).fetchone()
+            if row is None:
+                raise GlobalGridError("Unknown task")
+            if row["state"] in {"succeeded", "failed", "cancelled", "expired"}:
+                raise GlobalGridError("Task is already terminal")
+            db.execute(
+                "UPDATE grid_tasks SET state='cancelled', leased_by=NULL, lease_until=NULL "
+                "WHERE task_id=?", (task_id,),
+            )
+            self._audit(db, "task.cancelled", task_id)
+            row = db.execute(
+                "SELECT * FROM grid_tasks WHERE task_id=?", (task_id,)
+            ).fetchone()
+        return self._task_dict(row)
+
+    def claim_task(self, node_id: str, token: str, *, lease_seconds: int = 60):
+        """Lease an approved task only when dispatch has been explicitly enabled.
+
+        This method returns task metadata; it never executes the action.
+        """
+        if not self.dispatch_enabled:
+            raise GlobalGridError("Task dispatch is disabled")
+        if not self.authenticate_node(node_id, token):
+            raise GlobalGridError("Node authentication failed")
+        if isinstance(lease_seconds, bool) or not 15 <= lease_seconds <= 300:
+            raise GlobalGridError("Lease must be between 15 and 300 seconds")
+        now = time.time()
+        with self._lock, self._connect() as db:
+            db.execute(
+                """UPDATE grid_tasks SET state='queued', leased_by=NULL, lease_until=NULL
+                WHERE state='leased' AND lease_until<=? AND attempts<max_attempts""",
+                (now,),
+            )
+            db.execute(
+                """UPDATE grid_tasks SET state='expired'
+                WHERE state IN ('awaiting_approval','queued') AND expires_at<=?""",
+                (now,),
+            )
+            row = db.execute(
+                """SELECT * FROM grid_tasks WHERE state='queued' AND expires_at>?
+                AND attempts<max_attempts ORDER BY created_at LIMIT 1""",
+                (now,),
+            ).fetchone()
+            if row is None:
+                return None
+            until = now + lease_seconds
+            db.execute(
+                """UPDATE grid_tasks SET state='leased', leased_by=?, lease_until=?,
+                attempts=attempts+1 WHERE task_id=? AND state='queued'""",
+                (node_id, until, row["task_id"]),
+            )
+            self._audit(db, "task.leased", row["task_id"], {"node_id": node_id})
+            claimed = db.execute(
+                "SELECT * FROM grid_tasks WHERE task_id=?", (row["task_id"],)
+            ).fetchone()
+        return self._task_dict(claimed)
+
+    def audit_events(self, *, after_sequence: int = 0, limit: int = 100):
+        if not 1 <= limit <= 500:
+            raise GlobalGridError("Audit limit must be between 1 and 500")
+        with self._connect() as db:
+            rows = db.execute(
+                """SELECT sequence,event,subject_id,occurred_at,data_json
+                FROM grid_audit WHERE sequence>? ORDER BY sequence LIMIT ?""",
+                (after_sequence, limit),
+            ).fetchall()
+        return [{
+            "sequence": row["sequence"], "event": row["event"],
+            "subject_id": row["subject_id"], "occurred_at": row["occurred_at"],
+            "data": json.loads(row["data_json"]),
+        } for row in rows]
+
+    def status(self) -> dict[str, Any]:
+        with self._connect() as db:
+            nodes = db.execute(
+                "SELECT status,COUNT(*) AS count FROM grid_nodes GROUP BY status"
+            ).fetchall()
+            tasks = db.execute(
+                "SELECT state,COUNT(*) AS count FROM grid_tasks GROUP BY state"
+            ).fetchall()
+        return {
+            "component": "xyfuss_global_grid_control_plane",
+            "dispatch_enabled": self.dispatch_enabled,
+            "nodes": {row["status"]: row["count"] for row in nodes},
+            "tasks": {row["state"]: row["count"] for row in tasks},
+            "execution": "not_performed_by_control_plane",
+        }
