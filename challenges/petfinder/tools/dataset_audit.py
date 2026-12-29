@@ -1,8 +1,8 @@
 """Audit permitted local PetFinder challenge data without uploading it.
 
-The audit records file metadata, SHA-256 hashes, CSV headers, row counts,
-missingness and duplicate counts. It never contacts PetFinder services and
-does not copy source datasets into the repository.
+Text metadata is hashed and profiled. Binary assets are inventoried but not
+hashed by default, avoiding unnecessary reads of tens of thousands of images.
+The tool never contacts PetFinder services or modifies source data.
 """
 from __future__ import annotations
 
@@ -14,8 +14,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-
-SUPPORTED_TEXT = {".csv", ".json", ".txt"}
+HASHABLE_EXTENSIONS = {".csv", ".json", ".txt"}
 SKIP_DIRS = {".git", "__pycache__", ".venv", "venv"}
 
 
@@ -40,19 +39,18 @@ def profile_csv(path: Path) -> dict:
             for name in headers:
                 if row.get(name) is None or not str(row.get(name)).strip():
                     missing[name] += 1
-            # Hash a canonical row for duplicate detection; no row values
-            # are emitted in the report.
-            key = json.dumps(row, sort_keys=True, ensure_ascii=False)
-            if key in duplicates:
+            canonical = json.dumps(
+                row, sort_keys=True, ensure_ascii=False, separators=(",", ":")
+            ).encode("utf-8")
+            fingerprint = hashlib.sha256(canonical).digest()
+            if fingerprint in duplicates:
                 duplicate_count += 1
             else:
-                duplicates.add(key)
+                duplicates.add(fingerprint)
     return {
         "headers": headers,
         "rows": rows,
-        "missing_by_column": {
-            name: missing.get(name, 0) for name in headers
-        },
+        "missing_by_column": {name: missing.get(name, 0) for name in headers},
         "duplicate_rows": duplicate_count,
     }
 
@@ -66,18 +64,25 @@ def audit_dataset(root: str | Path) -> dict:
     for path in sorted(root.rglob("*")):
         if not path.is_file() or any(part in SKIP_DIRS for part in path.parts):
             continue
+        extension = path.suffix.lower()
         record = {
             "relative_path": str(path.relative_to(root)),
-            "extension": path.suffix.lower(),
+            "extension": extension,
             "size_bytes": path.stat().st_size,
-            "sha256": sha256_file(path),
         }
-        if path.suffix.lower() == ".csv":
+        if extension in HASHABLE_EXTENSIONS:
+            record["sha256"] = sha256_file(path)
+            record["hash_status"] = "hashed"
+        else:
+            record["sha256"] = None
+            record["hash_status"] = "skipped_binary_by_default"
+
+        if extension == ".csv":
             try:
                 record["csv_profile"] = profile_csv(path)
             except (UnicodeDecodeError, csv.Error, OSError) as exc:
                 record["profile_error"] = type(exc).__name__
-        elif path.suffix.lower() == ".json":
+        elif extension == ".json":
             try:
                 with path.open("r", encoding="utf-8") as stream:
                     data = json.load(stream)
@@ -91,7 +96,7 @@ def audit_dataset(root: str | Path) -> dict:
         files.append(record)
 
     return {
-        "audit_version": 1,
+        "audit_version": 2,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "dataset_root_name": root.name,
         "file_count": len(files),
@@ -102,13 +107,14 @@ def audit_dataset(root: str | Path) -> dict:
             "source_files_modified": False,
             "row_values_published": False,
             "images_decoded": False,
+            "binary_hashing_enabled": False,
         },
     }
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Create a local, privacy-conscious dataset audit."
+        description="Create a privacy-conscious local dataset audit."
     )
     parser.add_argument("dataset_dir", help="Directory containing permitted data")
     parser.add_argument(
