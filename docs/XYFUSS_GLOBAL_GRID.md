@@ -26,14 +26,14 @@ The existing phone API and heartbeat remain separate and unchanged.
 - Lease-bound result acknowledgement: only the node holding the unexpired
   lease may submit a bounded structured result. This records a worker report;
   it does not prove the reported work was performed correctly.
-- Lifecycle events are stored in the Grid's append-only SQLite audit table.
+- Lifecycle events are stored in the Grid's append-only SQLite audit table. The existing Xyfuss `AuditLog` is not yet wired into the live kernel.
 
 ## Local development example
 
 ```python
 from core.global_grid.control_plane import GlobalGridControlPlane
 
-grid = GlobalGridControlPlane("data/global_grid.sqlite3", approval_service=kernel.approval_service, audit_log=kernel.audit_log)
+grid = GlobalGridControlPlane("data/global_grid.sqlite3", approval_service=kernel.approval_service)
 node = grid.register_node("android-phone")
 # Save node["token"] securely. It is returned only at registration time.
 
@@ -64,8 +64,8 @@ or a public API. Result acknowledgements are not cryptographic attestations. A t
    receiving node.
 3. Add a sandboxed executor with CPU, memory, disk, network, and time limits.
 4. Add HTTPS transport, key rotation, revocation propagation, and rate limits.
-5. Wire the control plane into the live kernel lifecycle and verify that
-   approval/audit adapters are configured in the real runtime.
+5. Wire the control plane into the live kernel lifecycle and mirror its
+   lifecycle events into the existing Xyfuss `AuditLog` with failure handling.
 6. Deploy to a managed server only after threat modelling, integration tests,
    backup/restore tests, and operational monitoring.
 
