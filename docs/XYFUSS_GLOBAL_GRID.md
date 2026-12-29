@@ -17,9 +17,11 @@ The existing phone API and heartbeat remain separate and unchanged. `XyfussKerne
   Python are not accepted as task actions.
 - Project-scoped idempotency keys, bounded JSON payloads, and task expiry.
 - Tasks start in `awaiting_approval`; an explicit approval moves them to
-  `queued`. The control plane can create and consume a scoped request through
-  Xyfuss's existing `ApprovalService`, binding approval to the task ID and a
-  digest of its project, action, and payload.
+  `queued`. When connected to the kernel's `ApprovalService`, direct approval is
+  blocked: dispatch can be queued only by consuming a scoped human approval
+  bound to the task ID and a digest of its project, action, and payload.
+  Standalone direct approval remains available only when no approval service
+  is configured (isolated development/test use).
 - Optional leases with bounded duration and retry counts. Lease delivery is
   disabled unless the control plane is explicitly constructed with
   `dispatch_enabled=True`.
