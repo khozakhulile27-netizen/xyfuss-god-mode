@@ -61,6 +61,26 @@ Do not enable dispatch in a production deployment yet. This milestone does
 not include a worker, result acknowledgement protocol, sandboxing, resource quotas, transport authentication, tenant isolation,
 or a public API. Result acknowledgements are not cryptographic attestations. A task lease is not permission to execute code.
 
+## Existing local sandbox component (not yet federated)
+
+The repository also contains `core/isolated_project_runner.py`, a separate
+Docker-backed runner for customer project build/test commands. It requires
+a locally available image pinned by SHA-256 digest, never pulls images,
+disables container networking, uses a read-only container root filesystem,
+runs as a non-root user, drops Linux capabilities, applies memory/CPU/PID
+limits, bounds command arguments and output, and enforces a wall-clock
+timeout. Its customer project workspace is mounted read-write so build
+outputs can be produced. The runner explicitly reports that it does not
+provide an OS-level isolation guarantee.
+
+This existing component is not called by `GlobalGridControlPlane`, is not
+exposed through the phone API, and is not a remote worker. Grid actions
+currently have no execution handler. Integrating it requires a reviewed
+action-to-handler mapping, project/customer identity binding, approval
+binding to the exact receiving node, cancellation propagation, artifact
+hashing and provenance, and end-to-end security tests. Do not enable Grid
+dispatch or expose a public listener as a workaround.
+
 ## Next engineering gates
 
 1. Add a reviewed worker protocol with signed/verified task envelopes,
