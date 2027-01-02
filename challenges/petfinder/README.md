@@ -42,8 +42,23 @@ Build a working digital fundraising system that helps PetFinder.my, animal shelt
 ## Current verified build status
 
 - Competition instructions and submission requirements have been reviewed from the official Kaggle and organiser pages.
-- A dedicated implementation, dataset manifest, model pipeline and public notebook have **not yet been verified in the repository**.
-- The actual Kaggle dataset files and data dictionary must be inspected before choosing a target, feature set or model. No performance numbers may be claimed before running the notebook.
+- A dedicated dataset profiling/manifest pipeline, test, and public safe fundraising demonstration are implemented.
+- Kaggle authentication secrets `KAGGLE_USERNAME` and `KAGGLE_KEY` are available in this environment.
+- Kaggle API/download is currently blocked because `api.kaggle.com` does not resolve in the execution network.
+- No official dataset ZIP, data dictionary, schema, provenance manifest, or model results have been verified yet.
+- No performance numbers or completion claims may be made until official files are available and the notebook trains successfully.
+
+## Official ZIP ingestion contract
+
+The competition archive has not been downloaded in this environment, so its exact member filenames, target column, train/validation split, metric, and data-dictionary format are **not verified**. Do not assume conventional names such as `train.csv` or `test.csv`; the accepted names are whatever the downloaded official archive actually contains. This repository does not yet claim an exact list of competition filenames.
+
+When the original Kaggle download ZIP is available:
+
+1. Keep the unmodified ZIP and record its SHA-256. Supply it with `python challenges/petfinder/pipeline.py --ingest-zip /path/to/original.zip --extract-to challenges/petfinder/data/official`.
+2. The archive must be a readable, CRC-valid ZIP with at least one non-empty `.csv` dataset. All member paths must be relative, traversal-free, unencrypted, non-symlink files. The ingester currently caps archives at 10,000 files, 20 GiB per uncompressed member, 50 GiB total uncompressed, and a 1,000:1 compression ratio; it refuses to overwrite an existing destination.
+3. It extracts the actual member paths without renaming them, hashes each extracted file and the ZIP, profiles each CSV's row count, columns, dtypes and missingness, and writes `dataset_manifest.json`. Names containing `dictionary`, `data_description`, `readme`, `license`, or `rules` are surfaced as likely documentation; a human must inspect the document content and the archive's actual filenames.
+4. Verify the archive came from Kaggle competition `petfinder-ai-fur-good`, review its data dictionary, licences/rules, prediction target, allowed features, official metric and prescribed split before marking provenance official or fitting/evaluating a competition model. A user-supplied ZIP is marked **not independently verified**; synthetic test archives are only for testing ingestion.
+5. Once those checks are done, document the chosen target and metric, then update the notebook and training entry point to use only verified official files. Until then official model evaluation remains pending.
 
 ## Acceptance gates
 

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PetFinder AI Fur Good | XYFUSS</title>
+  <style>
+    :root { color-scheme: light; --ink:#172033; --orange:#ef6c35; --cream:#fff8ef; --green:#247a55; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,sans-serif; color:var(--ink); background:var(--cream); }
+    header { padding:20px max(24px,5vw); display:flex; justify-content:space-between; align-items:center; }
+    main { max-width:1120px; margin:auto; padding:24px; }
+    .hero { display:grid; grid-template-columns:1.1fr .9fr; gap:32px; align-items:center; }
+    h1 { font-size:clamp(42px,7vw,78px); line-height:.95; margin:.2em 0; }
+    h1 span { color:var(--orange); }
+    .card { background:white; border:1px solid #eadfce; border-radius:24px; padding:24px; box-shadow:0 16px 50px #5b3a1a12; }
+    label { display:block; font-weight:700; margin-top:14px; }
+    input, textarea, select { width:100%; padding:12px; border-radius:10px; border:1px solid #d7cfbf; margin-top:6px; font:inherit; }
+    button { width:100%; border:0; border-radius:999px; padding:14px 18px; margin-top:18px; background:var(--orange); color:white; font-weight:800; cursor:pointer; }
+    .result { margin-top:16px; padding:14px; border-radius:12px; background:#eff8f3; border-left:4px solid var(--green); }
+    .notice { margin-top:24px; font-size:.9rem; color:#5e6675; }
+    @media(max-width:760px){ .hero{grid-template-columns:1fr;} h1{font-size:44px;} }
+  </style>
+</head>
+<body>
+  <header><strong>XYFUSS × AI Fur Good</strong><a href="/showcase/">Portfolio</a></header>
+  <main>
+    <section class="hero">
+      <div>
+        <p>SAFE FUNDRAISING DEMONSTRATION</p>
+        <h1>More care.<br><span>More hope.</span></h1>
+        <p>Build a shelter campaign, receive a model-informed action and amount, and preview the complete donation journey without processing real money.</p>
+      </div>
+      <form class="card" id="campaign-form">
+        <label for="animal">Animal or campaign</label>
+        <input id="animal" value="Milo — emergency vet care" required maxlength="120">
+        <label for="goal">Campaign goal (ZAR)</label>
+        <input id="goal" type="number" min="100" max="1000000" value="5000" required>
+        <label for="urgency">Urgency</label>
+        <select id="urgency"><option>Routine</option><option selected>Time-sensitive</option><option>Emergency</option></select>
+        <label for="story">Rescuer story</label>
+        <textarea id="story" maxlength="1000" required>Milo needs urgent treatment and a safe recovery place.</textarea>
+        <button type="submit">Preview safe fundraising action</button>
+        <div id="result" class="result" hidden></div>
+      </form>
+    </section>
+    <p class="notice"><strong>Prototype only.</strong> No real payment is accepted or processed. Model outputs are meaningful only with an official trained model and must not be presented as guaranteed outcomes.</p>
+  </main>
+  <script>
+    document.querySelector("#campaign-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const goal = Number(document.querySelector("#goal").value);
+      const urgency = document.querySelector("#urgency").value;
+      const factor = urgency === "Emergency" ? 0.15 : urgency === "Time-sensitive" ? 0.12 : 0.08;
+      const suggestedAmount = Math.max(50, Math.round(goal * factor));
+      const result = document.querySelector("#result");
+      result.hidden = false;
+      result.innerHTML =
+        "<strong>Suggested first donation:</strong> R" + suggestedAmount.toLocaleString("en-ZA") +
+        "<br><strong>Next action:</strong> Complete the simulated pledge, verify the simulated receipt, and show the shelter/rescuer ledger.";
+    });
+  </script>
+</body>
+</html>

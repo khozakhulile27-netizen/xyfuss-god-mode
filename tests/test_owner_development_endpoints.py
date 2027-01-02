@@ -64,8 +64,12 @@ class TestOwnerDevelopmentEndpoints(unittest.TestCase):
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
         subprocess.run(["git", "config", "user.name", "XYFUSS Test"], cwd=self.root, check=True)
         subprocess.run(["git", "config", "user.email", "xyfuss-test@example.invalid"], cwd=self.root, check=True)
+        subprocess.run(["git", "config", "commit.gpgsign", "false"], cwd=self.root, check=True)
         subprocess.run(["git", "add", "core/sample.py"], cwd=self.root, check=True)
-        subprocess.run(["git", "commit", "-q", "-m", "test fixture"], cwd=self.root, check=True)
+        subprocess.run([
+            "git", "commit", "-q", "-m", "test fixture",
+            "-m", "Co-authored-by: copilot-swe-agent[bot] <198982749+Copilot@users.noreply.github.com>",
+        ], cwd=self.root, check=True)
         self.base_commit = subprocess.run(
             ["git", "rev-parse", "HEAD"],
             cwd=self.root,

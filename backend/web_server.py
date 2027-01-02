@@ -276,6 +276,44 @@ class XyfussOnlineHandler(BaseHTTPRequestHandler):
         # by their own backend endpoints.
         request_path = unquote(urlparse(self.path).path)
 
+        if request_path == "/petfinder":
+            self.send_response(302)
+            self.send_header("Location", "/petfinder/")
+            self.end_headers()
+            return
+        if request_path == "/petfinder" or request_path.startswith("/petfinder/"):
+            petfinder_root = (PROJECT_ROOT / "challenges" / "petfinder").resolve()
+            relative = (
+                request_path[len("/petfinder/"):]
+                if request_path.startswith("/petfinder/")
+                and len(request_path) > len("/petfinder/")
+                else "index.html"
+            )
+            if relative not in {"index.html"}:
+                self.send_error(404, "PetFinder demonstration asset not found")
+                return
+            asset = resolve_showcase_asset(petfinder_root, relative)
+            if asset is None:
+                self.send_error(404, "PetFinder demonstration asset not found")
+                return
+            try:
+                body = asset.read_bytes()
+            except OSError:
+                self.send_error(503, "PetFinder demonstration unavailable")
+                return
+            content_type, _ = mimetypes.guess_type(str(asset))
+            self.send_response(200)
+            self.send_header("Content-Type", (content_type or "application/octet-stream") + (
+                "; charset=utf-8" if content_type and content_type.startswith("text/")
+                else ""
+            ))
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
         # Public, read-only funding and challenge portfolio for judges.
         # This exposes only curated static project information, never owner APIs.
         showcase_root = PROJECT_ROOT / "public" / "showcase"
