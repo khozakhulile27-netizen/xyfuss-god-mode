@@ -29,7 +29,7 @@
       <div>
         <p>SAFE FUNDRAISING DEMONSTRATION</p>
         <h1>More care.<br><span>More hope.</span></h1>
-        <p>Build a shelter campaign, receive a model-informed action and amount, and preview the complete donation journey without processing real money.</p>
+        <p>Build a shelter campaign and preview a simulated pledge flow. This form does not use the Pawpularity model and makes no prediction about donor behaviour or funds raised.</p>
       </div>
       <form class="card" id="campaign-form">
         <label for="animal">Animal or campaign</label>
@@ -40,11 +40,11 @@
         <select id="urgency"><option>Routine</option><option selected>Time-sensitive</option><option>Emergency</option></select>
         <label for="story">Rescuer story</label>
         <textarea id="story" maxlength="1000" required>Milo needs urgent treatment and a safe recovery place.</textarea>
-        <button type="submit">Preview safe fundraising action</button>
+        <button type="submit">Preview simulated pledge</button>
         <div id="result" class="result" hidden></div>
       </form>
     </section>
-    <p class="notice"><strong>Prototype only.</strong> No real payment is accepted or processed. Model outputs are meaningful only with an official trained model and must not be presented as guaranteed outcomes.</p>
+    <p class="notice"><strong>Simulation only.</strong> The amount below is a deterministic demo calculation, not an ML recommendation. No real payment, donation, receipt, ledger entry, or real-world impact is created.</p>
   </main>
   <script>
     document.querySelector("#campaign-form").addEventListener("submit", (event) => {
@@ -56,8 +56,8 @@
       const result = document.querySelector("#result");
       result.hidden = false;
       result.innerHTML =
-        "<strong>Suggested first donation:</strong> R" + suggestedAmount.toLocaleString("en-ZA") +
-        "<br><strong>Next action:</strong> Complete the simulated pledge, verify the simulated receipt, and show the shelter/rescuer ledger.";
+        "<strong>Example pledge amount (simulation):</strong> R" + suggestedAmount.toLocaleString("en-ZA") +
+        "<br><strong>Demo only:</strong> no payment is processed and no real receipt or ledger record is created.";
     });
   </script>
 </body>

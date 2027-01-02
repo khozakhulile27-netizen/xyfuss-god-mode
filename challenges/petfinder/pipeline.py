@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections import Counter
 from pathlib import Path
 import shutil
 import stat
@@ -11,11 +12,12 @@ import tempfile
 from zipfile import ZipFile, is_zipfile
 
 
-MAX_ARCHIVE_MEMBERS = 10_000
+MAX_ARCHIVE_MEMBERS = 200_000
 MAX_ARCHIVE_MEMBER_BYTES = 20 * 1024**3
 MAX_ARCHIVE_TOTAL_BYTES = 50 * 1024**3
 MAX_ARCHIVE_COMPRESSION_RATIO = 1_000
 DATA_DICTIONARY_HINTS = ("dictionary", "data_description", "readme", "license", "rules")
+DOCUMENT_EXTENSIONS = {".csv", ".txt", ".md", ".pdf", ".json", ".xlsx", ".html", ".htm"}
 
 
 def sha256_file(path: Path) -> str:
@@ -178,7 +180,19 @@ def ingest_competition_zip(archive_path: Path, output_directory: Path) -> dict:
             bad_member = archive.testzip()
             if bad_member is not None:
                 raise ValueError(f"ZIP integrity check failed for member: {bad_member}")
+            skipped_file_count = 0
+            skipped_uncompressed_bytes = 0
+            skipped_extensions = Counter()
             for member in members:
+                suffix = Path(member.filename).suffix.lower()
+                name_hint = Path(member.filename).name.lower()
+                is_document = suffix in DOCUMENT_EXTENSIONS
+                is_dictionary_candidate = any(hint in name_hint for hint in DATA_DICTIONARY_HINTS)
+                if not is_document and not is_dictionary_candidate:
+                    skipped_file_count += 1
+                    skipped_uncompressed_bytes += member.file_size
+                    skipped_extensions[suffix or "[no extension]"] += 1
+                    continue
                 target = staging.joinpath(*member.filename.split("/"))
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with archive.open(member) as source, target.open("xb") as destination:
@@ -209,8 +223,15 @@ def ingest_competition_zip(archive_path: Path, output_directory: Path) -> dict:
                 "filename": archive_path.name,
                 "bytes": archive_path.stat().st_size,
                 "sha256": sha256_file(archive_path),
+                "member_count": len(members),
             },
             "files": inventory,
+            "skipped_files": {
+                "count": skipped_file_count,
+                "uncompressed_bytes": skipped_uncompressed_bytes,
+                "extensions": dict(sorted(skipped_extensions.items())),
+                "reason": "non-tabular, non-document files were not extracted",
+            },
             "csv_profiles": profiles,
             "data_dictionary_candidates": dictionary_files,
             "data_dictionary_found_by_name": bool(dictionary_files),
@@ -222,6 +243,131 @@ def ingest_competition_zip(archive_path: Path, output_directory: Path) -> dict:
         staging.rename(output_directory)
 
     return report
+
+
+def train_pawpularity_csv(
+    csv_path: Path,
+    test_size: float = 0.2,
+    random_state: int = 42,
+    *,
+    provenance: str = "user-supplied-pawpularity-dataset-not-independently-verified",
+    error_examples: int = 10,
+) -> dict:
+    """Train a separate Pawpularity score regressor and compare it with a mean baseline."""
+    import numpy as np
+    import pandas as pd
+    from sklearn.ensemble import RandomForestRegressor
+    from sklearn.impute import SimpleImputer
+    from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+    from sklearn.model_selection import train_test_split
+    from sklearn.pipeline import make_pipeline
+
+    frame = pd.read_csv(csv_path)
+    target = "Pawpularity"
+    if target not in frame.columns:
+        raise ValueError(f"Required Pawpularity target column not found: {target}")
+    if frame.empty:
+        raise ValueError("Pawpularity CSV contains no rows")
+    if frame[target].isna().any():
+        raise ValueError("Pawpularity target contains missing values")
+    if not 0 < test_size < 1:
+        raise ValueError("test_size must be greater than 0 and less than 1")
+    if error_examples < 0:
+        raise ValueError("error_examples cannot be negative")
+
+    y = pd.to_numeric(frame[target], errors="raise")
+    identifier_columns = {
+        column for column in frame.columns if str(column).casefold() == "id"
+    }
+    excluded = {target, *identifier_columns}
+    feature_columns = [column for column in frame.columns if column not in excluded]
+    X = frame[feature_columns].select_dtypes(include=["number", "bool"])
+    if X.empty:
+        raise ValueError("No numeric Pawpularity metadata features remain after excluding IDs")
+    if len(frame) < 5:
+        raise ValueError("At least five rows are required for held-out validation")
+
+    X_train, X_valid, y_train, y_valid = train_test_split(
+        X,
+        y,
+        test_size=test_size,
+        random_state=random_state,
+    )
+    if len(y_train) < 2 or len(y_valid) < 2:
+        raise ValueError("The split must contain at least two training and two validation rows")
+    baseline_prediction = np.full(len(y_valid), float(y_train.mean()))
+    model = make_pipeline(
+        SimpleImputer(strategy="median"),
+        RandomForestRegressor(
+            n_estimators=400,
+            min_samples_leaf=2,
+            random_state=random_state,
+            n_jobs=-1,
+        ),
+    )
+    model.fit(X_train, y_train)
+    prediction = model.predict(X_valid)
+
+    def regression_metrics(actual, predicted) -> dict:
+        return {
+            "rmse": float(np.sqrt(mean_squared_error(actual, predicted))),
+            "mae": float(mean_absolute_error(actual, predicted)),
+            "r2": float(r2_score(actual, predicted)),
+        }
+
+    errors = pd.DataFrame({
+        "row_index": X_valid.index.astype(int),
+        "actual_pawpularity": y_valid.to_numpy(dtype=float),
+        "predicted_pawpularity": np.asarray(prediction, dtype=float),
+    })
+    errors["absolute_error"] = (
+        errors["actual_pawpularity"] - errors["predicted_pawpularity"]
+    ).abs()
+    if "Id" in frame.columns:
+        errors.insert(1, "Id", frame.loc[X_valid.index, "Id"].astype(str).to_numpy())
+    hardest = errors.sort_values("absolute_error", ascending=False).head(error_examples)
+
+    return {
+        "dataset": "PetFinder Pawpularity Score",
+        "dataset_role": "external image-appeal proxy; not AI Fur Good official target data",
+        "source_url": "https://www.kaggle.com/competitions/petfinder-pawpularity-score",
+        "provenance": provenance,
+        "official_ai_fur_good_data": False,
+        "target": target,
+        "features": list(X.columns),
+        "ignored_non_numeric_columns": [
+            column for column in feature_columns if column not in X.columns
+        ],
+        "numeric_features_used": list(X.columns),
+        "excluded_identifier_columns": sorted(identifier_columns),
+        "rows": int(len(frame)),
+        "train_rows": int(len(X_train)),
+        "validation_rows": int(len(X_valid)),
+        "validation_fraction": float(test_size),
+        "random_state": int(random_state),
+        "target_distribution": {
+            "min": float(y.min()),
+            "max": float(y.max()),
+            "mean": float(y.mean()),
+            "std": float(y.std(ddof=1)),
+        },
+        "baseline_mean_train_target": regression_metrics(y_valid, baseline_prediction),
+        "random_forest": regression_metrics(y_valid, prediction),
+        "error_analysis": {
+            "largest_absolute_errors": hardest.to_dict(orient="records"),
+            "interpretation": (
+                "Inspect high-error examples for unusual image metadata and target values. "
+                "This validation tests prediction of Pawpularity score only, not donations, "
+                "fundraising outcomes, or adoption outcomes."
+            ),
+        },
+        "csv_sha256": sha256_file(csv_path),
+        "evaluation_status": (
+            "test-fixture-only"
+            if provenance.startswith("test-")
+            else "measured-on-supplied-csv-source-not-independently-verified"
+        ),
+    }
 
 
 def train_official_csv(
@@ -332,6 +478,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path)
     parser.add_argument("--ingest-zip", type=Path)
     parser.add_argument("--extract-to", type=Path)
+    parser.add_argument("--train-pawpularity", type=Path)
     parser.add_argument(
         "--provenance",
         default="unverified-supplied-files",
@@ -339,7 +486,17 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
-    if args.ingest_zip and args.extract_to:
+    if args.train_pawpularity:
+        result = train_pawpularity_csv(
+            args.train_pawpularity,
+            provenance=args.provenance,
+        )
+        if args.output is None:
+            parser.error("--output is required with --train-pawpularity")
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps(result, indent=2))
+    elif args.ingest_zip and args.extract_to:
         result = ingest_competition_zip(args.ingest_zip, args.extract_to)
         print(json.dumps(result, indent=2))
     elif args.manifest:
@@ -362,6 +519,7 @@ if __name__ == "__main__":
         print(json.dumps(result, indent=2))
     else:
         parser.error(
-            "Use --ingest-zip with --extract-to, --manifest, or supply "
+            "Use --train-pawpularity with --output, --ingest-zip with --extract-to, "
+            "--manifest, or supply "
             "--csv, --target, and --output"
         )

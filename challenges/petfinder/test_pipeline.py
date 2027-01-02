@@ -8,6 +8,7 @@ from challenges.petfinder.pipeline import (
     ingest_competition_zip,
     manifest_for_directory,
     profile_csv,
+    train_pawpularity_csv,
     train_official_csv,
     write_manifest,
 )
@@ -105,6 +106,57 @@ class PetFinderPipelineTests(unittest.TestCase):
 
             self.assertFalse(output.exists())
             self.assertFalse((root.parent / "outside.csv").exists())
+
+    def test_ingestion_supports_large_archives_without_extracting_image_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archive = root / "large-shape.zip"
+            with ZipFile(archive, "w") as zipped:
+                zipped.writestr(
+                    "petfinder-pawpularity-score/train.csv",
+                    "Id,Feature,Pawpularity\n"
+                    "a,0,12\nb,1,25\nc,0,30\nd,1,40\ne,0,50\nf,1,60\n",
+                )
+                zipped.writestr("petfinder-pawpularity/train/abc.jpg", b"fixture image")
+            output = root / "extracted"
+            report = ingest_competition_zip(archive, output)
+            self.assertTrue(
+                (output / "petfinder-pawpularity-score" / "train.csv").is_file()
+            )
+            self.assertFalse(
+                (output / "petfinder-pawpularity" / "train" / "abc.jpg").exists()
+            )
+            self.assertEqual(report["skipped_files"]["count"], 1)
+
+    def test_pawpularity_pipeline_compares_baseline_and_reports_errors(self):
+        with tempfile.TemporaryDirectory() as directory:
+            csv_path = Path(directory) / "train.csv"
+            csv_path.write_text(
+                "Id,Focus,Group,Pawpularity\n"
+                "p1,0,1,10\np2,1,0,20\np3,0,0,30\np4,1,1,40\n"
+                "p5,0,1,50\np6,1,0,60\np7,0,0,70\np8,1,1,80\n"
+                "p9,0,1,90\np10,1,0,100\n",
+                encoding="utf-8",
+            )
+            report = train_pawpularity_csv(
+                csv_path,
+                random_state=11,
+                provenance="test-synthetic",
+            )
+            self.assertEqual(report["dataset"], "PetFinder Pawpularity Score")
+            self.assertFalse(report["official_ai_fur_good_data"])
+            self.assertEqual(report["excluded_identifier_columns"], ["Id"])
+            self.assertIn("rmse", report["baseline_mean_train_target"])
+            self.assertIn("mae", report["random_forest"])
+            self.assertTrue(report["error_analysis"]["largest_absolute_errors"])
+            self.assertEqual(report["evaluation_status"], "test-fixture-only")
+
+    def test_pawpularity_pipeline_rejects_missing_target(self):
+        with tempfile.TemporaryDirectory() as directory:
+            csv_path = Path(directory) / "wrong.csv"
+            csv_path.write_text("Id,Score\np1,10\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Pawpularity"):
+                train_pawpularity_csv(csv_path, provenance="test-synthetic")
 
     def test_ingestion_requires_a_csv_dataset(self):
         with tempfile.TemporaryDirectory() as directory:
